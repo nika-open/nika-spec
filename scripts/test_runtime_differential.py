@@ -1077,12 +1077,40 @@ class HarnessToolCallLaws(TraceDoorCase):
     def test_a_row_after_the_terminal_or_before_the_start_breaks_the_law(self):
         late = self.frames(self.row(self.call()))
         late.append(self.row(self.call(tool_call_id="late")))
-        early = [event("workflow_started"), self.row(self.call()), event("task_started", task="a"),
-                 event("task_completed", task="a")]
         self.assertTrue(self.broken(late, self.claim([self.call()])))
-        self.assertEqual(self.read(early, self.claim([])), [], "a new start clears it")
         unstarted = [event("workflow_started"), self.row(self.call())]
         self.assertTrue(self.broken(unstarted, self.claim([self.call()])))
+        for terminal in ("task_completed", "task_failed", "task_skipped", "task_cancelled"):
+            with self.subTest(terminal=terminal):
+                frames = [event("workflow_started"), event("task_started", task="a"),
+                          event(terminal, task="a"), self.row(self.call())]
+                self.assertTrue(self.broken(frames, self.claim([self.call()])))
+        for terminal in ("workflow_completed", "workflow_failed", "workflow_cancelled"):
+            with self.subTest(terminal=terminal):
+                frames = [event("workflow_started"), event("task_started", task="a"),
+                          event(terminal), self.row(self.call())]
+                self.assertTrue(self.broken(frames, self.claim([self.call()])))
+        paused = [event("workflow_started"), event("task_started", task="a"),
+                  self.row(self.call()), event("workflow_paused", task="a"),
+                  self.row(self.call(tool_call_id="late"))]
+        self.assertTrue(self.broken(paused, self.claim([self.call()])))
+        self.assertEqual(self.read(paused[:-1], self.claim([self.call()])), [],
+                         "rows before the pause frame are read")
+
+    def test_a_broken_law_stays_named_after_a_later_start(self):
+        early = [event("workflow_started"), self.row(self.call()), event("task_started", task="a"),
+                 event("task_completed", task="a")]
+        self.assertTrue(self.broken(early, self.claim([])), "a start does not clear it")
+        legs = self.frames(*self.full(), self.count(), self.count(1))
+        legs[-1:-1] = [event("task_started", task="a"), self.row(self.call())]
+        self.assertTrue(self.broken(legs, self.claim([self.call()])),
+                        "an earlier leg's violation survives the next leg")
+        again = self.frames(self.row(self.call()))
+        again += [event("workflow_started"), event("task_started", task="a"),
+                  self.row(self.call()), event("task_completed", task="a")]
+        again.insert(4, self.row(self.call(tool_call_id="late")))
+        self.assertTrue(self.broken(again, self.claim([self.call()])),
+                        "nor does a later run in the same journal")
 
     def test_an_ask_joins_its_row_by_attempt_item_and_id(self):
         decision = event("permit_checked", task="a", plane="exec", gate="execute · git",
@@ -1160,6 +1188,11 @@ class HarnessToolCallLaws(TraceDoorCase):
         frames = self.frames(self.row("***"))
         self.assertEqual(self.read(frames, self.claim(["withheld"])), [])
         self.assertTrue(self.read(frames, self.claim([None])), "withheld is not malformed")
+        for stamp in ({"attempt": None}, {"attempt": 0}, {"iteration": -1}):
+            with self.subTest(stamp=stamp):
+                unstamped = self.frames(self.row("***", **stamp))
+                self.assertEqual(self.read(unstamped, self.claim([None])), [],
+                                 "a withheld frame without its stamp is unreadable")
         for raw in ["{", "[]", "****", json.dumps({"schema": "other@1"}),
                     " " * (128 * 1024 + 1)]:
             with self.subTest(raw=raw[:20]):
@@ -1171,6 +1204,15 @@ class HarnessToolCallLaws(TraceDoorCase):
         self.assertGreater(len(json.dumps(largest, separators=(",", ":"))), 64 * 1024)
         self.assertEqual(self.read(self.frames(self.row(largest)), self.claim([largest])), [],
                          "a legal row past 64 KiB is read")
+        u64, marker = 2 ** 64 - 1, " \u2026 [48128 bytes not shown] \u2026 "
+        widest = self.call(tool_call_id="\u0001" * 256, kind="switch_mode", status="in_progress",
+                           title='"' * 512 + marker + '"' * 512, title_bytes=u64, title_cut=True,
+                           locations=["***" * 4096] * 8, locations_more=u64, raw_input_bytes=u64,
+                           raw_output_bytes=u64, updates=u64)
+        text = json.dumps(widest, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
+        self.assertEqual(len(text.encode()), 102_323, "the chapter's largest legal row")
+        self.assertEqual(self.read(self.frames(self.row(text)), self.claim([widest])), [],
+                         "the largest legal row is read")
 
     def test_a_new_start_resets_the_task_rows(self):
         frames = self.frames(self.row(self.call(tool_call_id="old")))
@@ -1237,7 +1279,10 @@ class HarnessToolCallLaws(TraceDoorCase):
                 self.assertIn("NOT an engine-produced", provenance["construction"])
                 verify = provenance["derived_by"]["verify"]
                 self.assertEqual((verify["argv"][1:3], verify["exit"]), (["trace", "verify"], 0))
+                self.assertIn("--json", verify["argv"])
+                self.assertEqual(verify["verdict"], expected["verdict"])
                 self.assertIs(provenance["engine"]["released"], False)
+                self.assertIn("pin includes them", provenance["durable_proof"])
         cap = root / "029-tool-call-cap-row/expected-verify.json"
         claim = runner.trace_expectation(cap.read_text())["harness_tool_calls"]["think"]
         self.assertEqual((len(claim["calls"]), claim["not_recorded"]), (256, 44))

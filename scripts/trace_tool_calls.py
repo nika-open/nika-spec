@@ -9,8 +9,9 @@ say, or that a call was permitted. The reader names the rows it folded (a withhe
 `"withheld"`, an unreadable one as `null`), the count the task's last frame gives of the
 rows not recorded, and the decisions that name a call's id with the rows they join; it
 never calls the sequence complete. A frame out of its place (a row past the bound, before
-the task's start or after its terminal, a second or early count frame, a frame with both
-keys or neither) breaks the law, whatever the claim.
+the task's start, after its terminal or after the run's terminal workflow frame, a second or
+early count frame, a frame with both keys or neither) breaks the law, whatever the claim and
+whatever follows: a later start of the task does not clear it.
 """
 import re
 import unicodedata
@@ -24,7 +25,9 @@ STATUSES = {"pending", "in_progress", "completed", "failed"}
 DECISION_KEYS = {"tool_call_id", "plane", "decision", "attempt", "iteration", "rows"}
 DECISION_TEXTS = ("tool_call_id", "plane", "decision")
 CLAIM_KEYS = {"calls", "not_recorded", "decisions"}
-TERMINALS = {"task_completed", "task_failed", "task_skipped"}
+TERMINALS = {"task_completed", "task_failed", "task_skipped", "task_cancelled"}
+WORKFLOW_TERMINALS = {"workflow_completed", "workflow_failed", "workflow_cancelled",
+                      "workflow_paused"}
 WITHHELD = "***"
 ROWS_RECORDED = 256
 MAX_ID_BYTES = 256
@@ -185,34 +188,35 @@ def stamp(fields):
 
 def fresh(started):
     return {"calls": [], "not_recorded": None, "decisions": [], "started": started,
-            "terminal": False, "bad": False}
+            "terminal": False}
 
 
 def observe(state, fields, loads):
-    """Fold one `agent_tool_call_observed` frame into its task's state."""
+    """Fold one `agent_tool_call_observed` frame into its task's state; False when the frame
+    breaks the rows' law."""
     has_row = "harness_tool_call" in fields
     has_count = "harness_tool_calls_not_recorded" in fields
     if not state["started"] or state["terminal"] or state["not_recorded"] is not None \
             or has_row == has_count:
-        state["bad"] = True
-        return
+        return False
     if has_count:
         left_out = fields["harness_tool_calls_not_recorded"]
         if not integer(left_out, 1) or len(state["calls"]) != ROWS_RECORDED \
                 or stamp(fields) is None:
-            state["bad"] = True
-            return
+            return False
         state["not_recorded"] = left_out
-        return
+        return True
     if len(state["calls"]) == ROWS_RECORDED:
-        state["bad"] = True
-        return
+        return False
     if fields["harness_tool_call"] == WITHHELD:
-        state["calls"].append("withheld")
-        return
+        # A withheld row is still a frame of its task's attempt: without a well-formed stamp
+        # it is unreadable, as a call row would be.
+        state["calls"].append("withheld" if stamp(fields) is not None else None)
+        return True
     row = {"call": parsed_call(fields["harness_tool_call"], loads),
            "attempt": fields.get("attempt"), "iteration": fields.get("iteration")}
     state["calls"].append(row if row_valid(row) else None)
+    return True
 
 
 def joined(state):
@@ -229,6 +233,10 @@ def joined(state):
 def compare_journal(raw, expected, loads, equal):
     """Compare explicit facts, with no path access, permission or completeness inference."""
     states = {}
+    # A task whose frames broke the law stays named, whatever follows in the journal: a later
+    # start of the task, or a later run in the same journal, does not clear it.
+    broken = set()
+    closed = False
     try:
         for line in raw.splitlines():
             if not line.strip():
@@ -240,6 +248,12 @@ def compare_journal(raw, expected, loads, equal):
             fields = fields_of(event)
             if kind == "workflow_started":
                 states.clear()
+                closed = False
+                continue
+            if kind in WORKFLOW_TERMINALS:
+                # The run's end closes every task (a paused run's `workflow_paused` names the
+                # task it paused on, which it closes too).
+                closed = True
                 continue
             task = fields.get("task")
             if not isinstance(task, str) or task not in expected:
@@ -249,7 +263,8 @@ def compare_journal(raw, expected, loads, equal):
                 continue
             state = states.setdefault(task, fresh(False))
             if kind == "agent_tool_call_observed":
-                observe(state, fields, loads)
+                if closed or not observe(state, fields, loads):
+                    broken.add(task)
             elif kind in TERMINALS:
                 state["terminal"] = True
             elif kind == "permit_checked" and isinstance(fields.get("tool_call_id"), str):
@@ -258,10 +273,10 @@ def compare_journal(raw, expected, loads, equal):
         differences = []
         for task, wanted in expected.items():
             state = states.get(task)
-            if state is None:
-                differences.append(f"harness_tool_calls {task}: task evidence absent")
-            elif state["bad"]:
+            if task in broken:
                 differences.append(f"harness_tool_calls {task}: a frame breaks the rows' law")
+            elif state is None:
+                differences.append(f"harness_tool_calls {task}: task evidence absent")
             elif not equal(joined(state), wanted):
                 differences.append(f"harness_tool_calls {task}: journal rows differ from expectation")
         return differences

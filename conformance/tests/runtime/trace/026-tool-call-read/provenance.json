@@ -10,12 +10,12 @@
   "rows": "the shape the reference engine writes (compact JSON, sorted keys, masked and cut texts); sizes, ids and titles are synthetic, no seat or adapter ran",
   "trace_sha256": "8c5a0caf001e4a8e96eb903201d84f14a8c68678a5adb0f20773201a49260a9d",
   "engine": {
-    "version": "nika 0.125.2 (7b0ce59fb)",
-    "binary_sha256": "264d801ef43a94a400925639ba021603df17aff99d3d754d2b8da452e792808f",
-    "worktree_head": "7b0ce59fbd3aa62e45595421e7644d2112485c31",
-    "worktree_tree": "e46d9a163b7f059a701caf2101679fce65c64d7a",
+    "version": "nika 0.125.2 (e99d55287)",
+    "binary_sha256": "5decb6c90a0b988c30d286d338613f39b4483dd4f1e6d3ee0756e3ad5bbd5138",
+    "worktree_head": "e99d552870f024f67c8b18b559dcc0a6b3f939b0",
+    "worktree_tree": "7cdf0a01aae6070cda8be843c027b5f4ba21b394",
     "released": false,
-    "release_note": "a development commit after the published 0.125.2, in no release yet; a debug build"
+    "build": "an unreleased development build (debug profile) of a commit on an unmerged branch; after a squash merge that commit is reachable only through its pull request's ref"
   },
   "derived_by": {
     "verify": {
@@ -24,18 +24,22 @@
         "trace",
         "verify",
         "trace.ndjson",
+        "--json",
         "--color",
         "never"
       ],
       "exit": 0,
-      "stdout_sha256": "6eee510216c101474a50bd3a6bd0927614e4e42141b70ae447b928c26ea84fda"
+      "stdout_sha256": "b95dcd12458a8e5d4ea0079686447cfec17fdf7b2beb0ac7650ab26f5b7f0294",
+      "verdict": "clean",
+      "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"
     }
   },
-  "native_verify": "RUN: the chain verdict only; the rows are judged by the reader of expected-verify.json, and no engine wrote them",
+  "native_verify": "RUN once: the chain verdict only; the rows are judged by the reader of expected-verify.json, and no engine wrote them",
   "engine_fold": {
     "test": "crates/nika-cli/tests/trace_witness_conformance.rs runtime_trace_fixtures_hold_their_verify_verdict",
-    "worktree_head": "7b0ce59fbd3aa62e45595421e7644d2112485c31",
+    "worktree_head": "e99d552870f024f67c8b18b559dcc0a6b3f939b0",
     "result": "passed",
     "judges": "the reference engine's run view folds these bytes as the claim says: the rows read, the withheld and unreadable ones, the latest 8 with their attempt and item, and the count not recorded; not the decisions, which only the spec's reader joins"
-  }
+  },
+  "durable_proof": "this record is one run of one build, no more; what re-proves it durably is the engine's conformance test above, which re-verifies these bytes on every engine change once the engine's spec pin includes them"
 }
