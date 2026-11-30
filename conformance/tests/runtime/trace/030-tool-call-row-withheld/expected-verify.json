@@ -3,11 +3,11 @@
   "harness_tool_calls": {
     "think": {
       "calls": [
-        null
+        "withheld"
       ],
       "not_recorded": null,
       "decisions": []
     }
   },
-  "note": "Synthetic additive fixture; the rows are the seat's own report. A clean chain does not attest that the seat reported every call, that a call did what its title says, or any permission: decisions are the permit_checked frames."
+  "note": "Synthetic additive fixture; the rows are the seat's own report. A clean chain does not attest that the seat reported every call, that a call did what its kind, title and paths say, or any permission: decisions are the permit_checked frames."
 }

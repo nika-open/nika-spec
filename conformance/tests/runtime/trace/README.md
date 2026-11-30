@@ -1,6 +1,6 @@
 # Trace verify contracts · LIVE (engine-consumed)
 
-The execution-half contracts of [17 · Trace](../../../spec/17-trace.md)
+The execution-half contracts of [17 · Trace](../../../../spec/17-trace.md)
 (NEP-0007): a journal (`trace.ndjson` · chained · byte-verifiable)
 plus the verify verdict the walk MUST reach. A fixture is either an engine
 journal or an explicitly documented synthetic variant of one. A synthetic
@@ -156,22 +156,41 @@ before any engine command; they are never silently ignored.
 }
 ```
 
-`calls` is the ordered list of `{attempt, iteration, call}` rows of that task's
-current observation leg, one per `agent_tool_call_observed` frame that carries
-`harness_tool_call`. A null row expects a malformed or withheld row (the
-producer's `***`, text that is not one JSON object, a row over 64 KiB, or a row
-of another shape). `call` is the closed `nika/harness-tool-call-observation@1`
-row of [17](../../../../spec/17-trace.md#harness-tool-call-observations-additive):
+`calls` is the ordered list of the rows of that task's current observation leg,
+one per `agent_tool_call_observed` frame that carries `harness_tool_call`: a
+`{attempt, iteration, call}` object for a readable row, the string `"withheld"`
+for a row whose `harness_tool_call` is exactly `***` (the producer's sink
+withheld it: never a call, never malformed, never joined), or null for a row a
+reader cannot read (text that is not one JSON object, a row over 131,072 bytes,
+or a row of another shape or out of its bounds). It holds at most 256 entries.
+`call` is the closed `nika/harness-tool-call-observation@1` row of
+[17](../../../../spec/17-trace.md#harness-tool-call-observations-additive):
 every key present, `kind` and `status` from their closed words, sizes as
-nonnegative integers or null where the chapter allows it, at most 8 `locations`,
-a title on one line, and a title of more than 1,024 bytes only with
-`title_cut: true` and the ` … [<n> bytes not shown] … ` cut.
+nonnegative integers or null where the chapter allows it, at most 8
+`locations` (8 when `locations_more` is positive), an id of at most 768 bytes
+and paths of at most 12,288 (three times their bounds, the most masking can
+make of them), the title and each path folded (no control character, no
+whitespace but U+0020, trimmed), a `think` call's title empty and not cut,
+`title_cut` true exactly when the title was cut, and a title of more than
+1,024 bytes only as the display cut makes it: a head and a tail of 509 to 512
+bytes each around the marker, which is, byte by byte, a space, U+2026, a
+space, `[`, the decimal count with no sign, leading zero or separator, a
+space, `bytes not shown]`, a space, U+2026 and a space.
 
-`not_recorded` is the positive count the task's last frame carries in
-`harness_tool_calls_not_recorded`, or null when no frame counts calls left out.
-`decisions` lists, in journal order, the `{tool_call_id, plane, decision}` of
-each of the task's `permit_checked` frames that names a `tool_call_id`: the
-join of an ask with its row. A new task start or cache hit resets the leg.
+`not_recorded` is the positive count the task's count frame carries in
+`harness_tool_calls_not_recorded`, or null when no frame counts rows left out;
+it is not null only after 256 rows. `decisions` lists, in journal order, the
+`{tool_call_id, plane, decision, attempt, iteration, rows}` of each of the
+task's `permit_checked` frames that names a `tool_call_id`, where `attempt`
+and `iteration` are the frame's own and `rows` the ascending indexes in
+`calls` of the readable rows with the same attempt, iteration and id: the join
+of an ask with its row. A new task start or cache hit resets the leg.
+
+Whatever the claim, a reader reports a difference for a frame of this kind
+before its task's start or after its terminal, a 257th row, a count frame
+before the 256th row, after another or without its attempt, a row after the
+count frame, and a frame with both `harness_tool_call` and
+`harness_tool_calls_not_recorded` or neither.
 
 There is no `complete` claim: the journal cannot show that a seat reported
 every call, so a reader asserts the rows it folds, never their completeness.
@@ -180,11 +199,17 @@ the native verifier's reply, opens no path a row names, and judges no call:
 the decision stays the `permit_checked` frame's. Unknown keys and ill-typed
 expectations fail before any engine command.
 
-Fixtures `026` to `030` are synthetic variants of `001`, each recording its
-construction in `provenance.json`: a read (`026`), an asked command whose long
-title is cut and whose decision names it (`027`), a call still open when the
-turn ended (`028`), 256 rows and the row counting 44 calls not recorded
-(`029`), and a withheld row (`030`).
+Fixtures `026` to `032` are synthetic variants of `001`, each recording in
+`provenance.json` its construction, one run of the reference engine's native
+verifier on its bytes and the engine's own fold of its rows, both on a
+development commit in no release yet: a read (`026`), an asked command whose
+long title is cut and whose decision names it (`027`), a call with no final
+status (`028`), 256 rows and the frame counting 44 rows not recorded (`029`),
+a withheld row (`030`), an asked command whose id, title and path are cut
+inside a character and whose bounded id still joins (`031`), and two items
+naming the same call id, each joined to its own decision, with the bound held
+across the items (`032`). They test the reader; they never show that an
+engine writes these rows.
 
 Fixtures `011` and `012` retain actual inline and paged item observations
 with `failed`, `cancelled` and `never_started` rows. `013` is the historical
