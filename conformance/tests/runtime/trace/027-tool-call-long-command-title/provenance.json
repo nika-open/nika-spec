@@ -1,0 +1,13 @@
+{
+  "construction": "synthetic additive journal variant; NOT an engine-produced seat run",
+  "base_fixture": "conformance/tests/runtime/trace/001-golden-chained-journal",
+  "base_spec_commit": "7a9b8ab47f344fe4df4254eee92d8958d9a6d92c",
+  "source_trace_sha256": "12b59e5e39077ec657966c22fc7ad191107686509ac62fe00adcdadf0dfbd76f",
+  "mutations": [
+    "insert one permit_checked naming tool_call_id before think terminal",
+    "insert one agent_tool_call_observed (an asked command, title cut) after it",
+    "recompute SHA-256 previous-line links"
+  ],
+  "rows": "the shape the reference engine writes (compact JSON, sorted keys, masked and cut texts); sizes, ids and titles are synthetic, no seat or adapter ran",
+  "trace_sha256": "25014896a432b921f0eeb180b85147ac5ae08f0ebf2d0ca6e6a6e0dd41c833dd"
+}

@@ -998,6 +998,147 @@ class HarnessMediaLaws(TraceDoorCase):
                 self.assertIn("NOT an engine-produced", provenance["construction"])
 
 
+class HarnessToolCallLaws(TraceDoorCase):
+    """The seat's own tool-call rows: doubled verifier, no seat, adapter or path access."""
+
+    def call(self, **changes):
+        value = {"schema": "nika/harness-tool-call-observation@1", "source": "harness_reported",
+                 "tool_call_id": "cmd-1", "kind": "execute", "title": "git status",
+                 "title_bytes": 10, "title_cut": False, "status": "completed",
+                 "locations": ["src/a.rs"], "locations_more": 0, "raw_input_bytes": 27,
+                 "raw_output_bytes": None, "updates": 1, "asked": False}
+        value.update(changes)
+        return value
+
+    def claim(self, calls, not_recorded=None, decisions=()):
+        return {"a": {"calls": [None if call is None else
+                                {"attempt": 1, "iteration": None, "call": call}
+                                for call in calls],
+                      "not_recorded": not_recorded, "decisions": list(decisions)}}
+
+    def row(self, call, **fields):
+        value = call if isinstance(call, str) else json.dumps(call)
+        return event("agent_tool_call_observed", task="a", harness_tool_call=value, attempt=1,
+                     **fields)
+
+    def frames(self, *rows):
+        return [event("workflow_started"), event("task_started", task="a"), *rows,
+                event("task_completed", task="a")]
+
+    def read(self, frames, wanted):
+        raw = ("\n".join(json.dumps(row) for row in frames) + "\n").encode()
+        return runner.trace_tool_calls.compare_journal(raw, wanted, runner.strict_json,
+                                                       runner.json_equal)
+
+    def test_a_reported_call_is_read_without_opening_its_paths(self):
+        wanted = self.claim([self.call()])
+        runner.trace_tool_calls.validate_expected(wanted)
+        with patch("builtins.open", side_effect=AssertionError("must not open paths")):
+            self.assertEqual(self.read(self.frames(self.row(self.call())), wanted), [])
+        self.assertTrue(self.read(self.frames(self.row(self.call(status="failed"))), wanted))
+
+    def test_the_count_row_is_not_a_call_and_no_count_means_none_left_out(self):
+        count = event("agent_tool_call_observed", task="a", harness_tool_calls_not_recorded=44,
+                      attempt=1)
+        frames = self.frames(self.row(self.call()), count)
+        self.assertEqual(self.read(frames, self.claim([self.call()], not_recorded=44)), [])
+        self.assertTrue(self.read(frames, self.claim([self.call()])))
+        self.assertTrue(self.read(frames, self.claim([self.call()], not_recorded=43)))
+        zero = event("agent_tool_call_observed", task="a", harness_tool_calls_not_recorded=0,
+                     attempt=1)
+        self.assertEqual(self.read(self.frames(zero), self.claim([None])), [])
+
+    def test_an_ask_joins_its_row_by_the_decision_id(self):
+        decision = event("permit_checked", task="a", plane="exec", gate="execute · git",
+                         decision="allow", why="permits.exec covers `git`",
+                         tool_call_id="cmd-1", attempt=1)
+        other = event("permit_checked", task="a", plane="agent", gate="session", decision="allow",
+                      why="confined")
+        frames = self.frames(other, decision, self.row(self.call(asked=True)))
+        joined = {"tool_call_id": "cmd-1", "plane": "exec", "decision": "allow"}
+        wanted = self.claim([self.call(asked=True)], decisions=[joined])
+        self.assertEqual(self.read(frames, wanted), [])
+        self.assertTrue(self.read(frames, self.claim([self.call(asked=True)])))
+
+    def test_a_cut_title_must_say_so_and_fit_its_bound(self):
+        cut = "a" * 512 + " … [979 bytes not shown] … " + "z" * 512
+        self.assertTrue(runner.trace_tool_calls.call_valid(self.call(title=cut, title_cut=True,
+                                                                     title_bytes=2003)))
+        bad = [self.call(title=cut, title_cut=False), self.call(title="a" * 1025),
+               self.call(title="two\nlines"), self.call(locations=["p"] * 9),
+               self.call(kind="shell"), self.call(status="done"), self.call(updates=-1),
+               self.call(asked=0), self.call(raw_input_bytes=True),
+               self.call(raw_input={"command": "git"}), self.call(source="verified")]
+        for case, call in enumerate(bad):
+            with self.subTest(case=case):
+                self.assertFalse(runner.trace_tool_calls.call_valid(call))
+
+    def test_malformed_withheld_and_oversized_rows_are_null(self):
+        for raw in ["***", "{", "[]", json.dumps({"schema": "other@1"}),
+                    " " * (64 * 1024 + 1)]:
+            with self.subTest(raw=raw[:20]):
+                frames = self.frames(self.row(raw))
+                self.assertEqual(self.read(frames, self.claim([None])), [])
+                self.assertTrue(self.read(frames, self.claim([self.call()])))
+
+    def test_a_new_start_resets_the_task_rows(self):
+        frames = self.frames(self.row(self.call(tool_call_id="old")))
+        frames.insert(-1, event("task_started", task="a"))
+        frames.insert(-1, self.row(self.call()))
+        self.assertEqual(self.read(frames, self.claim([self.call()])), [])
+
+    def test_unknown_and_mistyped_expectations_refuse_before_any_engine_call(self):
+        mutations = [lambda x: x["a"].update(complete=True),
+                     lambda x: x["a"].update(not_recorded=0),
+                     lambda x: x["a"].update(not_recorded=True),
+                     lambda x: x["a"].update(decisions=[{"tool_call_id": "cmd-1"}]),
+                     lambda x: x["a"]["calls"][0].update(attempt=0),
+                     lambda x: x["a"]["calls"][0]["call"].update(kind="shell"),
+                     lambda x: x.update({"": x["a"]})]
+        for mutate in mutations:
+            wanted = self.claim([self.call()])
+            mutate(wanted)
+            with self.assertRaises(runner.InvalidFixture):
+                self.outcome({"verdict": "clean", "harness_tool_calls": wanted})
+            self.assertEqual(self.calls, [])
+
+    def test_absent_task_and_duplicate_fields_do_not_agree(self):
+        frames = self.frames(self.row(self.call()))
+        frames[2]["fields"].append({"key": "task", "value": "a"})
+        self.assertTrue(self.read(frames, self.claim([self.call()])))
+        self.assertTrue(self.read([event("workflow_started")], self.claim([])))
+
+    def test_full_command_door_still_requires_native_verifier(self):
+        self.journal.write_text("\n".join(json.dumps(x) for x in
+                                          self.frames(self.row(self.call()))) + "\n")
+        expected = {"verdict": "clean", "harness_tool_calls": self.claim([self.call()])}
+        self.assertEqual(self.outcome(expected, self.reply(0, ladder(self.trace))), "AGREE")
+        self.assertEqual(self.calls[0][1:3], ["trace", "verify"])
+        self.assertEqual(self.outcome(expected, self.reply(0, {})), "DIVERGE")
+
+    def test_tool_call_fixtures_hold_exact_rows_and_valid_link_bytes(self):
+        import hashlib
+        root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+        fixtures = sorted(root.glob("0[0-9][0-9]-tool-call-*/expected-verify.json"))
+        self.assertEqual(len(fixtures), 5)
+        for path in fixtures:
+            with self.subTest(fixture=path.parent.name):
+                expected = runner.trace_expectation(path.read_text())
+                raw = path.with_name("trace.ndjson").read_bytes()
+                self.assertEqual(runner.trace_tool_calls.compare_journal(
+                    raw, expected["harness_tool_calls"], runner.strict_json, runner.json_equal), [])
+                previous = hashlib.sha256(b"nika-trace-v1").hexdigest()
+                for line in raw.splitlines():
+                    self.assertEqual(json.loads(line)["chain"], previous)
+                    previous = hashlib.sha256(line).hexdigest()
+                provenance = json.loads(path.with_name("provenance.json").read_text())
+                self.assertEqual(provenance["trace_sha256"], hashlib.sha256(raw).hexdigest())
+                self.assertIn("NOT an engine-produced", provenance["construction"])
+        cap = root / "029-tool-call-cap-row/expected-verify.json"
+        claim = runner.trace_expectation(cap.read_text())["harness_tool_calls"]["think"]
+        self.assertEqual((len(claim["calls"]), claim["not_recorded"]), (256, 44))
+
+
 class AccessDispatchLaws(unittest.TestCase):
     """An injected route world is judged by the access adapter, never by the plain run door."""
 

@@ -1,0 +1,34 @@
+{
+  "verdict": "clean",
+  "harness_tool_calls": {
+    "think": {
+      "calls": [
+        {
+          "attempt": 1,
+          "iteration": null,
+          "call": {
+            "schema": "nika/harness-tool-call-observation@1",
+            "source": "harness_reported",
+            "tool_call_id": "read-1",
+            "kind": "read",
+            "title": "Read src/lib.rs",
+            "title_bytes": 15,
+            "title_cut": false,
+            "status": "completed",
+            "locations": [
+              "src/lib.rs"
+            ],
+            "locations_more": 0,
+            "raw_input_bytes": 27,
+            "raw_output_bytes": 1534,
+            "updates": 2,
+            "asked": false
+          }
+        }
+      ],
+      "not_recorded": null,
+      "decisions": []
+    }
+  },
+  "note": "Synthetic additive fixture; the rows are the seat's own report. A clean chain does not attest that the seat reported every call, that a call did what its title says, or any permission: decisions are the permit_checked frames."
+}

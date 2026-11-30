@@ -1,0 +1,38 @@
+{
+  "verdict": "clean",
+  "harness_tool_calls": {
+    "think": {
+      "calls": [
+        {
+          "attempt": 1,
+          "iteration": null,
+          "call": {
+            "schema": "nika/harness-tool-call-observation@1",
+            "source": "harness_reported",
+            "tool_call_id": "cmd-1",
+            "kind": "execute",
+            "title": "echo word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word wo … [979 bytes not shown] … ord word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word word end",
+            "title_bytes": 2003,
+            "title_cut": true,
+            "status": "completed",
+            "locations": [],
+            "locations_more": 0,
+            "raw_input_bytes": 2034,
+            "raw_output_bytes": 41,
+            "updates": 1,
+            "asked": true
+          }
+        }
+      ],
+      "not_recorded": null,
+      "decisions": [
+        {
+          "tool_call_id": "cmd-1",
+          "plane": "exec",
+          "decision": "allow"
+        }
+      ]
+    }
+  },
+  "note": "Synthetic additive fixture; the rows are the seat's own report. A clean chain does not attest that the seat reported every call, that a call did what its title says, or any permission: decisions are the permit_checked frames."
+}

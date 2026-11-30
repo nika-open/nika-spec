@@ -50,7 +50,7 @@ walk does not ·
 
 Absent fields mean the fixture makes no claim there. The top-level expectation
 keys are closed to `verdict`, `cost_replay`, `prologue`, `items`,
-`harness_media` and descriptive
+`harness_media`, `harness_tool_calls` and descriptive
 `note`. Unknown assertions and misspellings are fixture errors before any engine
 invocation; an adapter cannot silently ignore a claim it does not implement.
 
@@ -143,6 +143,48 @@ The image fixtures declare synthetic additions and their source digest in
 `provenance.json`. Their offline reader tests are not a live engine result.
 Unknown keys, impossible complete claims and ill-typed expectations fail
 before any engine command; they are never silently ignored.
+
+### Harness tool-call row assertions
+
+`harness_tool_calls` is a nonempty task-id map. Each task has exactly these keys:
+
+```json
+{
+  "calls": [],
+  "not_recorded": null,
+  "decisions": []
+}
+```
+
+`calls` is the ordered list of `{attempt, iteration, call}` rows of that task's
+current observation leg, one per `agent_tool_call_observed` frame that carries
+`harness_tool_call`. A null row expects a malformed or withheld row (the
+producer's `***`, text that is not one JSON object, a row over 64 KiB, or a row
+of another shape). `call` is the closed `nika/harness-tool-call-observation@1`
+row of [17](../../../../spec/17-trace.md#harness-tool-call-observations-additive):
+every key present, `kind` and `status` from their closed words, sizes as
+nonnegative integers or null where the chapter allows it, at most 8 `locations`,
+a title on one line, and a title of more than 1,024 bytes only with
+`title_cut: true` and the ` … [<n> bytes not shown] … ` cut.
+
+`not_recorded` is the positive count the task's last frame carries in
+`harness_tool_calls_not_recorded`, or null when no frame counts calls left out.
+`decisions` lists, in journal order, the `{tool_call_id, plane, decision}` of
+each of the task's `permit_checked` frames that names a `tool_call_id`: the
+join of an ask with its row. A new task start or cache hit resets the leg.
+
+There is no `complete` claim: the journal cannot show that a seat reported
+every call, so a reader asserts the rows it folds, never their completeness.
+Like `harness_media`, this assertion reads the exact frozen journal bytes after
+the native verifier's reply, opens no path a row names, and judges no call:
+the decision stays the `permit_checked` frame's. Unknown keys and ill-typed
+expectations fail before any engine command.
+
+Fixtures `026` to `030` are synthetic variants of `001`, each recording its
+construction in `provenance.json`: a read (`026`), an asked command whose long
+title is cut and whose decision names it (`027`), a call still open when the
+turn ended (`028`), 256 rows and the row counting 44 calls not recorded
+(`029`), and a withheld row (`030`).
 
 Fixtures `011` and `012` retain actual inline and paged item observations
 with `failed`, `cancelled` and `never_started` rows. `013` is the historical

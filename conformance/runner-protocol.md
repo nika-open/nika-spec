@@ -202,6 +202,16 @@ open a reported path or fetch a CAS blob. Actual storage availability and
 image decoding require a separate oracle; synthetic receipt fixtures do not
 prove that an engine or a model produced an image.
 
+`expected-verify.json.harness_tool_calls` checks the tool-call rows a harness
+seat reported, from the same frozen bytes. It is a closed, nonempty map of task
+ids to the ordered rows, the count of calls the task's last row says were not
+recorded, and the decisions that name a call's `tool_call_id`; the
+[trace fixture contract](tests/runtime/trace/README.md#harness-tool-call-row-assertions)
+defines each member. A row is the seat's own report: the assertion claims no
+completeness, opens no path a row names and judges no call. The native
+verifier must still return its admitted verdict on the same journal, and
+invalid expectations refuse before any command.
+
 The expectation document itself must be unambiguous JSON: duplicate object
 keys at any depth and non-JSON numeric constants are fixture errors. If
 `items` is present, it must be a nonempty task-id map; omit it to make no
