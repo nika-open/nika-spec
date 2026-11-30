@@ -4,12 +4,16 @@
 
 The native verifier still owns the chain verdict. This reader inspects the same frozen
 bytes, like the prologue and image assertions. A row is what the adapter reported: nothing
-here proves the seat reported every call, that a call did what its title says, or that a
-call was permitted. The reader names the rows it folded, the count the task's last row
-gives of the calls not recorded, and the decisions that name a call's id; it never calls
-the sequence complete.
+here proves the seat reported every call, that a call did what its kind, title or paths
+say, or that a call was permitted. The reader names the rows it folded (a withheld row as
+`"withheld"`, an unreadable one as `null`), the count the task's last frame gives of the
+rows not recorded, and the decisions that name a call's id with the rows they join; it
+never calls the sequence complete. A frame out of its place (a row past the bound, before
+the task's start or after its terminal, a second or early count frame, a frame with both
+keys or neither) breaks the law, whatever the claim.
 """
 import re
+import unicodedata
 
 CALL_KEYS = {"schema", "source", "tool_call_id", "kind", "title", "title_bytes", "title_cut",
              "status", "locations", "locations_more", "raw_input_bytes", "raw_output_bytes",
@@ -17,20 +21,69 @@ CALL_KEYS = {"schema", "source", "tool_call_id", "kind", "title", "title_bytes",
 KINDS = {"read", "edit", "delete", "move", "search", "execute", "think", "fetch",
          "switch_mode", "other"}
 STATUSES = {"pending", "in_progress", "completed", "failed"}
-DECISION_KEYS = {"tool_call_id", "plane", "decision"}
+DECISION_KEYS = {"tool_call_id", "plane", "decision", "attempt", "iteration", "rows"}
+DECISION_TEXTS = ("tool_call_id", "plane", "decision")
 CLAIM_KEYS = {"calls", "not_recorded", "decisions"}
+TERMINALS = {"task_completed", "task_failed", "task_skipped"}
+WITHHELD = "***"
+ROWS_RECORDED = 256
+MAX_ID_BYTES = 256
+MAX_TITLE_BYTES = 16 * 1024
+MAX_PATH_BYTES = 4 * 1024
 SHOWN_TITLE_BYTES = 1024
+HALF = SHOWN_TITLE_BYTES // 2
 MAX_LOCATIONS = 8
-ROW_BOUND = 64 * 1024
-CUT = re.compile(r" … \[[0-9]+ bytes not shown\] … ")
+# `***` can lengthen a text where a hit is shorter than 3 bytes: a masked id or path holds at
+# most three times its bound. Spec 17 keeps a row's JSON text under 100 KiB; past this bound
+# a reader names it malformed.
+MASKED = 3
+ROW_BOUND = 128 * 1024
+U64 = 2 ** 64 - 1
+CUT = re.compile(r" … \[([1-9][0-9]*) bytes not shown\] … ")
 
 
 def integer(value, minimum=0):
-    return type(value) is int and value >= minimum
+    return type(value) is int and minimum <= value <= U64
+
+
+def size(text):
+    return len(text.encode("utf-8"))
+
+
+def folded(text):
+    """A text the fold left: no control character, no whitespace but U+0020, trimmed."""
+    if text != text.strip(" "):
+        return False
+    return not any(c != " " and (unicodedata.category(c) == "Cc" or c.isspace()) for c in text)
+
+
+def display_cut(title):
+    """A title the display cut made: a head and a tail of 509 to 512 bytes each (a UTF-8
+    scalar is at most 4 bytes), the marker between them."""
+    raw = title.encode("utf-8")
+    for match in CUT.finditer(title):
+        head = size(title[:match.start()])
+        tail = len(raw) - size(title[:match.end()])
+        if HALF - 3 <= head <= HALF and HALF - 3 <= tail <= HALF:
+            return True
+    return False
+
+
+def title_valid(call):
+    """The title folded, masked and cut by spec 17: a `think` call's empty and not cut; a title
+    past the shown bound cut by the display cut; `title_cut` set only by a cut."""
+    shown, cut, sent = call["title"], call["title_cut"], call["title_bytes"]
+    if call["kind"] == "think":
+        return shown == "" and cut is False
+    if not folded(shown):
+        return False
+    if size(shown) > SHOWN_TITLE_BYTES:
+        return cut is True and display_cut(shown)
+    return cut is (sent > MAX_TITLE_BYTES)
 
 
 def call_valid(call):
-    """A well-typed row; a title over its shown bound must say it was cut."""
+    """A well-typed row within its bounds."""
     if not isinstance(call, dict) or set(call) != CALL_KEYS:
         return False
     if call["schema"] != "nika/harness-tool-call-observation@1" \
@@ -45,16 +98,15 @@ def call_valid(call):
     for key in ("raw_input_bytes", "raw_output_bytes"):
         if call[key] is not None and not integer(call[key]):
             return False
+    if size(call["tool_call_id"]) > MASKED * MAX_ID_BYTES:
+        return False
     paths = call["locations"]
     if not isinstance(paths, list) or len(paths) > MAX_LOCATIONS \
-            or not all(isinstance(path, str) for path in paths):
+            or (call["locations_more"] > 0 and len(paths) < MAX_LOCATIONS) \
+            or not all(isinstance(path, str) and folded(path)
+                       and size(path) <= MASKED * MAX_PATH_BYTES for path in paths):
         return False
-    shown = call["title"]
-    if "\n" in shown or "\r" in shown:
-        return False
-    if len(shown.encode("utf-8")) > SHOWN_TITLE_BYTES:
-        return call["title_cut"] and CUT.search(shown) is not None
-    return True
+    return title_valid(call)
 
 
 def row_valid(row):
@@ -64,9 +116,16 @@ def row_valid(row):
         and call_valid(row["call"])
 
 
-def decision_valid(decision):
-    return isinstance(decision, dict) and set(decision) == DECISION_KEYS \
-        and all(isinstance(decision[key], str) and decision[key] for key in DECISION_KEYS)
+def decision_valid(decision, rows):
+    if not isinstance(decision, dict) or set(decision) != DECISION_KEYS:
+        return False
+    joined = decision["rows"]
+    return all(isinstance(decision[key], str) and decision[key] for key in DECISION_TEXTS) \
+        and size(decision["tool_call_id"]) <= MASKED * MAX_ID_BYTES \
+        and integer(decision["attempt"], 1) \
+        and (decision["iteration"] is None or integer(decision["iteration"])) \
+        and isinstance(joined, list) and joined == sorted(set(joined)) \
+        and all(integer(at) and at < rows for at in joined)
 
 
 def validate_expected(expected):
@@ -78,13 +137,20 @@ def validate_expected(expected):
                 or set(claim) != CLAIM_KEYS:
             raise ValueError("harness_tool_calls task requires calls, not_recorded, decisions")
         rows = claim["calls"]
-        if not isinstance(rows, list) or any(row is not None and not row_valid(row) for row in rows):
-            raise ValueError("harness_tool_calls calls must be call rows or null for malformed frames")
-        if claim["not_recorded"] is not None and not integer(claim["not_recorded"], 1):
-            raise ValueError("harness_tool_calls not_recorded must be a positive integer or null")
+        if not isinstance(rows, list) or len(rows) > ROWS_RECORDED \
+                or any(row is not None and row != "withheld" and not row_valid(row)
+                       for row in rows):
+            raise ValueError("harness_tool_calls calls must be at most 256 call rows, "
+                             "\"withheld\" or null for unreadable frames")
+        left_out = claim["not_recorded"]
+        if left_out is not None and not (integer(left_out, 1) and len(rows) == ROWS_RECORDED):
+            raise ValueError("harness_tool_calls not_recorded must be null, or a positive "
+                             "integer after 256 rows")
         decisions = claim["decisions"]
-        if not isinstance(decisions, list) or not all(decision_valid(d) for d in decisions):
-            raise ValueError("harness_tool_calls decisions must be {tool_call_id, plane, decision}")
+        if not isinstance(decisions, list) \
+                or not all(decision_valid(d, len(rows)) for d in decisions):
+            raise ValueError("harness_tool_calls decisions must be {tool_call_id, plane, "
+                             "decision, attempt, iteration, rows}")
 
 
 def fields_of(event):
@@ -101,12 +167,63 @@ def fields_of(event):
 
 
 def parsed_call(raw, loads):
-    if not isinstance(raw, str) or len(raw.encode("utf-8")) > ROW_BOUND:
+    if not isinstance(raw, str) or size(raw) > ROW_BOUND:
         return None
     try:
         return loads(raw)
     except (ValueError, TypeError):
         return None
+
+
+def stamp(fields):
+    """The attempt and item a frame carries, or None when they are not well formed."""
+    attempt, iteration = fields.get("attempt"), fields.get("iteration")
+    if not integer(attempt, 1) or (iteration is not None and not integer(iteration)):
+        return None
+    return attempt, iteration
+
+
+def fresh(started):
+    return {"calls": [], "not_recorded": None, "decisions": [], "started": started,
+            "terminal": False, "bad": False}
+
+
+def observe(state, fields, loads):
+    """Fold one `agent_tool_call_observed` frame into its task's state."""
+    has_row = "harness_tool_call" in fields
+    has_count = "harness_tool_calls_not_recorded" in fields
+    if not state["started"] or state["terminal"] or state["not_recorded"] is not None \
+            or has_row == has_count:
+        state["bad"] = True
+        return
+    if has_count:
+        left_out = fields["harness_tool_calls_not_recorded"]
+        if not integer(left_out, 1) or len(state["calls"]) != ROWS_RECORDED \
+                or stamp(fields) is None:
+            state["bad"] = True
+            return
+        state["not_recorded"] = left_out
+        return
+    if len(state["calls"]) == ROWS_RECORDED:
+        state["bad"] = True
+        return
+    if fields["harness_tool_call"] == WITHHELD:
+        state["calls"].append("withheld")
+        return
+    row = {"call": parsed_call(fields["harness_tool_call"], loads),
+           "attempt": fields.get("attempt"), "iteration": fields.get("iteration")}
+    state["calls"].append(row if row_valid(row) else None)
+
+
+def joined(state):
+    """Each decision with the indexes of the call rows sharing its attempt, item and id."""
+    for decision in state["decisions"]:
+        key = (decision["attempt"], decision["iteration"], decision["tool_call_id"])
+        decision["rows"] = [at for at, row in enumerate(state["calls"])
+                            if isinstance(row, dict)
+                            and (row["attempt"], row["iteration"],
+                                 row["call"]["tool_call_id"]) == key]
+    return {key: state[key] for key in CLAIM_KEYS}
 
 
 def compare_journal(raw, expected, loads, equal):
@@ -128,25 +245,24 @@ def compare_journal(raw, expected, loads, equal):
             if not isinstance(task, str) or task not in expected:
                 continue
             if kind in {"task_started", "task_cache_hit"}:
-                states[task] = {"calls": [], "not_recorded": None, "decisions": []}
+                states[task] = fresh(True)
                 continue
-            state = states.setdefault(task, {"calls": [], "not_recorded": None, "decisions": []})
+            state = states.setdefault(task, fresh(False))
             if kind == "agent_tool_call_observed":
-                left_out = fields.get("harness_tool_calls_not_recorded")
-                if "harness_tool_call" not in fields and integer(left_out, 1):
-                    state["not_recorded"] = left_out
-                    continue
-                row = {"call": parsed_call(fields.get("harness_tool_call"), loads),
-                       "attempt": fields.get("attempt"), "iteration": fields.get("iteration")}
-                state["calls"].append(row if row_valid(row) else None)
+                observe(state, fields, loads)
+            elif kind in TERMINALS:
+                state["terminal"] = True
             elif kind == "permit_checked" and isinstance(fields.get("tool_call_id"), str):
-                state["decisions"].append({key: fields.get(key) for key in DECISION_KEYS})
+                state["decisions"].append({key: fields.get(key) for key in DECISION_KEYS
+                                           if key != "rows"})
         differences = []
         for task, wanted in expected.items():
             state = states.get(task)
             if state is None:
                 differences.append(f"harness_tool_calls {task}: task evidence absent")
-            elif not equal(state, wanted):
+            elif state["bad"]:
+                differences.append(f"harness_tool_calls {task}: a frame breaks the rows' law")
+            elif not equal(joined(state), wanted):
                 differences.append(f"harness_tool_calls {task}: journal rows differ from expectation")
         return differences
     except (ValueError, TypeError, UnicodeError) as error:

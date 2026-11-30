@@ -1010,16 +1010,21 @@ class HarnessToolCallLaws(TraceDoorCase):
         value.update(changes)
         return value
 
-    def claim(self, calls, not_recorded=None, decisions=()):
-        return {"a": {"calls": [None if call is None else
-                                {"attempt": 1, "iteration": None, "call": call}
+    def claim(self, calls, not_recorded=None, decisions=(), iteration=None):
+        return {"a": {"calls": [call if call is None or call == "withheld" else
+                                {"attempt": 1, "iteration": iteration, "call": call}
                                 for call in calls],
                       "not_recorded": not_recorded, "decisions": list(decisions)}}
 
     def row(self, call, **fields):
         value = call if isinstance(call, str) else json.dumps(call)
-        return event("agent_tool_call_observed", task="a", harness_tool_call=value, attempt=1,
-                     **fields)
+        fields.setdefault("attempt", 1)
+        return event("agent_tool_call_observed", task="a", harness_tool_call=value, **fields)
+
+    def count(self, left_out=44, **fields):
+        fields.setdefault("attempt", 1)
+        return event("agent_tool_call_observed", task="a",
+                     harness_tool_calls_not_recorded=left_out, **fields)
 
     def frames(self, *rows):
         return [event("workflow_started"), event("task_started", task="a"), *rows,
@@ -1030,6 +1035,13 @@ class HarnessToolCallLaws(TraceDoorCase):
         return runner.trace_tool_calls.compare_journal(raw, wanted, runner.strict_json,
                                                        runner.json_equal)
 
+    def broken(self, frames, wanted):
+        differences = self.read(frames, wanted)
+        return any("breaks the rows' law" in line for line in differences)
+
+    def full(self):
+        return [self.row(self.call(tool_call_id=f"r{n}")) for n in range(256)]
+
     def test_a_reported_call_is_read_without_opening_its_paths(self):
         wanted = self.claim([self.call()])
         runner.trace_tool_calls.validate_expected(wanted)
@@ -1037,49 +1049,128 @@ class HarnessToolCallLaws(TraceDoorCase):
             self.assertEqual(self.read(self.frames(self.row(self.call())), wanted), [])
         self.assertTrue(self.read(self.frames(self.row(self.call(status="failed"))), wanted))
 
-    def test_the_count_row_is_not_a_call_and_no_count_means_none_left_out(self):
-        count = event("agent_tool_call_observed", task="a", harness_tool_calls_not_recorded=44,
-                      attempt=1)
-        frames = self.frames(self.row(self.call()), count)
-        self.assertEqual(self.read(frames, self.claim([self.call()], not_recorded=44)), [])
-        self.assertTrue(self.read(frames, self.claim([self.call()])))
-        self.assertTrue(self.read(frames, self.claim([self.call()], not_recorded=43)))
-        zero = event("agent_tool_call_observed", task="a", harness_tool_calls_not_recorded=0,
-                     attempt=1)
-        self.assertEqual(self.read(self.frames(zero), self.claim([None])), [])
+    def test_the_count_frame_is_last_after_256_rows_and_never_a_call(self):
+        rows = [self.call(tool_call_id=f"r{n}") for n in range(256)]
+        frames = self.frames(*self.full(), self.count())
+        self.assertEqual(self.read(frames, self.claim(rows, not_recorded=44)), [])
+        self.assertTrue(self.read(frames, self.claim(rows)))
+        self.assertTrue(self.read(frames, self.claim(rows, not_recorded=43)))
+        early = self.frames(self.row(self.call()), self.count())
+        zero = self.frames(*self.full(), self.count(0))
+        second = self.frames(*self.full(), self.count(), self.count(1))
+        after = self.frames(*self.full(), self.count(), self.row(self.call()))
+        past = self.frames(*self.full(), self.row(self.call()))
+        unstamped = self.frames(*self.full(), self.count(attempt=None))
+        for case, bad in enumerate([early, zero, second, after, past, unstamped]):
+            with self.subTest(case=case):
+                self.assertTrue(self.broken(bad, self.claim(rows, not_recorded=44)))
 
-    def test_an_ask_joins_its_row_by_the_decision_id(self):
+    def test_a_frame_with_both_keys_or_neither_breaks_the_law(self):
+        both = event("agent_tool_call_observed", task="a", attempt=1,
+                     harness_tool_call=json.dumps(self.call()),
+                     harness_tool_calls_not_recorded=1)
+        neither = event("agent_tool_call_observed", task="a", attempt=1)
+        for frame in (both, neither):
+            with self.subTest(frame=len(frame["fields"])):
+                self.assertTrue(self.broken(self.frames(frame), self.claim([self.call()])))
+
+    def test_a_row_after_the_terminal_or_before_the_start_breaks_the_law(self):
+        late = self.frames(self.row(self.call()))
+        late.append(self.row(self.call(tool_call_id="late")))
+        early = [event("workflow_started"), self.row(self.call()), event("task_started", task="a"),
+                 event("task_completed", task="a")]
+        self.assertTrue(self.broken(late, self.claim([self.call()])))
+        self.assertEqual(self.read(early, self.claim([])), [], "a new start clears it")
+        unstarted = [event("workflow_started"), self.row(self.call())]
+        self.assertTrue(self.broken(unstarted, self.claim([self.call()])))
+
+    def test_an_ask_joins_its_row_by_attempt_item_and_id(self):
         decision = event("permit_checked", task="a", plane="exec", gate="execute · git",
                          decision="allow", why="permits.exec covers `git`",
                          tool_call_id="cmd-1", attempt=1)
         other = event("permit_checked", task="a", plane="agent", gate="session", decision="allow",
-                      why="confined")
+                      why="confined", attempt=1)
         frames = self.frames(other, decision, self.row(self.call(asked=True)))
-        joined = {"tool_call_id": "cmd-1", "plane": "exec", "decision": "allow"}
+        joined = {"tool_call_id": "cmd-1", "plane": "exec", "decision": "allow", "attempt": 1,
+                  "iteration": None, "rows": [0]}
         wanted = self.claim([self.call(asked=True)], decisions=[joined])
         self.assertEqual(self.read(frames, wanted), [])
         self.assertTrue(self.read(frames, self.claim([self.call(asked=True)])))
+        unjoined = dict(joined, rows=[])
+        self.assertTrue(self.read(frames, self.claim([self.call(asked=True)],
+                                                     decisions=[unjoined])))
+        retried = self.frames(dict(decision, fields=[*decision["fields"][:-1],
+                                                     {"key": "attempt", "value": 2}]),
+                              self.row(self.call(asked=True)))
+        self.assertEqual(self.read(retried, self.claim(
+            [self.call(asked=True)], decisions=[dict(joined, attempt=2, rows=[])])), [],
+            "a decision of another attempt joins no row of this one")
+
+    def test_two_items_naming_the_same_id_never_join_across(self):
+        frames = self.frames(*[frame for item in (0, 1) for frame in (
+            event("permit_checked", task="a", plane="exec", gate="execute · git",
+                  decision="allow" if item == 0 else "deny", why="permits.exec",
+                  tool_call_id="call_0", attempt=1, iteration=item),
+            self.row(self.call(tool_call_id="call_0", asked=True), iteration=item))])
+        rows = [{"attempt": 1, "iteration": item,
+                 "call": self.call(tool_call_id="call_0", asked=True)} for item in (0, 1)]
+        decisions = [{"tool_call_id": "call_0", "plane": "exec",
+                      "decision": "allow" if item == 0 else "deny", "attempt": 1,
+                      "iteration": item, "rows": [item]} for item in (0, 1)]
+        wanted = {"a": {"calls": rows, "not_recorded": None, "decisions": decisions}}
+        runner.trace_tool_calls.validate_expected(wanted)
+        self.assertEqual(self.read(frames, wanted), [])
+        crossed = {"a": {"calls": rows, "not_recorded": None,
+                         "decisions": [dict(d, rows=[0, 1]) for d in decisions]}}
+        self.assertTrue(self.read(frames, crossed))
 
     def test_a_cut_title_must_say_so_and_fit_its_bound(self):
         cut = "a" * 512 + " … [979 bytes not shown] … " + "z" * 512
-        self.assertTrue(runner.trace_tool_calls.call_valid(self.call(title=cut, title_cut=True,
-                                                                     title_bytes=2003)))
+        wide = "é" * 255 + " … [976 bytes not shown] … " + "é" * 255
+        good = [self.call(title=cut, title_cut=True, title_bytes=2003),
+                self.call(title=wide, title_cut=True, title_bytes=2000),
+                self.call(title="git …", title_cut=True, title_bytes=20000),
+                self.call(kind="think", title="", title_bytes=44),
+                self.call(kind="switch_mode", title="Switch to ***"),
+                self.call(tool_call_id="x" * 253 + "…"),
+                self.call(locations=["p"] * 8, locations_more=3)]
+        for case, call in enumerate(good):
+            with self.subTest(good=case):
+                self.assertTrue(runner.trace_tool_calls.call_valid(call))
         bad = [self.call(title=cut, title_cut=False), self.call(title="a" * 1025),
-               self.call(title="two\nlines"), self.call(locations=["p"] * 9),
+               self.call(title="a" * 600 + " … [979 bytes not shown] … " + "z" * 424,
+                         title_cut=True),
+               self.call(title=cut.replace("979", "0979"), title_cut=True),
+               self.call(title=cut.replace("979", "1,979"), title_cut=True),
+               self.call(title="two\nlines"), self.call(title=" git"), self.call(title="git\t"),
+               self.call(title="git", title_cut=True), self.call(title_bytes=20000),
+               self.call(kind="think", title="weighing it", title_bytes=11),
+               self.call(kind="think", title="", title_cut=True),
+               self.call(tool_call_id="x" * 769), self.call(locations=["a\nb"]),
+               self.call(locations=["p" * 12289]), self.call(locations=["p"], locations_more=1),
+               self.call(locations=["p"] * 9),
                self.call(kind="shell"), self.call(status="done"), self.call(updates=-1),
-               self.call(asked=0), self.call(raw_input_bytes=True),
+               self.call(updates=2 ** 64), self.call(asked=0), self.call(raw_input_bytes=True),
                self.call(raw_input={"command": "git"}), self.call(source="verified")]
         for case, call in enumerate(bad):
-            with self.subTest(case=case):
+            with self.subTest(bad=case):
                 self.assertFalse(runner.trace_tool_calls.call_valid(call))
 
-    def test_malformed_withheld_and_oversized_rows_are_null(self):
-        for raw in ["***", "{", "[]", json.dumps({"schema": "other@1"}),
-                    " " * (64 * 1024 + 1)]:
+    def test_a_withheld_row_is_named_and_malformed_or_oversized_rows_are_null(self):
+        frames = self.frames(self.row("***"))
+        self.assertEqual(self.read(frames, self.claim(["withheld"])), [])
+        self.assertTrue(self.read(frames, self.claim([None])), "withheld is not malformed")
+        for raw in ["{", "[]", "****", json.dumps({"schema": "other@1"}),
+                    " " * (128 * 1024 + 1)]:
             with self.subTest(raw=raw[:20]):
                 frames = self.frames(self.row(raw))
                 self.assertEqual(self.read(frames, self.claim([None])), [])
                 self.assertTrue(self.read(frames, self.claim([self.call()])))
+        largest = self.call(tool_call_id="\u0001" * 256, kind="edit",
+                            locations=['"' * 4096] * 8, title_bytes=2 ** 64 - 1, title_cut=True)
+        self.assertGreater(len(json.dumps(largest, separators=(",", ":"))), 64 * 1024)
+        self.assertEqual(self.read(self.frames(self.row(largest)), self.claim([largest])), [],
+                         "a legal row past 64 KiB is read")
 
     def test_a_new_start_resets_the_task_rows(self):
         frames = self.frames(self.row(self.call(tool_call_id="old")))
@@ -1088,13 +1179,23 @@ class HarnessToolCallLaws(TraceDoorCase):
         self.assertEqual(self.read(frames, self.claim([self.call()])), [])
 
     def test_unknown_and_mistyped_expectations_refuse_before_any_engine_call(self):
+        decision = {"tool_call_id": "cmd-1", "plane": "exec", "decision": "allow",
+                    "attempt": 1, "iteration": None, "rows": [0]}
         mutations = [lambda x: x["a"].update(complete=True),
                      lambda x: x["a"].update(not_recorded=0),
                      lambda x: x["a"].update(not_recorded=True),
+                     lambda x: x["a"].update(not_recorded=4),
+                     lambda x: x["a"].update(calls=["withheld"] * 257),
+                     lambda x: x["a"].update(calls=["hidden"]),
                      lambda x: x["a"].update(decisions=[{"tool_call_id": "cmd-1"}]),
+                     lambda x: x["a"].update(decisions=[dict(decision, attempt=None)]),
+                     lambda x: x["a"].update(decisions=[dict(decision, rows=[1])]),
+                     lambda x: x["a"].update(decisions=[dict(decision, rows=[0, 0])]),
                      lambda x: x["a"]["calls"][0].update(attempt=0),
                      lambda x: x["a"]["calls"][0]["call"].update(kind="shell"),
                      lambda x: x.update({"": x["a"]})]
+        self.assertEqual(runner.trace_tool_calls.validate_expected(
+            self.claim([self.call()], decisions=[decision])), None)
         for mutate in mutations:
             wanted = self.claim([self.call()])
             mutate(wanted)
@@ -1120,7 +1221,7 @@ class HarnessToolCallLaws(TraceDoorCase):
         import hashlib
         root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
         fixtures = sorted(root.glob("0[0-9][0-9]-tool-call-*/expected-verify.json"))
-        self.assertEqual(len(fixtures), 5)
+        self.assertEqual(len(fixtures), 7)
         for path in fixtures:
             with self.subTest(fixture=path.parent.name):
                 expected = runner.trace_expectation(path.read_text())
@@ -1134,6 +1235,9 @@ class HarnessToolCallLaws(TraceDoorCase):
                 provenance = json.loads(path.with_name("provenance.json").read_text())
                 self.assertEqual(provenance["trace_sha256"], hashlib.sha256(raw).hexdigest())
                 self.assertIn("NOT an engine-produced", provenance["construction"])
+                verify = provenance["derived_by"]["verify"]
+                self.assertEqual((verify["argv"][1:3], verify["exit"]), (["trace", "verify"], 0))
+                self.assertIs(provenance["engine"]["released"], False)
         cap = root / "029-tool-call-cap-row/expected-verify.json"
         claim = runner.trace_expectation(cap.read_text())["harness_tool_calls"]["think"]
         self.assertEqual((len(claim["calls"]), claim["not_recorded"]), (256, 44))
