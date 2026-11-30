@@ -211,10 +211,12 @@ defines each member. A row is the seat's own report: the assertion claims no
 completeness, opens no path a row names and judges no call. The native
 verifier must still return its admitted verdict on the same journal, and
 invalid expectations refuse before any command. A frame out of its place (a
-row past the bound or after its task's terminal, an early or second count
-frame) is a difference whatever the claim. Synthetic tool-call fixtures do
-not prove that an engine or a seat produced their rows: a passing assertion
-judges the reader and the chain, not what a harness reports.
+row past the bound, before its task's start, after its task's terminal or
+after the run's terminal workflow frame, an early or second count frame) is a
+difference whatever the claim, and a later start of the task does not clear
+it. Synthetic tool-call fixtures do not prove that an engine or a seat
+produced their rows: a passing assertion judges the reader and the chain, not
+what a harness reports.
 
 The expectation document itself must be unambiguous JSON: duplicate object
 keys at any depth and non-JSON numeric constants are fixture errors. If

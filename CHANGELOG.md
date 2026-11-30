@@ -26,13 +26,15 @@ engine at its next `SPEC_PIN` bump.
   id, kind, title, last status, up to 8 paths and the count of the others,
   the sizes of its raw input and output (never their bytes), the number of
   updates, and whether the harness asked about it.
-- Each text is bounded as received (an id to 256 bytes, a title to 16,384,
-  a path to 4,096), then folded onto one line and masked, a secret's head
-  of 4 bytes or more at a bound masked, before the display cut: a title
-  shows at most 1,024 bytes, its first and last 512 around the count of
-  bytes left out, with no digest. A `think` call keeps its row but not its
-  title. A row the producer withholds is exactly `***`, never a call. A
-  task records at most 256 rows; one more frame counts the rows left out.
+- Each title and path is bounded as received (a title to 16,384 bytes, a
+  path to 4,096), then folded onto one line and masked, a secret's head of
+  4 bytes or more at a bound masked, before the display cut: a title shows
+  at most 1,024 bytes, its longest head and tail of at most 512 bytes each
+  around the count of bytes left out, with no digest. An id is bounded to
+  256 bytes and never folded; it is masked where a whole secret occurs in
+  it, with no head rule. A `think` call keeps its row but not its title. A
+  row the producer withholds is exactly `***`, never a call. A task records
+  at most 256 rows; one more frame counts the rows left out.
 - The `permit_checked` frame of an ask names the call's `tool_call_id` and,
   like every harness decision, carries the task's attempt and item, so a
   reader joins a decision to its row by task, attempt, item and id. A row is
