@@ -16,6 +16,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · the tool calls a harness seat reported, in the trace (2026-11-30)
+
+- 17 gains `agent_tool_call_observed`
+  ([17 §Harness tool-call observations](./spec/17-trace.md#harness-tool-call-observations-additive)):
+  one row per tool call a harness seat reported in its turn, asked or not,
+  written at its final status or at the turn's end with the last status it
+  reported. The `nika/harness-tool-call-observation@1` row holds the call's
+  id, kind, title, last status, up to 8 paths and the count of the others,
+  the sizes of its raw input and output (never their bytes), the number of
+  updates, and whether the harness asked about it.
+- Each title and path is bounded as received (a title to 16,384 bytes, a
+  path to 4,096), then folded onto one line and masked, a secret's head of
+  4 bytes or more at a bound masked, before the display cut: a title shows
+  at most 1,024 bytes, its longest head and tail of at most 512 bytes each
+  around the count of bytes left out, with no digest. An id is bounded to
+  256 bytes and never folded; it is masked where a whole secret occurs in
+  it, with no head rule. A `think` call keeps its row but not its title. A
+  row the producer withholds is exactly `***`, never a call. A task records
+  at most 256 rows; one more frame counts the rows left out.
+- The `permit_checked` frame of an ask names the call's `tool_call_id` and,
+  like every harness decision, carries the task's attempt and item, so a
+  reader joins a decision to its row by task, attempt, item and id. A row is
+  the adapter's own report: never a decision, a judgment, or proof that the
+  seat reported every call.
+- Fixtures: `runtime/trace/026` to `032`, read by the new
+  `expected-verify.json.harness_tool_calls` assertion.
+
 ### Changed · a secret never declassifies into a route field (2026-11-27)
 
 - 01 §egress now names the **route fields**: a task's `model:`, an `exec:`
