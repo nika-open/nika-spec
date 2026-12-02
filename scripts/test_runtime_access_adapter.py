@@ -222,7 +222,12 @@ def success(fields, task="summarize"):
                    "fields": fields}}
 
 
-def failure(code, task="summarize"):
+# A task that fails on its declared route records the canonical code (05 §Taxonomy
+# ownership): the engine's access numbers belong to the admission plane.
+TASK_CODE = "NIKA-INFER-001"
+
+
+def failure(code=TASK_CODE, task="summarize"):
     return {task: {"kind": "task_failed",
                    "outcome": {"class": "failure", "payload": {"error": {"code": code,
                                                                          "message": "refused"}}}}}
@@ -478,7 +483,7 @@ class LegacyAndRefusalLaws(ScriptedEngineCase):
         self.assertVerdict("004", plan, "DIVERGE", "observed.acp_config_before_first_prompt")
 
     def test_session_refusals_agree_only_with_zero_prompts(self):
-        refused = {"state": "failure", "tasks": failure("NIKA-1805")}
+        refused = {"state": "failure", "tasks": failure()}
         for fixture, actions in [("008", [("model", MODEL)]), ("009", [("model", MODEL)]),
                                  ("010", []), ("011", [("model", MODEL), ("reasoning_effort", "high")])]:
             with self.subTest(fixture=fixture):
@@ -502,8 +507,11 @@ class LegacyAndRefusalLaws(ScriptedEngineCase):
         plan = {"steps": [session(("model", MODEL), ("reasoning_effort", "xhigh"))],
                 "tasks": success(receipt_fields(configured(effort="xhigh"), requirement(effort="xhigh")))}
         self.assertVerdict("008", plan, "DIVERGE", "workflow_state: want failure")
-        plan = {"state": "failure", "tasks": failure("NIKA-1804"), "steps": [session(("model", MODEL))]}
-        self.assertVerdict("008", plan, "DIVERGE", "error_code: want NIKA-1805")
+        # The engine's internal number in place of the canonical code is another code.
+        for number in ("NIKA-1805", "NIKA-1804"):
+            with self.subTest(code=number):
+                plan = {"state": "failure", "tasks": failure(number), "steps": [session(("model", MODEL))]}
+                self.assertVerdict("008", plan, "DIVERGE", f"error_code: want {TASK_CODE}")
 
 
 class ServiceTierLaws(ScriptedEngineCase):
@@ -606,7 +614,7 @@ class ServiceTierLaws(ScriptedEngineCase):
                                    "DIVERGE", witness)
 
     def test_tier_refusals_agree_only_with_zero_prompts(self):
-        refused = {"state": "failure", "tasks": failure("NIKA-1805")}
+        refused = {"state": "failure", "tasks": failure()}
         legacy = (("set_model", MODEL),)
         for fixture, actions in [("021", SELECT), ("023", SELECT), ("024", (*SELECT, FAST)),
                                  ("025", legacy), ("026", SELECT)]:
@@ -630,7 +638,7 @@ class ServiceTierLaws(ScriptedEngineCase):
     def test_the_unconfirmed_read_back_holds_everything_but_the_tier(self):
         # 024's premise on the peer's own record: the unchanged configuration reads
         # the model and the effort back as asked, and only the tier differs.
-        plan = {"state": "failure", "tasks": failure("NIKA-1805"), "steps": [session(*SELECT, FAST)]}
+        plan = {"state": "failure", "tasks": failure(), "steps": [session(*SELECT, FAST)]}
         lines = self.assertVerdict("024", plan, "AGREE")
         facts = next(line for line in lines if "acp session facts" in line)
         for fact in (f"configured_model={MODEL!r}", "configured_effort='high'",
@@ -641,8 +649,10 @@ class ServiceTierLaws(ScriptedEngineCase):
         plan = {"steps": [session(*SELECT)], "tasks": success(receipt_fields(
             configured(tier=tier_record()), requirement(tier="fast")))}
         self.assertVerdict("021", plan, "DIVERGE", "workflow_state: want failure")
-        plan = {"state": "failure", "tasks": failure("NIKA-1800"), "steps": [session(*SELECT)]}
-        self.assertVerdict("021", plan, "DIVERGE", "error_code: want NIKA-1805")
+        for number in ("NIKA-1800", "NIKA-1805"):
+            with self.subTest(code=number):
+                plan = {"state": "failure", "tasks": failure(number), "steps": [session(*SELECT)]}
+                self.assertVerdict("021", plan, "DIVERGE", f"error_code: want {TASK_CODE}")
 
     def test_tier_record_lies_and_contradictions_never_agree(self):
         req = requirement(tier="fast")
@@ -895,7 +905,7 @@ class ApiAndDeathLaws(ScriptedEngineCase):
                                    "DIVERGE", "admission")
 
     def test_a_dead_session_fails_on_its_route_and_nowhere_else(self):
-        died = {"state": "failure", "tasks": failure("NIKA-1804"),
+        died = {"state": "failure", "tasks": failure(),
                 "steps": [SIGN_IN, session(("model", MODEL), ("reasoning_effort", "high"), ("prompt",))]}
         self.assertVerdict("013", died, "AGREE")
         for label, step, witness in [
@@ -908,6 +918,8 @@ class ApiAndDeathLaws(ScriptedEngineCase):
                 self.assertVerdict("013", dict(died, steps=died["steps"] + [step]), "DIVERGE", witness)
         self.assertVerdict("013", dict(died, state="success", tasks=success(
             receipt_fields(configured(), requirement()))), "DIVERGE", "workflow_state")
+        self.assertVerdict("013", dict(died, tasks=failure("NIKA-1804")), "DIVERGE",
+                           f"error_code: want {TASK_CODE}")
 
 
 class CrashLaws(ScriptedEngineCase):

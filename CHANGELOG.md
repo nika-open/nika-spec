@@ -16,6 +16,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Fixed · a task that fails on its declared route records the canonical code (2026-12-02)
+
+- The ten `runtime/access-harness` fixtures whose task fails on its declared
+  route (`008` to `011`, `013`, `021`, `023` to `026`) recorded the reference
+  engine's internal access number as the task's `error_code` (`NIKA-1805`, and
+  `NIKA-1804` for the session that dies). They record `NIKA-INFER-001`.
+- What it corrects: 05 §Taxonomy ownership already says an engine's internal
+  codes never stand in a workflow-visible error in place of the canonical
+  form, and a task's error is workflow-visible. A workflow could not name the
+  number in `retry.on_codes` or `on_error.on_codes`, whose pattern is the
+  canonical one. No chapter changes.
+- An admission refusal has no task: its `admission.error_code` keeps the
+  engine's execution-access family (`NIKA-1800`..`NIKA-1849`), as before. The
+  fixtures' README says which plane records which code, the coverage matrix
+  rows follow, and the access contract test and the command adapter's tests
+  refuse an internal number as a failed task's code.
+
 ### Added · the tool calls a harness seat reported, in the trace (2026-11-30)
 
 - 17 gains `agent_tool_call_observed`

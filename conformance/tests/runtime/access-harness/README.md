@@ -135,8 +135,14 @@ reference engine refuses, because that decides the observable shape:
 | session | only the live session reveals it (a model it does not advertise, an effort it does not offer after the model is selected, a service tier it does not offer after the model and the effort are selected or has no option to apply, a read-back that does not hold the selection) | the task fails before its first prompt · `observed.acp_prompts: 0` |
 | mid-run | the session dies after the prompt | the task fails · no other route is tried |
 
-Recorded codes are the reference engine's execution-access family
-(`NIKA-1800`..`NIKA-1849`); the spec mints none of them. A transient session
+The two planes record different codes. An admission refusal has no task: its
+`admission.error_code` is the reference engine's execution-access family
+(`NIKA-1800`..`NIKA-1849`), and the spec mints none of them. A task that
+fails on its declared route, refused by the session or left by a session that
+died, records the canonical `NIKA-INFER-001`: a task's error is
+workflow-visible, so it never carries an engine's internal number
+([05 §Taxonomy ownership](../../../../spec/05-errors.md#taxonomy-ownership--the-spec-table-is-normative--engines-derive)),
+and `retry.on_codes` and `on_error.on_codes` can name it. A transient session
 failure may be retried on the SAME declared route, never on another.
 
 ## The command adapter

@@ -35,9 +35,12 @@ FIRST_ACCESS_FIXTURE = 33
 ACCESS_SUBJECT = re.compile(r"^\s*(run|access|service_tier):", re.M)
 ENVELOPE_KEYS = {"nika", "model", "inputs", "const", "secrets", "permits", "run", "tasks", "outputs"}
 ACCESS_LAWS = {"LAW-SURFACE-0503", "LAW-GRAMMAR-0502", "LAW-GRAMMAR-0503", "LAW-CONF-0501"}
-# The reference engine's execution-access family (NIKA-1800..1849). A refusal
-# fixture records the code the engine emits; it never mints one here.
+# The reference engine's execution-access family (NIKA-1800..1849). An admission
+# refusal records the code the engine emits; it never mints one here.
 ACCESS_CODE = re.compile(r"^NIKA-18[0-4][0-9]$")
+# A task's error is workflow-visible (05 §Taxonomy ownership): a task that fails on
+# its declared route records the canonical code, never an internal number.
+TASK_CODE = "NIKA-INFER-001"
 KEBAB = re.compile(r"^[a-z][a-z0-9-]*$")
 MODEL_ID = re.compile(r"^[a-z][a-z0-9-]*/\S+$")
 VERBS = ("infer", "exec", "invoke", "agent")
@@ -247,13 +250,13 @@ def exact_counts(observed: dict, want: dict) -> list[str]:
 
 
 def failed_tasks(expected: dict) -> list[str]:
-    """A failing run whose every asserted task failed with an access-family code."""
+    """A failing run whose every asserted task failed with the canonical code."""
     tasks = expected.get("tasks", {})
     if expected.get("workflow_state") != "failure" or not tasks:
         return ["the run fails and names the failed task"]
-    return [f"task {name} fails with an access-family code (NIKA-1800..1849)"
+    return [f"task {name} fails with the canonical code {TASK_CODE}, never an internal number"
             for name, task in tasks.items()
-            if task.get("status") != "failure" or not ACCESS_CODE.match(str(task.get("error_code")))]
+            if task.get("status") != "failure" or task.get("error_code") != TASK_CODE]
 
 
 def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
@@ -741,7 +744,7 @@ class TheJudgeHasTeeth(unittest.TestCase):
         with self.subTest(case="an admission refusal claimed as a task failure"):
             self.assertTrue(self.caught(lambda w, r, e: (e.clear(), e.update(
                 {"admission": {"accepted": True}, "workflow_state": "failure",
-                 "tasks": {"summarize": {"status": "failure", "error_code": "NIKA-1800"}},
+                 "tasks": {"summarize": {"status": "failure", "error_code": TASK_CODE}},
                  "observed": dict(zero)})), refusals["027"]))
         with self.subTest(case="the unbound route served at its own default tier"):
             self.assertTrue(self.caught(lambda w, r, e: (e.clear(), e.update(
@@ -756,7 +759,7 @@ class TheJudgeHasTeeth(unittest.TestCase):
             r["access_routes"]["codex"]["acp"]["models"]["openai/gpt-5.5"]["effort"] = ["low"]
             e.clear()
             e.update({"admission": {"accepted": True}, "workflow_state": "failure",
-                      "tasks": {"summarize": {"status": "failure", "error_code": "NIKA-1805"}},
+                      "tasks": {"summarize": {"status": "failure", "error_code": TASK_CODE}},
                       "observed": dict(zero)})
 
         def admission_refusal(w, r, e):
@@ -786,8 +789,17 @@ class TheJudgeHasTeeth(unittest.TestCase):
             self.assertTrue(self.caught(lambda w, r, e: (
                 admission_refusal(w, r, e), e.clear(), e.update(
                     {"admission": {"accepted": True}, "workflow_state": "failure",
-                     "tasks": {"summarize": {"status": "failure", "error_code": "NIKA-1803"}},
+                     "tasks": {"summarize": {"status": "failure", "error_code": TASK_CODE}},
                      "observed": dict(zero)}))))
+        # A task's error is workflow-visible: an engine's internal number is never its code,
+        # and no other canonical code stands in for the declared route's failure.
+        for label, code in {"the engine's refusal number": "NIKA-1805",
+                            "the engine's session number": "NIKA-1804",
+                            "another canonical code": "NIKA-AGENT-001",
+                            "no code": None}.items():
+            with self.subTest(case="a failed task's code", code=label):
+                self.assertTrue(self.caught(lambda w, r, e, code=code: (
+                    session_refusal(w, r, e), e["tasks"]["summarize"].update(error_code=code))))
 
     def test_an_api_responder_is_recorded_verbatim(self):
         workflow, run, expected = load(HARNESS / "005-file-api-attested-responder-recorded")
@@ -805,8 +817,11 @@ class TheJudgeHasTeeth(unittest.TestCase):
             r["access_routes"]["codex"]["cli"] = {"available": True}
             r["access_routes"]["openai"] = {"api": {"configured": True}}
             e["workflow_state"] = "failure"
-            e["tasks"] = {"summarize": {"status": "failure", "error_code": "NIKA-1804"}}
+            e["tasks"] = {"summarize": {"status": "failure", "error_code": TASK_CODE}}
         self.assertEqual(judge(*self.mutated(dies)), [])
+        with self.subTest(mutation="the engine's session number as the task's code"):
+            self.assertTrue(self.caught(lambda w, r, e: (
+                dies(w, r, e), e["tasks"]["summarize"].update(error_code="NIKA-1804"))))
         for label, reroute in {"re-routed to the API": {"api_inference_requests": 1},
                                "re-routed to the direct CLI": {"cli_invocations": 1},
                                "claimed success": None}.items():
