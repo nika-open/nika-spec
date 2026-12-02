@@ -5,7 +5,11 @@ implementation: run every workflow here through YOUR engine and match each
 file's **declared intent**. Five pillars — `envelope/` · `variables/` ·
 `verbs/` · `errors/` · `dag/` (the tree is the count: `ls <pillar>/*.nika`
 — hand-typed totals rotted twice) — all runnable offline (`mock/*` models only · no keys · no
-network · deterministic).
+network · deterministic). Beside the pillars, a few folders group cases that need a file next to
+them: `composition/` (a child workflow), and `connections/`, `connections-kept-header/` and
+`connections-plain-http/` (a project `nika.yaml`, read from the workflow file's own directory).
+The reference runner's `*/*.nika` loop reaches them as it reaches the pillars; the cases whose
+run would call the network declare `check-pass (static only)`.
 
 ```sh
 conformance/run.sh /path/to/your-engine   # PASS / DRIFT / BUG / DIVERGENT

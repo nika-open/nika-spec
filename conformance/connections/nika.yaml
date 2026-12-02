@@ -1,0 +1,19 @@
+# The project every fixture of this folder belongs to: a workflow's project
+# file is the nearest nika.yaml above the workflow file's own directory
+# (spec 01 §connections). FAKE_API_KEY_FOR_TEST is the corpus's one dummy
+# secret (run.sh exports it).
+nika: connections-conformance
+connections:
+  api:
+    base_url: "https://api.example.com/v1"
+    credential: { source: env, key: FAKE_API_KEY_FOR_TEST }
+    http: { header: "X-Api-Token" }
+  public-api:
+    base_url: "https://public.example.com"
+    credential: { source: env, key: FAKE_API_KEY_FOR_TEST }
+    http: { header: "X-Api-Token" }
+    reads_private: false
+  intl:
+    base_url: "https://bücher.example"
+    credential: { source: env, key: FAKE_API_KEY_FOR_TEST }
+    http: { header: "X-Api-Token" }

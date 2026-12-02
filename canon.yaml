@@ -7,7 +7,7 @@
 #   sealed outcome_class enum) · the 15 ledger sections (canon/EXCEPTIONS.md ·
 #   SSOT-1 §18) stay AUTHORED and are carried verbatim — editing those is legal.
 # regenerate: python3 scripts/ssot-compiler.py --emit-canon
-# body-sha256: 77f6668d9b550c1ce06cdbb3bd1f69a40928905bc511fd60fe77e013f29b863f
+# body-sha256: 685682ae6458b2c7050a5e1360071fe16659827a4e2d47e4cb6238e7c8621f63
 #   (digest of every byte below the end-of-header line · detached self-hash per PAA-006)
 # ---- end generated header (SSOT-1 §21-23 · the canon flip · C0)
 # nika canonical registry · the single source of truth for Nika canonical facts
@@ -65,7 +65,7 @@ counts:
   templates: 22
   error_namespaces: 25
   error_categories: 12
-  error_codes: 112
+  error_codes: 117
   pillars: 5
   # ---- extended v0.2 · 2026-05-27 · lifecycle + diamond + steal + severity
   lifecycle_product: 4
@@ -317,7 +317,7 @@ error_categories:
 # check binds the prose table to it (same row set · same fields).
 # transient · false | engine-assessed
 error_codes:
-  count: 112
+  count: 117
   scope: spec-normative floor only · per-builtin and per-provider codes resolve through nika explain and are not enumerated here
   reference: spec/05-errors.md
   items:
@@ -353,6 +353,7 @@ error_codes:
     - { code: NIKA-PARSE-026, category: validation_error, transient: "false", failure: "a declared entropy x clock contradiction · entropy: ambient paired with clock: virtual — the ambient declaration contradicts the determinism demand (NEP-0010 · F-P3)" }
     - { code: NIKA-PARSE-027, category: validation_error, transient: "false", failure: "a declared entropy x clock contradiction · entropy: none | seeded paired with clock: system — deterministic journals cannot ride the wall clock (NEP-0010 · F-P3)" }
     - { code: NIKA-PARSE-028, category: validation_error, transient: "false", failure: "entropy: none declares strict determinism while a structural randomness source is consumed (a live retry jitter · nika:uuid) — the strict declaration cannot hold (NEP-0010 · F-P3 · judged at check)" }
+    - { code: NIKA-PARSE-029, category: validation_error, transient: "false", failure: "a connections: entry of nika.yaml is refused — a base_url that is not a literal https URL with a host and without userinfo, query or fragment · a credential outside the env/file store set · no http/mcp presentation · a template in headers: · a presentation header repeated in headers: · Host, Forwarded, X-Forwarded-* or a hop-by-hop header, header names compared case-insensitively · an unknown key" }
     - { code: NIKA-COMP-001, category: validation_error, transient: "false", failure: "invoke.workflow: target is not statically resolvable (templated · malformed · unpinned registry ref · a pinned registry ref until registry children run) — a call graph you cannot draw before the run cannot be bounded (spec 14)" }
     - { code: NIKA-COMP-002, category: security_error, transient: "false", failure: "the child workflow's effect boundary exceeds the parent capped by the call-site declaration (Authority(child) subset of Authority(parent) intersect declared · spec 14 laws 3/4)" }
     - { code: NIKA-COMP-003, category: validation_error, transient: "false", failure: "the static call graph is not acyclic (self-launch · cycle · spec 14 law 7 · NIKA-SEC-003 is the runtime depth backstop)" }
@@ -376,7 +377,7 @@ error_codes:
     - { code: NIKA-TYPE-006, category: validation_error, transient: "false", failure: "regex pattern outside the locked dialect (backreference · lookaround · named group · inline flags · lazy/possessive · word-boundary · unicode-class — spec 09 §the regex dialect)" }
     - { code: NIKA-TYPE-007, category: validation_error, transient: "false", failure: "a schema file (schema: { file: }) holds no JSON Schema: it parses as neither JSON nor YAML under the profile, holds no mapping, or holds a $ref that leaves the file — judged at compose time, after the read law (spec 02 §Project files)" }
     - { code: NIKA-TYPE-101, category: validation_error, transient: "false", failure: "run-time contract violation — the decoded value does not fit returns: (exec:/invoke: lane)" }
-    - { code: NIKA-VAR-001, category: variable_error, transient: "false", failure: "unresolved reference (unknown namespace entry · undeclared inputs/const/secrets/with key)" }
+    - { code: NIKA-VAR-001, category: variable_error, transient: "false", failure: "unresolved reference (unknown namespace entry · undeclared inputs/const/secrets/with key · a declared secret, or a connection credential, whose env var or file is missing at run)" }
     - { code: NIKA-VAR-002, category: variable_error, transient: "false", failure: "binding cardinality — a jq binding emitted zero or multiple values" }
     - { code: NIKA-VAR-003, category: validation_error, transient: "false", failure: "provably-invalid path into a declared schema (static walk)" }
     - { code: NIKA-VAR-004, category: variable_error, transient: "false", failure: "jq runtime error while evaluating a binding" }
@@ -427,6 +428,9 @@ error_codes:
     - { code: NIKA-SEC-014, category: security_error, transient: "false", failure: "the affirmative-consent law — a confirm-mode human gate (invoke: nika:prompt · mode absent or confirm) reaches an egress-capable task over a route no affirmative gate closes: a REFUSED confirm settles success with value false, so a bare after: { gate: success } edge, a when: that never reads the answer, and a when: provably true on the refusal all let the effect through · the gate is credited only when every route consumes the answer and proves false on it (the Kleene-falsifiable when: · when: false · a closer confirm gate owns its closure) · an undecidable gate (a nested binding · a non-fragment expression) defers to the advisory hint, never a refusal (NEP-0020 · P0-2 of the 2026-07-30 audit)" }
     - { code: NIKA-SEC-015, category: security_error, transient: "false", failure: "the order law — an exec: task sits transitively downstream of a net-effecting task (nika:fetch · nika:notify) over the derived graph (with: data edges ∪ after: control edges) · content the workflow did not author must not reach a shell · UNCONDITIONAL: no block declares it and none can disable it" }
     - { code: NIKA-SEC-016, category: security_error, transient: "false", failure: "the effect-safe retry law — a declared retry: (max_attempts > 1) on a nika:fetch whose method replays side effects (POST · PUT · DELETE · PATCH) with no idempotency-key header: the failure may be ambiguous (the server may have committed before the socket dropped or the error was emitted), so the engine types the keyless call's failures non-transient and the declared retry is refused statically (an on_codes: retry would blind-replay regardless of transient) · pair an idempotency-key header (the receiver dedups the replay) or drop the retry: — GET/HEAD retry free (issue #1371)" }
+    - { code: NIKA-SEC-017, category: security_error, transient: "false", failure: "a connection request leaves its connection — through its path (the resolved URL's origin differs from the base URL's, or its path does not keep the base path segment by segment · at check for a literal path, before the request otherwise) or through a redirect to another origin (refused before any contact, the diagnostic names the host)" }
+    - { code: NIKA-SEC-018, category: security_error, transient: "false", failure: "a connection fetch sets a header the transport keeps for itself — the connection's presentation header, Host, Forwarded, X-Forwarded-* or a hop-by-hop header, header names compared case-insensitively · at check, and again by the transport for a header a template renders" }
+    - { code: NIKA-SEC-019, category: security_error, transient: "false", failure: "the response of a connection whose on_echo: is fail carries its credential — the diagnostic names the connection and the forms found, never the value" }
     - { code: NIKA-TIMEOUT-001, category: timeout_error, transient: "false", failure: "task (or for_each iteration) exceeded timeout:" }
     - { code: NIKA-CANCEL-001, category: cancelled, transient: "false", failure: "task cancelled (workflow failure gate · user cancellation)" }
     - { code: NIKA-ASSERT-001, category: validation_error, transient: "false", failure: "an assert: claims a level the evidence does not support (a StaticProof the IR cannot decide · a mis-leveled obligation · spec 15)" }
@@ -446,6 +450,7 @@ error_codes:
     - { code: NIKA-AUTH-009, category: security_error, transient: "false", failure: "a permits env: entry names a dangerous-floor variable · the engine strips the name unconditionally, the grant can never take effect: an inert dead grant (F-O4 · NEP-0005)" }
     - { code: NIKA-AUTH-010, category: security_error, transient: "false", failure: "a permits net.http: entry carries the *. subdomain wildcard · the grant delegates the boundary to the zone operator (every host under the suffix, present and future) — refused: name exact hosts, or the bare * when allow-all is genuinely intended (F-P5 · NEP-0008)" }
     - { code: NIKA-AUTH-011, category: validation_error, transient: "false", failure: "a lift: entry whose named law would not have fired on this task — a trapdoor that lifts nothing is refused, never a silent no-op (10 §the authored doors rule 6)" }
+    - { code: NIKA-AUTH-012, category: security_error, transient: "false", failure: "a connection fetch whose permits.net.http has no entry equal to the connection's base host after the WHATWG host normalisation — the bare * entry does not count, and with no permits: block at all NIKA-AUTH-006 refuses first" }
     - { code: NIKA-VALUES-001, category: validation_error, transient: "false", failure: "vars: is a dead envelope field (R3a · the E-split)" }
     - { code: NIKA-VALUES-002, category: validation_error, transient: "false", failure: "env: is a dead envelope field (R3a · the E-split)" }
     - { code: NIKA-VALUES-003, category: validation_error, transient: "false", failure: "a value-namespace read outside the three-authority family (R3a · LAW-SURFACE-0201)" }

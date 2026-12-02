@@ -1,0 +1,12 @@
+# Expected: NIKA-BUILTIN-FETCH-002 at CHECK. The project declares no connection named billing.
+nika: conn-unknown-connection-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: billing, path: "/invoices", mode: raw }

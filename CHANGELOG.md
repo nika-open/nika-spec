@@ -16,6 +16,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · project connections keep an API credential in the transport (2026-12-02)
+
+- 01 gains [the project's connections](./spec/01-envelope.md#the-projects-connections--connections-normative):
+  a `nika.yaml` declares an API by a literal `https` base URL, the store its
+  credential is read from, and how each transport presents it. The operator
+  keys `reads_private` and `on_echo` exist only there.
+- [stdlib `nika:fetch`](./stdlib/builtins-v0.1.md#nikafetch) gains `connection`
+  and `path`: the engine resolves the path in four steps, adds the credential
+  itself, per hop, to the connection's origin only, refuses a redirect to
+  another origin, and scans the response for the credential before the
+  workflow sees it.
+- 10 gains [connections carry private data](./spec/10-authority.md#connections-carry-private-data-normative):
+  a connection fetch needs a `permits.net.http` entry equal to the base host,
+  check reports each binding, and the fetch arms the lethal trifecta's
+  private-data leg unless the operator declares `reads_private: false`. The
+  credential is never a workflow value, so no `egress:` sanction is owed for it.
+- 05 allocates `NIKA-PARSE-029`, `NIKA-SEC-017` to `NIKA-SEC-019` and
+  `NIKA-AUTH-012`; the fetch arguments refuse with `NIKA-BUILTIN-FETCH-002`, and
+  an unresolved credential fails with the existing `NIKA-VAR-001`.
+- `conformance/connections/` and two refused-project folders carry the static
+  cases; the redirect and echo cases are owed to an engine's run-time tests.
+
 ### Fixed · a task that fails on its declared route records the canonical code (2026-12-02)
 
 - The ten `runtime/access-harness` fixtures whose task fails on its declared

@@ -305,13 +305,43 @@ refusal classes were report-only until W4:
 
 | Code | Class | Witness (in the diagnostic) |
 |---|---|---|
-| `NIKA-SEC-006` | a `secrets.<name>` value reaches an **unsanctioned sink** (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` `vision:` entry) · or a **route field**, which no `egress:` rule clears (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | the **taint path**, source-first (`secrets.api_key → with.tok → tasks.call.output → exec`) + the exact `egress: [{ to: "<sink>" }]` clause that would sanction a send, or the route field it reached |
+| `NIKA-SEC-006` | a `secrets.<name>` value reaches an **unsanctioned sink** (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` `vision:` entry) · or a **route field**, which no `egress:` rule clears (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | the **taint path**, source-first (`secrets.api_key → with.tok → tasks.call.output → exec`) + the exact `egress: [{ to: "<sink>" }]` clause that would sanction a send, or the route field it reached · when the secret rode a `nika:fetch` header and a project [connection](./01-envelope.md#the-projects-connections--connections-normative)'s origin matches the fetch's literal host, the fix names `connection:` with `path:` first (and the `permits.net.http` entry equal to its host when the workflow lacks one), the `egress:` clause second; when none matches, it names declaring a connection for that host first |
 | `NIKA-SEC-007` | a tainted value reaches the **workflow boundary** (`outputs:` — where a result leaves the run) | the taint path into the `outputs:` entry |
 
 Both are `security_error`, check-time, blocking. The taint path is not
 decoration: it is the **minimal witness** that lets an author decide
 sanction-or-fix without re-deriving the flow by eye. The secret's
 *value* never appears in any diagnostic.
+
+## Connections carry private data (normative)
+
+A `nika:fetch` that names a project
+[connection](./01-envelope.md#the-projects-connections--connections-normative) sends a credential
+the workflow never holds. Three rules bind it, all judged by `nika check` and again by the run.
+
+**The binding is declared in the workflow.** A connection fetch requires a declared
+`permits.net.http` with an entry **equal** to the connection's base host, both read by the WHATWG
+host parser the transport connects with (lowercase, IDNA to punycode, no trailing dot), or check
+refuses with `NIKA-AUTH-012`. The bare `*` entry does not count, since it would let any base host
+through, and a subdomain glob is already refused by `NIKA-AUTH-010`; with no `permits:` block at
+all, `NIKA-AUTH-006` refuses first. The workflow itself names where the key goes. Check reports each binding
+the workflow uses, with the credential's store and the project file that declares it, for
+example `secret api (env API_TOKEN, ./nika.yaml) → https://api.example.com (X-Api-Token)`.
+
+**What the key unlocks is private.** A connection fetch arms the lethal trifecta's
+private-data leg, beside `permits.fs.read`: the data an account, a mailbox or a tracker returns
+is private even though the key never enters the flow. It is also untrusted ingress, like every
+`nika:fetch`, and a connection forces a non-empty `permits.net.http`, which is external egress.
+So a task able to send out that the response reaches needs a human gate (`NIKA-SEC-009`), a
+second fetch on the same connection included: one API can move private data into a public
+place. The project's operator disarms the private leg, and only that leg, with
+`reads_private: false` on a connection whose API serves public data.
+
+**The capture is not secret-tainted.** The credential has no flow edge, so a connection fetch
+raises neither `NIKA-SEC-006` nor `NIKA-SEC-007` for it; the private-data leg carries what a
+taint would have protected. A `secrets.<name>` an author writes into the same fetch's
+`headers:` keeps every rule of
+[01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification).
 
 ## The permit-parameterization taint (normative)
 

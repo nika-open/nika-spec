@@ -699,6 +699,22 @@ diagnostics:
     span_required: false
     teaching: 'entropy: none promises zero consumed randomness · a live retry jitter (attempts > 1 with backoff) or nika:uuid consumes some by construction · relax the declaration to ambient, or remove the source.'
     notes: 'nep-0010 (2026-07-23) · category: validation_error · transient: false (canon.yaml verbatim) · minted by the F-P3 spec lane · judged at CHECK (the two parse contradictions are NIKA-PARSE-026/027) · only a LIVE source is judged (a dead jitter consumes nothing · fixture 032) · reference oracle emits NIKA-PARSE-028 (fixture 028) · engine emission still owed.'
+  - id: NIKA-PARSE-029
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: PARSE
+    plane: check
+    condition: 'a connections: entry of nika.yaml is refused — a base_url that is not a literal https URL with a host and without userinfo, query or fragment · a credential outside the env/file store set · no http/mcp presentation · a template in headers: · a presentation header repeated in headers: · Host, Forwarded, X-Forwarded-* or a hop-by-hop header, header names compared case-insensitively · an unknown key'
+    outcome_class: failure
+    cause: validation_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
+    span_required: true
+    teaching: 'fix the named key of the connection in nika.yaml · a connection is declared by its operator and holds literals only'
+    notes: 'project connections (engine ADR-157, proposed) · category: validation_error · transient: false (a refusal, never retried)'
   - id: NIKA-PARSE-027
     status: reserved
     owner: spec
@@ -1160,7 +1176,7 @@ diagnostics:
     introduced_in: C0
     namespace: VAR
     plane: unclassified
-    condition: unresolved reference (unknown namespace entry · undeclared inputs/const/secrets/with key)
+    condition: 'unresolved reference (unknown namespace entry · undeclared inputs/const/secrets/with key · a declared secret, or a connection credential, whose env var or file is missing at run)'
     outcome_class: failure
     cause: variable_error
     retryable: false
@@ -2192,6 +2208,54 @@ diagnostics:
       never retried while a post-commit 500 triple-charged — durable wire+effect
       ledgers) · engine emission lands with supernovae-st/nika#1380 (check lane
       + runtime predicate nika_types::net::retry_is_effect_safe).'
+  - id: NIKA-SEC-017
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: SEC
+    plane: check
+    condition: 'a connection request leaves its connection — through its path (the resolved URL''s origin differs from the base URL''s, or its path does not keep the base path segment by segment · at check for a literal path, before the request otherwise) or through a redirect to another origin (refused before any contact, the diagnostic names the host)'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'keep the path under the connection''s base path, or give the other origin a connection of its own · a credential is sent only to its connection''s origin'
+    notes: 'project connections (engine ADR-157, proposed) · category: security_error · transient: false (a refusal, never retried)'
+  - id: NIKA-SEC-018
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: SEC
+    plane: check
+    condition: 'a connection fetch sets a header the transport keeps for itself — the connection''s presentation header, Host, Forwarded, X-Forwarded-* or a hop-by-hop header, header names compared case-insensitively · at check, and again by the transport for a header a template renders'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'drop the header · the transport adds the credential and the connection''s own headers itself'
+    notes: 'project connections (engine ADR-157, proposed) · category: security_error · transient: false (a refusal, never retried)'
+  - id: NIKA-SEC-019
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: SEC
+    plane: unclassified
+    condition: 'the response of a connection whose on_echo: is fail carries its credential — the diagnostic names the connection and the forms found, never the value'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: false
+    teaching: 'rotate the credential and find why the server echoes it · on_echo: mask keeps the run going with the echo masked'
+    notes: 'project connections (engine ADR-157, proposed) · category: security_error · transient: false (a refusal, never retried)'
   - id: NIKA-TIMEOUT-001
     status: reserved
     owner: spec
@@ -2471,6 +2535,22 @@ diagnostics:
     span_required: false
     teaching: 'a lift is countable and reviewable only if it actually moves a law · drop the entry, or point it at a law this task trips (taint needs an untrusted inputs.* reaching a verb arg · data-as-code needs a code-bearing fetch).'
     notes: 'lot2 / 10-authority rule 6 (2026-08-13) · category: validation_error · transient: false (canon.yaml verbatim) · NEP-0008 originally cited AUTH-011 for the net dead-grant then recollated that class onto NIKA-SEC-005 · this slot is the lift-that-lifts-nothing class · the reference oracle emits it (deep_static.lift_that_lifts_nothing_errors) · the engine emission is still owed.'
+  - id: NIKA-AUTH-012
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: AUTH
+    plane: check
+    condition: 'a connection fetch whose permits.net.http has no entry equal to the connection''s base host after the WHATWG host normalisation — the bare * entry does not count, and with no permits: block at all NIKA-AUTH-006 refuses first'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'add the base host itself to permits.net.http · the workflow names where its key goes'
+    notes: 'project connections (engine ADR-157, proposed) · category: security_error · transient: false (a refusal, never retried)'
   - id: NIKA-VALUES-001
     status: reserved
     owner: spec

@@ -1,0 +1,17 @@
+# Expected: NIKA-SEC-018 at CHECK. `x-forwarded-for` is an `X-Forwarded-*` header, compared
+# case-insensitively: the transport keeps it (stdlib §nika:fetch · Connections · headers).
+nika: conn-forwarded-header-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args:
+        connection: api
+        path: "/search"
+        headers: { x-forwarded-for: "10.0.0.1" }
+        mode: raw

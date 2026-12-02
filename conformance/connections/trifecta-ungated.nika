@@ -1,0 +1,25 @@
+# Expected: NIKA-SEC-009 at CHECK. A connection fetch is private data by default and untrusted
+# ingress, and the connection forces a non-empty net.http: its response reaching a send with no
+# human gate completes the lethal trifecta, even toward the same connection (spec 10
+# §connections).
+nika: conn-trifecta-ungated
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  issues:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/issues?state=private", mode: raw }
+  publish:
+    with: { found: "${{ tasks.issues.output }}" }
+    invoke:
+      tool: "nika:fetch"
+      args:
+        connection: api
+        path: "/public/posts"
+        method: POST
+        body: { text: "${{ with.found }}" }
+        mode: raw
