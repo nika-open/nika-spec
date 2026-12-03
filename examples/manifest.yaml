@@ -4,7 +4,7 @@
 # Consumers · the reference engine embeds this pack (nika try ·
 # nika spec) · docs + website render projections of the same files.
 pack_version: 0.2.0-draft
-workflow_count: 80
+workflow_count: 81
 foundation:
   - file: examples/01-hello.nika
     sha256_16: 0b35ae8b802835d2
@@ -104,6 +104,10 @@ templates:
   - file: templates/website-brief.nika
     sha256_16: ed078b0ea5c69077
 showcase:
+  - file: examples/antigravity-image.nika
+    name: antigravity-image
+    constructs: [outputs, schema, typed_inputs]
+    sha256_16: ee9a53f341cf8538
   - file: examples/bookmark-triage.nika
     name: bookmark-triage
     constructs: [fail_fast, for_each, max_parallel, on_error, outputs, retry, with]

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://nika.sh/spec/v1/workflow.schema.json
+#
+# showcase · T1 starter · generate an image with Antigravity
+#
+# Needs · a Nika build that recognizes the antigravity seat and a signed-in
+# agy CLI with image generation available. The draw uses the account's quota.
+# The CLI writes the image to its own artifact directory and reports the path.
+# Nine live draws on agy 1.5.22 produced JPEGs, including briefs asking for PNG.
+# The schema checks the path's shape. Open the reported file to verify delivery.
+#
+# Run · nika run examples/antigravity-image.nika --var 'prompt=A lighthouse in fog' --output json
+
+nika: antigravity-image
+inputs:
+  prompt: { type: { string: { min_len: 1, max_len: 4000 } }, required: true }
+run:
+  access: { via: antigravity, protocol: acp, fallback: none }
+permits: {}
+tasks:
+  draw:
+    agent:
+      max_tokens_total: 200000
+      prompt: |-
+        Generate one image with your image tool, in its native format.
+        Brief: ${{ inputs.prompt }}
+        Return the exact absolute path to the new file from this turn in the image field.
+        If generation fails, report the failure. Never invent a path or reuse a previous file.
+      schema:
+        type: object
+        additionalProperties: false
+        required: [image]
+        properties:
+          image: { type: string, pattern: '^/[^\r\n]+\.(jpe?g|png|webp)$' }
+outputs:
+  image:
+    value: ${{ tasks.draw.output.image }}
+    description: "Absolute image path reported by Antigravity."
