@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-015",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §the unconditional laws · 05 NIKA-SEC-015 · an invoked `mcp:` tool is a net-effecting task (fail-closed: its effects are its server's), and `act` binds its result (the path is the witness: search → act). Precondition, explicit: this fixture's project declares exactly one test server, `search`, in its adjacent .nika/mcp_servers.json (a static mock · network deny · its command is never run), so the call resolves and the order law is the refusal under test."
+}

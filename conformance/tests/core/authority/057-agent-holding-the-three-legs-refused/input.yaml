@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# One agent may read ./notes and fetch pages: a fetched page can steer it
+# into sending what it read, so it holds the three legs by itself.
+nika: agent-holding-the-three-legs
+model: mock/echo
+permits:
+  tools: ["nika:read", "nika:fetch"]
+  net: { http: ["example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  audit:
+    agent:
+      prompt: "Summarize ./notes and check its links"
+      tools: ["nika:read", "nika:fetch"]

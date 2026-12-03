@@ -6411,12 +6411,12 @@ these from this file alone.
 | `NIKA-SEC-006` | secret flow — a `secrets.<name>` value reaches an unsanctioned sink (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` `vision:` entry), or reaches a **route field** whatever its `egress:` (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress route fields](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) · the diagnostic carries the **taint path** + the exact `egress:` clause that would sanction a send, or the field a route names ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative) · rules in [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | `security_error` | false |
 | `NIKA-SEC-007` | secret egress — a tainted value reaches the workflow boundary (`outputs:` · where a result leaves the run) · the diagnostic carries the taint path ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative)) | `security_error` | false |
 | `NIKA-SEC-008` | a `nika:fetch` whose RESOLVED URL path names a data-as-code class — matched case-insensitively on the final extension; the diagnostic names the class and both repairs ([10 §authority](./10-authority.md)) | `security_error` | false |
-| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty · a `nika:fetch` through a project connection that does not declare `reads_private: false`) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled), the untrusted content **reaches** an egress-capable task's effect surface (a realized flow), and no credited human gate dominates it: a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
+| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty · a `nika:fetch` through a project connection that does not declare `reads_private: false`) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled), the untrusted content **reaches** an egress-capable task's effect surface (a realized flow · an `agent:` whose own whitelist admits ingress, a private read (`nika:read` · `nika:grep` · `nika:glob` · `nika:edit`) and egress realizes that flow by itself: one loop reads the private files and the untrusted content into one context and can send both out, so it is its own source and its own sink), and no credited human gate dominates it: a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
 | `NIKA-SEC-010` | the approval-capability law is violated (NEP-0013 · the 6th invariant) — a rate-limited approval burst (`approval.rate_limited` · the N+1th distinct mint of a run, never a queue) · an approval whose resolved content hash differs from the shown hash (`approval.content_mismatch`) · a ticket replayed outside its run/step/hash scope (`approval.scope_mismatch`) · or the static heterogeneous-batch refusal (one prompt whose descendant closure unleashes two or more of `exec · write · net`) | `security_error` | false |
 | `NIKA-SEC-011` | preview-commit divergence — the commit digest recomputed at the sink over the exact bytes about to fire differs from the preview digest judged at resolution (one bit of rendered argv · a permuted context field · a mutated tool argument) · the step refuses fail-closed and the receipt carries `divergence: {preview, commit}` — judged = executed at the action scale (NEP-0015 · F-P6) | `security_error` | false |
 | `NIKA-SEC-012` | unordered shared mutations — two tasks incomparable in the DAG closure whose `nika:write`/`nika:edit`/`nika:remove_file` targets or `agent:` `images.save` targets (the save path and its `-2`, `-3`, `-4` siblings · [02 §Harness images](./02-verbs.md#harness-images--images-normative)) collide (a literal path in lexical normal form · a whole bare `const`/`inputs` reference with a string const value or string input default, keyed by that string's lexical normal form · otherwise that reference's own immutable binding identity, distinct from file names) with no precedence path (`with:` · `group` fold · `after:` other than `unwind`) to serialize them, or a `for_each` fan mutating one known path · parallelism is safe exactly where the mutations are provably disjoint (NEP-0014 law 1 · F-P15) | `security_error` | false |
 | `NIKA-SEC-014` | the affirmative-consent law — a confirm-mode human gate (`invoke: { tool: "nika:prompt" }` · mode absent or `confirm`) reaches an egress-capable task over a route no affirmative gate closes: a REFUSED confirm settles success with value `false`, so a bare `after: { gate: success }` edge, a `when:` that never reads the answer, and a `when:` provably true on the refusal all let the effect through · the gate is credited only when every route consumes the answer and proves false on it (the Kleene-falsifiable `when:` · `when: false` · a closer confirm gate owns its closure) · an undecidable gate defers to the advisory hint, never a refusal ([10 §the affirmative-consent law](./10-authority.md#the-affirmative-consent-law--normative--nep-0020) · NEP-0020 · P0-2) | `security_error` | false |
-| `NIKA-SEC-015` | the order law — an `exec:` task sits transitively downstream of a net-effecting task (`nika:fetch` · `nika:notify`) over the derived graph (`with:` data edges ∪ `after:` control edges): content the workflow did not author must not reach a shell · the diagnostic names the PATH, which is the witness · **UNCONDITIONAL** — no block declares it and none can disable it ([10 §the unconditional laws](./10-authority.md)) | `security_error` | false |
+| `NIKA-SEC-015` | the order law — a shell (an `exec:` task · a child `workflow:` call whose closure holds an `exec:`) sits transitively downstream of a net-effecting task (`nika:fetch` · `nika:notify` on the webhook channel, which a `channel:` that is not a literal counts as (fail-closed) · an invoked `mcp:*` tool · an `agent:` whose whitelist, read with the [02](./02-verbs.md#tool-whitelist--glob-semantics) matcher, admits either one or may admit an `mcp:*` tool · a child `workflow:` call whose derived effect boundary holds network) over the derived graph (`with:` data edges ∪ `after:` control edges): content the workflow did not author must not reach a shell · a child call whose own closure breaks the law is refused at the call, and a child the check cannot resolve (the one list in [10 §the unconditional laws](./10-authority.md): no static program path · unreadable · refused by its own Core check · a call-graph cycle · past the walk's 64 files) counts as both ends (fail-closed · [14](./14-composition.md)) · the diagnostic names the PATH, which is the witness · **UNCONDITIONAL** — no block declares it and none can disable it ([10 §the unconditional laws](./10-authority.md)) | `security_error` | false |
 | `NIKA-SEC-016` | the effect-safe retry law — a declared `retry:` (`max_attempts > 1`) on a `nika:fetch` whose method replays side effects (`POST` · `PUT` · `DELETE` · `PATCH`) with no `idempotency-key` header: the failure may be ambiguous (the server may have committed before the socket dropped or the error was emitted), so the engine types the keyless call's failures non-transient and the declared retry is refused statically (an `on_codes:` retry would blind-replay regardless of `transient`) · pair an `idempotency-key` header (the receiver dedups the replay) or drop the `retry:` — GET/HEAD retry free ([§the effect-safe retry law](#the-effect-safe-retry-law-normative--issue-1371) · issue #1371) | `security_error` | false |
 | `NIKA-SEC-017` | a connection request leaves its connection — through its path (the resolved URL's origin differs from the base URL's, or its path does not keep the base path segment by segment · at check for a literal `path`, before the request otherwise · or a value a template inserts into `path` that is `.` or `..`) or through a redirect to another origin (refused before any contact, whatever else the new URL carries; the diagnostic never names the host · [stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
 | `NIKA-SEC-018` | a connection fetch sets a header the transport keeps for itself or the operator set — the connection's presentation header, a header the connection's `headers:` sets, `Host`, `Forwarded`, `X-Forwarded` or `X-Forwarded-*`, a client-address header (`X-Real-IP`, `True-Client-IP`, `X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`, `X-Cluster-Client-IP`), `Via`, a target or method override (`X-Original-URL`, `X-Rewrite-URL`, `X-HTTP-Method-Override`) or a hop-by-hop header, header names compared case-insensitively with `_` read as `-` · at check, and again by the transport for a header a template renders ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
@@ -8711,6 +8711,58 @@ reach a shell. Fixed at `[net]`, the one parameterization it was ever
 declared with. The diagnostic names the **path**, which is the witness
 (`fetch_page → act`). Its code is in [05](./05-errors.md).
 
+`nika:notify` is net-effecting on the webhook channel: with no `channel:`
+(the default), with the literal `channel: webhook`, and with a `channel:`
+that is not a literal (a string that holds `${{ }}` anywhere, or a value
+that is not a string). The run picks such a channel and may pick the
+webhook, so the law counts it as the webhook (fail-closed). A literal
+other channel is no source for this law. Conformance:
+`core/order/005-templated-notify-channel-before-exec-violation` (refused).
+
+**Agents, MCP tools and child calls take part as the tasks they stand
+for.** An invoked `mcp:` tool is a net-effecting task: its effects are its
+server's, so it is read fail-closed, as everywhere else. An `agent:` whose
+whitelist admits `nika:fetch` or `nika:notify`, or may admit an `mcp:`
+tool, is a net-effecting task: its loop may reach the network, and its
+answer carries what it read. The whitelist is read with the matcher of
+[02 §Tool whitelist](./02-verbs.md#tool-whitelist--glob-semantics), the
+one the agent's calls are admitted through at run: a `*` anywhere in a
+name, `**` across separators, the last matching rule deciding, so
+`["nika:*", "!nika:fetch", "!nika:notify"]` reaches no network. A child
+`workflow:` call stands for its closure, whose contract is derived from
+its body ([14](./14-composition.md)): the call is a net-effecting task
+when its derived effect boundary holds network (a net-effecting task
+anywhere in the closure), and it is a shell when the closure holds an
+`exec:`. A call whose closure breaks the law by itself is refused at the
+call, which is then both ends of the route. A check that reads no child
+file judges the call by its own bytes and sees neither.
+
+A child the check **cannot resolve** may do anything, so it counts as both
+ends (fail-closed). That is exactly one of:
+
+1. its target is not a static path to a program file: a `${{ }}`
+   template, a `registry:` reference, an absolute path or one holding `\`,
+   or a name that is not a `*.nika` program ([01 §File
+   naming](./01-envelope.md#file-naming-normative));
+2. the file cannot be read, or does not load as YAML;
+3. its own check refuses it at the Core layers, the schema and the
+   cross-reference rules: a duplicate key, a key or value the schema does
+   not admit, a reference to no task, or a dependency cycle (a task
+   `after:` itself included, `NIKA-DAG-001`);
+4. it closes a cycle in the call graph ([14](./14-composition.md) law 7);
+5. it would be the 65th distinct child file the walk reads (an acyclicity
+   the check cannot verify is refused, law 7).
+
+Conformance: `core/order/003-agent-fetch-before-exec-violation`,
+`core/order/004-mcp-tool-before-exec-violation`,
+`deep/composition/018-net-before-child-exec-refused`,
+`deep/composition/019-mcp-child-before-exec-refused` and
+`deep/composition/020-child-whose-graph-does-not-analyse-refused`
+(refused).
+
+Whether an `agent:` that a harness seat serves, which can run commands,
+is a shell for this law is **owed** a ruling and is not guessed here.
+
 > **The trifecta does NOT subsume it, and this was measured.** The
 > trifecta needs leg ① — a non-empty `permits.fs.read`. A file that
 > fetches and then shells, with no private read declared, reads **GREEN**
@@ -8860,6 +8912,18 @@ egress task. What a `nika:jq` program computes from the answer is not
 judged; the check reads the program as text and never runs it. Conformance:
 `envelope/trifecta-choice-gate-untested` (refused) and
 `envelope/trifecta-choice-gate-tested` (clean).
+
+An `agent:` whose own whitelist admits ingress, a private read and egress
+is its own source and its own sink ([05](./05-errors.md) `NIKA-SEC-009`),
+so no task upstream needs to feed it: the gate that clears it stands
+upstream of the agent, and the agent tests its answer (`with: { go:
+"${{ tasks.ask.output }}" }` + `when: ${{ with.go == true }}`). Conformance:
+`core/authority/057-agent-holding-the-three-legs-refused` (refused),
+`core/authority/058-agent-holding-the-three-legs-gated-passes` (clean) and
+`core/authority/059-agent-holding-the-three-legs-choice-gate-untested-refused`
+(refused: a `choice` gate the agent only waits on is credited nowhere).
+Its whitelist is read with the [02](./02-verbs.md#tool-whitelist--glob-semantics)
+matcher, as the order law reads it.
 
 ## Secret flow refusals carry their codes (normative)
 

@@ -2049,7 +2049,9 @@ diagnostics:
       · an mcp:* tool invoked · an agent: whose whitelist admits ingress) +
       external egress (net.http non-empty · an escaping fs.write glob · exec
       enabled), the untrusted content REACHES an egress-capable task''s effect
-      surface (a realized flow), and no credited human gate dominates it: a
+      surface (a realized flow · an agent: whose own whitelist admits ingress,
+      a private read and egress is its own source and its own sink), and no
+      credited human gate dominates it: a
       blocking invoke: nika:prompt (no default:), where a choice or input gate
       counts only before an egress task that tests its answer and a gate with
       on_error: or for_each: counts before none (10 §The credited gate ·
@@ -2150,11 +2152,18 @@ diagnostics:
     introduced_in: C2
     namespace: SEC
     plane: check
-    condition: 'the order law — an exec: task sits transitively downstream of a
-      net-effecting task (nika:fetch · nika:notify) over the derived graph
-      (with: data edges ∪ after: control edges) · content the workflow did not
-      author must not reach a shell · UNCONDITIONAL: no block declares it and
-      none can disable it'
+    condition: 'the order law — a shell (an exec: task · a child workflow: call
+      whose closure holds an exec:) sits transitively downstream of a
+      net-effecting task (nika:fetch · nika:notify on the webhook channel, which
+      a channel: that is not a literal counts as (fail-closed) · an invoked
+      mcp:* tool · an agent: whose whitelist, read with the 02 matcher, admits
+      either one or may admit an mcp:* tool · a child workflow: call whose derived effect
+      boundary holds network) over the derived graph (with: data edges ∪
+      after: control edges) · content the workflow did not author must not
+      reach a shell · a child call whose own closure breaks the law is refused
+      at the call, and a child the check cannot resolve (10 §the unconditional
+      laws lists it) counts as both ends (fail-closed) · UNCONDITIONAL: no
+      block declares it and none can disable it'
     outcome_class: failure
     cause: security_error
     retryable: false

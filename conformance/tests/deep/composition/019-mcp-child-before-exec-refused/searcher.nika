@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: searcher
+permits:
+  tools: ["mcp:search/query"]
+tasks:
+  search:
+    invoke: { tool: "mcp:search/query", args: { q: "nika release notes" } }
+outputs:
+  hits: { value: "${{ tasks.search.output }}", type: string }

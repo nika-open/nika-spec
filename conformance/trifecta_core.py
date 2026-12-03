@@ -22,7 +22,11 @@ Three legs, read off the DECLARED boundary and the task graph
   integrity direction — the verbatim-echo carve-out is confidentiality-
   only and does not apply); an `exec:` is ALSO tainted when a tainted
   data ancestor feeds it OR a tainted WRITER ran earlier under a declared
-  `fs.read` (the file-mediated channel a static argv scan cannot see).
+  `fs.read` (the file-mediated channel a static argv scan cannot see); an
+  `agent:` whose OWN whitelist admits ingress, a private read
+  (`PRIVATE_READ_BUILTINS`) and egress is tainted by itself — one loop
+  reads both into one context and can send both out, so it is its own
+  source and its own sink.
 - ③ external egress · `permits.net.http` non-empty, OR a declared
   `fs.write` glob escapes the workspace (absolute · `~` · a preserved
   leading `..` after lexical normalization), OR `permits.exec` enabled.
@@ -87,6 +91,11 @@ EGRESS_BUILTINS = {
 # External but read-only — they touch the filesystem WITHOUT writing, so
 # they are ①'s domain (private data), never ③'s (egress).
 EXTERNAL_READ_ONLY = {"nika:read", "nika:grep", "nika:glob"}
+# The builtins whose effect READS a file (the effect table's read half:
+# `nika:edit` reads the bytes it rewrites). An `agent:` whose own whitelist
+# admits one, an ingress and an egress holds the three legs by itself.
+# An undeclared `mcp:*` server is not a private read here.
+PRIVATE_READ_BUILTINS = EXTERNAL_READ_ONLY | {"nika:edit"}
 # The filesystem WRITERS among the egress set — the first half of the
 # exec-opacity channel (a tainted writer earlier in run order + a
 # declared `fs.read` taints a later `exec:`). Net-only tools cannot
@@ -160,18 +169,109 @@ def _grant_admits_ingress(grant) -> bool:
             and (grant.startswith("mcp:") or fnmatchcase(INGRESS_BUILTIN, grant)))
 
 
-def _whitelist_admits(tools, targets: set[str]) -> bool:
-    """An agent whitelist admits any of `targets` (glob-aware) or `mcp:*`."""
+def _glob_tokens(pattern: str) -> list[str]:
+    """Spec 02 §Tool whitelist · `**` (any run) · `*` (any run without `/`
+    or `:`) · one literal character per other token."""
+    toks: list[str] = []
+    i = 0
+    while i < len(pattern):
+        if pattern.startswith("**", i):
+            toks.append("**")
+            i += 2
+        else:
+            toks.append(pattern[i])
+            i += 1
+    return toks
+
+
+def _glob_regex(pattern: str):
+    parts = []
+    for t in _glob_tokens(pattern):
+        parts.append(".*" if t == "**" else "[^/:]*" if t == "*" else re.escape(t))
+    return re.compile("".join(parts), re.S)
+
+
+def _whitelist_rules(tools) -> list[tuple[bool, str]]:
+    """The list as ordered (negated, pattern) rules · non-strings dropped."""
     if not isinstance(tools, list):
-        return False
-    for g in tools:
-        if not isinstance(g, str) or g.startswith("!"):
+        return []
+    return [(g.startswith("!"), g[1:] if g.startswith("!") else g)
+            for g in tools if isinstance(g, str)]
+
+
+def whitelist_admits_id(tools, tool_id: str) -> bool:
+    """Spec 02: every rule in order, the LAST match decides, `!` negates,
+    nothing matched = denied. A bare `*` admits no namespaced id."""
+    verdict = False
+    for negated, pattern in _whitelist_rules(tools):
+        if _glob_regex(pattern).fullmatch(tool_id):
+            verdict = not negated
+    return verdict
+
+
+def _alive_after(pattern: str, prefix: str) -> list[list[str]]:
+    """The pattern tails still alive once `prefix` is read (a star may stay
+    or step past itself) · empty when no `prefix…` string can match."""
+    toks = _glob_tokens(pattern)
+
+    def close(states: set[int]) -> set[int]:
+        todo, seen = list(states), set(states)
+        while todo:
+            i = todo.pop()
+            if i < len(toks) and toks[i] in ("*", "**") and i + 1 not in seen:
+                seen.add(i + 1)
+                todo.append(i + 1)
+        return seen
+
+    states = close({0})
+    for c in prefix:
+        nxt = set()
+        for i in states:
+            if i >= len(toks):
+                continue
+            t = toks[i]
+            if t == "**" or (t == "*" and c not in "/:"):
+                nxt.add(i)
+            elif t == c:
+                nxt.add(i + 1)
+        states = close(nxt)
+    return [toks[i:] for i in sorted(states)]
+
+
+def whitelist_may_admit_mcp(tools) -> bool:
+    """The list may admit SOME `mcp:` tool (its servers name them, so they
+    cannot be listed here): a positive rule can match an `mcp:…` id and no
+    later negation matches every one (only `**` left once `mcp:` is read).
+    Fail-closed: narrower negations are not summed."""
+    rules = _whitelist_rules(tools)
+    for i, (negated, pattern) in enumerate(rules):
+        if negated or not _alive_after(pattern, "mcp:"):
             continue
-        if g.startswith("mcp:"):
-            return True
-        if any(fnmatchcase(t, g) for t in targets):
+        if not any(n and any(tail and all(t == "**" for t in tail)
+                             for tail in _alive_after(p, "mcp:"))
+                   for n, p in rules[i + 1:]):
             return True
     return False
+
+
+def _whitelist_admits(tools, targets: set[str], mcp: bool = True) -> bool:
+    """An agent whitelist admits any of `targets` (read with the spec 02
+    matcher, last match winning) or, when `mcp`, may admit some `mcp:`
+    tool (fail-closed: its effects are server-side)."""
+    return (any(whitelist_admits_id(tools, t) for t in sorted(targets))
+            or (mcp and whitelist_may_admit_mcp(tools)))
+
+
+def agent_holds_three_legs(task: dict) -> bool:
+    """An `agent:` whose own whitelist admits ingress, a private read and
+    egress: one loop reads private files and untrusted content into one
+    context and can send both out, so its effect is tainted by itself (its
+    own source and its own sink)."""
+    action = task.get("agent") if isinstance(task, dict) else None
+    tools = action.get("tools") if isinstance(action, dict) else None
+    return (_whitelist_admits(tools, {INGRESS_BUILTIN})
+            and _whitelist_admits(tools, PRIVATE_READ_BUILTINS, mcp=False)
+            and _whitelist_admits(tools, EGRESS_BUILTINS))
 
 
 def _verb_of(task: dict):
@@ -227,6 +327,201 @@ def _classify(task: dict):
                 args = action.get("args") if isinstance(action, dict) else None
                 gate = not (isinstance(args, dict) and "default" in args)
     return verb, action, ingress, egress, gate, writer
+
+
+# ── the credited gate (10 §The credited gate) ──
+# A confirm counts by its position. A `choice` or `input` gate answers with
+# text, so it counts in front of an egress task only where that task tests
+# the answer; a gate of any mode with `on_error:` or `for_each:` counts in
+# front of none (a recovery or a list of answers is nobody's answer).
+
+
+def _text_gate(task: dict):
+    """(choices, is_input) for a `choice`/`input` prompt, None for a
+    confirm (`mode:` absent or the literal `confirm`). A `mode:` that names
+    no literal mode reads as a choice; `choices` is None unless it is a
+    literal list of strings."""
+    args = task["invoke"].get("args") if isinstance(task.get("invoke"), dict) else None
+    mode = args.get("mode") if isinstance(args, dict) else None
+    if mode is None or mode == "confirm":
+        return None
+    raw = args.get("choices")
+    choices = (raw if isinstance(raw, list)
+               and all(isinstance(c, str) and "${{" not in c for c in raw) else None)
+    return choices, mode == "input"
+
+
+def _answer_keys(task: dict, carriers: set[str]) -> dict[str, bool]:
+    """The task's `with:` keys that bind exactly `${{ tasks.<c>.output }}`
+    (→ True: the whole answer) or a field of it (→ False) for a carrier c."""
+    keys: dict[str, bool] = {}
+    w = task.get("with")
+    for key, value in (w.items() if isinstance(w, dict) else ()):
+        m = isinstance(value, str) and re.fullmatch(
+            r"\s*\$\{\{\s*tasks\.([a-z][a-z0-9_]*)\.output((?:\.[A-Za-z_][A-Za-z0-9_]*)*)"
+            r"\s*\}\}\s*", value)
+        if m and m.group(1) in carriers:
+            keys[key] = not m.group(2)
+    return keys
+
+
+def _key_reads(tree, keys) -> list[bool]:
+    """Each read of a `with.<key>` in the guard tree, as whether that read
+    is only a `null` comparison of the binding itself."""
+    from deep_static import _consent_ref_path
+
+    def is_key(node) -> bool:
+        path = _consent_ref_path(node)
+        return bool(path) and path[0] == "with" and len(path) >= 2 and path[1] in keys
+
+    reads: list[bool] = []
+
+    def walk(node, null_side: bool = False) -> None:
+        if not isinstance(node, tuple) or not node:
+            return
+        if node[0] in ("ref", "member", "index") and is_key(node):
+            reads.append(null_side and len(_consent_ref_path(node)) == 2)
+            return
+        if node[0] == "rel" and node[1] in ("==", "!="):
+            nulls = [side == ("lit", None) for side in node[2:4]]
+            walk(node[2], nulls[1])
+            walk(node[3], nulls[0])
+            return
+        for child in node[1:]:
+            if isinstance(child, list):
+                for item in child:
+                    walk(item)
+            else:
+                walk(child)
+
+    walk(tree)
+    return reads
+
+
+def _guard_islands(when: str) -> list[str] | None:
+    """The `${{ }}` bodies of a guard, read as `nika check` reads them: a
+    `\\${{` is literal text, and a `}}` inside a quoted string (`'…'` or
+    `"…"`, a `\\` escaping the next character) does not close an island.
+    None when an island never closes."""
+    bodies: list[str] = []
+    i = 0
+    while (start := when.find("${{", i)) != -1:
+        if start > 0 and when[start - 1] == "\\":
+            i = start + 3
+            continue
+        j, quote = start + 3, None
+        while j < len(when):
+            c = when[j]
+            if quote:
+                if c == "\\":
+                    j += 2
+                    continue
+                if c == quote:
+                    quote = None
+            elif c in "'\"":
+                quote = c
+            elif when.startswith("}}", j):
+                break
+            j += 1
+        else:
+            return None
+        bodies.append(when[start + 3:j])
+        i = j + 2
+    return bodies
+
+
+def _guard_tests(task: dict, keys: dict[str, bool], answers) -> bool:
+    """The task's own `when:` tests the answer its `keys` carry. With the
+    listed `answers`, it reads a key and some answer substituted (for a
+    whole-answer key) does not prove the guard true. With none (an input, a
+    choice list that is not literal, a derived stage), it reads a key, the
+    read is not only a `null` comparison of the binding, and the guard is
+    not proven true with nothing substituted."""
+    when = task.get("when")
+    if not keys or not isinstance(when, str):
+        return False
+    bodies = _guard_islands(when)
+    if bodies is None or len(bodies) != 1:
+        return False
+    from deep_static import (_CONSENT_UNKNOWN, CelError, _ConsentParser,
+                             _consent_eval, _tokenize)
+    try:
+        tree = _ConsentParser(_tokenize(bodies[0].strip())).parse()
+    except (CelError, RecursionError):
+        # A guard the check cannot read credits nothing (fail-closed, as at
+        # `nika check`): naming the answer somewhere in it is no test of it.
+        return False
+    reads = _key_reads(tree, keys)
+    if not reads or (answers is None and all(reads)):
+        return False
+    for answer in (answers if answers is not None else [None]):
+        env = {k: (answer if whole and answer is not None else _CONSENT_UNKNOWN)
+               for k, whole in keys.items()}
+        if _consent_eval(tree, "", env) is not True:
+            return True
+    return False
+
+
+def _jq_stages(order, gate_id: str) -> set[str]:
+    """The `nika:jq` tasks whose `with:` binds the gate's answer, directly or
+    through further such tasks (no `on_error:`, no `for_each:`)."""
+    derived: set[str] = set()
+    while True:
+        grown = {tid for tid, t in order
+                 if tid not in derived and _invoke_tool(t.get("invoke")) == "nika:jq"
+                 and "on_error" not in t and "for_each" not in t
+                 and _answer_keys(t, {gate_id} | derived)}
+        if not grown:
+            return derived
+        derived |= grown
+
+
+_CONST_OR_SECRET = re.compile(r"(?:const|secrets)\.[A-Za-z_][A-Za-z0-9_]*")
+
+
+def _sends_only_answer(task: dict, gate_id: str) -> bool:
+    """An `invoke:` of a `nika:` tool (no `for_each:`) whose `with:` binds
+    the typed answer and reads nothing else than `const.*`/`secrets.*`, and
+    whose `args:` and `when:` templates read only those keys, `const.*` and
+    `secrets.*`: what it sends is what the person typed."""
+    tool = _invoke_tool(task.get("invoke"))
+    if not (isinstance(tool, str) and tool.startswith("nika:")) or "for_each" in task:
+        return False
+    keys = _answer_keys(task, {gate_id})
+    if not keys:
+        return False
+    w = task.get("with") if isinstance(task.get("with"), dict) else {}
+    for key, value in w.items():
+        if key in keys:
+            continue
+        for body in EXPR_BODY.findall(value) if isinstance(value, str) else ["?"]:
+            if _CONST_OR_SECRET.sub("", body).strip():
+                return False
+    allowed = "|".join(re.escape(k) for k in keys)
+    for body in EXPR_BODY.findall(" ".join(_strings([task["invoke"].get("args"),
+                                                     task.get("when")]))):
+        rest = _CONST_OR_SECRET.sub("", re.sub(rf"\bwith\.(?:{allowed})\b", "", body))
+        if re.search(r"[A-Za-z_]", re.sub(r"'[^']*'|\"[^\"]*\"", "", rest)):
+            return False
+    return True
+
+
+def _credited(order, g: int, sink: int) -> bool:
+    """Whether the blocking gate `g` is credited in front of `sink`."""
+    gate_id, gate = order[g]
+    if "on_error" in gate or "for_each" in gate:
+        return False
+    text = _text_gate(gate)
+    if text is None:
+        return True
+    choices, is_input = text
+    task = order[sink][1]
+    if _guard_tests(task, _answer_keys(task, {gate_id}), choices):
+        return True
+    stages = _jq_stages(order, gate_id)
+    if stages and _guard_tests(task, _answer_keys(task, stages), None):
+        return True
+    return is_input and _sends_only_answer(task, gate_id)
 
 
 def trifecta_errors(doc) -> list[dict]:
@@ -362,6 +657,8 @@ def trifecta_errors(doc) -> list[dict]:
             if (verbs[i] == "exec" and eff is None and leg1
                     and writer_origin is not None):
                 eff = writer_origin  # the file channel argv cannot see
+            if eff is None and verbs[i] == "agent" and agent_holds_three_legs(task):
+                eff = tid  # its own fetched content reaches its own effect
             recover = None
             on_err = task.get("on_error")
             if isinstance(on_err, dict):
@@ -396,9 +693,14 @@ def trifecta_errors(doc) -> list[dict]:
     for i, (tid, _) in enumerate(order):
         if not egress[i] or eff_origin[i] is None:
             continue
-        if any(g >= 0 and g != i and gates[g] for g in dom[i]):
+        if any(g >= 0 and g != i and gates[g] and _credited(order, g, i)
+               for g in dom[i]):
             continue
         src = eff_origin[i]
+        itself = (f" · `{tid}` is an `agent:` whose own whitelist admits "
+                  f"ingress, a private read and egress: it is its own source "
+                  f"and its own sink"
+                  if src == tid and verbs[i] == "agent" else "")
         errs.append({
             "code": "NIKA-SEC-009", "namespace": "NIKA-SEC",
             "category": "security_error", "task": tid, "source": src,
@@ -408,7 +710,7 @@ def trifecta_errors(doc) -> list[dict]:
                 f"① private read (`fs.read` non-empty) ∧ ② untrusted ingress "
                 f"(realized by `{src}`) ∧ ③ external egress ({disjunct}) are "
                 f"all permitted, and no blocking `invoke: nika:prompt` (no "
-                f"`default:`) dominates every path to it · fix: gate the "
-                f"egress path behind a human prompt, or drop the unused leg "
-                f"(NEP-0002 · the Rule of Two as a check)")})
+                f"`default:`) dominates every path to it{itself} · fix: gate "
+                f"the egress path behind a human prompt, or drop the unused "
+                f"leg (NEP-0002 · the Rule of Two as a check)")})
     return errs
