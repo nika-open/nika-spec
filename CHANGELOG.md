@@ -25,21 +25,20 @@ engine at its next `SPEC_PIN` bump.
   registry binds it to, never to the alias in `mcp:<server>/<tool>`. Each
   call takes the first of four readings that applies, in this order:
   **local** (the engine runs the server in a jail it enforces with no
-  network grant: `unpriced`, the operator's compute, never « free », and
-  its record names `cost_unpriced: local_tool`), **priced** (a non-zero
-  price per call, with its source and date: the price for each request
-  sent, a retried one included), **declared free** (a sourced price of
-  zero: a proven zero) or **unpriced** (any other call, never zero). A
+  network grant: `unpriced`, the operator's compute, never « free », and its
+  task's journal frame names `cost_unpriced: local_tool`), **priced** (a
+  non-zero price per call, with its source and date: the price for each
+  request sent, a retried one included), **declared free** (a sourced price
+  of zero: a proven zero) or **unpriced** (any other call, never zero). A
   server that can reach the network is never local.
 - Under a cost cap, only the unpriced reading is refused, with the engine's
   budget refusal, as for an unpriced `infer:`. A literal `invoke:` of such
   a tool refuses the run before any task runs; any other such call, one an
   `agent:` loop makes included, is refused before its request is sent and
   fails the task with a `budget_error`, never fed back to the model. A
-  local call's journal frame names `cost_unpriced: local_tool`. A local
-  call and a declared free call are
-  admitted, a local one counting unpriced as a local model does. 07 names
-  this one admission rule beside the reading it holds normative.
+  local call and a declared free call are admitted, a local one counting
+  unpriced as a local model does. 07 names this one admission rule beside
+  the reading it holds normative.
 - What an MCP tool reports about its own cost is the server's word, not a
   price: an engine never counts it as spend, in a run's total, in an
   `agent:` loop's spend or against a cost cap. An `invoke:` task's output
