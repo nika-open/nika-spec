@@ -334,7 +334,7 @@
             "profile": {
               "type": "string",
               "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])",
-              "description": "A named profile the selected agent application itself defines (an Antigravity custom agent, a Claude Code agent, a Codex profile), run for the session in place of its default · ASCII kebab-case, nothing after it · acp only: refused beside protocol: api · the engine never writes the definition and refuses a route that does not define the name before inference, never falling back to the default. A literal, never a `${{ }}` template."
+              "description": "A named profile the selected agent application itself defines (an Antigravity custom agent, a Claude Code agent, a Codex profile where the route binds one), run for the session in place of its default · ASCII kebab-case, nothing after it · acp only: refused beside protocol: api · the engine never writes the definition and refuses a route that does not define the name before inference, never falling back to the default. A literal, never a `${{ }}` template."
             }
           }
         },
