@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# A source: url entry that also names a path: refused at parse, so the
+# entry has one reading only. The run declares no protocol, so the shape
+# is the only thing judged here.
+nika: agent-vision-url-entry-with-path
+run:
+  access:
+    via: codex
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  look:
+    agent:
+      prompt: "Describe the attached plan."
+      vision:
+        - source: url
+          url: "https://example.com/plan.png"
+          path: "./refs/plan.png"

@@ -1490,16 +1490,16 @@ diagnostics:
     law_ids: []
     introduced_in: C2
     namespace: INFER
-    plane: run
-    condition: 'the chosen route cannot carry the request as written: an agent task''s vision: on the engine''s own loop, a source: url entry of it on a seat, a reference image past the size limits or of another type, or a seat that does not advertise image prompts at initialize (02 §Reference images)'
+    plane: unclassified
+    condition: 'the chosen route cannot carry the request as written: an agent task''s vision: on the engine''s own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images)'
     outcome_class: failure
     cause: validation_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
     span_required: true
-    teaching: 'The route cannot take these images as written, and no retry changes that: run the task on a seat (run.access.protocol: acp) whose application advertises image prompts, name each image as a source: file entry inside permits.fs.read, and keep each file a PNG, JPEG, GIF or WebP within 6 MiB, 8 MiB for the task.'
-    notes: 'the reference-images law (02 §Reference images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with agent vision: so that a deterministic route refusal never reads as a failed provider call (NIKA-INFER-001 keeps its provider-call meaning only) · the engine-loop and url refusals are raised at check when the file declares run.access.protocol, otherwise at run before the first request; the size and type limits and the seat''s initialize are judged at run · law_ids empty until the freeze batch.'
+    teaching: 'The route cannot take these images as written, and no retry changes that: run the task on a seat (run.access.protocol: acp), name each image as a source: file entry inside permits.fs.read, and keep each file a PNG, JPEG, GIF or WebP within 6 MiB, 8 MiB for the task.'
+    notes: 'the reference-images law (02 §Reference images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with agent vision: the code of these vision refusals, so that none reads as a failed provider call · a session that does not advertise what the file asks, image prompts at initialize included, keeps NIKA-INFER-001, as in 01 §run.access and the runtime/access-harness cases · plane unclassified: the engine-loop and url refusals are raised at check when the file declares run.access.protocol and at run otherwise, and the size and type limits are judged at run · law_ids empty until the freeze batch.'
   - id: NIKA-EXEC-001
     status: reserved
     owner: spec
@@ -2781,16 +2781,16 @@ diagnostics:
     law_ids: []
     introduced_in: C2
     namespace: FILE
-    plane: check
-    condition: 'the path of a project file breaks the path law (a ${{ }} template or a glob, absolute, a backslash, a drive or a URI scheme, a .. or a hidden segment, or a symbolic link) — judged before the read boundary and before any read (spec 02 §Project files)'
+    plane: unclassified
+    condition: 'the path of a project file breaks the path law (a ${{ }} template or a glob, absolute, a backslash, a drive or a URI scheme, a .. or a hidden segment, or a symbolic link) — judged before the read boundary and before any read (spec 02 §Project files) · also a symbolic link between the project root and an agent vision: file, judged at run before that file is read (spec 02 §Reference images)'
     outcome_class: failure
     cause: validation_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
     span_required: false
-    teaching: 'the path of a project file breaks the path law (a ${{ }} template or a glob, absolute, a backslash, a drive or a URI scheme, a .. or a hidden segment, or a symbolic link) — judged before the read boundary and before any read (spec 02 §Project files)'
-    notes: 'prompt files (spec 02 §Project files · 2026-10-12) · minted in the PROMPT namespace and renamed the same day, before any engine emitted it: one FILE namespace for every project file a workflow reads by path · category: validation_error · transient: false (canon.yaml + spec/05-errors.md verbatim) · judged at check and compose time, before any task runs.'
+    teaching: 'the path of a project file breaks the path law (a ${{ }} template or a glob, absolute, a backslash, a drive or a URI scheme, a .. or a hidden segment, or a symbolic link) — judged before the read boundary and before any read (spec 02 §Project files) · also a symbolic link between the project root and an agent vision: file, judged at run before that file is read (spec 02 §Reference images)'
+    notes: 'prompt files (spec 02 §Project files · 2026-10-12) · minted in the PROMPT namespace and renamed the same day, before any engine emitted it: one FILE namespace for every project file a workflow reads by path · category: validation_error · transient: false (canon.yaml + spec/05-errors.md verbatim) · judged at check and compose time, before any task runs · plane unclassified since agent vision: (02 §Reference images): a symbolic link in a vision file''s path is judged at run, before that file is read.'
   - id: NIKA-FILE-002
     status: reserved
     owner: spec

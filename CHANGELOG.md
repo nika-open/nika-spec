@@ -30,24 +30,27 @@ engine at its next `SPEC_PIN` bump.
   and each read writes one `permit_checked` frame (10).
 - The shape is closed: each entry names `source:`; a `source: file` entry
   holds `path:` and no `url:`, a `source: url` entry `url:` and no `path:`,
-  and no entry holds another key. The list holds 1 to 8 entries. Anything
-  else is refused at parse (`NIKA-PARSE`). The `infer.vision` shape is
-  unchanged.
+  neither is empty, and no entry holds another key. The list holds 1 to 8
+  entries. Anything else is refused at parse (`NIKA-PARSE`). The
+  `infer.vision` shape is unchanged.
 - A path names one file: no glob expansion (a `*` is a character of the
-  name), no symbolic link followed. An entry listed twice is read and sent
-  twice and counts twice toward the limits.
+  name). As for a project file, no component between the project root and
+  the file is a symbolic link: a link fails `NIKA-FILE-001` before the read,
+  and 05 and the registry widen that code to say so. An entry listed twice
+  is read and sent twice and counts twice toward the limits.
 - The limits: at most 6 MiB per file and 8 MiB per task, per item under
   `for_each`; PNG, JPEG, GIF or WebP, read from the bytes.
-- New code `NIKA-INFER-006` (`validation_error`, not transient): the chosen
-  route cannot carry the request as written. It names four refusals, each
-  before any prompt: `vision:` on the engine's own loop, a `source: url`
-  entry on a seat, a file past a limit or of another type, and a seat whose
-  application does not advertise image prompts at `initialize`. `check`
-  refuses the first two when the file declares the route
+- New code `NIKA-INFER-006` (`validation_error`, not transient), the code of
+  the vision refusals the chosen route cannot carry as written. It names
+  three, each before any prompt: `vision:` on the engine's own loop, a
+  `source: url` entry on a seat, and a file past a limit or of another type.
+  `check` refuses the first two when the file declares the route
   (`run.access.protocol: api` or `acp`); otherwise the route resolves at
   launch and the run refuses before the first request. `source: url` is
-  admitted by the shape and refused on every route. `NIKA-INFER-001` keeps
-  its provider-call meaning.
+  admitted by the shape and refused on every route. A seat whose
+  application does not advertise image prompts at `initialize` refuses the
+  task with `NIKA-INFER-001`, as any session that does not advertise what
+  the file asks does (01 §run.access).
 - The entries are provider-egress sinks of the task: a secret in one is
   `NIKA-SEC-006` unless `egress: [{ to: "agent" }]` sanctions it (01 §egress,
   05 and `canon.yaml`), and untrusted content that picks a path reaches the
@@ -69,7 +72,7 @@ engine at its next `SPEC_PIN` bump.
   reference checker judges an agent's vision files as it judges an infer's,
   counts a `source: file` entry as the agent's private read in the
   trifecta, and refuses `vision:` on a declared route that cannot carry it.
-  Fixtures `core/verbs-shape/031` to `039`, and `core/authority/060` to
+  Fixtures `core/verbs-shape/031` to `041`, and `core/authority/060` to
   `068`.
 - Not measured: whether each application uses the images it receives, and
   the largest image its adapter takes.
