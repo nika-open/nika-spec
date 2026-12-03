@@ -1701,14 +1701,14 @@ diagnostics:
     introduced_in: C2
     namespace: AGENT
     plane: run
-    condition: 'a cost cap refused an unpriced mcp: call before its request; the last assistant message is preserved at error.details.partial_output'
+    condition: 'a cost cap refused an unpriced mcp: call an agent: loop made, before its request; the last assistant message is preserved at error.details.partial_output'
     outcome_class: failure
     cause: budget_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/budget_error.schema.json
     span_required: true
-    teaching: 'Under a cost cap an agent: loop may call only an mcp: tool the engine can price, has declared free or runs local; this call reads unpriced, so the cap cannot bound it. Run without a cap, run the server local (in a jail with no network grant), or recover the partial explicitly through on_error:.'
+    teaching: 'Under a cost cap an agent: loop may call only an mcp: tool the engine can price, has declared free or runs local; this call reads unpriced, so the cap cannot bound it. Narrow the agent''s tools: to mcp: tools the engine prices or has declared free, run without a cap, or recover the partial explicitly through on_error:.'
     notes: 'the MCP cost law (02 §The cost of an MCP call) · category: budget_error · transient: false (canon.yaml verbatim) · the agent: half of the cap refusal: the call is refused before its request and nothing is sent, never fed back to the model as a tool error; a literal invoke: refuses the run before any task with the engine''s budget refusal instead · law_ids empty until the freeze batch.'
   - id: NIKA-MCP-001
     status: reserved

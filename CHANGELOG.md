@@ -25,9 +25,12 @@ engine at its next `SPEC_PIN` bump.
   rule. Until now that rule said only "a `budget_error`, as an `agent:`
   loop whose budget runs out does", and no existing code fit: the
   loop's own budget codes name its turns (`NIKA-AGENT-001`) and its
-  tokens (`NIKA-AGENT-002`), not a cost, and the run's budget code is a
-  runtime error, not a `budget_error`. A literal `invoke:` still refuses
+  tokens (`NIKA-AGENT-002`), not a cost, and the run's cap code
+  (`NIKA-RUN-1704`, 13) cancels the tasks that have not started and
+  never fails one that is running. A literal `invoke:` still refuses
   the run before any task with the engine's budget refusal.
+- 02's termination outcomes and the second exception of its tool-error
+  rule name the code.
 
 ### Added · each `for_each` item keeps its own seat evidence (2026-12-03)
 

@@ -666,6 +666,7 @@ Do not confuse this loop intrinsic with parent→child composition
   recover the partial explicitly via `on_error:` if it is acceptable).
 - Case 3 (`max_tokens_total` exhausted) → same shape · `NIKA-AGENT-002`.
 - A final response (case 1) that the provider cut at the turn's output cap (`max_tokens`) is not a completion → same shape · `NIKA-AGENT-006` · the cut message at `error.details.partial_output` (the rule of `NIKA-INFER-005`).
+- A cost cap that refuses an unpriced `mcp:` call the loop makes → same shape · `NIKA-AGENT-008` · nothing is sent ([§the cost of an MCP call](#the-cost-of-an-mcp-call-normative)).
 
 **Tool-call errors inside the loop are fed back, not fatal** · a failing tool
 call returns its typed error to the MODEL as the tool result (the standard
@@ -673,8 +674,8 @@ agentic convention: the model sees the failure and adapts) · the loop
 continues against its budgets. Two exceptions **fail the task
 immediately** · a `security_error` (whitelist violation `NIKA-SEC-002` ·
 blocklist): security boundaries are not negotiation material for a model;
-and a cost cap's refusal of an unpriced `mcp:` call (`budget_error` ·
-[§the cost of an MCP call](#the-cost-of-an-mcp-call-normative)).
+and a cost cap's refusal of an unpriced `mcp:` call (`NIKA-AGENT-008` ·
+`budget_error` · [§the cost of an MCP call](#the-cost-of-an-mcp-call-normative)).
 
 ### Tool whitelist · glob semantics
 
