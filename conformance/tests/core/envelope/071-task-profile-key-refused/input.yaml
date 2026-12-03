@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-profile
+tasks:
+  draw:
+    profile: draw
+    agent:
+      prompt: "draw a red fox"

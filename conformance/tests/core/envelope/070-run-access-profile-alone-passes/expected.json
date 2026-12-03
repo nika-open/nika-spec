@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "LAW-GRAMMAR-0502 · each access key is optional on its own. A named profile alone selects acp; the route that answers then applies it or refuses before inference."
+}
