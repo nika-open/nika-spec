@@ -501,9 +501,9 @@ the task output. An engine that enforces a cost cap MUST NOT admit an
 engine data, not language surface, as every rate is
 ([07 §the spend-honesty law](./07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)).
 *(Measured residual, 2026-12-03 · `nika 0.126.1` — the reference engine
-prices no MCP call, still counts an MCP tool's own top-level `cost_usd` as
-spend, and admits an `unpriced` MCP call under `--max-cost-usd`. The law is
-the target.)*
+prices no MCP call, still counts the top-level `cost_usd` of any tool's
+output as spend, an MCP tool's or a data builtin's alike, and admits an
+`unpriced` MCP call under `--max-cost-usd`. The law is the target.)*
 
 ### Fields
 

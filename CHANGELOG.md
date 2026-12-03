@@ -28,9 +28,11 @@ engine at its next `SPEC_PIN` bump.
 - What an MCP tool reports about its own cost is the server's word, not a
   price: an engine never counts it as spend, in a run's total or against a
   cost cap, and passes it through in the task output unchanged. The stdlib's
-  invoke-cost metering paragraph now names a builtin's top-level `cost_usd`,
-  where it named any tool's, and 07's `unpriced` row reads « its model or
-  tool ».
+  invoke-cost metering paragraph now names the top-level `cost_usd` of a
+  builtin that bills its call from the engine's own rates
+  (`nika:image_generate`, `nika:tts_generate`), where it named any tool's:
+  a figure a data builtin passes on from its input is data, never spend.
+  07's `unpriced` row reads « its model or tool ».
 
 ### Added · a seat's session folder, the type a save names, and the evidence of image requests (2026-12-03)
 

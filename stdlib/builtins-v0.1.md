@@ -903,10 +903,14 @@ prices by tokens only whose response reports no usage), `cost_usd` is
 never a zero. The catalog itself is engine
 data, not language surface (spend-honesty law ·
 [07](../spec/07-conformance.md)). **Invoke-cost metering (normative)** · a
-builtin whose structured output carries a top-level numeric `cost_usd`
-reports real spend; engines SHOULD meter it into the run's cost ledger
-through the same honest-spend channel `infer:` rides. An `mcp:` tool's
-`cost_usd` is its server's word about itself and is never metered
+builtin that bills its call from the engine's own rates, as
+`nika:image_generate` and `nika:tts_generate` do, reports real spend in
+the top-level numeric `cost_usd` of its structured output; engines SHOULD
+meter it into the run's cost ledger through the same honest-spend channel
+`infer:` rides. A `cost_usd` any other tool returns is data, never
+metered: a builtin that passes on a figure from its input (`nika:jq`,
+`nika:read`) prices nothing, and an `mcp:` tool's figure is its server's
+word about itself
 ([02 §the cost of an MCP call](../spec/02-verbs.md#the-cost-of-an-mcp-call-normative)).
 
 **Security (engine MUST)** · provider endpoints are ENGINE-FIXED constants
