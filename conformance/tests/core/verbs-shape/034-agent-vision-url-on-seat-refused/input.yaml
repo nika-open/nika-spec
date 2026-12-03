@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# The run declares a seat, and the seat would fetch a source: url image
+# itself: Nika never fetches it and cannot witness it. The file shows the
+# route, so the refusal comes at check.
+nika: agent-vision-url-on-seat
+run:
+  access:
+    via: codex
+    protocol: acp
+tasks:
+  look:
+    agent:
+      prompt: "Describe the boat in the attached image."
+      vision:
+        - source: url
+          url: "https://example.com/boat.png"

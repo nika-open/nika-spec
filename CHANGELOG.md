@@ -16,6 +16,67 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · an agent on a seat looks at reference images (2026-12-03)
+
+- `agent:` gains `vision:` (02 §Reference images): images the agent
+  application receives with the first prompt of its session. Each
+  `source: file` entry is a read inside `permits.fs.read`, under the law
+  and the timing of 02 §Vision inputs: `NIKA-AUTH-006` under an absent block
+  and `NIKA-SEC-004` outside a declared one, judged at check for a literal or
+  whole bare-const path and for any form under an `fs.read` that admits no
+  path, and at run on the rendered value otherwise. A granted file that
+  cannot be read fails `NIKA-BUILTIN-READ-001` or `-002`. Every file is
+  judged and read before the session opens, again on each `retry:` attempt,
+  and each read writes one `permit_checked` frame (10).
+- The shape is closed: each entry names `source:`; a `source: file` entry
+  holds `path:` and no `url:`, a `source: url` entry `url:` and no `path:`,
+  neither is empty, and no entry holds another key. The list holds 1 to 8
+  entries. Anything else is refused at parse (`NIKA-PARSE`). The
+  `infer.vision` shape is unchanged.
+- A path names one file: no glob expansion (a `*` is a character of the
+  name). As for a project file, no component between the project root and
+  the file is a symbolic link: a link fails `NIKA-FILE-001` before the read,
+  and 05 and the registry widen that code to say so. An entry listed twice
+  is read and sent twice and counts twice toward the limits.
+- The limits: at most 6 MiB per file and 8 MiB per task, per item under
+  `for_each`; PNG, JPEG, GIF or WebP, read from the bytes.
+- New code `NIKA-INFER-006` (`validation_error`, not transient), the code of
+  the vision refusals the chosen route cannot carry as written. It names
+  three, each before any prompt: `vision:` on the engine's own loop, a
+  `source: url` entry on a seat, and a file past a limit or of another type.
+  `check` refuses the first two when the file declares the route
+  (`run.access.protocol: api` or `acp`); otherwise the route resolves at
+  launch and the run refuses before the first request. `source: url` is
+  admitted by the shape and refused on every route. A seat whose
+  application does not advertise image prompts at `initialize` refuses the
+  task with `NIKA-INFER-001`, as any session that does not advertise what
+  the file asks does (01 §run.access).
+- The entries are provider-egress sinks of the task: a secret in one is
+  `NIKA-SEC-006` unless `egress: [{ to: "agent" }]` sanctions it (01 §egress,
+  05 and `canon.yaml`), and untrusted content that picks a path reaches the
+  task's output (`NIKA-SEC-009`).
+- A `source: file` entry, whatever its path form, is a private read of the
+  agent's own, as a read tool in its whitelist is (10 §The credited gate, 05
+  `NIKA-SEC-009`): an agent whose `tools:` admit ingress and egress
+  (`nika:fetch`, for one) and that holds one holds the three legs by itself,
+  and is refused unless a credited gate upstream, whose answer the agent
+  tests, clears it. The tools an application on a seat brings of its own
+  are outside this reading; the ruling on them is still owed.
+- 17 gains the additive kind `agent_vision_sent`: one frame per image sent
+  and per attempt, with the image's digest, size, type and dimensions, never
+  its bytes, written only once every entry is read and within the limits
+  and the seat has advertised image prompts. Its `path` is relative to the
+  project root, or the file name alone for a file outside the project, and
+  never an absolute host path.
+- The JSON Schema admits `agent.vision` in that closed shape, and the
+  reference checker judges an agent's vision files as it judges an infer's,
+  counts a `source: file` entry as the agent's private read in the
+  trifecta, and refuses `vision:` on a declared route that cannot carry it.
+  Fixtures `core/verbs-shape/031` to `041`, and `core/authority/060` to
+  `068`.
+- Not measured: whether each application uses the images it receives, and
+  the largest image its adapter takes.
+
 ### Added · project connections keep an API credential in the transport (2026-12-02)
 
 - 01 gains [the project's connections](./spec/01-envelope.md#the-projects-connections--connections-normative):

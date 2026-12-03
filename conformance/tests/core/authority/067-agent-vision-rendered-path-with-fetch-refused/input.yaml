@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# The agent may fetch pages, and a caller names the file it is sent: a
+# source: file entry is the agent's private read whatever its path form.
+nika: agent-vision-rendered-path-with-fetch
+inputs:
+  plan: { type: string, required: true }
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  tools: ["nika:fetch"]
+  net: { http: ["example.com"] }
+  fs: { read: ["./refs/**"] }
+tasks:
+  look:
+    agent:
+      prompt: "Describe the attached floor plan and check the supplier page it names."
+      tools: ["nika:fetch"]
+      vision:
+        - source: file
+          path: "${{ inputs.plan }}"

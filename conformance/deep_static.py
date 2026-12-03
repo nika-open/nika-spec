@@ -32,6 +32,12 @@
 #                 none|seeded×system) · entropy: none × a live structural
 #                 randomness source refuses at check (NIKA-PARSE-028) ·
 #                 judged on the DECLARED pair (LAW-TEMPORAL-0435 · NEP-0010)
+#   AGENT-VISION-ROUTE  an agent's vision: on a declared route that
+#                 cannot carry it (02-verbs §Reference images ·
+#                 NIKA-INFER-006): run.access.protocol: api (the engine's
+#                 own loop) refuses the field, protocol: acp (a seat)
+#                 refuses a source: url entry · an undeclared protocol
+#                 resolves at launch and is judged at run
 #   AGENT-SKILLS  agent.skills: paths resolve at compose time
 #                 (02-verbs §Agent Skills · check≡run) · a missing /
 #                 unreadable / templated / glob path is NIKA-AGENT-003 ·
@@ -56,7 +62,7 @@
 #                 permits.fs.write · nika:image_compose's literal / bare-
 #                 const inputs vs permits.fs.read and its out vs
 #                 permits.fs.write (every input is a judged read) · an
-#                 infer's literal / bare-const vision: files vs
+#                 infer's or agent's literal / bare-const vision: files vs
 #                 permits.fs.read · an agent's images.save paths (the path
 #                 and its -2..-4 siblings) vs permits.fs.write · a vision
 #                 file or images.save of any form under a side that admits
@@ -474,10 +480,12 @@ def _static_save_paths(agent: dict, doc: dict) -> list[str]:
 
 
 def _vision_files(t: dict) -> list:
-    """The `path:` of every `source: file` entry of an infer task's
-    `vision:` list (02 §Vision inputs), as written. A `source: url` entry
-    is the provider's to fetch: never an fs effect, never listed here."""
-    body = t.get("infer")
+    """The `path:` of every `source: file` entry of an infer or agent
+    task's `vision:` list (02 §Vision inputs · §Reference images), as
+    written. A `source: url` entry is never an fs effect, never listed
+    here: the provider fetches it, and a seat refuses it
+    (NIKA-INFER-006 · agent_vision_route_errors)."""
+    body = t.get("infer", t.get("agent"))
     vision = body.get("vision") if isinstance(body, dict) else None
     if not isinstance(vision, list):
         return []
@@ -1494,6 +1502,50 @@ def run_entropy_clock_errors(doc: dict, tasks: list) -> list[dict]:
     return errs
 
 
+def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
+    """02 §Reference images · an agent's vision: rides a seat only. The
+    file shows the route only when it declares run.access.protocol (01
+    §run.access · one run, one route): `api` is the engine's own loop,
+    which refuses vision: before the first request, and `acp` is a seat,
+    which refuses a `source: url` entry before the session opens. Each
+    is a request the route cannot carry as written (NIKA-INFER-006, never
+    transient: no retry can make the route carry it).
+    With no protocol declared the route resolves at launch, and the
+    size and type limits are read from the bytes: both are judged at
+    run, never here."""
+    run = doc.get("run")
+    access = run.get("access") if isinstance(run, dict) else None
+    protocol = access.get("protocol") if isinstance(access, dict) else None
+    if protocol not in ("api", "acp"):
+        return []
+    errs: list[dict] = []
+    for tid, t in tasks:
+        agent = t.get("agent")
+        if not isinstance(agent, dict) or "vision" not in agent:
+            continue
+        if protocol == "api":
+            errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' declares agent.vision: on the engine's "
+                                   "own loop (run.access.protocol: api) · the route has "
+                                   "no seat to send reference images to · run the task "
+                                   "on a seat (protocol: acp), or drop vision: "
+                                   "(02 §Reference images)"})
+            continue
+        vision = agent.get("vision")
+        urls = [i for i, e in enumerate(vision if isinstance(vision, list) else [])
+                if isinstance(e, dict) and e.get("source") == "url"]
+        if urls:
+            errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' sends a seat a source: url reference "
+                                   f"image (vision[{urls[0]}]) · Nika never fetches it, "
+                                   "and the seat cannot take it as written · use "
+                                   "source: file with a path inside permits.fs.read "
+                                   "(02 §Reference images)"})
+    return errs
+
+
 _SKILL_GLOB = re.compile(r"[*?[]")
 
 
@@ -1932,6 +1984,10 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
     # structural randomness source (NIKA-PARSE-028)
     errs.extend(run_entropy_clock_errors(doc, tasks))
 
+    # AGENT-VISION-ROUTE · 02-verbs §Reference images · a declared
+    # route that cannot carry an agent's vision: (NIKA-INFER-006)
+    errs.extend(agent_vision_route_errors(doc, tasks))
+
     # AGENT-SKILLS · 02-verbs §Agent Skills · check≡run
     # NIKA-AGENT-003 missing/unreadable/templated/glob · NIKA-AGENT-004 invalid
     errs.extend(agent_skills_errors(doc, tasks, base_dir=base_dir))
@@ -2294,6 +2350,8 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                              "detail": f"task '{tid}' · vision file path computed at run, "
                                        "and permits.fs.read admits no path (02 §Vision "
                                        "inputs · grant the paths the task may name)"})
+            reaches = ("the seat's application" if isinstance(t.get("agent"), dict)
+                       else "the provider")
             for vf in _static_vision_paths(t, doc):
                 if not _taint_globbed(vf, read_globs):
                     errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
@@ -2301,8 +2359,8 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                                  "detail": f"task '{tid}' · vision file {vf!r} "
                                            f"(canonical {_taint_canonical_path(vf)!r}) "
                                            f"outside permits.fs.read {read_globs} "
-                                           "(02 §Vision inputs · the image reaches the "
-                                           "provider · grant the path)"})
+                                           f"(02 §Vision inputs · the image reaches "
+                                           f"{reaches} · grant the path)"})
 
     return errs
 

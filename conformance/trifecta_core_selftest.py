@@ -504,6 +504,58 @@ law("an MCP tool may be admitted unless a later negation takes every one back",
     and not trifecta_core.whitelist_may_admit_mcp(["mcp:x/*", "!mcp:**"])
     and not trifecta_core.whitelist_may_admit_mcp(["nika:*", "*", "m*"]))
 
+# ── a `source: file` entry is the agent's own private read ──
+# A `vision:` entry with `source: file` puts the file's bytes in the agent's
+# context before its first prompt (02 §Reference images), as a read tool in
+# its whitelist would: with ingress and egress in that whitelist, the loop
+# holds the three legs by itself.
+VISION_LEGS = """
+nika: t
+run:
+  access: { via: codex, protocol: acp }
+permits:
+  tools: ["nika:fetch"]
+  net: { http: ["example.com"] }
+  fs: { read: ["./refs/**"] }
+tasks:
+  look:
+    agent:
+      prompt: "Describe the attached plan and check the page it names"
+      tools: ["nika:fetch"]
+      vision:
+        - { source: file, path: "./refs/plan.png" }
+"""
+v = judge(VISION_LEGS)
+law("an agent that may fetch and holds a `source: file` entry → exactly one finding",
+    len(v) == 1)
+law("the agent sent a file is its own source and its own sink",
+    bool(v) and v[0]["task"] == "look" and v[0]["source"] == "look")
+law("the message names the `source: file` entry as the agent's private read",
+    bool(v) and "`look` is an `agent:` whose own whitelist admits ingress and "
+    "egress, and whose `vision:` holds a `source: file` entry, whatever its "
+    "path form (a private read)" in v[0]["detail"])
+law("a rendered `source: file` path is a private read too",
+    len(judge(VISION_LEGS.replace('path: "./refs/plan.png"',
+                                  'path: "${{ inputs.plan }}"').replace(
+        "permits:\n", "inputs:\n  plan: { type: string, required: true }\npermits:\n", 1)))
+    == 1)
+law("a blocking confirm the agent sent a file tests clears it",
+    judge(VISION_LEGS.replace('"nika:fetch"]\n  net:', '"nika:fetch", "nika:prompt"]\n  net:')
+          .replace("tasks:\n", "tasks:\n  ask:\n    invoke:\n      tool: \"nika:prompt\"\n"
+                   "      args: { mode: confirm, message: \"Send the plan?\" }\n", 1)
+          .replace("  look:\n", "  look:\n    with: { go: \"${{ tasks.ask.output }}\" }\n"
+                   "    when: \"${{ with.go == true }}\"\n", 1)) == [])
+_NO_VISION = VISION_LEGS.replace(
+    '      vision:\n        - { source: file, path: "./refs/plan.png" }\n', "")
+law("a `source: url` entry is no private read: judged as with no `vision:`",
+    judge(VISION_LEGS.replace('{ source: file, path: "./refs/plan.png" }',
+                              '{ source: url, url: "https://example.com/plan.png" }'))
+    == judge(_NO_VISION) == [])
+law("a `source: file` entry with no egress in the whitelist holds no three legs",
+    judge(VISION_LEGS.replace('      tools: ["nika:fetch"]\n', '      tools: ["nika:read"]\n')
+          .replace("tasks:\n", "tasks:\n  page:\n    invoke:\n      tool: \"nika:fetch\"\n"
+                   "      args: { url: \"https://example.com/a\" }\n", 1)) == [])
+
 # ── the COMPLETENESS ratchet (the structural half of the same repair) ──
 # Every builtin the registry classifies `external` must be explicitly
 # classified here — egress, or external-but-read-only. A 29th external

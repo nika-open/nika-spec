@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# Nine reference images: one more than an agent's vision: list holds.
+nika: agent-vision-nine-entries
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  compare:
+    agent:
+      prompt: "Say which of the attached images is the odd one out."
+      vision:
+        - { source: file, path: "./refs/1.png" }
+        - { source: file, path: "./refs/2.png" }
+        - { source: file, path: "./refs/3.png" }
+        - { source: file, path: "./refs/4.png" }
+        - { source: file, path: "./refs/5.png" }
+        - { source: file, path: "./refs/6.png" }
+        - { source: file, path: "./refs/7.png" }
+        - { source: file, path: "./refs/8.png" }
+        - { source: file, path: "./refs/9.png" }

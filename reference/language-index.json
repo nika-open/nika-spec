@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "4e259e5b8012fcdf92f094142a52dfef24099b85",
+  "revision": "e005777d2e7849c2a86596a01cd6575f5b39db5b",
   "inputs": {
-    "schemas/workflow.schema.json": "4baa0b4f5dc020d46ca43c79dccc33b4975d33441b9b2bed4545b1736dacbc19",
+    "schemas/workflow.schema.json": "1ba0b4d3bd97439021ffba6b8f6c2b69ef350a00961ec0d085561cad39a682fe",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
     "templates/aggregate-by-key.nika": "a7a34d9415e3187ff32607d79272da49e790500f1998593730c5047dc8a111fd",
     "templates/api-upload-and-create.nika": "d78fe72bda643e088c9e992a33b32647d083f00c772c49babe7764efc353263b",
@@ -2054,7 +2054,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -3161,7 +3162,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -3200,7 +3202,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -3332,7 +3335,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -4265,6 +4269,19 @@
             "source",
             "url"
           ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/properties/path",
+          "context": "/$defs/agent/properties/vision/items",
+          "required": false,
+          "declaration": {
+            "type": "string",
+            "minLength": 1
+          },
+          "siblings": [
+            "source",
+            "url"
+          ]
         }
       ],
       "examples": [
@@ -4667,7 +4684,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -5444,7 +5462,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -5805,7 +5824,8 @@
             "schema",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -5878,6 +5898,40 @@
             "path",
             "url"
           ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/properties/source",
+          "context": "/$defs/agent/properties/vision/items",
+          "required": true,
+          "declaration": {
+            "type": "string",
+            "enum": [
+              "file",
+              "url"
+            ]
+          },
+          "siblings": [
+            "path",
+            "url"
+          ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/allOf/0/if/properties/source",
+          "context": "/$defs/agent/properties/vision/items/allOf/0/if",
+          "required": false,
+          "declaration": {
+            "const": "file"
+          },
+          "siblings": []
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/allOf/1/if/properties/source",
+          "context": "/$defs/agent/properties/vision/items/allOf/1/if",
+          "required": false,
+          "declaration": {
+            "const": "url"
+          },
+          "siblings": []
         }
       ],
       "examples": [
@@ -6029,7 +6083,8 @@
             "schema",
             "skills",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -6299,7 +6354,8 @@
             "schema",
             "skills",
             "system",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -6711,7 +6767,8 @@
             "schema",
             "skills",
             "system",
-            "temperature"
+            "temperature",
+            "vision"
           ]
         }
       ],
@@ -7099,6 +7156,19 @@
             "path",
             "source"
           ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/properties/url",
+          "context": "/$defs/agent/properties/vision/items",
+          "required": false,
+          "declaration": {
+            "type": "string",
+            "minLength": 1
+          },
+          "siblings": [
+            "path",
+            "source"
+          ]
         }
       ],
       "examples": [
@@ -7279,6 +7349,93 @@
             "system",
             "temperature",
             "thinking"
+          ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision",
+          "context": "/$defs/agent",
+          "required": false,
+          "declaration": {
+            "description": "Reference images the agent application receives with the first prompt · each entry `{ source: file, path }`, a read inside `permits.fs.read` judged before the file is opened, its path one file (no glob expansion) · 1 to 8 entries · a task that runs on a seat (`run.access.protocol: acp`) only · a `source: url` entry `{ source: url, url }` is admitted here and refused on every route (NIKA-INFER-006) (spec/02-verbs.md §Reference images).",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "file",
+                    "url"
+                  ]
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "source": {
+                        "const": "file"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "path"
+                    ],
+                    "not": {
+                      "required": [
+                        "url"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "source": {
+                        "const": "url"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "url"
+                    ],
+                    "not": {
+                      "required": [
+                        "path"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "siblings": [
+            "images",
+            "max_tokens_total",
+            "max_turns",
+            "model",
+            "prompt",
+            "schema",
+            "skills",
+            "system",
+            "temperature",
+            "tools"
           ]
         }
       ],
