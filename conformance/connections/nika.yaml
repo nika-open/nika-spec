@@ -17,3 +17,12 @@ connections:
     base_url: "https://bücher.example"
     credential: { source: env, key: FAKE_API_KEY_FOR_TEST }
     http: { header: "X-Api-Token" }
+  scoped:
+    base_url: "https://scoped.example.com"
+    credential: { source: env, key: FAKE_API_KEY_FOR_TEST }
+    http: { header: "X-Api-Token" }
+    headers: { X-Org: "my-team" }
+  files:
+    base_url: "https://files.example.com"
+    credential: { source: file, path: "keys/files" }
+    http: { header: "X-Api-Token" }

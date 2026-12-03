@@ -458,3 +458,10 @@ stdlib	NIKA-BUILTIN	check-reject	conformance/connections/traverse-refused.nika
 stdlib	NIKA-BUILTIN	check-reject	conformance/connections/path-template-without-slash-refused.nika
 envelope	NIKA-PARSE-029	check-reject	conformance/connections-kept-header/uses-connection.nika
 envelope	NIKA-PARSE-029	check-reject	conformance/connections-plain-http/uses-connection.nika
+envelope	NIKA-PARSE-029	check-reject	conformance/connections-ip-host/uses-connection.nika
+envelope	NIKA-PARSE-029	check-reject	conformance/connections-file-outside/uses-connection.nika
+envelope	NIKA-PARSE-014	check-reject	conformance/connections/secret-named-connection-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/secret-reads-connection-store-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/fs-read-covers-credential-refused.nika
+stdlib	NIKA-SEC-018	check-reject	conformance/connections/operator-header-overridden-refused.nika
+stdlib	NIKA-SEC-018	check-reject	conformance/connections/real-ip-header-refused.nika

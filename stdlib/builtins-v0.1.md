@@ -625,13 +625,21 @@ credential the project declares; the workflow never holds it.
   segment (`/v1` is a prefix of `/v1/search`, not of `/v10/search`; a trailing `/` and a bare `/`
   add no segment). A literal `path` is judged at check, a templated one before the request; a
   path that fails either step is `NIKA-SEC-017`.
+- **A value inserted into `path` is one segment.** Each value a `${{ }}` inserts is
+  percent-encoded before step (1), every byte outside `A-Z a-z 0-9 - . _ ~` escaped (`/`, `?`,
+  `#` and `%` among them), so a value never adds a segment, a query or a fragment and cannot
+  forge another request inside the API; the literal parts of `path` stay as written. A value
+  that is `.` or `..` would move the path, which no encoding prevents, and is refused before the
+  request (`NIKA-SEC-017`).
 - **The base path is not a credential boundary.** The credential is bound to the origin: a
   same-origin redirect may leave the prefix, and the credential still rides it.
-- **Headers.** `headers:` may add headers, except the connection's presentation header, `Host`,
-  `Forwarded`, any `X-Forwarded-*` and the hop-by-hop headers (`Connection`, `Keep-Alive`,
-  `Proxy-Connection`, `TE`, `Trailer`, `Transfer-Encoding`, `Upgrade`), header names compared
-  case-insensitively, the `X-Forwarded-` prefix included: refused at check, and refused again by
-  the transport whatever a templated header map renders to (`NIKA-SEC-018`).
+- **Headers.** `headers:` may add headers, except the connection's presentation header, a header
+  the connection's own `headers:` sets (the operator scopes access, and an author never overrides
+  it), `Host`, `Forwarded`, `X-Forwarded` or any `X-Forwarded-*`, `X-Real-IP`, `True-Client-IP`
+  and the hop-by-hop headers (`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`,
+  `Transfer-Encoding`, `Upgrade`), header names compared case-insensitively with `_` read as `-`,
+  the `X-Forwarded-` prefix included: refused at check, and refused again by the transport
+  whatever a templated header map renders to (`NIKA-SEC-018`).
 - **The credential is resolved at run start,** and only for the connections the workflow names.
   A credential that does not resolve fails the task before its request; the error names the
   connection and the variable or file, never a value, with `NIKA-VAR-001`, the code a
@@ -640,16 +648,20 @@ credential the project declares; the workflow never holds it.
   connection's, with the connection's literal `headers:`. It never sits in the request's header
   map, an argument, a task record, an event or a child's environment; the engine masks it like a
   secret wherever it would appear.
-- **Redirects.** A redirect to another origin is refused before any contact, with an error that
-  names the host (`NIKA-SEC-017`: the request leaves its connection). A same-origin redirect is
-  followed, credential included, under the usual hop cap.
+- **Redirects.** A redirect to another origin is refused before any contact (`NIKA-SEC-017`: the
+  request leaves its connection), whatever else the new URL carries; the error names the host,
+  unless the host holds one of the run's secrets (compared without regard to case), and then it
+  says "another origin". A same-origin redirect is followed, credential included, under the
+  usual hop cap.
 - **The echo scan.** Before a value is released to the workflow, the engine looks for the
   credential in the raw response (body and headers), in the value extracted by `mode`,
   `selector` or `jq`, and in a body kept for a status listed in `response.accept`. It looks for
   the credential raw; JSON-escaped (with `\/` and `\uXXXX` spellings); percent-encoded (a `+`
   read both as a space and as written); hex in either case; and base64, standard and URL-safe,
   padded or not, after 0, 1 and 2 preceding bytes (the three alignments a value takes inside a
-  longer encoded string). Each hit
+  longer encoded string). A partial encoding (a percent-encoder that keeps `/`, a JSON writer
+  that escapes only some characters) is found by decoding the percent and JSON escapes of the
+  text, and the hit masks the span it was decoded from. Each hit
   is replaced with `***` and recorded as a warning that names the connection, the count and the
   forms, never the value; with `on_echo: fail` the task fails instead (`NIKA-SEC-019`). This is defence in depth:
   a server can return the credential transformed beyond these forms, and a token derived from it

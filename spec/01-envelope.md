@@ -326,7 +326,11 @@ inline literal value) is rejected (`NIKA-PARSE` · `validation_error`).
 
 Sensitive values available via `${{ secrets.<name> }}`. A secret is always
 a **reference to a store**, never an inline literal. The engine **masks**
-resolved secret values in logs, traces, and journal events.
+resolved secret values in logs, traces, and journal events. A secret name
+that starts with `connection:` is refused (`NIKA-PARSE-014`): the prefix
+names the credentials of the project's
+[connections](#the-projects-connections--connections-normative), which no
+workflow declares or reads.
 
 **`source` · closed enum** (the only three v0.1 values) ·
 
@@ -1130,18 +1134,20 @@ connections:
 | Key | Rule |
 |---|---|
 | name | kebab-case, unique in the project |
-| `base_url` | required · a literal `https` URL · no `${{ }}`, no userinfo, no query, no fragment · its path, when present, is the prefix every request keeps |
-| `credential` | required · the closed `source:` set of [`secrets:`](#secrets--optional--a-reference-to-a-store--masked) (`env` with `key:`, `file` with `path:`) · a `file` path resolves from the directory that holds this `nika.yaml` |
+| `base_url` | required · a literal `https` URL whose host is a domain name (an IP literal, `localhost` and a `.localhost` name are refused: the run's network floor refuses them) · no `${{ }}`, no userinfo, no query, no fragment · its path, when present, is the prefix every request keeps |
+| `credential` | required · the closed `source:` set of [`secrets:`](#secrets--optional--a-reference-to-a-store--masked) (`env` with `key:`, `file` with `path:`) · a `file` path resolves from the directory that holds this `nika.yaml`, is relative, has no `..` segment, and stays under that directory once links are followed |
 | `http` · `mcp` | at least one · `{ header, scheme? }` · the value sent is the credential, or `<scheme> <credential>` |
 | `headers` | optional · literal string values only · a `${{ }}` is refused |
 | `reads_private` | optional · boolean · default `true` |
 | `on_echo` | optional · `mask` or `fail` · default `mask` |
 
 A header named by a presentation may not appear in `headers:`. Neither may `Host`, `Forwarded`,
-any `X-Forwarded-*`, nor a hop-by-hop header (`Connection`, `Keep-Alive`, `Proxy-Connection`,
-`TE`, `Trailer`, `Transfer-Encoding`, `Upgrade`). Header names compare case-insensitively, the
-`X-Forwarded-` prefix included. An unknown key, a missing required key or a refused value fails
-the project's check (`NIKA-PARSE-029`).
+`X-Forwarded` or any `X-Forwarded-*`, `X-Real-IP`, `True-Client-IP`, nor a hop-by-hop header
+(`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`, `Transfer-Encoding`,
+`Upgrade`). Header names compare case-insensitively with `_` read as `-`, the `X-Forwarded-`
+prefix included. A `file` credential's `path` is relative, has no `..` segment, and stays under
+the project file's directory once links are followed. An unknown key, a missing required key or
+a refused value fails the project's check (`NIKA-PARSE-029`).
 
 **Operator keys.** `connections:`, and in it `reads_private` and `on_echo`, exist only in
 `nika.yaml`. A workflow carries none of them: the project's operator states what a key unlocks

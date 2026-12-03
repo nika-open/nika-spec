@@ -35,8 +35,20 @@ engine at its next `SPEC_PIN` bump.
 - 05 allocates `NIKA-PARSE-029`, `NIKA-SEC-017` to `NIKA-SEC-019` and
   `NIKA-AUTH-012`; the fetch arguments refuse with `NIKA-BUILTIN-FETCH-002`, and
   an unresolved credential fails with the existing `NIKA-VAR-001`.
-- `conformance/connections/` and two refused-project folders carry the static
-  cases; the redirect and echo cases are owed to an engine's run-time tests.
+- The credential stays the operator's: a secret name under the `connection:`
+  prefix is refused (`NIKA-PARSE-014`); a workflow that declares a secret
+  with a bound connection's store, or an `fs.read` that covers a connection's
+  credential file, is refused (`NIKA-AUTH-012`); an author header never
+  overrides a connection's own header, and the kept list gains `X-Forwarded`,
+  `X-Real-IP` and `True-Client-IP`, with `_` read as `-` (`NIKA-SEC-018`). A
+  base URL names a domain, and a `file` credential stays under the project
+  directory (`NIKA-PARSE-029`). A value inserted into `path` is one encoded
+  segment, and `.` or `..` is refused (`NIKA-SEC-017`); a redirect off the
+  origin is `NIKA-SEC-017` whatever its URL carries, and a host that holds a
+  secret is not named.
+- `conformance/connections/` and four refused-project folders carry the static
+  cases; the redirect, echo and path-value cases are owed to an engine's
+  run-time tests.
 
 ### Changed · engine 0.126.1 is the current release, and 0.126.0 is recorded (2026-12-03)
 

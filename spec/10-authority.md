@@ -337,6 +337,12 @@ second fetch on the same connection included: one API can move private data into
 place. The project's operator disarms the private leg, and only that leg, with
 `reads_private: false` on a connection whose API serves public data.
 
+**The workflow never reaches the store.** The credential is the operator's: a workflow may not
+reach it through its own authority. Check refuses with `NIKA-AUTH-012` a `secrets:` entry whose
+`source` and `key` name the store of a connection the workflow binds, and a `permits.fs.read`
+entry that covers a connection's `file` credential (a relative path is read from the project
+file's directory, where the project's workflows run).
+
 **The capture is not secret-tainted.** The credential has no flow edge, so a connection fetch
 raises neither `NIKA-SEC-006` nor `NIKA-SEC-007` for it; the private-data leg carries what a
 taint would have protected. A `secrets.<name>` an author writes into the same fetch's
