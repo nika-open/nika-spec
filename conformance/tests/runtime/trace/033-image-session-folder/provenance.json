@@ -1,0 +1,39 @@
+{
+  "construction": "synthetic additive journal variant; NOT an engine-produced media run",
+  "base_fixture": "conformance/tests/runtime/trace/001-golden-chained-journal",
+  "base_spec_commit": "056fcf2abd7d9db8663ca9f4315c6b4a0930e126",
+  "source_trace_sha256": "12b59e5e39077ec657966c22fc7ad191107686509ac62fe00adcdadf0dfbd76f",
+  "mutations": [
+    "insert one agent_image_observed (source seat_session_folder, saved) before think terminal",
+    "add harness_media_count 1 to the think terminal",
+    "recompute SHA-256 previous-line links"
+  ],
+  "receipt_bytes": "synthetic metadata; received_sha256 is SHA-256 of abc; mime is a claim, not a decoded image; no session folder, seat or file existed",
+  "blob": "synthetic locator; NO blob bundled or storage performed; availability and decoding NOT asserted",
+  "trace_sha256": "e4c2e76bf1dd0cbc70e3cf8ddfee13192372e70dd4b9b1a6ab5d5d09e32069c1",
+  "engine": {
+    "version": "nika 0.126.1 (26662fda8)",
+    "binary_sha256": "6c202ae2f199a96a7bdcaff3489a2e5f5dd7122c75e1c34d72b642a4b72b0077",
+    "released": true,
+    "build": "the published 0.126.1 release binary; it predates the session-folder source and reads the new receipt as an opaque field"
+  },
+  "derived_by": {
+    "verify": {
+      "argv": [
+        "nika",
+        "trace",
+        "verify",
+        "trace.ndjson",
+        "--json",
+        "--color",
+        "never"
+      ],
+      "exit": 0,
+      "stdout_sha256": "f744cfbc7c9e83c2fb202e7ac241990c7f85969464dcaeb1778e8faf0184ee1d",
+      "verdict": "clean",
+      "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"
+    }
+  },
+  "native_verify": "RUN once: the chain verdict only; the receipt is judged by the reader of expected-verify.json, and no engine wrote it",
+  "durable_proof": "this record is one run of one build, no more; what re-proves it durably is the engine's conformance test, which re-verifies these bytes and runs this reader on every engine change once the engine's spec pin includes them"
+}

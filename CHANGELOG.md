@@ -16,6 +16,52 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · a seat's session folder, the type a save names, and the evidence of image requests (2026-12-03)
+
+- A seat whose application writes a session's images in a folder named by
+  the session's id now gives those images to `agent:` `images:` (02
+  §Harness images). Today one route has such a folder: `antigravity`, at
+  `.gemini/antigravity-cli/brain/<session id>/` under the home the engine
+  gives the application. The engine reads it under one rule: after a turn
+  that ran and before the session closes; a session id of one plain path
+  component; no symbolic link followed, no subfolder entered; only files new
+  to the turn by name and by modification time; complete PNG, JPEG or WebP
+  bytes of at most 6 MiB, never converted; at most four images, a fifth
+  refusing the delivery with or without `save:`. No other folder is opened,
+  and a folder that sessions share (where the `codex` application saves its
+  images) never is. The folder is the session's output, not a read of the
+  task: no `fs.read` grant admits it and no `permit_checked` frame is written
+  for it (10). A read that is refused, or finds no folder, gives no image:
+  under `save:` the task fails `NIKA-AGENT-007`, its message naming why, and
+  05 and the registry widen that code to say so.
+- `.output.images[].mime_type` is the type read from the bytes, never the
+  type the application declared or a file name's extension. Under `save:`,
+  the path's extension names a type (`.png`, `.jpg` or `.jpeg`, `.gif`,
+  `.webp`), and an image of another type refuses the delivery with
+  `NIKA-INFER-006` before any write: a JPEG under `.png` is refused, never
+  converted. 05 and the registry widen `NIKA-INFER-006` to this refusal.
+- 17 gains three additive kinds. `agent_image_folder_read`, one per attempt
+  on a route with a session folder, says what the read found: its state,
+  counts and the first 16 entries it skipped, with no folder path, session id
+  or home. `agent_image_request_observed` keeps the text a seat reported for
+  a call that made an image (the `revisedPrompt` of the `codex` image call,
+  the brief of the `antigravity` image subagent), bounded to 32,768 bytes and
+  masked, never folded, cut for display or digested, with `in_sent_prompt`
+  saying whether it appears as is in a prompt the engine sent. That text
+  stays in the trace and never enters `.output`. `agent_session_opened`
+  records the id of each session an attempt opens. The image observation of
+  a folder image has the source `seat_session_folder` and four keys of its
+  own: `seat`, `folder_entry`, `file_mtime_ms` and `request_tool_call_id`.
+- No seat reports the exact prompt its image model received, or the
+  reference images it used: a request record is the seat's report, never
+  proof of either. The `codex` recognizer is read from its adapter's source
+  and not measured.
+- The trace reader of `harness_media` admits the folder receipt and the
+  `saved_path` a saved image carries, which it refused until now. Trace
+  fixture `runtime/trace/033-image-session-folder` is a synthetic folder
+  image, saved. The three new kinds have coverage rows and no reader
+  assertion yet.
+
 ### Added · an agent on a seat looks at reference images (2026-12-03)
 
 - `agent:` gains `vision:` (02 §Reference images): images the agent

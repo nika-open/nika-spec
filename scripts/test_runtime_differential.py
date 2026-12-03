@@ -901,6 +901,64 @@ class HarnessMediaLaws(TraceDoorCase):
             bad[key] = value
             self.assertFalse(runner.trace_media.image_valid(bad))
 
+    def folder_image(self, storage="stored"):
+        value = self.image(storage)
+        value.update(source="seat_session_folder", tool_call_id=None, mime_type="image/jpeg",
+                     reported_saved_path=None, file_verified=True, seat="antigravity",
+                     folder_entry="boat_1784808566588.jpg", file_mtime_ms=1784808566588,
+                     request_tool_call_id="brief-1")
+        if value["blob"] is not None:
+            value["blob"]["mime_type"] = "image/jpeg"
+        return value
+
+    def test_a_saved_image_names_its_project_relative_path(self):
+        for source in [self.image("stored"), self.folder_image()]:
+            with self.subTest(source=source["source"]):
+                image = dict(source, saved_path="out/boat.jpg")
+                self.assertTrue(runner.trace_media.image_valid(image))
+                wanted = self.claim(image)
+                runner.trace_media.validate_expected(wanted)
+                self.assertEqual(self.read(self.frames(image), wanted), [])
+                for path in ["", "out/a\x00b.jpg", None, 3, ["out/boat.jpg"]]:
+                    self.assertFalse(runner.trace_media.image_valid(dict(image, saved_path=path)))
+        self.assertFalse(runner.trace_media.image_valid(dict(self.image(), saved_path="out/a.png")))
+
+    def test_a_session_folder_image_is_its_own_closed_receipt(self):
+        for storage in ["stored", "failed", "unconfirmed"]:
+            with self.subTest(storage=storage):
+                image = self.folder_image(storage)
+                self.assertTrue(runner.trace_media.image_valid(image))
+                wanted = self.claim(image)
+                runner.trace_media.validate_expected(wanted)
+                self.assertEqual(self.read(self.frames(image), wanted), [])
+        self.assertTrue(runner.trace_media.image_valid(
+            dict(self.folder_image(), request_tool_call_id=None)))
+        self.assertFalse(runner.trace_media.image_valid(self.folder_image("none")))
+        for key, value in [("tool_call_id", "op"), ("reported_saved_path", "/x.jpg"),
+                           ("file_verified", False), ("seat", "codex"), ("seat", None),
+                           ("seat", ["antigravity"]), ("mime_type", ["image/jpeg"]),
+                           ("mime_type", "image/gif"), ("mime_type", None),
+                           ("received_bytes", 0), ("received_bytes", 6 * 1024 * 1024 + 1),
+                           ("folder_entry", ""), ("folder_entry", "."), ("folder_entry", ".."),
+                           ("folder_entry", "sub/boat.jpg"), ("folder_entry", "a\x00b"),
+                           ("folder_entry", "x" * 766), ("file_mtime_ms", -1),
+                           ("file_mtime_ms", True), ("file_mtime_ms", 2 ** 64),
+                           ("request_tool_call_id", 7), ("request_tool_call_id", ""),
+                           ("request_tool_call_id", "x" * 769), ("source", "seat_folder")]:
+            with self.subTest(key=key, value=value):
+                bad = self.folder_image()
+                bad[key] = value
+                self.assertFalse(runner.trace_media.image_valid(bad))
+        for key in ["seat", "folder_entry", "file_mtime_ms", "request_tool_call_id"]:
+            bad = self.folder_image()
+            del bad[key]
+            self.assertFalse(runner.trace_media.image_valid(bad))
+            self.assertFalse(runner.trace_media.image_valid(dict(self.image("stored"),
+                                                                **{key: self.folder_image()[key]})))
+        self.assertEqual(self.folder_image()["received_bytes"], 3)
+        self.assertEqual(self.read(self.frames(self.folder_image(), count=1),
+                                   self.claim(self.folder_image(), count=1)), [])
+
     def test_absent_or_mismatched_terminal_count_is_incomplete(self):
         for count in [None, 0, 2]:
             with self.subTest(count=count):
@@ -981,8 +1039,8 @@ class HarnessMediaLaws(TraceDoorCase):
     def test_media_fixtures_have_exact_receipt_expectations_and_valid_link_bytes(self):
         import hashlib
         root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
-        fixtures = sorted(root.glob("0[12]*-image-*/expected-verify.json"))
-        self.assertTrue(fixtures)
+        fixtures = sorted(root.glob("0[0-9][0-9]-image-*/expected-verify.json"))
+        self.assertGreaterEqual(len(fixtures), 9)
         for path in fixtures:
             with self.subTest(fixture=path.parent.name):
                 expected = runner.trace_expectation(path.read_text())

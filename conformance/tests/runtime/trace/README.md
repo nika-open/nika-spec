@@ -114,9 +114,23 @@ no images after the terminal. A new task start/cache hit resets the leg.
 The image assertion is the closed `nika/harness-image-observation@1` receipt:
 `schema`, `source`, `tool_call_id`, `mime_type`, `received_bytes`, `blob`,
 `storage`, `storage_failure`, `received_sha256`, `reported_saved_path`,
-`file_verified` and `permission_evidence`. Source is `harness_reported`,
-`file_verified` is false, and permission evidence is the literal
+`file_verified` and `permission_evidence`, and `saved_path` when the engine
+wrote the image: a nonempty path with no NUL, never on a `storage: none`
+receipt, and never opened by the reader. Permission evidence is the literal
 `separate permit_checked frames`. The nullable fields stay null when unknown.
+A receipt has one of two sources ·
+
+- `harness_reported`: `tool_call_id` is a string, `file_verified` is false,
+  and the receipt holds no other key.
+- `seat_session_folder`, an image the engine took from the seat's session
+  folder ([17](../../../../spec/17-trace.md#harness-image-observations-additive)):
+  `tool_call_id` and `reported_saved_path` are null, `file_verified` is true,
+  the MIME type is `image/png`, `image/jpeg` or `image/webp`, the received size
+  is 1 byte to 6 MiB, `storage` is not `none`, and four more keys are
+  required: `seat` (`antigravity`), `folder_entry` (a nonempty file name of at
+  most 765 bytes, neither `.` nor `..`, with no `/` and no NUL),
+  `file_mtime_ms` (an integer from 0 to 2^64 − 1) and `request_tool_call_id`
+  (null, or a nonempty id of at most 768 bytes).
 `storage: none` has no received bytes, digest, blob or storage failure.
 Received bytes use a nonnegative size and a lowercase hexadecimal SHA-256.
 `stored` additionally requires a `{hash, mime_type, size}` blob locator with a
@@ -141,6 +155,11 @@ linked receipt only; current blob existence, successful image decoding,
 permission, invoice and served model require their own evidence.
 The image fixtures declare synthetic additions and their source digest in
 `provenance.json`. Their offline reader tests are not a live engine result.
+Fixture `033` is an image taken from a seat's session folder and saved; the
+published 0.126.1 binary, which predates that source, walked its chain once
+as `clean`. The kinds `agent_image_folder_read`, `agent_image_request_observed`
+and `agent_session_opened` (17) have no assertion here yet: no engine writes
+them.
 Unknown keys, impossible complete claims and ill-typed expectations fail
 before any engine command; they are never silently ignored.
 
