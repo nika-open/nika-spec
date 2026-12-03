@@ -275,14 +275,17 @@ session's model beside its code (`036`). The `items` assertion compares every
 row field, so a reader that drops a field, copies one row's model to another
 or writes a `0` for a fact its iteration lacks diverges.
 `scripts/test_runtime_differential.py` also checks that each claim is the
-journal's own table, that the task terminal carries no `model_reported`, and
-that a `never_started` row carries none of the fields. Each `provenance.json`
+journal's own table, that the task terminal carries no `model_reported` and
+no numeric meter, that a `never_started` row carries none of the fields, and
+that a `cancelled` row carries no `duration_ms`. Each `provenance.json`
 records the construction and one run of the published 0.126.1 binary, which
 predates the fields: it walks each chain `clean`, and its projection keeps the
 fields as uninterpreted row data, so the door agrees.
 
 DEBT declared (never closed in silence): no engine writes these fields yet, so
-`034` to `036` prove the reader only, never that an engine writes them. The
+`034` to `036` prove the reader only, never that an engine writes them. No
+fixture shows a `cancelled` row, so its rule (never a `duration_ms`) is
+stated and checked as a law, never shown. The
 producer's proof is a real fan-out journal on a seat, recorded like `025`. It
 is owed with the reference engine's change
 ([nika-open/nika#2017](https://github.com/nika-open/nika/issues/2017)), and the

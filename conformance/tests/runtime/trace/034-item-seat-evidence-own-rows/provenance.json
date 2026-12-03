@@ -6,13 +6,14 @@
   "mutations": [
     "task think (lines 4 and 5): the started and terminal notes become the fan-out's note; the terminal gains items (one compact JSON array text, keys sorted, rows in input order) and its duration_ms becomes the fan-out's: for_each · 2 items, 4290 ms",
     "think terminal: output and the outcome's value become the array [\"reviewed a\", \"reviewed b\"]",
+    "think terminal: golden001's tokens and cost_unpriced are dropped, as 02 bars numeric meters on subscription inference",
     "rows: a ok (duration_ms 4210, model_reported seat-model-one, session_config), b ok (duration_ms 3870, model_reported seat-model-two, session_config)",
     "recompute SHA-256 previous-line links"
   ],
-  "kept_from_golden": "every other field and line of golden001, its chain link aside: the prologue with its workflow and semantic hashes (golden001's own workflow, whose think is an infer: task), the think terminal's tokens, unpriced mark, def and input hashes, which no seat run measured, task stamp and the workflow terminal",
+  "kept_from_golden": "every other field and line of golden001, its chain link aside: the prologue with its workflow and semantic hashes (golden001's own workflow, whose think is an infer: task), the think terminal's def and input hashes, which no seat run measured, task stamp and the workflow terminal",
   "rows": "the row shape of 17 §Per-item evidence, compact JSON with sorted keys as the reference engine writes item rows; the durations, models, items, outputs and messages are synthetic, no seat, adapter or model ran",
   "timestamps": "the frames keep golden001's timestamps and ids, which the synthetic durations do not match; no reader judges one against the other",
-  "trace_sha256": "98f74e8e65a847ec6cb0daa88ced1582a510e486bf692788fa50a0886e839365",
+  "trace_sha256": "3e4759d51829254b2d8e2179d68822586d4c6e2e14113bf0ecb8fa46101d84ca",
   "engine": {
     "version": "nika 0.126.1 (26662fda8)",
     "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
@@ -31,7 +32,7 @@
         "never"
       ],
       "exit": 0,
-      "stdout_sha256": "d0b9959d41ae1d90d505fe71aeedcc4dbfbdaa86d383efbd99f06b6540e0f589",
+      "stdout_sha256": "c41f4935c8521602295d888f83a6c195e1b07d453ed01d936837ef902215eef3",
       "verdict": "clean",
       "events": 10,
       "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"

@@ -14,8 +14,9 @@ the rows, and it carries no `model_reported`.
 This is an explicitly synthetic additive variant of the real chained golden001: no seat
 or model ran, and these bytes do not show that an engine writes the fields. The
 prologue, with its workflow and semantic hashes, is golden001's, whose `think` is an
-`infer:` task, and so are the terminal's token count, unpriced mark, def and input hashes,
-which no seat run measured. `provenance.json` records the construction and one run of the
+`infer:` task, and so are the terminal's def and input hashes, which no seat run
+measured. The terminal carries no token count and no unpriced mark: 02 bars numeric
+meters on subscription inference, as in 035 and 036. `provenance.json` records the construction and one run of the
 published 0.126.1 binary, which predates the fields: its `nika trace verify --json` walks
 the chain `clean`, and its `nika trace outputs --json` keeps every row field as
 uninterpreted data, so the runner's trace door agrees. The rows are judged by the `items`

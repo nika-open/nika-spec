@@ -20,7 +20,7 @@ engine at its next `SPEC_PIN` bump.
 
 - An item row of a `for_each` terminal (17 §Per-item evidence, and 03 where
   it lists the row's fields) MAY carry what its own iteration recorded:
-  `duration_ms`, its own wall time, and `model_reported` with
+  `duration_ms`, the task-level field taken over that iteration alone, and `model_reported` with
   `model_reported_source`, the session model its harness reported. Each has
   the meaning and the shape of the task-level field of the same name, which
   the row cites and never restates. Until now a fan-out on a seat kept none
@@ -28,7 +28,8 @@ engine at its next `SPEC_PIN` bump.
   what one iteration used was lost.
 - Absent is never zero. A row carries a field only when its iteration has
   the fact, and never a placeholder for it. A `never_started` row carries
-  none of the fields; an iteration that failed before any prompt keeps its
+  none of the fields, and a `cancelled` row never carries `duration_ms`
+  (its iteration measured no time of its own); an iteration that failed before any prompt keeps its
   time and has no model; one whose seat turn failed after its prompt was
   sent keeps the model its harness reported. A reader never reads an absent
   field as zero time, zero spend or a seat that reported no model.

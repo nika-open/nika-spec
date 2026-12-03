@@ -714,12 +714,18 @@ class ItemEvidenceLaws(TraceDoorCase):
                 rows = json.loads(terminal["items"])
                 self.assertEqual(rows, expected["items"]["think"])
                 self.assertFalse({"model_reported", "model_reported_source"} & set(terminal))
+                # A seat's terminal carries no numeric meter (02 bars them on subscription
+                # inference), so none rides beside the rows either.
+                self.assertFalse({"tokens", "cost_unpriced"} & set(terminal))
                 for row in rows:
                     held = {key: row[key] for key in self.EVIDENCE if key in row}
                     # Absent is never zero: a row that never started holds none of the
                     # fields, and no row holds a placeholder for a fact it lacks.
                     if row["status"] == "never_started":
                         self.assertEqual(held, {})
+                    # An abandoned iteration measured no time of its own.
+                    if row["status"] == "cancelled":
+                        self.assertNotIn("duration_ms", row)
                     self.assertEqual("model_reported" in row, "model_reported_source" in row)
                     if "model_reported" in row:
                         self.assertIsInstance(row["model_reported"], str)

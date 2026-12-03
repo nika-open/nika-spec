@@ -188,7 +188,7 @@ same name, taken over that iteration alone.
 
 | Field | Meaning |
 |---|---|
-| `duration_ms` | the iteration's own wall time, in integer milliseconds, read on the run clock as the task's is: its attempts and the backoff between them, the span a per-iteration `timeout:` covers ([03 §Semantics](./03-dag.md#semantics-closed-at-v1)) |
+| `duration_ms` | the task-level `duration_ms` ([04 §Task record reference](./04-variables.md#-tasksxoutput---task-record-reference)) taken over that iteration alone |
 | `model_reported` · `model_reported_source` | the session model the iteration's harness reported, and how it was learned: the pair a harness task terminal carries, with its vocabulary ([§Harness session model](#harness-session-model-additive)). Each row names the model its own session reported |
 
 **Absent is never zero.** A row carries a field only when its iteration
@@ -196,8 +196,10 @@ has that fact. A producer never writes a placeholder (`0`, an empty string,
 `null`) for a fact the iteration does not have. A reader MUST NOT read an
 absent field as zero time, as zero spend, or as a seat that reported no
 model. A `never_started` row carries none of these fields: its iteration
-never began. A `cancelled` row carries only what its iteration recorded
-before it was abandoned. A failed iteration keeps what it recorded: an
+never began. A `cancelled` row never carries `duration_ms`: its iteration
+was abandoned before it recorded an outcome, so it measured no time of its
+own, and the task's `duration_ms` still covers the abandonment. It carries
+the model pair only when its harness reported it before the abandonment. A failed iteration keeps what it recorded: an
 iteration whose seat turn failed after its prompt was sent keeps the model
 its harness reported, as a failed harness task terminal may. A row carries
 `model_reported` and `model_reported_source` together or not at all. A
