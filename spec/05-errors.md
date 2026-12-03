@@ -345,7 +345,7 @@ The `category` field is a closed enum at v1 ·
 | `network_error` | Network failure (DNS · TCP · TLS · timeout) | true |
 | `tool_error` | Builtin or MCP tool returned an error | depends |
 | `process_error` | `exec:` subprocess failure (non-zero exit · spawn) | false |
-| `budget_error` | a budget exhausted: an `agent:` loop budget (`max_turns` · `max_tokens_total`) or a call's output cap (`max_tokens`) | false |
+| `budget_error` | a budget exhausted: an `agent:` loop budget (`max_turns` · `max_tokens_total`), a call's output cap (`max_tokens`), or a cost cap that refuses an unpriced `mcp:` call ([02](./02-verbs.md#the-cost-of-an-mcp-call-normative)) | false |
 | `security_error` | SSRF · blocklist · capability denied | false |
 | `timeout_error` | Task or step exceeded its timeout | false |
 | `cancelled` | Workflow or task cancelled | false |

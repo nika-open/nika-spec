@@ -33,9 +33,10 @@ engine at its next `SPEC_PIN` bump.
   server that can reach the network is never local.
 - Under a cost cap, only the unpriced reading is refused, with the engine's
   budget refusal, as for an unpriced `infer:`. A literal `invoke:` of such
-  a tool refuses the run before any task runs; any other such call, one an
-  `agent:` loop makes included, is refused before its request is sent and
-  fails the task with a `budget_error`, never fed back to the model. A
+  a tool refuses the run before any task runs; such a call an `agent:`
+  loop makes is refused before its request is sent and fails the task
+  with a `budget_error`, never fed back to the model (02's tool-error rule
+  and 05's `budget_error` name it beside the existing cases). A
   local call and a declared free call are admitted, a local one counting
   unpriced as a local model does. 07 names this one admission rule beside
   the reading it holds normative.

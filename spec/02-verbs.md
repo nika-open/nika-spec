@@ -515,12 +515,12 @@ for an unpriced `infer:`:
 
 - a literal `invoke:` of a tool that reads unpriced refuses the run
   before any task runs;
-- any other call that reads unpriced, one an `agent:` loop makes
-  included, is refused before its request is sent, and nothing is sent.
-  The refusal fails the task with a `budget_error` (`failure` ·
-  `verb_error`), as an `agent:` loop whose budget runs out does, its
-  partial output preserved: a cost cap is never fed back to the model as
-  a tool error.
+- a call an `agent:` loop makes that reads unpriced is refused before
+  its request is sent, and nothing is sent. The refusal fails the task
+  with a `budget_error` (`failure` · `verb_error`), as an `agent:` loop
+  whose budget runs out does, the last assistant message preserved at
+  `error.details.partial_output`: a cost cap is never fed back to the
+  model as a tool error.
 
 A **local** call and a **declared free** call are admitted under a cap,
 and a local call counts unpriced, as a local model does. The price data
@@ -670,9 +670,11 @@ Do not confuse this loop intrinsic with parent→child composition
 **Tool-call errors inside the loop are fed back, not fatal** · a failing tool
 call returns its typed error to the MODEL as the tool result (the standard
 agentic convention: the model sees the failure and adapts) · the loop
-continues against its budgets. The ONE exception · a `security_error`
-(whitelist violation `NIKA-SEC-002` · blocklist) **fails the task
-immediately**: security boundaries are not negotiation material for a model.
+continues against its budgets. Two exceptions **fail the task
+immediately** · a `security_error` (whitelist violation `NIKA-SEC-002` ·
+blocklist): security boundaries are not negotiation material for a model;
+and a cost cap's refusal of an unpriced `mcp:` call (`budget_error` ·
+[§the cost of an MCP call](#the-cost-of-an-mcp-call-normative)).
 
 ### Tool whitelist · glob semantics
 
