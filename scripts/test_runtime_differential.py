@@ -1057,6 +1057,67 @@ class HarnessMediaLaws(TraceDoorCase):
                 self.assertEqual(provenance["trace_sha256"], hashlib.sha256(raw).hexdigest())
                 self.assertIn("NOT an engine-produced", provenance["construction"])
 
+    def test_the_session_folder_fixture_carries_the_frames_17_requires(self):
+        # 17 §Harness image folder reads, §Harness image requests, §Harness sessions: the
+        # folder image of an agent task follows its session frame and its folder read, and
+        # its request id joins a record written right after that call's row.
+        import hashlib
+        root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+        fixture = root / "033-image-session-folder"
+        events = [json.loads(line) for line in (fixture / "trace.ndjson").read_bytes().splitlines()]
+        think = [(index, event["kind"], {f["key"]: f["value"] for f in event["fields"]})
+                 for index, event in enumerate(events)
+                 if any(f == {"key": "task", "value": "think"} for f in event["fields"])]
+        kinds = [kind for _, kind, _ in think]
+        self.assertEqual(kinds, ["task_scheduled", "task_started", "agent_session_opened",
+                                 "agent_tool_call_observed", "agent_image_request_observed",
+                                 "agent_image_folder_read", "agent_image_observed",
+                                 "task_completed"])
+        fields = {kind: values for _, kind, values in think}
+        self.assertTrue(fields["task_started"]["note"].startswith("agent · "))
+        self.assertTrue(all(fields[kind]["attempt"] == 1 for kind in kinds[2:7]))
+        session = json.loads(fields["agent_session_opened"]["harness_session"])
+        self.assertEqual(set(session), {"schema", "session_id"})
+        self.assertEqual(session["schema"], "nika/harness-session@1")
+        self.assertRegex(session["session_id"], r"^[A-Za-z0-9._-]{1,128}$")
+        row = json.loads(fields["agent_tool_call_observed"]["harness_tool_call"])
+        claim = {"think": {"calls": [{"attempt": 1, "iteration": None, "call": row}],
+                           "not_recorded": None, "decisions": []}}
+        raw = (fixture / "trace.ndjson").read_bytes()
+        self.assertEqual(runner.trace_tool_calls.compare_journal(
+            raw, claim, runner.strict_json, runner.json_equal), [])
+        request = json.loads(fields["agent_image_request_observed"]["harness_image_request"])
+        self.assertEqual(set(request), {"schema", "source", "tool_call_id", "recognizer",
+                                        "prompt_role", "prompt", "prompt_bytes", "prompt_cut",
+                                        "in_sent_prompt", "status"})
+        self.assertEqual((request["recognizer"], request["prompt_role"]),
+                         ("antigravity.image_subagent", "subagent_brief"))
+        self.assertEqual(request["prompt_bytes"], len(request["prompt"].encode("utf-8")))
+        self.assertEqual((request["tool_call_id"], request["status"]),
+                         (row["tool_call_id"], row["status"]))
+        folder = json.loads(fields["agent_image_folder_read"]["harness_image_folder"])
+        self.assertEqual(set(folder), {"schema", "seat", "state", "listed", "new_entries",
+                                       "stale", "images", "not_examined", "skipped",
+                                       "skipped_more"})
+        self.assertEqual((folder["schema"], folder["seat"], folder["state"]),
+                         ("nika/harness-image-folder@1", "antigravity", "read"))
+        self.assertEqual(folder["images"] + folder["not_examined"] + len(folder["skipped"])
+                         + folder["skipped_more"], folder["new_entries"])
+        self.assertGreaterEqual(folder["listed"], folder["new_entries"] + folder["stale"])
+        image = json.loads(fields["agent_image_observed"]["harness_image"])
+        self.assertEqual(image["request_tool_call_id"], request["tool_call_id"])
+        self.assertEqual(folder["images"], fields["task_completed"]["harness_media_count"])
+        # The receipt digests complete image bytes: a JPEG from its start marker to its end
+        # marker, with a frame header (02 §Harness images).
+        provenance = json.loads((fixture / "provenance.json").read_text())
+        data = bytes.fromhex(provenance["image_bytes"]["hex"])
+        self.assertEqual((image["received_bytes"], image["received_sha256"]),
+                         (len(data), hashlib.sha256(data).hexdigest()))
+        self.assertEqual((data[:2], data[-2:]), (b"\xff\xd8", b"\xff\xd9"))
+        self.assertIn(b"\xff\xc0", data)
+        self.assertEqual(image["mime_type"], "image/jpeg")
+        self.assertTrue(image["saved_path"].endswith(".jpg"))
+
 
 class HarnessToolCallLaws(TraceDoorCase):
     """The seat's own tool-call rows: doubled verifier, no seat, adapter or path access."""

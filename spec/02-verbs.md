@@ -874,13 +874,15 @@ halftone:
   its session folder (below), each
   `{ index, path, sha256, size_bytes, mime_type, width, height }`: `index`
   counts from 0, `path` is the path the engine wrote, the `save:` path as the
-  workflow declares it after rendering (`null` without `save:`), and `sha256`
-  digests the bytes received. `mime_type` is the type read from those bytes
+  workflow declares it after rendering, with its `-n` for image *n* (`null`
+  without `save:`), and `sha256` digests the bytes received. A host path can
+  appear in `path`, and in the trace's `saved_path`: a save declared as an
+  absolute or `~` path is kept as declared. The trace masks every run secret
+  in `saved_path`. `mime_type` is the type read from those bytes
   (`image/png` · `image/jpeg` · `image/gif` · `image/webp`), never the type
   the application declared with them or the extension of a file's name, and
-  `null` for bytes of none of these types.
-  `width` and `height` come from the image header, and are `null` when it
-  cannot be read.
+  `null` for bytes of none of these types. `width` and `height` come from
+  the image header, and are `null` when it cannot be read.
 - **This session's bytes only.** An entry is an image whose bytes the engine
   received on this task's own session, during this attempt, or an image it
   took from that session's own folder under the rule below. An update
@@ -893,14 +895,30 @@ halftone:
   named by the session's id. The engine's route registry names such a folder
   for a route only when it holds the files of one session. Today one route
   has one: `antigravity`, whose folder is
-  `.gemini/antigravity-cli/brain/<session id>/` under the home the engine
-  gives the application. For a task that declares `images:` on that route,
-  the engine takes the images of each attempt from that folder, under this
-  rule and no other ·
+  `.gemini/antigravity-cli/brain/<session id>/` under the application's
+  home, the home directory its process runs with (its `HOME`). On the
+  reference engine that is the user's own home, so the folder lies beside
+  the user's own sessions with the application, and the confinement below
+  is the only boundary between them. For a task that declares `images:` on
+  that route, the engine takes the images of each attempt from that folder,
+  under this rule and no other ·
   - *When.* After the attempt's last turn has ended (a repair turn
     included) and before the session is closed, and only when its turns
-    ran: each prompt was answered (`end_turn`), and not as a turn the
-    application could not run.
+    ran. A turn ran when its prompt was answered with the stop reason
+    `end_turn` and the route does not read that answer as a turn the
+    application could not run: on the `antigravity` route, an `end_turn`
+    that reports no `usage` counts is such a turn (its server answers that
+    way when it could not run the turn, for a missing licence or a
+    provider's quota, say). A turn answered with another stop reason
+    (`max_tokens`, `max_turn_requests`, `refusal`, `cancelled`, or a word
+    the engine does not know), a turn that failed, and a turn the task's
+    `timeout:` stopped did not run either. Such a turn fails the task with
+    its own code (the reference engine: `NIKA-AGENT-006` for `max_tokens`,
+    `NIKA-INFER-001` for the other stop reasons and for a turn the route
+    reads as not run), and that code wins: `NIKA-AGENT-007` is never the
+    code of a turn that did not run. Under `save:` it is the code of turns
+    that ran and left no image to save, and of a session id refused when
+    the session opens (below).
   - *Which folder.* The id the application gives when the session opens is
     judged then, before the first prompt, as one path component: 1 to 128
     bytes of ASCII letters, digits, `.`, `_` and `-`, and neither `.` nor
@@ -908,37 +926,53 @@ halftone:
     `NIKA-AGENT-007` before any prompt, so no turn is spent; without
     `save:`, the turn runs and the folder is not read. No component of the
     folder's path below that home is a symbolic link, and the folder is a
-    directory; otherwise the read is refused. A folder that lists more than
-    512 entries refuses the read.
+    directory; otherwise the read is refused. A `.gemini` folder kept as a
+    symbolic link (as a dotfiles manager may keep it) refuses every read
+    this way: it fails closed. A folder that lists more than 512 entries
+    refuses the read.
   - *Which files.* Just before the first prompt the engine lists the folder
     and notes the time; an absent folder lists as empty. Once the last turn
-    has ended it lists the folder again. A file counts only when its name
-    was not in the first listing and its modification time is not earlier
-    than the noted time, to the second. Both tests hold, since a file
-    renamed into the folder keeps its time. Only the folder's own entries
-    are read: a subfolder is never entered, a symbolic link is never
-    followed, and an entry that is not a regular file is skipped.
+    has ended it lists the folder again. An entry is new when its name was
+    not in the first listing and its modification time is not earlier than
+    the noted time, both truncated to whole seconds. Both tests hold, since
+    a file renamed into the folder keeps its time: an entry new by name only
+    is stale, counted and never opened. Only the folder's own entries are
+    read: a subfolder is never entered, a symbolic link is never followed,
+    and an entry that is not a regular file, or a file whose link count is
+    not 1, is skipped.
+  - *How it reads.* After the turns, the engine opens the folder once, as a
+    handle, following no symbolic link on any component of its path, and
+    lists it through that handle. It opens each entry it examines relative
+    to that handle, without following a link and without blocking, judges on
+    the opened file that it is a regular file, its link count and its size,
+    reads at most 6 MiB and one byte of it, and keeps exactly the bytes it
+    judged.
   - *Which bytes.* A file is an image when its bytes are a complete PNG
     (from `IHDR` to `IEND`), JPEG (from its start marker to its end marker,
-    with a frame header) or WebP (whose RIFF length is the file's), of at
-    most 6 MiB. Any other file is skipped and is no image of the task. The
-    bytes are taken as read, never converted.
-  - *How many, in which order.* The folder's images come after any image
-    whose bytes the session delivered, in the order of their modification
-    times, then of their names. Under `save:`, the fifth-image law below
-    applies unchanged: a delivery of a fifth image is refused before any
-    file is written. Without `save:`, the first four of the folder's images
-    are kept, and the trace counts the others as not kept, so a turn's work
-    is never lost for an extra image.
-  - *A release that changes.* This rule is written for releases that send no
-    image bytes on the session. A release that also sent them would give
-    each image twice; the route's version pin, judged before the session
-    opens, is what catches it.
+    with a frame header) or WebP (whose RIFF size field plus 8 is the file's
+    length), of at most 6 MiB. Any other file is skipped and is no image of
+    the task. The bytes are taken as read, never converted.
+  - *Images the session already has.* A file whose SHA-256 equals that of an
+    image the session delivered on this attempt is skipped as delivered, so
+    a release that also sends the bytes on the session gives each image
+    once. A file whose SHA-256 equals that of an image the engine sent on
+    this session (a `vision:` reference) is skipped as sent: a reference the
+    application keeps in its folder is never returned as its output. Neither
+    is an image of the task.
+  - *How many, in which order.* The new entries are examined in the order of
+    their modification times, then of their names, and the folder's images
+    come in that order, after any image whose bytes the session delivered.
+    Under `save:`, the read stops at the image that makes the delivery hold
+    five, and the fifth-image law below refuses the delivery before any file
+    is written. Without `save:`, the read stops once it has kept four
+    images: the new entries left are counted as not examined and never
+    opened, so a turn's work is never lost for an extra image.
   - *Fail closed.* A refused read, or a folder absent after the turn (an
     application version that moved it, say), gives no image, and the trace
     says why ([17 §Harness image folder reads](./17-trace.md#harness-image-folder-reads-additive)).
-    Under `save:`, a task left with no image fails `NIKA-AGENT-007`, its
-    message naming why; without `save:`, `images` is empty.
+    Under `save:`, a task whose turns ran and was left with no image fails
+    `NIKA-AGENT-007`, its message naming why; without `save:`, `images` is
+    empty.
   - *The session's output, not a read of the task.* No `permits.fs.read`
     grant admits or refuses the folder, and reading it writes no
     `permit_checked` frame: the confinement above is its boundary. A `save:`
@@ -966,9 +1000,9 @@ halftone:
   sibling can follow an image already written. For the
   same-path law ([10](./10-authority.md#the-effect-vocabulary-normative--closed))
   the save mutates all four paths. A write replaces an existing file
-  atomically. A task left with no image (no bytes on its session, and none
-  from its session folder) fails `NIKA-AGENT-007`: the declared file is never
-  left unwritten behind a success.
+  atomically. A task whose turns ran and left no image (no bytes on its
+  session, and none from its session folder) fails `NIKA-AGENT-007`: the
+  declared file is never left unwritten behind a success.
 - **The type a save names.** The extension of the `save:` path names a type:
   `.png` PNG, `.jpg` and `.jpeg` JPEG, `.gif` GIF and `.webp` WebP, whatever
   the letter case. Before the first write, the type read from each image's
@@ -984,10 +1018,10 @@ halftone:
   ([17 §Harness image observations](./17-trace.md#harness-image-observations-additive)),
   and an image from a session folder has one with a source of its own; a
   saved one also records there its `saved_path`, the path it was written at,
-  so a run's artifact list carries the file with the digest of the bytes
-  received. On a route with a session folder, each attempt writes one
-  `agent_image_folder_read` frame that says what the read found
-  ([17 §Harness image folder reads](./17-trace.md#harness-image-folder-reads-additive)).
+  its run secrets masked, so a run's artifact list carries the file with the
+  digest of the bytes received. On a route with a session folder, each
+  attempt writes one `agent_image_folder_read` frame that says what the
+  read found ([17 §Harness image folder reads](./17-trace.md#harness-image-folder-reads-additive)).
   Each session an attempt opens writes its id in one `agent_session_opened`
   frame ([17 §Harness sessions](./17-trace.md#harness-sessions-additive)).
 - **The prompt an image tool received.** An application's image tool may
@@ -1010,7 +1044,7 @@ The engine MUST ·
 - Return the final model response as task output
 - Resolve `skills:` at compose time · judge every path against the declared `permits.fs.read` boundary BEFORE opening it (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one) · inject the `## Skills` section in source order exactly as specified above · fail statically (`NIKA-AGENT-003`/`NIKA-AGENT-004`) on a missing or invalid skill file — never start a run with a half-composed context
 - Under `vision:` · refuse at parse an empty list, more than 8 entries, an entry without `source:`, a `source: file` entry without `path:` or with `url:`, a `source: url` entry without `url:` or with `path:`, an empty `path:` or `url:`, and any other key (`NIKA-PARSE`) · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`), reading a path as one file with no glob expansion · fail a symbolic link between the project root and the file (`NIKA-FILE-001`), as for a project file, before the read · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-006`), before the session opens, the limits counted per task and, under `for_each`, per item · read and judge the files again on each attempt · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read, and one `agent_vision_sent` frame per image sent once every entry is read and within the limits and the seat has advertised image prompts (none for a refused attempt) · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · count a `source: file` entry, whatever its path form, as the agent's own private read, so that an agent whose `tools:` admit ingress and egress and that holds one is refused `NIKA-SEC-009` unless a credited gate clears it ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-006` before the first request, at check when the file declares the route (`run.access.protocol`) · refuse a seat that does not advertise image prompts at `initialize` with `NIKA-INFER-001` before the first prompt, as any session that does not advertise what the file asks ([01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative))
-- Under `images:` · make the images received on the task's own session and those taken from its session folder, and only those, the `images` list of `.output` · never open a path the application reports · take images from a route's session folder only under §Harness images' rule (the route's own per-session folder, after a turn that ran and before the session closes, a session id of one plain component judged when the session opens, no symbolic link followed and no subfolder entered, files new to the turn by name and by time, complete PNG, JPEG or WebP of at most 6 MiB, bytes unconverted) and open no other folder · under `save:`, fail an id of another form `NIKA-AGENT-007` before any prompt, and apply the fifth-image law to the whole delivery; without `save:`, keep the first four images of the folder and count the others as not kept · write one `agent_image_folder_read` frame per attempt on such a route, and give no image from a read that is refused or finds no folder · read each image's type from its bytes · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when none was received · fail a turn that delivers a fifth image to a save before any write · refuse, with `NIKA-INFER-006` and before any write, a delivery whose bytes are not the type its `save:` extension names · keep the text of a recognized image request in the trace only, never in `.output` · write one `agent_session_opened` frame per session an attempt opens · refuse `images:` on a route without a seat before the first request
+- Under `images:` · make the images received on the task's own session and those taken from its session folder, and only those, the `images` list of `.output` · never open a path the application reports · take images from a route's session folder only under §Harness images' rule (the route's own per-session folder under the application's home, after turns that ran (each answered `end_turn`, and none the route reads as not run) and before the session closes, a session id of one plain component judged when the session opens, the folder opened once as a handle and each entry relative to it, no symbolic link followed, no subfolder entered and no file whose link count is not 1, files new to the turn by name and by time to the whole second, complete PNG, JPEG or WebP of at most 6 MiB judged on the opened file and read to at most 6 MiB and one byte, bytes unconverted, skipping a file whose digest is that of an image the session delivered on the attempt or the engine sent on the session) and open no other folder · keep the code of a turn that did not run, never `NIKA-AGENT-007` · under `save:`, fail an id of another form `NIKA-AGENT-007` before any prompt, and stop the read at the image that makes the delivery hold five, the fifth-image law refusing it; without `save:`, stop the read once four images of the folder are kept and count the entries left as not examined, never opening them · write one `agent_image_folder_read` frame per attempt on such a route, and give no image from a read that is refused or finds no folder · read each image's type from its bytes · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when turns that ran left none · mask every run secret in a `saved_path` · fail a turn that delivers a fifth image to a save before any write · refuse, with `NIKA-INFER-006` and before any write, a delivery whose bytes are not the type its `save:` extension names · keep the text of a recognized image request in the trace only, never in `.output` · write one `agent_session_opened` frame per session an attempt opens · refuse `images:` on a route without a seat before the first request
 
 ---
 

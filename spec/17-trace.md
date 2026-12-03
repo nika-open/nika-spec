@@ -264,19 +264,23 @@ When the task declares `images: { save: }`
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)), the
 observation of an image the engine wrote also carries `saved_path`: the path of
 that write, the `save:` path as the workflow declares it after rendering (with
-its `-n` for image *n*), which need not be relative to the project. The bytes
-written are the received ones, so the received digest is the file's. An image
-the engine did not write has no `saved_path`.
+its `-n` for image *n*), which need not be relative to the project. Every run
+secret in it is masked as `***`. It can hold a host path: a save declared as an
+absolute or `~` path is kept as declared, here and in the task's
+`.output.images[].path`. The bytes written are the received ones, so the
+received digest is the file's. An image the engine did not write has no
+`saved_path`.
 
 **An image from a session folder.** An image the engine took from the
 session folder of the task's seat
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) has an
-observation of its own, written once the folder read ends, one per image the
-read keeps, in the order of the task's `images`. It holds the keys above, with
-`source: seat_session_folder`; `tool_call_id: null`, since no call carried its
-bytes; `reported_saved_path: null`, since no text of the answer is read for a
-path; `file_verified: true`, since the engine read the file; `mime_type`, the
-type read from the bytes (`image/png` · `image/jpeg` · `image/webp`); and
+observation of its own, written once the folder read ends, one per image of
+the task the read found (its frame's `images`), in the order of the task's
+`images`. It holds the keys above, with `source: seat_session_folder`;
+`tool_call_id: null`, since no call carried its bytes;
+`reported_saved_path: null`, since no text of the answer is read for a path;
+`file_verified: true`, since the engine read the file; `mime_type`, the type
+read from the bytes (`image/png` · `image/jpeg` · `image/webp`); and
 `received_bytes` and `received_sha256`, the size (1 byte to 6 MiB) and the
 digest of the bytes read, so `storage` is never `none`. Four keys are its own.
 
@@ -489,22 +493,24 @@ exactly these keys, in any order.
 |---|---|
 | `schema` | `nika/harness-image-folder@1` |
 | `seat` | the route whose folder it is: `antigravity` |
-| `state` | `read`, or why nothing was read: `turn_not_run` (a turn of the attempt did not run) · `session_id_refused` (the id is not one plain path component; judged when the session opens) · `absent` (no folder once the turns ended) · `linked` (a symbolic link on the folder's path) · `not_a_directory` · `unreadable` · `too_many_entries` (the folder lists more than 512 entries) |
+| `state` | `read`, or why nothing was read: `turn_not_run` (a turn of the attempt did not run, as [02 §Harness images](./02-verbs.md#harness-images--images-normative) defines it; the attempt fails with that turn's own code, never `NIKA-AGENT-007`) · `session_id_refused` (the id is not one plain path component; judged when the session opens) · `absent` (no folder once the turns ended) · `linked` (a symbolic link on the folder's path) · `not_a_directory` · `unreadable` · `too_many_entries` (the folder lists more than 512 entries) |
 | `listed` | how many entries the listing after the turns held |
 | `new_entries` | how many of them were new to the turn, by name and by time |
-| `images` | how many images the read took |
-| `not_kept` | without `save:`, how many images of the folder came after the first four and were not kept; `0` under `save:` |
-| `skipped` | the first 16 new entries the read did not take, in name order, each `{entry, reason}`: `entry` is the name under the receive bound of 255 bytes, masked by the id rule of [§Harness tool-call observations](#harness-tool-call-observations-additive); `reason` is `directory` · `linked` · `not_a_file` · `not_an_image` · `incomplete` · `too_large` · `unreadable` |
-| `skipped_more` | how many more new entries the read did not take |
+| `stale` | how many were new by name only, their modification time earlier than the time noted before the first prompt (a copy that kept its time, a clock step); never opened |
+| `images` | how many images of the task the read found; it stops at the fourth without `save:`, and under `save:` at the one that makes the delivery hold five |
+| `not_examined` | how many new entries were left when the read stopped, counted and never opened; `0` when it examined them all |
+| `skipped` | the first 16 new entries the read examined that are not images of the task, in name order, each `{entry, reason}`: `entry` is the name under the receive bound of 255 bytes, masked by the id rule of [§Harness tool-call observations](#harness-tool-call-observations-additive); `reason` is `directory` · `linked` (a symbolic link, or a file whose link count is not 1) · `not_a_file` · `not_an_image` · `incomplete` · `too_large` · `unreadable` · `delivered` (the bytes of an image the session delivered on this attempt) · `sent` (the bytes of an image the engine sent on this session) |
+| `skipped_more` | how many more new entries the read examined that are not images of the task |
 
-`images`, `not_kept`, the entries in `skipped` and `skipped_more` add up to
-`new_entries`. A state other than `read` reads nothing: its counts are `0` and
-`skipped` is empty. Under `save:`, the read takes every image it finds, and a
-delivery of more than four is refused
+`images`, `not_examined`, the entries in `skipped` and `skipped_more` add up
+to `new_entries`, and `listed` is at least `new_entries` plus `stale`. An image
+of the task is never in `skipped`. A state other than `read` reads nothing: its
+counts are `0` and `skipped` is empty. Under `save:`, a read that stops at the
+image that makes the delivery hold five leaves the delivery refused
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)); the
-frame still counts them. The frame holds no path of the folder, no session id
-and no home. It is no permission decision. A reader that does not know the
-kind ignores it and still checks the chain.
+frame counts what the read found up to it. The frame holds no path of the
+folder, no session id and no home. It is no permission decision. A reader that
+does not know the kind ignores it and still checks the chain.
 
 ### Harness image requests (additive)
 
@@ -567,6 +573,17 @@ the text grows to at most 6 bytes in the record's JSON text (`***` for a
 short hit, an escaped control character), so a record holds under 200,000
 bytes; a reader treats a `harness_image_request` longer than 262,144 bytes
 (256 KiB) as malformed.
+
+The receive bound precedes the masking: it can keep the head of a secret
+shorter than 4 bytes before its `…`, and that head stays in view. Also outside
+what the masking finds: a secret the seat rewrote or encoded (in base64 or
+URL-encoded, one character changed, a carriage return or an indentation inside
+it), a secret split across two calls, and a credential the run does not hold
+as a secret (the seat's own sign-in, the environment it inherits, the contents
+of a file its own tools read). It is the one kind that keeps text of a call's
+raw input or output, up to 32,768 bytes per call. `prompt_bytes` gives the
+size of the text as the harness sent it, so a text masked whole still shows
+its length.
 
 **A withheld record.** A producer that cannot write a record it understands
 writes `harness_image_request` with the exact value `***`, as for a row: never

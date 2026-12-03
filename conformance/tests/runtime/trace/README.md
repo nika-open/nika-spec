@@ -116,8 +116,9 @@ The image assertion is the closed `nika/harness-image-observation@1` receipt:
 `storage`, `storage_failure`, `received_sha256`, `reported_saved_path`,
 `file_verified` and `permission_evidence`, and `saved_path` when the engine
 wrote the image. That is the `save:` path as the workflow declares it after
-rendering, not necessarily relative to the project: a nonempty path with no
-NUL, never on a `storage: none` receipt, and never opened by the reader. Permission evidence is the literal
+rendering, its run secrets masked, not necessarily relative to the project (a
+host path can appear): a nonempty path with no NUL, never on a `storage: none`
+receipt, and never opened by the reader. Permission evidence is the literal
 `separate permit_checked frames`. The nullable fields stay null when unknown.
 A receipt has one of two sources ·
 
@@ -156,11 +157,13 @@ linked receipt only; current blob existence, successful image decoding,
 permission, invoice and served model require their own evidence.
 The image fixtures declare synthetic additions and their source digest in
 `provenance.json`. Their offline reader tests are not a live engine result.
-Fixture `033` is an image taken from a seat's session folder and saved; the
-published 0.126.1 binary, which predates that source, walked its chain once
-as `clean`. The kinds `agent_image_folder_read`, `agent_image_request_observed`
-and `agent_session_opened` (17) have no assertion here yet: no engine writes
-them.
+Fixture `033` is an `agent:` task's image taken from its seat's session folder
+and saved, after the session frame, the image call's row and request record,
+and the folder read that 17 requires; the published 0.126.1 binary, which
+predates that source and those kinds, walked its chain once as `clean`. The
+kinds `agent_image_folder_read`, `agent_image_request_observed` and
+`agent_session_opened` (17) have no assertion here yet: no engine writes them,
+and the offline test of the fixture checks only their order, keys and join.
 Unknown keys, impossible complete claims and ill-typed expectations fail
 before any engine command; they are never silently ignored.
 
