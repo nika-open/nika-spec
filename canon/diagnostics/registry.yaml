@@ -2033,8 +2033,9 @@ diagnostics:
       · an mcp:* tool invoked · an agent: whose whitelist admits ingress) +
       external egress (net.http non-empty · an escaping fs.write glob · exec
       enabled), the untrusted content REACHES an egress-capable task''s effect
-      surface (a realized flow · an agent: whose own whitelist admits ingress,
-      a private read and egress is its own source and its own sink), and no
+      surface (a realized flow · an agent: whose own whitelist admits ingress
+      and egress and that holds a private read of its own, a read tool in that
+      whitelist or a vision: file, is its own source and its own sink), and no
       credited human gate dominates it: a
       blocking invoke: nika:prompt (no default:), where a choice or input gate
       counts only before an egress task that tests its answer and a gate with

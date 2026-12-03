@@ -808,7 +808,10 @@ permits:
   ([01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)).
   Untrusted content that picks a path picks what the application sees, so the
   task's output carries it (`NIKA-SEC-009`), as a `nika:read` whose path it
-  picks does.
+  picks does. A file entry is also a private read of the agent's own: an
+  agent whose `tools:` admit ingress and egress and that is sent a file holds
+  the three legs of `NIKA-SEC-009` by itself
+  ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)).
 - **Evidence.** Each image sent writes one `agent_vision_sent` frame
   ([17 §Agent vision records](./17-trace.md#agent-vision-records-additive)):
   its digest, size and type, never its bytes.
@@ -893,7 +896,7 @@ The engine MUST ·
 - Detect the `nika:done` completion sentinel and exit gracefully
 - Return the final model response as task output
 - Resolve `skills:` at compose time · judge every path against the declared `permits.fs.read` boundary BEFORE opening it (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one) · inject the `## Skills` section in source order exactly as specified above · fail statically (`NIKA-AGENT-003`/`NIKA-AGENT-004`) on a missing or invalid skill file — never start a run with a half-composed context
-- Under `vision:` · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`) · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-001`), before the session opens · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read and one `agent_vision_sent` frame per image sent · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-001` before the first request, at check when the file declares the route (`run.access.protocol`)
+- Under `vision:` · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`) · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-001`), before the session opens · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read and one `agent_vision_sent` frame per image sent · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · count a `source: file` entry as the agent's own private read, so that an agent whose `tools:` admit ingress and egress and that is sent a file is refused `NIKA-SEC-009` unless a credited gate clears it ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-001` before the first request, at check when the file declares the route (`run.access.protocol`)
 - Under `images:` · make the images received on the task's own session, and only those, the `images` list of `.output` · never open a path the application reports · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when none was received · fail a turn that delivers a fifth image to a save before any write · refuse `images:` on a route without a seat before the first request
 
 ---

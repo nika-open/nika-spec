@@ -451,3 +451,5 @@ authority	(positive)	positive-check	conformance/tests/core/authority/063-agent-v
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/064-agent-vision-path-from-fetch-trifecta-refused
 verbs	NIKA-INFER-001	check-reject	conformance/tests/core/verbs-shape/033-agent-vision-engine-loop-refused
 verbs	NIKA-INFER-001	check-reject	conformance/tests/core/verbs-shape/034-agent-vision-url-on-seat-refused
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/065-agent-vision-file-with-fetch-refused
+authority	(positive)	positive-check	conformance/tests/core/authority/066-agent-vision-file-with-fetch-gated-passes

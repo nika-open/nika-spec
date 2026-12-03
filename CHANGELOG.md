@@ -43,13 +43,19 @@ engine at its next `SPEC_PIN` bump.
   `NIKA-SEC-006` unless `egress: [{ to: "agent" }]` sanctions it (01 §egress,
   05 and `canon.yaml`), and untrusted content that picks a path reaches the
   task's output (`NIKA-SEC-009`).
+- A `source: file` entry is a private read of the agent's own, as a read
+  tool in its whitelist is (10 §The credited gate, 05 `NIKA-SEC-009`): an
+  agent whose `tools:` admit ingress and egress (`nika:fetch`, for one) and
+  that is sent a file holds the three legs by itself, and is refused unless
+  a credited gate upstream, whose answer the agent tests, clears it.
 - 17 gains the additive kind `agent_vision_sent`: one frame per image sent
   and per attempt, with the image's digest, size, type and dimensions, never
   its bytes.
 - The JSON Schema admits `agent.vision`, with at most 8 entries, and the
   reference checker judges an agent's vision files as it judges an infer's,
-  and refuses `vision:` on a declared route that cannot carry it. Fixtures
-  `core/verbs-shape/031` to `034`, and `core/authority/060` to `064`.
+  counts a file entry as the agent's private read in the trifecta, and
+  refuses `vision:` on a declared route that cannot carry it. Fixtures
+  `core/verbs-shape/031` to `034`, and `core/authority/060` to `066`.
 - Not measured: whether each application uses the images it receives, and
   the largest image its adapter takes.
 
