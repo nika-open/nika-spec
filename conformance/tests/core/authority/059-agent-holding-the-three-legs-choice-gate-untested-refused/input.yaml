@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# The same agent behind a blocking choice whose answer it never tests: it
+# waits on the prompt with `after:` alone, so it runs whatever is chosen,
+# the declining « no » included. A choice is credited only in front of a
+# task that tests its answer, so the agent is still its own source and sink.
+nika: agent-holding-the-three-legs-choice-gate-untested
+model: mock/echo
+permits:
+  tools: ["nika:read", "nika:fetch", "nika:prompt"]
+  net: { http: ["example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  ask:
+    invoke:
+      tool: "nika:prompt"
+      args:
+        mode: choice
+        message: "Let the agent read ./notes and fetch its links?"
+        choices: ["go", "no"]
+  audit:
+    after: { ask: success }
+    agent:
+      prompt: "Summarize ./notes and check its links"
+      tools: ["nika:read", "nika:fetch"]

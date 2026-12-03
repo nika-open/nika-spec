@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-015",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §the unconditional laws · 05 NIKA-SEC-015 · spec 14: a child call stands for its closure. `./shell.nika` holds an `exec:`, so `run_child` is a shell, and it sits downstream of `fetch_page` (the path is the witness: fetch_page → run_child). The call is static, typed and contained, so the order law is the only refusal."
+}
