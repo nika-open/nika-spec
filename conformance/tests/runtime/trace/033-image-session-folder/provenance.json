@@ -23,9 +23,9 @@
   "trace_sha256": "6d98f60832b0e848b024c3d86b8960ee49a8515ca1ac23ece297ea15db4f0776",
   "engine": {
     "version": "nika 0.126.1 (26662fda8)",
-    "binary_sha256": "6c202ae2f199a96a7bdcaff3489a2e5f5dd7122c75e1c34d72b642a4b72b0077",
+    "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
     "released": true,
-    "build": "the published 0.126.1 release binary; it predates the session-folder source, the folder read, the request record and the session frame, and walks them as opaque frames"
+    "build": "the published 0.126.1 release binary, run directly (not through a channel wrapper); it predates the session-folder source, the folder read, the request record and the session frame, and walks them as opaque frames"
   },
   "derived_by": {
     "verify": {
