@@ -16,6 +16,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `NIKA-AGENT-008`, an `agent:` loop's MCP call refused by a cost cap (2026-12-03)
+
+- 05 gains `NIKA-AGENT-008` (`budget_error`, not transient): a cost cap
+  refused an unpriced `mcp:` call before its request, and the last
+  assistant message is preserved at `error.details.partial_output`.
+- 02 §The cost of an MCP call names it in the `agent:` half of the cap
+  rule. Until now that rule said only "a `budget_error`, as an `agent:`
+  loop whose budget runs out does", and no existing code fit: the
+  loop's own budget codes name its turns (`NIKA-AGENT-001`) and its
+  tokens (`NIKA-AGENT-002`), not a cost, and the run's cap code
+  (`NIKA-RUN-1704`, 13) cancels the tasks that have not started and
+  never fails one that is running. A literal `invoke:` still refuses
+  the run before any task with the engine's budget refusal.
+- 02's termination outcomes and the second exception of its tool-error
+  rule name the code.
+
 ### Added · each `for_each` item keeps its own seat evidence (2026-12-03)
 
 - An item row of a `for_each` terminal (17 §Per-item evidence, and 03 where
