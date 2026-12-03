@@ -1507,15 +1507,15 @@ diagnostics:
     introduced_in: C2
     namespace: INFER
     plane: unclassified
-    condition: 'the chosen route cannot carry the request as written: an agent task''s vision: on the engine''s own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images)'
+    condition: 'the chosen route cannot carry the request as written: an agent task''s vision: on the engine''s own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images), or, under images save, an image whose bytes are not the type its save path''s extension names (02 §Harness images)'
     outcome_class: failure
     cause: validation_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
     span_required: true
-    teaching: 'The route cannot take these images as written, and no retry changes that: run the task on a seat (run.access.protocol: acp), name each image as a source: file entry inside permits.fs.read, and keep each file a PNG, JPEG, GIF or WebP within 6 MiB, 8 MiB for the task.'
-    notes: 'the reference-images law (02 §Reference images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with agent vision: the code of these vision refusals, so that none reads as a failed provider call · a session that does not advertise what the file asks, image prompts at initialize included, keeps NIKA-INFER-001, as in 01 §run.access and the runtime/access-harness cases · plane unclassified: the engine-loop and url refusals are raised at check when the file declares run.access.protocol and at run otherwise, and the size and type limits are judged at run · law_ids empty until the freeze batch.'
+    teaching: 'The route cannot take these images as written, and no retry changes that: run the task on a seat (run.access.protocol: acp), name each image as a source: file entry inside permits.fs.read, and keep each file a PNG, JPEG, GIF or WebP within 6 MiB, 8 MiB for the task. Under images save, give the path the extension of the type the seat writes (.jpg for a JPEG): the bytes are never converted.'
+    notes: 'the reference-images law (02 §Reference images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with agent vision: the code of these vision refusals, so that none reads as a failed provider call · widened with the session-folder images (02 §Harness images) to a save whose extension names another type than the bytes, judged at run before any write · a session that does not advertise what the file asks, image prompts at initialize included, keeps NIKA-INFER-001, as in 01 §run.access and the runtime/access-harness cases · plane unclassified: the engine-loop and url refusals are raised at check when the file declares run.access.protocol and at run otherwise, and the size and type limits are judged at run · law_ids empty until the freeze batch.'
   - id: NIKA-EXEC-001
     status: reserved
     owner: spec
@@ -1685,15 +1685,15 @@ diagnostics:
     introduced_in: C2
     namespace: AGENT
     plane: run
-    condition: 'an agent task declaring images save completed without receiving image bytes on its own session (no image, or only a path the application reported, which is never opened)'
+    condition: 'an agent task declaring images save cannot write what was delivered: no image, or more images than it admits. No image: its turns ran (each answered end_turn, and none the route reads as not run) and it received no image bytes on its own session (no image, or only a path the application reported, which is never opened) and took none from its session folder (on a route with one: a folder absent, linked, not a directory, unreadable or of more than 512 entries, or no new image in it); more images: a delivery that holds a fifth image (one whose bytes arrived on the session or were taken from its session folder), refused before any file is written; or, on a route with a session folder, the session''s id is not one plain path component, judged when the session opens and failing the task before any prompt; a turn that did not run fails with its own code, which wins; the message names which'
     outcome_class: failure
     cause: validation_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
     span_required: true
-    teaching: 'The declared images save had nothing to write: ask the application for an image in the prompt, or drop save: and read images from .output when none is expected. A path the application reports is never opened.'
-    notes: 'the harness-images law (02 §Harness images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with the images: field · law_ids empty until the freeze batch.'
+    teaching: 'The declared images save could not write what was delivered. With nothing to write, ask the application for an image in the prompt, or drop save: and read images from .output when none is expected. With a fifth image, ask for at most four, or drop save: and read them from .output. A path the application reports is never opened; on a route with a session folder, the trace''s agent_image_folder_read frame says what the folder held.'
+    notes: 'the harness-images law (02 §Harness images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with the images: field · widened with the session-folder images: a folder read that took no image after turns that ran fails closed under save, and an unusable session id fails before any prompt, so no turn is spent; a turn that did not run (another stop reason, a failure, a stop at timeout, or an end_turn the route reads as not run) keeps its own code · widened again to a delivery of more images than a save admits: a fifth image is a mismatch with the save, not a provider failure, so a retry whose on_codes names a provider code does not replay a turn that would deliver five again (the reference engine reported it as NIKA-INFER-001 until this change) · law_ids empty until the freeze batch.'
   - id: NIKA-MCP-001
     status: reserved
     owner: spec
