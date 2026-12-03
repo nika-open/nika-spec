@@ -2061,7 +2061,8 @@ diagnostics:
     namespace: SEC
     plane: check
     condition: 'lethal trifecta complete — the declared boundary grants private
-      read (fs.read non-empty) + untrusted ingress (a nika:fetch builtin invoked
+      read (fs.read non-empty · a nika:fetch through a project connection that
+      does not declare reads_private: false) + untrusted ingress (a nika:fetch builtin invoked
       · an mcp:* tool invoked · an agent: whose whitelist admits ingress) +
       external egress (net.http non-empty · an escaping fs.write glob · exec
       enabled), the untrusted content REACHES an egress-capable task''s effect

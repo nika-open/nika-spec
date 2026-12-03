@@ -453,9 +453,14 @@ The run judges again by file identity, on every surface that runs or rehearses a
 withholds the **union** of the connection stores of every `nika.yaml` found walking up to the
 filesystem root from each root the run uses: the workflow file's folder, and the folder its
 builtins and `exec:` jail resolve paths against (the working directory, or the root a server
-holds). A nested project file does not hide its parent's stores. Binding still follows the
-governing project file only; withholding takes the union, so it fails closed. With no
-`nika.yaml` on any of those paths, nothing is withheld. A surface that rehearses a workflow in a
+holds). Each root is walked at its absolute place and at its resolved (canonical) place. A
+nested project file does not hide its parent's stores. Binding still follows the governing
+project file only; withholding takes the union, so it fails closed. A project file met on the
+way that exists but is not a regular file, holds more than 1 MiB, cannot be read or does not
+parse refuses the run with `NIKA-AUTH-012`, naming the file. Two cases declare nothing instead:
+an absent file, and a file this process may not read (an `exec:` sandbox over a nested run),
+since the workflow's builtins cannot reach it either. With no `nika.yaml` on any of those
+paths, nothing is withheld. A surface that rehearses a workflow in a
 copy of its inputs never copies in a credential store, judged by path and by file identity, so
 the store's text is never held in a receipt.
 
@@ -466,13 +471,17 @@ the store's text is never held in a receipt.
   `permits.fs` grants; a `vision:` file is read through `nika:read`, so the rule covers it.
   Once a builtin has opened a file, under a declared `permits.fs` boundary or under none, and
   once the secret resolver has opened a declared `file` secret, the identity read from the open
-  handle is compared again, so a parent directory
-  swapped between the judgment and the open reaches nothing. A volume that reports inode 0 is
-  compared by canonical path only.
+  handle is compared again, so a parent directory swapped between the judgment and the open
+  reaches no credential file. A volume that reports inode 0 is compared by canonical path
+  only.
 - While a connection reads its credential from the environment, a process environment is
   refused the same way, as a `file` secret and as a read, at every path Linux serves it: any
   canonical path under `/proc/` whose last component is `environ` (`/proc/<pid>/environ`,
-  `/proc/<pid>/task/<tid>/environ`, `/proc/thread-self/environ`).
+  `/proc/<pid>/task/<tid>/environ`, `/proc/thread-self/environ`). The open is judged too: any
+  file a builtin read opens on procfs is refused, judged on the open handle's device against
+  that of `/proc`, whatever name led there, and a declared `file` secret whose open lands on
+  procfs refuses the run the same way. So a parent directory swapped between the judgment and
+  the open reaches no process environment either.
 - The run drops every withheld `env` key from an `exec:` command's passthrough. A stdio MCP
   server gets the runner's floor only, and a harness seat gets a fixed floor and its own
   passthrough list, with credential-shaped names refused; neither receives a `permits.env`

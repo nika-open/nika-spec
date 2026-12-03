@@ -691,8 +691,8 @@ credential the project declares; the workflow never holds it.
   roots), whatever `permits.fs` grants, and judges again the identity read from the open handle
   once the file is open, under a declared `permits.fs` boundary or under none; a volume that
   reports inode 0 is compared by canonical path only. While a connection reads the environment,
-  any canonical path under `/proc/` whose last component is `environ` is refused. Each refusal is
-  `NIKA-AUTH-012`
+  any canonical path under `/proc/` whose last component is `environ` is refused, and so is any
+  file a read opens on procfs, judged on the open handle. Each refusal is `NIKA-AUTH-012`
   ([10 §connections](../spec/10-authority.md#connections-carry-private-data-normative)).
 
 **Security (engine MUST)** · SSRF defense (reject private-net + cloud-metadata `169.254.169.254` unless configured) · honor task-level `timeout` · reject self-signed TLS by default.
