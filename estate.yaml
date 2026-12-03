@@ -349,12 +349,12 @@ patterns:
 - glob: "reference/**"
   class: authored
   match_count: 7
-  aggregate_sha256: 275a4aa804d58eddf365324a859c6b78ff0afd0a2bc217fde6615669e98d5b33
+  aggregate_sha256: c6ff14dd0ffc69baedc5d568ac057e9b65a9b43516002a6fbd94e1306f73921a
   evidence: "the executable reference semantics (semantics.py — the model that DEFINES gate-matrix outcomes · values_core.py · differential.py · generate.py · selftest.py) — hand-written Python, ruff-gated"
 - glob: "schemas/**"
   class: authored
   match_count: 5
-  aggregate_sha256: e9648161f5d27c9c58ff6f7e46fbdb86726a7523fd952278b5bffc10190ce8b8
+  aggregate_sha256: 8b4e54775d44d25a66fd2dc45c4685f819bf59d1c6f40b2df653a2151019418d
   evidence: "workflow.schema.json's own $comment: 'INTERIM hand-derived schema · prose spec is the single source of truth · regenerate + diff against engine nika-schema at GA' — authored today, generated at GA; law.schema.json + registries.schema.json are the sealed R2 design-pack contracts (consumed as-is, byte-identical per PROOFS.md §P0)"
 - glob: "scripts/**"
   class: authored
