@@ -326,8 +326,8 @@ declaring it.
 ## Reference implementation
 
 [nika-open/nika](https://github.com/nika-open/nika) is the reference
-engine: one Rust binary, AGPL-3.0-or-later. Its latest release is 0.125.2.
-0.125 is the current release line. Work stays focused on maintenance,
+engine: one Rust binary, AGPL-3.0-or-later. Its latest release is 0.126.1.
+0.126 is the current release line. Work stays focused on maintenance,
 security and the media capabilities workflows need; native video is planned
 for a later release. Install it with `brew install nika-open/tap/nika` (or
 `curl -LsSf https://nika.sh/install.sh | sh`), then check and run any
@@ -456,19 +456,19 @@ flowchart LR
 | provenance | [`ESTATE_PIN`](ESTATE_PIN) here, and in the engine, the docs, the site and the registry | the shared provenance verifier is mirrored byte for byte from a published spec commit; the CI `mirror` job compares against exactly that commit |
 
 An engine release names its spec commit twice, and the two must agree. For
-example, at engine v0.125.2, the current release (the last line runs in
+example, at engine v0.126.1, the current release (the last line runs in
 your clone of this repository):
 
 ```sh
-curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.125.2/SPEC_PIN | grep -v '^#'
-curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.125.2/crates/nika-pack/pack/SPEC_SHA
-git log -1 --format='%h %ad %s' --date=short 810bb194a6bdbf3d7e4a5d3c4339a53edf47cac5
+curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.126.1/SPEC_PIN | grep -v '^#'
+curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.126.1/crates/nika-pack/pack/SPEC_SHA
+git log -1 --format='%h %ad %s' --date=short 93188b7ef3f777707775815dece4f5efb5d1e265
 ```
 
 ```
-810bb194a6bdbf3d7e4a5d3c4339a53edf47cac5
-810bb194a6bdbf3d7e4a5d3c4339a53edf47cac5
-810bb19 2026-11-25 docs(release): record the published engine 0.125.1 (#425)
+93188b7ef3f777707775815dece4f5efb5d1e265
+93188b7ef3f777707775815dece4f5efb5d1e265
+93188b7 2026-12-02 fix(conformance): access-harness task failures record the canonical code (#434)
 ```
 
 </details>
@@ -550,15 +550,18 @@ Not sure an idea deserves a proposal? Pressure-test it first in the engine's
 
 ## Status
 
-- **The current release.** Engine 0.125.2 (2026-11-26) embeds this spec
+- **The current release.** Engine 0.126.1 (2026-12-03) embeds this spec
   at commit
-  [`810bb19`](https://github.com/nika-open/nika-spec/commit/810bb194a6bdbf3d7e4a5d3c4339a53edf47cac5),
-  the commit its `SPEC_PIN` names; 0.125.1 (2026-11-25) and 0.125.0
-  (2026-11-24) embed `2edc285`. 0.125 is
+  [`93188b7`](https://github.com/nika-open/nika-spec/commit/93188b7ef3f777707775815dece4f5efb5d1e265),
+  the commit its `SPEC_PIN` names, as 0.126.0 (2026-12-03) does. 0.126 is
   the current release line. Work
   stays focused on maintenance, security and the media capabilities
-  workflows need; native video is planned for a later release. The 0.124.x
-  line is the previous one: 0.124.5 (2026-11-20) embeds
+  workflows need; native video is planned for a later release. The 0.125.x
+  line is the previous one: 0.125.2 (2026-11-26) embeds
+  [`810bb19`](https://github.com/nika-open/nika-spec/commit/810bb194a6bdbf3d7e4a5d3c4339a53edf47cac5),
+  and 0.125.1 (2026-11-25) and 0.125.0 (2026-11-24) embed
+  [`2edc285`](https://github.com/nika-open/nika-spec/commit/2edc285a3f376c24990898baf5b37b161e5e638a).
+  The 0.124.x line came before it: 0.124.5 (2026-11-20) embeds
   [`25078e7`](https://github.com/nika-open/nika-spec/commit/25078e7cbab3fd3388ba60708b52dbb9244138b9),
   0.124.4 (2026-11-12) embeds
   [`66dbdd6`](https://github.com/nika-open/nika-spec/commit/66dbdd647b08d7c8594d966fa27e680ffb3fa11f),
@@ -569,7 +572,7 @@ Not sure an idea deserves a proposal? Pressure-test it first in the engine's
   and 0.124.0 (2026-10-27) and 0.124.1 (2026-10-28) embed
   [`5cd95cd`](https://github.com/nika-open/nika-spec/commit/5cd95cd25c0ff453be266794a03666e5e3f2d7a8).
   The 0.123.x line, opened by the open-source reference release 0.123.0
-  (2026-10-23, spec `6390b08`), came before it. No 1.0 release is
+  (2026-10-23, spec `6390b08`), came before that. No 1.0 release is
   scheduled.
 - **Spec version.** [`VERSION`](VERSION) reads `0.2.0-draft`, and the
   spec badge above reads it live. [CHANGELOG.md](CHANGELOG.md) marks what
@@ -628,7 +631,7 @@ Not sure an idea deserves a proposal? Pressure-test it first in the engine's
 | 🦋 | [nika](https://github.com/nika-open/nika) | The engine and CLI: write, check, run and verify AI workflows |
 | 📖 | [nika-docs](https://github.com/nika-open/nika-docs) | The documentation, live at [docs.nika.sh](https://docs.nika.sh) |
 | 📜 | **[nika-spec](https://github.com/nika-open/nika-spec)** | **The language specification and the suite that proves an engine follows it** |
-| 🧩 | [nika-vscode](https://github.com/nika-open/nika-vscode) | The editor extension, frozen at 0.120 and not qualified with 0.125: use `nika lsp` and the JSON Schema |
+| 🧩 | [nika-vscode](https://github.com/nika-open/nika-vscode) | The editor extension, frozen at 0.120 and not qualified with 0.126: use `nika lsp` and the JSON Schema |
 | 🟦 | [nika-client](https://github.com/nika-open/nika-client) | Run and verify workflows from TypeScript |
 | ✅ | [nika-action](https://github.com/nika-open/nika-action) | A GitHub Action that posts a `nika check` verdict on your pull requests |
 | 🚀 | [nika-actions-starter](https://github.com/nika-open/nika-actions-starter) | A ready template: workflows, editor setup and CI from the first push |
