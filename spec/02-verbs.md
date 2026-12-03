@@ -941,13 +941,16 @@ halftone:
     read: a subfolder is never entered, a symbolic link is never followed,
     and an entry that is not a regular file, or a file whose link count is
     not 1, is skipped.
-  - *How it reads.* After the turns, the engine opens the folder once, as a
-    handle, following no symbolic link on any component of its path, and
-    lists it through that handle. It opens each entry it examines relative
-    to that handle, without following a link and without blocking, judges on
-    the opened file that it is a regular file, its link count and its size,
-    reads at most 6 MiB and one byte of it, and keeps exactly the bytes it
-    judged.
+  - *How it reads.* For each listing, the one before the first prompt and
+    the one after the turns, the engine opens the folder as a handle,
+    following no symbolic link on any component of its path below the home,
+    and lists it through that handle. It opens each entry it examines
+    relative to the second handle, without following a link and without
+    blocking, and judges on the opened file that it is a regular file, its
+    link count and its size. It reads the first 12 bytes, and a file whose
+    bytes start with no PNG, JPEG or WebP signature is skipped, unread past
+    them. Otherwise it reads at most 6 MiB and one byte of it, and keeps
+    exactly the bytes it judged.
   - *Which bytes.* A file is an image when its bytes are a complete PNG
     (from `IHDR` to `IEND`), JPEG (from its start marker to its end marker,
     with a frame header) or WebP (whose RIFF size field plus 8 is the file's
@@ -955,8 +958,8 @@ halftone:
     the task. The bytes are taken as read, never converted.
   - *Images the session already has.* A file whose SHA-256 equals that of an
     image the session delivered on this attempt is skipped as delivered, so
-    a release that also sends the bytes on the session gives each image
-    once. A file whose SHA-256 equals that of an image the engine sent on
+    a release that also sends the same bytes on the session gives each
+    image once. A file whose SHA-256 equals that of an image the engine sent on
     this session (a `vision:` reference) is skipped as sent: a reference the
     application keeps in its folder is never returned as its output. Neither
     is an image of the task.
@@ -965,9 +968,10 @@ halftone:
     come in that order, after any image whose bytes the session delivered.
     Under `save:`, the read stops at the image that makes the delivery hold
     five, and the fifth-image law below refuses the delivery with
-    `NIKA-AGENT-007` before any file is written. Without `save:`, the read stops once it has kept four
-    images: the new entries left are counted as not examined and never
-    opened, so a turn's work is never lost for an extra image.
+    `NIKA-AGENT-007` before any file is written. Without `save:`, the read
+    stops once it has kept four images: the new entries left are counted as
+    not examined and never opened, so a turn's work is never lost for an
+    extra image.
   - *Fail closed.* A refused read, or a folder absent after the turn (an
     application version that moved it, say), gives no image, and the trace
     says why ([17 §Harness image folder reads](./17-trace.md#harness-image-folder-reads-additive)).
@@ -1011,7 +1015,9 @@ halftone:
   `.png` PNG, `.jpg` and `.jpeg` JPEG, `.gif` GIF and `.webp` WebP, whatever
   the letter case. Before the first write, the type read from each image's
   bytes is judged against it: an image of another type, or of none of these,
-  refuses the delivery with `NIKA-INFER-006`, and nothing is written. A JPEG
+  refuses the delivery with `NIKA-INFER-006`, and nothing is written. The
+  fifth-image law is judged first: a delivery that holds a fifth image fails
+  `NIKA-AGENT-007` whatever the types of its images. A JPEG
   under a `.png` path is refused, for one: name the file `.jpg`. A path with
   another extension, or none, names no type. The bytes are never converted.
 - **A seat's field.** On a route without a seat (the engine's own loop over an

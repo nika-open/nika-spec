@@ -27,9 +27,10 @@ engine at its next `SPEC_PIN` bump.
   confinement is the only boundary between them. The engine reads the
   folder under one rule: after turns that ran (each answered `end_turn`,
   and none the route reads as not run) and before the session closes; the
-  folder opened once as a handle and each entry relative to it, no
-  symbolic link followed, no subfolder entered and no file whose link count
-  is not 1; only files new to the turn by name and by modification time, to
+  folder opened as a handle for each listing and each entry relative to
+  it, no symbolic link followed below the home, no subfolder entered and no
+  file whose link count is not 1; a file with no image signature in its
+  first 12 bytes skipped unread past them; only files new to the turn by name and by modification time, to
   the whole second; complete PNG, JPEG or WebP bytes of at most 6 MiB, at
   most 6 MiB and one byte read per file, never converted. A file whose
   digest is that of an image the session delivered on the attempt, or of
@@ -39,8 +40,9 @@ engine at its next `SPEC_PIN` bump.
   any prompt, so no turn is spent; without `save:`, the turn runs and the
   folder is not read. Under `save:`, the read stops at the image that makes
   the delivery hold five, and the fifth-image law refuses the delivery with
-  `NIKA-AGENT-007`; without `save:`, the read stops once it has kept four images of the
-  folder and counts the entries left as not examined, never opening them.
+  `NIKA-AGENT-007`; without `save:`, the read stops once it has kept four
+  images of the folder and counts the entries left as not examined, never
+  opening them.
   No other folder is opened, and a folder that sessions share (where the
   `codex` application saves its images) never is. The folder is the
   session's output, not a read of the task: no `fs.read` grant admits it
