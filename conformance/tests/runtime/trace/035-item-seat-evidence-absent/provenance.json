@@ -1,0 +1,58 @@
+{
+  "construction": "synthetic additive journal variant; NOT an engine-produced seat run",
+  "base_fixture": "conformance/tests/runtime/trace/001-golden-chained-journal",
+  "base_spec_commit": "f2f76a1e9ea8bd7b499e5d23c81fb2deaf2a5bb5",
+  "source_trace_sha256": "12b59e5e39077ec657966c22fc7ad191107686509ac62fe00adcdadf0dfbd76f",
+  "mutations": [
+    "task think (lines 4 and 5): the started and terminal notes become the fan-out's note; the terminal gains items (one compact JSON array text, keys sorted, rows in input order) and its duration_ms becomes the fan-out's: 1 of 3 items failed: b, 2840 ms",
+    "think terminal: task_completed becomes task_failed in the shape of 011's real failed fan-out terminal (task, note, detail, duration_ms, items, outcome with cause verb_error and the first failure NIKA-INFER-001); golden001's tokens, cost_unpriced, def_hash, input_hash and output are dropped, as a failed fan-out terminal writes none of them",
+    "rows: a ok (duration_ms 2650, model_reported seat-model-one, session_config), b failed NIKA-INFER-001 before any prompt (duration_ms 180, no model), c never_started (none of the fields)",
+    "task stamp: its task_started, two permit_checked and task_completed lines become one task_cancelled (note upstream failed, blocked_by think), synthetic id ...00ffffff3501, the timestamp of its task_started",
+    "workflow_completed becomes workflow_failed (workflow golden-trace), synthetic id ...00ffffff3502, same timestamp",
+    "recompute SHA-256 previous-line links"
+  ],
+  "kept_from_golden": "golden001's prologue (its workflow and semantic hashes, of golden001's own workflow, whose think is an infer: task) and its two task_scheduled lines, their chain links aside",
+  "rows": "the row shape of 17 §Per-item evidence, compact JSON with sorted keys as the reference engine writes item rows; the durations, models, items, outputs and messages are synthetic, no seat, adapter or model ran",
+  "timestamps": "the frames keep golden001's timestamps and ids, which the synthetic durations do not match; no reader judges one against the other",
+  "trace_sha256": "f461f5d61992afad3624db99cf2b1325585ac399d57bf07405e9a2fe34218361",
+  "engine": {
+    "version": "nika 0.126.1 (26662fda8)",
+    "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
+    "released": true,
+    "build": "the published 0.126.1 release binary, run directly (not through a channel wrapper); it predates the per-item fields and its projection keeps them as uninterpreted row data"
+  },
+  "derived_by": {
+    "verify": {
+      "argv": [
+        "nika",
+        "trace",
+        "verify",
+        "trace.ndjson",
+        "--json",
+        "--color",
+        "never"
+      ],
+      "exit": 0,
+      "stdout_sha256": "58d6a4a353ba4b58885cd382c03caa493ca12bd50beb09ce3d43121b8ded60e4",
+      "verdict": "clean",
+      "events": 7,
+      "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"
+    },
+    "outputs": {
+      "argv": [
+        "nika",
+        "trace",
+        "outputs",
+        "trace.ndjson",
+        "--json",
+        "--color",
+        "never"
+      ],
+      "exit": 0,
+      "stdout_sha256": "367846977690a497c6994621c289b4159025b283fdcb2e4a1e7b0d9d22bc6126",
+      "items": "the think table of the version-2 projection equals expected-verify.json, every row field kept; the runner's trace door reported AGREE"
+    }
+  },
+  "native_verify": "RUN once: the chain verdict and the item projection of an older reader; no engine wrote these rows",
+  "durable_proof": "this record is one run of one build, no more; what re-proves it durably is the engine's conformance test, which re-verifies these bytes on every engine change once the engine's spec pin includes them. No engine writes the fields yet: the producer's proof is a real fan-out journal, owed with the engine change"
+}
