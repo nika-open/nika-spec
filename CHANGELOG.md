@@ -39,15 +39,15 @@ engine at its next `SPEC_PIN` bump.
 - The limits: at most 6 MiB per file and 8 MiB per task, per item under
   `for_each`; PNG, JPEG, GIF or WebP, read from the bytes.
 - New code `NIKA-INFER-006` (`validation_error`, not transient): the chosen
-  route cannot carry the request as written. It names three refusals, each
+  route cannot carry the request as written. It names four refusals, each
   before any prompt: `vision:` on the engine's own loop, a `source: url`
-  entry on a seat, and a file past a limit or of another type. `check`
+  entry on a seat, a file past a limit or of another type, and a seat whose
+  application does not advertise image prompts at `initialize`. `check`
   refuses the first two when the file declares the route
   (`run.access.protocol: api` or `acp`); otherwise the route resolves at
   launch and the run refuses before the first request. `source: url` is
-  admitted by the shape and refused on every route. A seat whose
-  application does not advertise image prompts at `initialize` keeps
-  `NIKA-INFER-001`.
+  admitted by the shape and refused on every route. `NIKA-INFER-001` keeps
+  its provider-call meaning.
 - The entries are provider-egress sinks of the task: a secret in one is
   `NIKA-SEC-006` unless `egress: [{ to: "agent" }]` sanctions it (01 §egress,
   05 and `canon.yaml`), and untrusted content that picks a path reaches the

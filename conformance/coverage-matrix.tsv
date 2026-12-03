@@ -104,7 +104,7 @@ verbs	NIKA-SEC-gate	check-reject	conformance/verbs/invoke-unknown-tool-reject.ni
 verbs	NIKA-TIMEOUT	run-fail	conformance/verbs/timeout-basic.nika
 verbs	NIKA-TIMEOUT	run-fail	conformance/verbs/timeout-per-iteration.nika
 verbs	NIKA-INFER	check-reject	covered by the NIKA-INFER-006 rows (an agent's vision: on a declared route that cannot carry it · conformance/tests/core/verbs-shape/033-agent-vision-engine-loop-refused · conformance/tests/core/verbs-shape/034-agent-vision-url-on-seat-refused); infer statics covered via PARSE-014/SEC-secrets
-verbs	NIKA-INFER	run-fail	DECLARED-UNQUALIFIED (engine-runtime; the agent vision run-time refusals, see the NIKA-INFER-006 and NIKA-INFER-001 run-fail rows; no mock NIKA-INFER-001/002 exemplar in lab)
+verbs	NIKA-INFER	run-fail	DECLARED-UNQUALIFIED (engine-runtime; the agent vision run-time refusals, see the NIKA-INFER-006 run-fail rows; no mock NIKA-INFER-001/002 exemplar in lab)
 verbs	NIKA-INFER	recovered	EMPTY
 verbs	NIKA-INFER	positive-run	covered under envelope pillar (envelope/secrets-infer-egress-sanctioned.nika — run-level mock infer, upgraded 2026-07-08)
 verbs	NIKA-AGENT	run-fail	EMPTY (cr29-agent-budget-exhausted NIKA-AGENT-001 is gemini-locked; needs mock port)
@@ -461,7 +461,7 @@ verbs	NIKA-PARSE	check-reject	conformance/tests/core/verbs-shape/039-agent-visio
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/067-agent-vision-rendered-path-with-fetch-refused
 authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/068-agent-vision-star-path-is-literal-refused
 verbs	NIKA-INFER-006	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Reference images: an agent vision file past 6 MiB, past 8 MiB for the task or per for_each item, or not PNG, JPEG, GIF or WebP by its bytes, and vision: or a source: url entry on a route that resolves at launch, each refused before any prompt; no runtime fixture yet)
-verbs	NIKA-INFER-001	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Reference images: a seat that does not advertise image prompts at initialize refuses an agent vision task before the first prompt; no runtime fixture yet)
+verbs	NIKA-INFER-006	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Reference images: a seat that does not advertise image prompts at initialize refuses an agent vision task before the first prompt; no runtime fixture yet)
 authority	NIKA-SEC-004	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Reference images: an agent vision rendered path outside permits.fs.read, judged at run before the file is opened, on each attempt; no runtime fixture yet)
 authority	NIKA-BUILTIN-READ	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Reference images: a granted agent vision file that cannot be read, or a symbolic link at the path, refused as nika:read refuses it, before the session opens; no runtime fixture yet)
 verbs	(agent-vision-evidence)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §Agent vision records: one agent_vision_sent frame per image sent, written once every entry is read and within the limits and the seat has advertised image prompts, none for a refused attempt, path relative to the project root or the file name alone, never the bytes; no runtime fixture yet)
