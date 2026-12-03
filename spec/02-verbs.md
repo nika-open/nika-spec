@@ -533,6 +533,9 @@ research:
         required: [findings]
         properties:
           findings: { type: array, items: { type: string } }
+      # vision:                         # on a seat only (run.access.protocol: acp) · §Reference images
+      #   - source: file                # a read · permits.fs.read admits the path
+      #     path: "./refs/diagram.png"
 ```
 
 ### Fields
@@ -549,6 +552,7 @@ research:
 | `temperature` | no | number 0-2 | Sampling temperature |
 | `schema` | no | object, or `{ file: <path> }` | raw JSON Schema, inline or kept in a project file ([§Project files](#project-files---file--normative)) · validates the agent's **final message** as structured output (same contract as `infer.schema:` · the out-of-core hatch — the typed door is `returns:` · [09](./09-types.md)) · `.output` becomes the matching object |
 | `images` | no | object | `{ save?: <path> }` · makes the images an agent application delivered during its turn a value of the task, and with `save:` writes them in the project ([§Harness images](#harness-images--images-normative)) · a task that runs on a seat (`run.access.protocol: acp`) only · `.output` becomes `{ message, images }` |
+| `vision` | no | array | Reference images sent with the first prompt · each `{ source: file, path: <path> }` (the `infer.vision` shape), a read inside `permits.fs.read` · at most 8 · a task that runs on a seat (`run.access.protocol: acp`) only, and a seat takes no `source: url` ([§Reference images](#reference-images--vision-normative)) |
 
 ### Loop semantics
 
@@ -732,6 +736,81 @@ task's resume identity: editing a `SKILL.md` re-runs the task (the same
 law as an edited prompt — a resume never serves output produced under a
 different skill).
 
+### Reference images · `vision:` (normative)
+
+An `agent:` task that runs on an agent application's seat
+(`run.access.protocol: acp` · [01 §run](./01-envelope.md)) can send the
+application images to look at. `vision:` has the shape of `infer.vision`
+([§Vision inputs](#vision-inputs--vision-normative)): a list of
+`{ source: file, path: <path> }` entries. The images go with the first
+prompt ·
+
+```yaml
+draw:
+    agent:
+      prompt: "Draw a red paper boat in the style of the attached image."
+      vision:
+        - source: file
+          path: "./refs/style.png"      # read by the engine · its bytes reach the application
+      images:
+        save: "./out/boat.jpg"          # optional · the drawing, written by the engine
+```
+
+```yaml
+permits:
+  fs: { read: ["./refs/**"], write: ["./out/**"] }   # the reference is a read · the drawing a write
+```
+
+- **A read inside `permits.fs.read`.** Each `source: file` entry is a read
+  whose bytes reach the agent application, the class of `nika:read` and of an
+  `infer:` `vision:` file. The table and the timing of
+  [§Vision inputs](#vision-inputs--vision-normative) apply unchanged: under an
+  absent `permits:` block the entry is `NIKA-AUTH-006`, and outside a declared
+  `fs.read` it is `NIKA-SEC-004`. A literal path, or a whole bare `const`
+  reference, is judged at check, and so is any form under an `fs.read` that
+  admits no path. Any other form is judged at run on its rendered value,
+  before the file is opened. A granted file that cannot be read fails
+  `NIKA-BUILTIN-READ-001` (no file at the path) or `NIKA-BUILTIN-READ-002`
+  (any other read failure). Every file is judged and read before the session
+  opens. At run, each read's decision, allowed or refused, writes one
+  `permit_checked` frame (plane `fs` ·
+  [10](./10-authority.md#the-effect-vocabulary-normative--closed)).
+- **Reads, not writes.** `vision:` reads under `fs.read`; `images: { save: }`
+  writes under `fs.write` ([§Harness images](#harness-images--images-normative)).
+  A task may declare either or both. An `fs.write` grant never admits a
+  reference image, and the same-path law (`NIKA-SEC-012`) judges writes only.
+- **The limits.** At most 8 entries: a longer list is refused at parse
+  (`NIKA-PARSE`). Each file holds at most 6 MiB, and the files of one task at
+  most 8 MiB together. The type is read from the bytes, never from the
+  extension, and must be PNG, JPEG, GIF or WebP. A file past a limit, or of
+  another type, fails the task before the session opens: nothing is sent.
+- **What is sent.** The engine sends the bytes it read, unchanged, as image
+  content after the prompt's text, in list order. Each attempt opens its own
+  session and sends them with its first prompt. A repair prompt on the same
+  session does not send them again.
+- **A seat's field.** On a route without a seat (the engine's own loop over
+  an API or local model), `vision:` is refused before the first request,
+  as `images:` is, and `check` says so for the route it resolves. A seat
+  takes no `source: url` entry: Nika never fetches the image, and the
+  application would. Such an entry is refused before the session opens, and
+  `check` says so too. A seat whose application does not advertise image
+  prompts when the session starts (ACP `initialize`) is refused there, before
+  any prompt, with the route's refusal (`NIKA-INFER-001`); `check` names a
+  seat known not to advertise them.
+- **Provider egress.** The entries are part of what the task sends. A secret
+  in a `vision:` entry is the `agent` sink's leak (`NIKA-SEC-006`) unless its
+  `egress:` sanctions `{ to: "agent" }`, exactly as a secret in the prompt is
+  ([01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)).
+  Untrusted content that picks a path picks what the application sees, so the
+  task's output carries it (`NIKA-SEC-009`), as a `nika:read` whose path it
+  picks does.
+- **Evidence.** Each image sent writes one `agent_vision_sent` frame
+  ([17 §Agent vision records](./17-trace.md#agent-vision-records-additive)):
+  its digest, size and type, never its bytes.
+- **Not measured.** Whether a given application uses the images it receives,
+  and the largest image its adapter takes, are not measured here. A seat may
+  take less than these limits.
+
 ### Harness images · `images:` (normative)
 
 An `agent:` task that runs on an agent application's seat
@@ -809,6 +888,7 @@ The engine MUST ·
 - Detect the `nika:done` completion sentinel and exit gracefully
 - Return the final model response as task output
 - Resolve `skills:` at compose time · judge every path against the declared `permits.fs.read` boundary BEFORE opening it (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one) · inject the `## Skills` section in source order exactly as specified above · fail statically (`NIKA-AGENT-003`/`NIKA-AGENT-004`) on a missing or invalid skill file — never start a run with a half-composed context
+- Under `vision:` · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`) · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type, before the session opens · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read and one `agent_vision_sent` frame per image sent · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, before the first request
 - Under `images:` · make the images received on the task's own session, and only those, the `images` list of `.output` · never open a path the application reports · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when none was received · fail a turn that delivers a fifth image to a save before any write · refuse `images:` on a route without a seat before the first request
 
 ---

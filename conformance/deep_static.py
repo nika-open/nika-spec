@@ -56,7 +56,7 @@
 #                 permits.fs.write · nika:image_compose's literal / bare-
 #                 const inputs vs permits.fs.read and its out vs
 #                 permits.fs.write (every input is a judged read) · an
-#                 infer's literal / bare-const vision: files vs
+#                 infer's or agent's literal / bare-const vision: files vs
 #                 permits.fs.read · an agent's images.save paths (the path
 #                 and its -2..-4 siblings) vs permits.fs.write · a vision
 #                 file or images.save of any form under a side that admits
@@ -474,10 +474,11 @@ def _static_save_paths(agent: dict, doc: dict) -> list[str]:
 
 
 def _vision_files(t: dict) -> list:
-    """The `path:` of every `source: file` entry of an infer task's
-    `vision:` list (02 §Vision inputs), as written. A `source: url` entry
-    is the provider's to fetch: never an fs effect, never listed here."""
-    body = t.get("infer")
+    """The `path:` of every `source: file` entry of an infer or agent
+    task's `vision:` list (02 §Vision inputs · §Reference images), as
+    written. A `source: url` entry is never an fs effect, never listed
+    here: the provider fetches it, and a seat refuses it at run."""
+    body = t.get("infer", t.get("agent"))
     vision = body.get("vision") if isinstance(body, dict) else None
     if not isinstance(vision, list):
         return []

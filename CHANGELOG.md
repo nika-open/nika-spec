@@ -16,6 +16,40 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · an agent on a seat looks at reference images (2026-12-03)
+
+- `agent:` gains `vision:` (02 §Reference images), in the shape of
+  `infer.vision`: images the agent application receives with the first
+  prompt of its session. Each `source: file` entry is a read inside
+  `permits.fs.read`, under the law and the timing of 02 §Vision inputs:
+  `NIKA-AUTH-006` under an absent block and `NIKA-SEC-004` outside a declared
+  one, judged at check for a literal or whole bare-const path and for any
+  form under an `fs.read` that admits no path, and at run on the rendered
+  value otherwise. A granted file that cannot be read fails
+  `NIKA-BUILTIN-READ-001` or `-002`. Every file is judged and read before the
+  session opens, and each read writes one `permit_checked` frame (10).
+- The limits: at most 8 entries, refused at parse beyond that (`NIKA-PARSE`);
+  at most 6 MiB per file and 8 MiB per task; PNG, JPEG, GIF or WebP, read
+  from the bytes. A file past a limit, or of another type, fails the task
+  before the session opens.
+- `vision:` is a seat's field, as `images:` is. On the engine's own loop it
+  is refused before the first request. A seat takes no `source: url` entry.
+  A seat whose application does not advertise image prompts at `initialize`
+  is refused there, before any prompt, with `NIKA-INFER-001`.
+- The entries are provider-egress sinks of the task: a secret in one is
+  `NIKA-SEC-006` unless `egress: [{ to: "agent" }]` sanctions it (01 §egress,
+  05 and `canon.yaml`), and untrusted content that picks a path reaches the
+  task's output (`NIKA-SEC-009`).
+- 17 gains the additive kind `agent_vision_sent`: one frame per image sent
+  and per attempt, with the image's digest, size, type and dimensions, never
+  its bytes.
+- The JSON Schema admits `agent.vision`, with at most 8 entries, and the
+  reference checker judges an agent's vision files as it judges an infer's.
+  Fixtures `core/verbs-shape/031` and `032`, and `core/authority/057` to
+  `061`.
+- Not measured: whether each application uses the images it receives, and
+  the largest image its adapter takes.
+
 ### Changed · engine 0.126.1 is the current release, and 0.126.0 is recorded (2026-12-03)
 
 - The README, CONTRIBUTING, SECURITY, the QUICKSTART status line, the

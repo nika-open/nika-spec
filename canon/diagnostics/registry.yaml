@@ -1918,8 +1918,8 @@ diagnostics:
     namespace: SEC
     plane: unclassified
     condition: secret flow — a secrets.<name> value reaches an unsanctioned sink (exec argument · invoke payload
-      · infer/agent prompt · infer vision entry), or a route field whatever its egress (a task model · an exec
-      cwd · an agent images.save · a media builtin args.model · a builtin file-path argument) · the diagnostic
+      · infer/agent prompt · infer/agent vision entry), or a route field whatever its egress (a task model · an
+      exec cwd · an agent images.save · a media builtin args.model · a builtin file-path argument) · the diagnostic
       carries the taint path + the egress clause that would sanction a send, or the route field it reached (spec
       10 · flow rules and route fields in 01 §egress)
     outcome_class: failure
@@ -1929,8 +1929,8 @@ diagnostics:
     payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
     span_required: false
     teaching: secret flow — a secrets.<name> value reaches an unsanctioned sink (exec argument · invoke payload
-      · infer/agent prompt · infer vision entry), or a route field whatever its egress (a task model · an exec
-      cwd · an agent images.save · a media builtin args.model · a builtin file-path argument) · the diagnostic
+      · infer/agent prompt · infer/agent vision entry), or a route field whatever its egress (a task model · an
+      exec cwd · an agent images.save · a media builtin args.model · a builtin file-path argument) · the diagnostic
       carries the taint path + the egress clause that would sanction a send, or the route field it reached (spec
       10 · flow rules and route fields in 01 §egress) · spec/05-errors.md (import-c0 · the teaching string mints
       at C1).

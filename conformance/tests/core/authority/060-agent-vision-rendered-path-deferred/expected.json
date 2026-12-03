@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "02-verbs.md §Reference images · a rendered reference image path is judged at run on its rendered value, before the file is opened and before the session opens · static validity claims nothing about the resolved path · the agent twin of 046 and the trusted twin of 061."
+}

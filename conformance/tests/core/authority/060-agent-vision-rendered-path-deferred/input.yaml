@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# A caller-supplied path with no default has no value at check: the run
+# judges the rendered path against permits.fs.read before opening it.
+nika: agent-vision-rendered-path-deferred
+inputs:
+  reference: { type: string, required: true }
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  describe:
+    agent:
+      prompt: "Describe the style of the attached image."
+      vision:
+        - source: file
+          path: "${{ inputs.reference }}"

@@ -876,6 +876,29 @@
               "minLength": 1
             }
           }
+        },
+        "vision": {
+          "description": "Reference images the agent application receives with the first prompt, in the `infer.vision` shape · each entry `{ source: file, path }` · a `source: file` path is a read inside `permits.fs.read`, judged before the file is opened · at most 8 entries · a task that runs on a seat (`run.access.protocol: acp`) only, and a seat takes no `source: url` (spec/02-verbs.md §Reference images).",
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "properties": {
+              "source": {
+                "type": "string",
+                "enum": [
+                  "file",
+                  "url"
+                ]
+              },
+              "path": {
+                "type": "string"
+              },
+              "url": {
+                "type": "string"
+              }
+            }
+          }
         }
       }
     },
