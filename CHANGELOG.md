@@ -16,6 +16,59 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Fixed · agents and child calls under the order law and the trifecta (2026-12-03)
+
+- `NIKA-SEC-015` (the order law) now judges agents and child workflow calls
+  as the tasks they stand for. An `agent:` whose `tools:` admit
+  `nika:fetch`, `nika:notify` or an `mcp:*` server is a net-effecting task.
+  A child `workflow:` call is net-effecting when its closure holds one, and
+  a shell when its closure holds an `exec:`. A call whose closure breaks the
+  law by itself is refused at the call, and a child the check cannot
+  resolve counts as both ends (fail-closed).
+- `NIKA-SEC-009` (the lethal trifecta) now refuses an `agent:` whose own
+  `tools:` admit untrusted ingress, a private read (`nika:read` ·
+  `nika:grep` · `nika:glob` · `nika:edit`) and egress, with no task
+  upstream feeding it: one loop reads both into one context and can send
+  both out, so it is its own source and its own sink. A blocking
+  `nika:prompt` upstream of the agent, whose answer its `when:` tests,
+  clears it.
+- What it corrects: the order law read only `exec:` tasks downstream of an
+  invoked `nika:fetch` or `nika:notify`, so a fetching agent or a child that
+  ran the shell slipped past it. The trifecta needed the untrusted content
+  to arrive from another task, so an agent that fetched and read by itself
+  passed. 05 (`NIKA-SEC-009` · `NIKA-SEC-015`) and 10 (§the unconditional
+  laws · §The credited gate) say so.
+- `examples/snippets/delegate.nika` held the three legs in one agent: it
+  gains a confirm gate (`ask`) that `audit` tests in `when:`.
+- Both laws read an agent's `tools:` with the 02 whitelist matcher, the one
+  its calls are admitted through at run: a `*` anywhere in a name, `**`
+  across separators, the last matching rule deciding. `["nika:f*"]` and
+  `["nika:**"]` reach `nika:fetch`; `["nika:*", "!nika:fetch",
+  "!nika:notify"]` reaches no network; a bare `*` admits no namespaced tool.
+- An invoked `mcp:*` tool is a net-effecting task for the order law
+  (fail-closed: its effects are its server's).
+- `nika:notify` is a net-effecting task for the order law on the webhook
+  channel: no `channel:`, the literal `webhook`, or a `channel:` that is not
+  a literal (a string that holds `${{ }}` anywhere or a value that is not a
+  string), which the run may resolve to the webhook (fail-closed). A literal
+  other channel is not. The reference counted every invoked notify.
+- 10 §the unconditional laws lists what a child the check cannot resolve
+  is: no static program path, an unreadable file, a child its own Core
+  check refuses (the schema and the cross-reference rules, a dependency
+  cycle included), a call-graph cycle, or the 65th child file of the walk.
+- The reference trifecta credits a `choice` or `input` gate only in front
+  of a task that tests its answer, and a gate with `on_error:` or
+  `for_each:` in front of none (10 §The credited gate). The reference now
+  refuses `conformance/envelope/trifecta-choice-gate-untested.nika`
+  (`NIKA-SEC-009`), as its header expects.
+- Conformance: `core/order/003`, `004` and `005`, `deep/composition/018`,
+  `019` and `020`, `core/authority/057`, `058` and `059`, and
+  `conformance/order_law_selftest.py`.
+- Not decided here: whether a harness-seat agent that can run commands is a
+  shell for the order law, the broader trifecta rule (an agent whose
+  whitelist admits ingress and egress with no private-read tool of its own),
+  and an MCP tool declared `private-read` as the agent's private-read leg.
+
 ### Changed · engine 0.126.1 is the current release, and 0.126.0 is recorded (2026-12-03)
 
 - The README, CONTRIBUTING, SECURITY, the QUICKSTART status line, the

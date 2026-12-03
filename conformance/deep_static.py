@@ -2336,6 +2336,16 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
 # exec ABSENT a private read) is owed a ruling and is named as owed in
 # spec/10-authority.md rather than guessed here.
 #
+# Agents, MCP tools and child calls take part as the tasks they stand for:
+# an invoked `mcp:` tool is a net-effecting task (fail-closed: its effects
+# are its server's), an `agent:` whose whitelist admits a net tool (or may
+# admit an `mcp:` tool) is one too, and a child `workflow:` call is
+# net-effecting when its closure holds one and a shell when its closure
+# holds an `exec:`. A closure that breaks the law by itself is refused at
+# its call, and a child the check cannot resolve (the one list in 10 §the
+# unconditional laws) is both ends (fail-closed). Without a reader (an
+# example judged alone) a call is judged by its own bytes.
+#
 # The coarse effect table CONSENT and this law read (10 §the effect
 # vocabulary · one voice with the engine's builtin_effect table · fs
 # split at its grain of harm: write).
@@ -2388,37 +2398,178 @@ def _order_ancestors(up: dict[str, set[str]], tid: str) -> set[str]:
     return seen
 
 
-def net_before_exec_errors(doc: dict) -> list[dict]:
-    """NIKA-SEC-015 · no `exec:` task may sit transitively downstream of a
-    net-effecting task. Unconditional — no block declares it, none can
-    disable it. The path IS the witness."""
+# The walk's bound (spec 14 law 7 · an acyclicity it cannot verify is
+# refused): it reads at most this many distinct child files.
+_ORDER_MAX_FILES = 64
+
+
+def _agent_reaches_net(t: dict) -> bool:
+    """An `agent:` whose whitelist admits `nika:fetch` or `nika:notify` or
+    may admit an `mcp:` tool (spec 02 matcher · last match wins · fail-
+    closed on MCP): its loop may reach the network."""
+    from trifecta_core import _whitelist_admits
+    agent = t.get("agent")
+    return isinstance(agent, dict) and _whitelist_admits(agent.get("tools"), _EGRESS_NET_TOOLS)
+
+
+def _notify_rides_webhook(t: dict) -> bool:
+    """A `nika:notify` reaches the network on the webhook channel: no
+    `channel:` (the default), the literal `webhook`, or a channel that is
+    not a literal (a string that holds `${{ }}` anywhere, a value that is not
+    a string), which the run may resolve to the webhook (fail-closed). A
+    literal other channel does not reach it."""
+    args = t["invoke"].get("args")
+    if not isinstance(args, dict) or "channel" not in args:
+        return True
+    channel = args["channel"]
+    return not isinstance(channel, str) or channel == "webhook" or "${{" in channel
+
+
+def _net_effecting(t: dict) -> bool:
+    """A task that reaches the network by itself (a child call excluded:
+    its closure answers, `_order_closure`): `nika:fetch`, `nika:notify` on
+    the webhook channel (`_notify_rides_webhook`), an invoked `mcp:` tool
+    (fail-closed), an agent whose whitelist reaches one."""
+    tool = _task_tool(t)
+    if tool == "nika:notify":
+        return _notify_rides_webhook(t)
+    return (tool in _EGRESS_NET_TOOLS
+            or (isinstance(tool, str) and tool.startswith("mcp:"))
+            or _agent_reaches_net(t))
+
+
+_ORDER_VALIDATOR = []
+
+
+def _core_refuses(text: str, doc: dict) -> bool:
+    """The child's own check refuses it at its Core layers (the layers a
+    Core-only engine implements): a duplicate key, the schema, or the
+    cross-reference rules (a reference to no task, a dependency cycle, a
+    task `after:` itself included)."""
+    import yaml
+    from runner import _UniqueKeyLoader, cross_ref_errors, load_schema
+    try:
+        yaml.load(text, Loader=_UniqueKeyLoader)
+    except yaml.YAMLError:
+        return True
+    if not _ORDER_VALIDATOR:
+        _ORDER_VALIDATOR.append(load_schema())
+    return (next(iter(_ORDER_VALIDATOR[0].iter_errors(doc)), None) is not None
+            or bool(cross_ref_errors(doc)))
+
+
+def _order_closure(t: dict, base_dir, stack: list[str], files: set[str],
+                   memo: dict[str, tuple[bool, bool, bool, bool]]):
+    """What the closure a child `workflow:` call stands for brings to the
+    order law (spec 14: a child's contract is derived from its body), as
+    `(net, shell, own)`: a net-effecting task anywhere in it, an `exec:`
+    anywhere in it, and the closure breaking the law by itself. `None` for
+    a task that is no child call, or when no reader is available (a
+    reader-less check judges the call by its own bytes and sees neither).
+
+    Each resolved file is judged once per top-level check: `memo` keeps its
+    `(net, shell, own, unresolved)` by resolved path, so a file a diamond of
+    calls reaches many times is walked once (the cap counts files, not
+    calls). A cycle hit is not kept, since whether a file closes a cycle
+    depends on the path; a closure that holds a cycle is unresolved from
+    any path into it, so a kept result never depends on the path.
+
+    A child the check cannot resolve may do anything, so it is all three
+    (fail-closed). The list (10 §the unconditional laws): the target is no
+    static `*.nika` path (templated · `registry:` · absolute or `\\` · not a
+    program file name) · the file cannot be read or does not load · its
+    own check refuses it at the Core layers (`_core_refuses`) · it closes a
+    cycle in the call graph · it would be the walk's 65th child file."""
+    inv = t.get("invoke")
+    target = inv.get("workflow") if isinstance(inv, dict) else None
+    if not isinstance(target, str) or base_dir is None:
+        return None
+    from composition_core import _load_child
+    unresolved = (True, True, True)
+    if (EXPR_BODY.search(target) or target.startswith(("registry:", "/"))
+            or "\\" in target):
+        return unresolved
+    child, cpath = _load_child(base_dir, target)
+    if not isinstance(child, dict) or cpath is None:
+        return unresolved
+    key = str(cpath)
+    if key in memo:
+        return memo[key][:3]
+    if key in stack:
+        return unresolved
+    if key not in files:
+        if len(files) >= _ORDER_MAX_FILES:
+            return unresolved
+        files.add(key)
+    if _core_refuses(cpath.read_text(), child):
+        memo[key] = (*unresolved, True)
+        return unresolved
+    errs, net, shell = _order_scan(child, cpath.parent, stack + [key], files, memo)
+    memo[key] = (net, shell, bool(errs), False)
+    return (net, shell, bool(errs))
+
+
+def _order_scan(doc: dict, base_dir, stack: list[str], files: set[str],
+                memo: dict[str, tuple[bool, bool, bool, bool]],
+                ) -> tuple[list[dict], bool, bool]:
+    """The order law over one workflow, with whether it holds a net-effecting
+    task and a shell anywhere in its closure (its calls' closures included)."""
     tasks = iter_tasks(doc)
     if not tasks:
-        return []
+        return [], False, False
+    calls = {tid: _order_closure(t, base_dir, stack, files, memo) for tid, t in tasks}
+    net_ids = {tid for tid, t in tasks
+               if _net_effecting(t) or (calls[tid] is not None and calls[tid][0])}
+    shells = {tid for tid, t in tasks
+              if "exec" in t or (calls[tid] is not None and calls[tid][1])}
     up = _order_graph(tasks)
-    net_ids = {tid for tid, t in tasks if _task_tool(t) in _EGRESS_NET_TOOLS}
-    if not net_ids:
-        return []
     errs: list[dict] = []
     for tid, t in tasks:
-        if "exec" not in t:
+        call = calls[tid]
+        if call is not None and call[2]:
+            errs.append({
+                "code": "NIKA-SEC-015", "namespace": "NIKA-SEC",
+                "category": "security_error",
+                "detail": (
+                    f"task '{tid}' calls a workflow whose closure runs a shell "
+                    "downstream of network content by itself, or that the "
+                    "check cannot resolve (fail-closed) — the call stands for "
+                    "its closure (spec 14), so it is both ends of the route · "
+                    "content the workflow did not author must not reach "
+                    "`exec:` (the order law · 10 §the unconditional laws) · "
+                    "fix: repair the child (its own `nika check` names the "
+                    "route), or make it resolvable")})
+        if tid not in shells or not net_ids:
             continue
         tainted = sorted(_order_ancestors(up, tid) & net_ids)
         if not tainted:
             continue
         path = " → ".join(tainted) + f" → {tid}"
+        what = ("runs a shell" if "exec" in t
+                else "calls a workflow whose closure holds an `exec:`")
         errs.append({
             "code": "NIKA-SEC-015", "namespace": "NIKA-SEC",
             "category": "security_error",
             "detail": (
-                f"task '{tid}' runs a shell downstream of network content — "
+                f"task '{tid}' {what} downstream of network content — "
                 f"the path is the witness: {path} · content the workflow did "
                 "not author must not reach `exec:` (the order law · "
                 "unconditional since `policy:` died · 10 §the unconditional "
                 "laws) · fix: consume the fetched value with a builtin "
                 "(`nika:jq` · `nika:validate`) instead of a shell, or drop "
                 "the edge")})
-    return errs
+    return errs, bool(net_ids), bool(shells)
+
+
+def net_before_exec_errors(doc: dict, base_dir=None) -> list[dict]:
+    """NIKA-SEC-015 · no shell (an `exec:` task · a child call whose closure
+    holds one) may sit transitively downstream of a net-effecting task
+    (`nika:fetch` · `nika:notify` · an `agent:` whose whitelist admits one
+    or an `mcp:*` server · a child call whose closure holds one).
+    Unconditional — no block declares it, none can disable it. The path IS
+    the witness. `base_dir` is the reader: without it a child call is
+    judged by its own bytes (no claim about its closure)."""
+    return _order_scan(doc, base_dir, [], set(), {})[0]
 
 
 # ── CONSENT · the affirmative-consent law (spec 10 · NEP-0020 · NIKA-SEC-014)

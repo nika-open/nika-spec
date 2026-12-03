@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# The same agent behind a blocking confirm: a person says yes before the
+# loop starts, and the agent runs only on that yes.
+nika: agent-holding-the-three-legs-gated
+model: mock/echo
+permits:
+  tools: ["nika:read", "nika:fetch", "nika:prompt"]
+  net: { http: ["example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  ask:
+    invoke:
+      tool: "nika:prompt"
+      args: { mode: confirm, message: "Let the agent read ./notes and fetch its links?" }
+  audit:
+    with: { go: "${{ tasks.ask.output }}" }
+    when: "${{ with.go == true }}"
+    agent:
+      prompt: "Summarize ./notes and check its links"
+      tools: ["nika:read", "nika:fetch"]

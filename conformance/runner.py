@@ -1193,7 +1193,7 @@ def validate_workflow(doc: dict, validator: Draft202012Validator,
     errs.extend(type_core_errors(composed))
     errs.extend(values_core_errors(composed))
     errs.extend(consent_errors(composed))
-    errs.extend(net_before_exec_errors(composed))
+    errs.extend(net_before_exec_errors(composed, base_dir))
     errs.extend(trifecta_errors(composed))
     errs.extend(secret_output_errors(composed))
     errs.extend(composition_errors(doc, base_dir))

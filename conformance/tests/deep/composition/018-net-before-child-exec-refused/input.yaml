@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# A child call stands for its closure (spec 14): `./shell.nika` holds an
+# `exec:`, so the call is a shell, and it receives the fetched page.
+nika: net-before-child-exec
+permits:
+  exec: ["echo"]
+  tools: ["nika:fetch"]
+  net: { http: ["example.com"] }
+tasks:
+  fetch_page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/data" }
+  run_child:
+    with: { body: "${{ tasks.fetch_page.output }}" }
+    invoke:
+      workflow: "./shell.nika"
+      args: { body: "${{ with.body }}" }
