@@ -2388,7 +2388,8 @@ connections:
 A header named by a presentation may not appear in `headers:`. Neither may `Host`, `Forwarded`,
 `X-Forwarded` or any `X-Forwarded-*`, a client-address header (`X-Real-IP`, `True-Client-IP`,
 `X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`, `X-Cluster-Client-IP`), `Via`, a target
-or method override (`X-Original-URL`, `X-Rewrite-URL`, `X-HTTP-Method-Override`), nor a
+or method override (`X-Original-URL`, `X-Rewrite-URL`, `X-Original-Host`, `X-Host`,
+`X-HTTP-Method-Override`, `X-HTTP-Method`, `X-Method-Override`), `Accept-Encoding`, nor a
 hop-by-hop header (`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`,
 `Transfer-Encoding`, `Upgrade`). Header names compare case-insensitively with `_` read as `-`, the `X-Forwarded-`
 prefix included. A `file` credential's `path` is relative, has no `..` segment, and stays under
@@ -6419,14 +6420,14 @@ these from this file alone.
 | `NIKA-SEC-015` | the order law — a shell (an `exec:` task · a child `workflow:` call whose closure holds an `exec:`) sits transitively downstream of a net-effecting task (`nika:fetch` · `nika:notify` on the webhook channel, which a `channel:` that is not a literal counts as (fail-closed) · an invoked `mcp:*` tool · an `agent:` whose whitelist, read with the [02](./02-verbs.md#tool-whitelist--glob-semantics) matcher, admits either one or may admit an `mcp:*` tool · a child `workflow:` call whose derived effect boundary holds network) over the derived graph (`with:` data edges ∪ `after:` control edges): content the workflow did not author must not reach a shell · a child call whose own closure breaks the law is refused at the call, and a child the check cannot resolve (the one list in [10 §the unconditional laws](./10-authority.md): no static program path · unreadable · refused by its own Core check · a call-graph cycle · past the walk's 64 files) counts as both ends (fail-closed · [14](./14-composition.md)) · the diagnostic names the PATH, which is the witness · **UNCONDITIONAL** — no block declares it and none can disable it ([10 §the unconditional laws](./10-authority.md)) | `security_error` | false |
 | `NIKA-SEC-016` | the effect-safe retry law — a declared `retry:` (`max_attempts > 1`) on a `nika:fetch` whose method replays side effects (`POST` · `PUT` · `DELETE` · `PATCH`) with no `idempotency-key` header: the failure may be ambiguous (the server may have committed before the socket dropped or the error was emitted), so the engine types the keyless call's failures non-transient and the declared retry is refused statically (an `on_codes:` retry would blind-replay regardless of `transient`) · pair an `idempotency-key` header (the receiver dedups the replay) or drop the `retry:` — GET/HEAD retry free ([§the effect-safe retry law](#the-effect-safe-retry-law-normative--issue-1371) · issue #1371) | `security_error` | false |
 | `NIKA-SEC-017` | a connection request leaves its connection — through its path (the resolved URL's origin differs from the base URL's, or its path does not keep the base path segment by segment · at check for a literal `path`, before the request otherwise · or a value a template inserts into `path` that is `.` or `..`) or through a redirect to another origin (refused before any contact, whatever else the new URL carries; the diagnostic never names the host · [stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
-| `NIKA-SEC-018` | a connection fetch sets a header the transport keeps for itself or the operator set — the connection's presentation header, a header the connection's `headers:` sets, `Host`, `Forwarded`, `X-Forwarded` or `X-Forwarded-*`, a client-address header (`X-Real-IP`, `True-Client-IP`, `X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`, `X-Cluster-Client-IP`), `Via`, a target or method override (`X-Original-URL`, `X-Rewrite-URL`, `X-HTTP-Method-Override`) or a hop-by-hop header, header names compared case-insensitively with `_` read as `-` · at check, and again by the transport for a header a template renders ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
+| `NIKA-SEC-018` | a connection fetch sets a header the transport keeps for itself or the operator set — the connection's presentation header, a header the connection's `headers:` sets, `Host`, `Forwarded`, `X-Forwarded` or `X-Forwarded-*`, a client-address header (`X-Real-IP`, `True-Client-IP`, `X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`, `X-Cluster-Client-IP`), `Via`, a target or method override (`X-Original-URL`, `X-Rewrite-URL`, `X-Original-Host`, `X-Host`, `X-HTTP-Method-Override`, `X-HTTP-Method`, `X-Method-Override`), `Accept-Encoding` or a hop-by-hop header, header names compared case-insensitively with `_` read as `-` · at check, and again by the transport for a header a template renders ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
 | `NIKA-SEC-019` | the response of a connection whose `on_echo:` is `fail` carries its credential — the diagnostic names the connection and the forms found, never the value ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
 | `NIKA-AUTH-006` | an absent `permits:` block — DeclaredPermits is empty, so every effect the body requires is refused before any token; the diagnostic carries the inferred block, ready to paste ([10 §authority](./10-authority.md)) | `security_error` | false |
 | `NIKA-AUTH-007` | an interpolation reaches a permit BOUND (a host · glob · program · env name inside `permits:`) — a bound must be a literal, or the boundary is self-serve ([10 §authority](./10-authority.md)) | `security_error` | false |
 | `NIKA-AUTH-008` | an untrusted value reaches a permitted verb's ARGUMENT and its canonical resolved form escapes the step's permit — the diagnostic carries the taint path ([10 §authority](./10-authority.md)) | `security_error` | false |
 | `NIKA-AUTH-009` | an `env:` entry naming one of the engine's dangerous variables — an inert dead grant, flagged rather than silently passed ([01 §permits](./01-envelope.md)) | `security_error` | false |
 | `NIKA-AUTH-011` | a `lift:` entry whose named law would not have fired on this task — a trapdoor that lifts nothing is refused, never a silent no-op, because a lift's whole value is being countable and reviewable ([10 §the authored doors](./10-authority.md)) | `validation_error` | false |
-| `NIKA-AUTH-012` | a connection fetch whose `permits.net.http` has no entry equal to the connection's base host after the WHATWG host normalisation — the bare `*` entry does not count, and with no `permits:` block at all `NIKA-AUTH-006` refuses first · or a workflow that reaches a connection's credential store itself: a `secrets:` entry naming the store of any of the project's connections, or a `permits.fs.read`/`permits.fs.write` grant that covers a connection's `file` credential, at check by spelling and at run by file identity (a declared `file` secret, a builtin read or write, a process environment while a connection reads the environment), or a harness seat beside a `file` credential ([10 §connections](./10-authority.md#connections-carry-private-data-normative)) | `security_error` | false |
+| `NIKA-AUTH-012` | a connection fetch whose `permits.net.http` has no entry equal to the connection's base host after the WHATWG host normalisation — the bare `*` entry does not count, and with no `permits:` block at all `NIKA-AUTH-006` refuses first · or a workflow that reaches a connection's credential store itself: a `secrets:` entry naming the store of any of the project's connections, a `permits.env` name equal to a connection's `env` key (the root workflow and its children), or a `permits.fs.read`/`permits.fs.write` grant that covers a connection's `file` credential (a `~/` or `$HOME/` grant judged with the operator's home, paths compared case-insensitively, the credential's canonical path and its macOS `/private` alias both judged), or a task that starts a stdio MCP server (`mcp:<server>/<tool>`, or an `agent:` tool entry under `mcp:`) while the project declares a `file` credential, bound or not, at check by spelling and by file identity for a file read at compose time (a `{ file: }`, a skill), and at run by file identity on every door that starts a run (a declared `file` secret, its open handle included, a builtin read or write, an `exec:` whose jail would bind a credential file, a stdio MCP server started beside a `file` credential, a process environment at any `environ` path under `/proc/` while a connection reads the environment), or an `agent:` seated on a harness in a run that binds a connection whose credential is a `file` ([10 §connections](./10-authority.md#connections-carry-private-data-normative)) | `security_error` | false |
 | `NIKA-AUTH-010` | a `net.http` entry carrying a `*` anywhere but as the whole bare-`*` entry — hosts are exact names, and the bare `*` stays the explicit, visible escape ([01 §permits](./01-envelope.md)) | `security_error` | false |
 | `NIKA-DECIDE-001` | the decision bundle is malformed or violates its own laws (float weight · undeclared evidence key in rules · identity key feeding a technical dimension · missing contradictory fixture · monotonicity violated by the bundle's own fixtures · [11 §nika:decide](./11-decision.md#nikadecide--the-deterministic-kernel-as-a-builtin)) | `validation_error` | false |
 | `NIKA-DECIDE-002` | the evidence snapshot does not satisfy the bundle's evidence schema (type misfit · unauthorized source · integrity below the declared floor · undeclared key · [11 §evidence IR](./11-decision.md#evidence-ir-normative--g14)) | `validation_error` | false |
@@ -8969,20 +8970,79 @@ place. The project's operator disarms the private leg, and only that leg, with
 **The workflow never reaches the store.** The credential is the operator's: no workflow of the
 project reaches it through its own authority, whether it binds the connection or not, and a
 child workflow is judged against its root project's connections. Check refuses with
-`NIKA-AUTH-012` a `secrets:` entry whose `source` and `key` name the store of any of the
-project's connections, and a `permits.fs.read` or `permits.fs.write` grant that covers a
-connection's `file` credential (a write would swap the operator's credential for the author's);
-it judges a relative path from the project file's directory. The run judges again by **file
-identity** (the canonical path and, where the system has one, the device and inode): a declared
-`file` secret that is a connection's credential file, whatever its spelling or working
-directory, refuses the run before any secret resolves, and every read or write of a builtin
-that reaches that file fails with `NIKA-AUTH-012`, whatever `permits.fs` grants. While a
-connection reads its credential from the environment, a process environment
-(`/proc/<pid>/environ`) is refused the same way, as a `file` secret and as a read. A harness
-seat reads files on its own and the engine confines nothing there: a run that binds a
-connection whose credential is a `file` and seats an `agent:` on a harness is refused
-(`NIKA-AUTH-012`); an `env` credential is not affected, since a seat starts with a cleared
-environment.
+`NIKA-AUTH-012`:
+
+- a `secrets:` entry whose `source` and `key` name the store of any of the project's
+  connections;
+- a `permits.env` name equal to a connection's `env` key, in the root workflow and in its
+  children: the passthrough would hand the credential to a child process;
+- a `permits.fs.read` or `permits.fs.write` grant that covers a connection's `file` credential
+  (a write would swap the operator's credential for the author's);
+- a task that starts a stdio MCP server (an `invoke:` of `mcp:<server>/<tool>`, or an `agent:`
+  tool entry under `mcp:`, a glob included) while the project declares a `file` credential,
+  bound by the workflow or not: a stdio MCP server runs in a jail that binds the whole project
+  folder, read and write, and a `file` credential always sits in that folder. The finding sits
+  at the task, and its fix names `source: env`.
+
+Check judges a relative path from the project file's directory and a `~/` or `$HOME/` grant
+with the operator's home directory. It judges the credential file by its canonical path and by
+that path's macOS alias without the `/private` prefix (`/private/tmp/…` is also `/tmp/…`). It
+compares paths without regard to case, so on a case-sensitive filesystem it may refuse a grant
+that names another file: the rule fails closed. A file read at
+compose time (a prompt, system or schema `{ file: }`, a skill) is judged by **file identity**
+(the canonical path and, where the system has one, the device and inode): a hard link or
+another letter case that reaches a credential file is refused (`NIKA-AUTH-012`), and a
+committed symbolic link is already refused by the path law (`NIKA-FILE-001`).
+
+The run judges again by file identity. It resolves the stores it withholds in one place, from
+the run's project root, on every door that starts a run: a workflow file, a workflow read from
+standard input (from the current directory), a server (from the root it holds) and a scheduled
+run. A run with no `nika.yaml` has no connections, and nothing is withheld.
+
+- A declared `file` secret that is a connection's credential file, whatever its spelling or
+  working directory, refuses the run before any secret resolves. A declared `file` secret
+  whose open still lands on a credential file refuses the run as well (`NIKA-AUTH-012`).
+- Every read or write of a builtin that reaches that file fails with `NIKA-AUTH-012`, whatever
+  `permits.fs` grants; a `vision:` file is read through `nika:read`, so the rule covers it.
+  Once a builtin has opened a file, and once the secret resolver has opened a declared `file`
+  secret, the identity read from the open handle is compared again, so a parent directory
+  swapped between the judgment and the open reaches nothing. A volume that reports inode 0 is
+  compared by canonical path only.
+- While a connection reads its credential from the environment, a process environment is
+  refused the same way, as a `file` secret and as a read, at every path Linux serves it: any
+  canonical path under `/proc/` whose last component is `environ` (`/proc/<pid>/environ`,
+  `/proc/<pid>/task/<tid>/environ`, `/proc/thread-self/environ`).
+- The run drops every withheld `env` key from every environment it passes on: an `exec:`
+  command's, a stdio MCP server's and a harness seat's.
+- An `exec:` whose OS jail would bind a credential file is refused before any spawn
+  (`NIKA-AUTH-012`). The jail binds each fs grant's literal prefix; the run expands `~/`,
+  resolves the prefix to its canonical path and compares it with the credential file in any
+  letter case. This is a refusal before the spawn, not a deny of one path inside the sandbox.
+- A run that would start a stdio MCP server while the project declares a `file` credential is
+  refused at run start, before any server starts (`NIKA-AUTH-012`), for the reason check gives
+  above. The engine reaches only stdio MCP servers today, so every `mcp:` tool counts. A remote
+  (http) server, once the engine reaches one, runs in no local jail with the project bound, and
+  this rule will not apply to it.
+- A harness seat reads files on its own and the engine confines nothing there: a run that binds
+  a connection whose credential is a `file` and seats an `agent:` on a harness is refused
+  (`NIKA-AUTH-012`), even when the seat and that credential are unrelated. An `env` credential
+  is not affected, since a seat starts with a cleared environment.
+
+**What the store rule costs, and what it does not close.**
+
+- A project with a `file` credential makes every broad grant that covers the credential's folder
+  fail check with `NIKA-AUTH-012`, since a grant cannot exclude a path. The remedies are a
+  narrower grant that leaves the credential's folder out, or a credential with `source: env`.
+- One token cannot be both a connection's credential and an `env` passthrough or a declared
+  secret: an operator who needs both uses two variables.
+- A project with a `file` credential runs no stdio MCP server, bound connection or not. The
+  remedy is a credential with `source: env`.
+- While a connection reads the environment, every read of an `environ` path under `/proc/` is
+  refused, whatever process it names.
+- A harness seat runs as the user, unconfined: it can read any file the user can, the
+  credential file of a connection the run does not bind included, and the engine's environment
+  through `/proc/<ppid>/environ` or `ps eww`. The seat rule narrows that exposure; it does not
+  close it.
 
 **The capture is not secret-tainted.** The credential has no flow edge, so a connection fetch
 raises neither `NIKA-SEC-006` nor `NIKA-SEC-007` for it; the private-data leg carries what a
@@ -13035,10 +13095,13 @@ credential the project declares; the workflow never holds it.
   it), `Host`, `Forwarded`, `X-Forwarded` or any `X-Forwarded-*`, the client-address headers
   (`X-Real-IP`, `True-Client-IP`, `X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`,
   `X-Cluster-Client-IP`), `Via`, the target and method overrides (`X-Original-URL`,
-  `X-Rewrite-URL`, `X-HTTP-Method-Override`) and the hop-by-hop headers (`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`,
-  `Transfer-Encoding`, `Upgrade`), header names compared case-insensitively with `_` read as `-`,
-  the `X-Forwarded-` prefix included: refused at check, and refused again by the transport
-  whatever a templated header map renders to (`NIKA-SEC-018`).
+  `X-Rewrite-URL`, `X-Original-Host`, `X-Host`, `X-HTTP-Method-Override`, `X-HTTP-Method`,
+  `X-Method-Override`), `Accept-Encoding` (an author's value would turn the client's own
+  decompression off, and the echo scan would read compressed bytes) and the hop-by-hop headers
+  (`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`, `Transfer-Encoding`,
+  `Upgrade`), header names compared case-insensitively with `_` read as `-`, the `X-Forwarded-`
+  prefix included: refused at check, and refused again by the transport whatever a templated
+  header map renders to (`NIKA-SEC-018`).
 - **The credential is resolved at run start,** and only for the connections the workflow names;
   a `file` credential is judged again just before it is read, and stays unbound when the file
   then leads out of the project directory. A connection is bound only for the tasks check
@@ -13063,11 +13126,27 @@ credential the project declares; the workflow never holds it.
   longer encoded string). A partial encoding is found by decoding the text, view by view over
   the whole of it: percent (a `+` read both ways), percent twice, JSON, percent of the
   JSON-decoded text and JSON of the percent-decoded one, and HTML character references (numeric
-  and named); the hit masks the span it was decoded from. Each hit
-  is replaced with `***` and recorded as a warning that names the connection, the count and the
-  forms, never the value; with `on_echo: fail` the task fails instead (`NIKA-SEC-019`). This is defence in depth:
-  a server can return the credential transformed beyond these forms, and a token derived from it
-  (a token exchange) is a new value the engine does not know.
+  and named); the hit masks the span it was decoded from. A credential made only of hex digits
+  is found in either letter case, and a CR or LF inside a base64 run is skipped, so base64
+  wrapped across lines is found. The scan also covers the keys of an extracted JSON object, and
+  the text of a failure (its message and details) before the failure reaches the workflow. Each
+  hit is replaced with `***` and recorded as a warning that names the connection, the count and
+  the forms, never the value; with `on_echo: fail` the task fails instead (`NIKA-SEC-019`).
+- **What the echo scan costs, and misses.** At most two decoded views are alive at once, about
+  10 bytes of views per body byte, so about 640 MiB at the 64 MiB body cap. A text past 4 GiB,
+  which the body cap keeps out of reach, is masked whole: the scan fails closed. It does not
+  find a body compressed with zstd (the client never asks for zstd, and an author's
+  `Accept-Encoding` is refused on a connection request), encodings stacked beyond the composed
+  views, HTML references combined with another view, or an HTML reference written without its
+  `;`. This is defence in depth: a server can return the credential transformed beyond these
+  forms, and a token derived from it (a token exchange) is a new value the engine does not
+  know.
+- **The file builtins never reach the store.** A file builtin judges each path by file identity
+  against the project's credential stores, whatever `permits.fs` grants, and judges again the
+  identity read from the open handle once the file is open; a volume that reports inode 0 is
+  compared by canonical path only. While a connection reads the environment, any canonical path
+  under `/proc/` whose last component is `environ` is refused. Each refusal is `NIKA-AUTH-012`
+  ([10 §connections](../spec/10-authority.md#connections-carry-private-data-normative)).
 
 **Security (engine MUST)** · SSRF defense (reject private-net + cloud-metadata `169.254.169.254` unless configured) · honor task-level `timeout` · reject self-signed TLS by default.
 

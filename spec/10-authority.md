@@ -404,20 +404,79 @@ place. The project's operator disarms the private leg, and only that leg, with
 **The workflow never reaches the store.** The credential is the operator's: no workflow of the
 project reaches it through its own authority, whether it binds the connection or not, and a
 child workflow is judged against its root project's connections. Check refuses with
-`NIKA-AUTH-012` a `secrets:` entry whose `source` and `key` name the store of any of the
-project's connections, and a `permits.fs.read` or `permits.fs.write` grant that covers a
-connection's `file` credential (a write would swap the operator's credential for the author's);
-it judges a relative path from the project file's directory. The run judges again by **file
-identity** (the canonical path and, where the system has one, the device and inode): a declared
-`file` secret that is a connection's credential file, whatever its spelling or working
-directory, refuses the run before any secret resolves, and every read or write of a builtin
-that reaches that file fails with `NIKA-AUTH-012`, whatever `permits.fs` grants. While a
-connection reads its credential from the environment, a process environment
-(`/proc/<pid>/environ`) is refused the same way, as a `file` secret and as a read. A harness
-seat reads files on its own and the engine confines nothing there: a run that binds a
-connection whose credential is a `file` and seats an `agent:` on a harness is refused
-(`NIKA-AUTH-012`); an `env` credential is not affected, since a seat starts with a cleared
-environment.
+`NIKA-AUTH-012`:
+
+- a `secrets:` entry whose `source` and `key` name the store of any of the project's
+  connections;
+- a `permits.env` name equal to a connection's `env` key, in the root workflow and in its
+  children: the passthrough would hand the credential to a child process;
+- a `permits.fs.read` or `permits.fs.write` grant that covers a connection's `file` credential
+  (a write would swap the operator's credential for the author's);
+- a task that starts a stdio MCP server (an `invoke:` of `mcp:<server>/<tool>`, or an `agent:`
+  tool entry under `mcp:`, a glob included) while the project declares a `file` credential,
+  bound by the workflow or not: a stdio MCP server runs in a jail that binds the whole project
+  folder, read and write, and a `file` credential always sits in that folder. The finding sits
+  at the task, and its fix names `source: env`.
+
+Check judges a relative path from the project file's directory and a `~/` or `$HOME/` grant
+with the operator's home directory. It judges the credential file by its canonical path and by
+that path's macOS alias without the `/private` prefix (`/private/tmp/…` is also `/tmp/…`). It
+compares paths without regard to case, so on a case-sensitive filesystem it may refuse a grant
+that names another file: the rule fails closed. A file read at
+compose time (a prompt, system or schema `{ file: }`, a skill) is judged by **file identity**
+(the canonical path and, where the system has one, the device and inode): a hard link or
+another letter case that reaches a credential file is refused (`NIKA-AUTH-012`), and a
+committed symbolic link is already refused by the path law (`NIKA-FILE-001`).
+
+The run judges again by file identity. It resolves the stores it withholds in one place, from
+the run's project root, on every door that starts a run: a workflow file, a workflow read from
+standard input (from the current directory), a server (from the root it holds) and a scheduled
+run. A run with no `nika.yaml` has no connections, and nothing is withheld.
+
+- A declared `file` secret that is a connection's credential file, whatever its spelling or
+  working directory, refuses the run before any secret resolves. A declared `file` secret
+  whose open still lands on a credential file refuses the run as well (`NIKA-AUTH-012`).
+- Every read or write of a builtin that reaches that file fails with `NIKA-AUTH-012`, whatever
+  `permits.fs` grants; a `vision:` file is read through `nika:read`, so the rule covers it.
+  Once a builtin has opened a file, and once the secret resolver has opened a declared `file`
+  secret, the identity read from the open handle is compared again, so a parent directory
+  swapped between the judgment and the open reaches nothing. A volume that reports inode 0 is
+  compared by canonical path only.
+- While a connection reads its credential from the environment, a process environment is
+  refused the same way, as a `file` secret and as a read, at every path Linux serves it: any
+  canonical path under `/proc/` whose last component is `environ` (`/proc/<pid>/environ`,
+  `/proc/<pid>/task/<tid>/environ`, `/proc/thread-self/environ`).
+- The run drops every withheld `env` key from every environment it passes on: an `exec:`
+  command's, a stdio MCP server's and a harness seat's.
+- An `exec:` whose OS jail would bind a credential file is refused before any spawn
+  (`NIKA-AUTH-012`). The jail binds each fs grant's literal prefix; the run expands `~/`,
+  resolves the prefix to its canonical path and compares it with the credential file in any
+  letter case. This is a refusal before the spawn, not a deny of one path inside the sandbox.
+- A run that would start a stdio MCP server while the project declares a `file` credential is
+  refused at run start, before any server starts (`NIKA-AUTH-012`), for the reason check gives
+  above. The engine reaches only stdio MCP servers today, so every `mcp:` tool counts. A remote
+  (http) server, once the engine reaches one, runs in no local jail with the project bound, and
+  this rule will not apply to it.
+- A harness seat reads files on its own and the engine confines nothing there: a run that binds
+  a connection whose credential is a `file` and seats an `agent:` on a harness is refused
+  (`NIKA-AUTH-012`), even when the seat and that credential are unrelated. An `env` credential
+  is not affected, since a seat starts with a cleared environment.
+
+**What the store rule costs, and what it does not close.**
+
+- A project with a `file` credential makes every broad grant that covers the credential's folder
+  fail check with `NIKA-AUTH-012`, since a grant cannot exclude a path. The remedies are a
+  narrower grant that leaves the credential's folder out, or a credential with `source: env`.
+- One token cannot be both a connection's credential and an `env` passthrough or a declared
+  secret: an operator who needs both uses two variables.
+- A project with a `file` credential runs no stdio MCP server, bound connection or not. The
+  remedy is a credential with `source: env`.
+- While a connection reads the environment, every read of an `environ` path under `/proc/` is
+  refused, whatever process it names.
+- A harness seat runs as the user, unconfined: it can read any file the user can, the
+  credential file of a connection the run does not bind included, and the engine's environment
+  through `/proc/<ppid>/environ` or `ps eww`. The seat rule narrows that exposure; it does not
+  close it.
 
 **The capture is not secret-tainted.** The credential has no flow edge, so a connection fetch
 raises neither `NIKA-SEC-006` nor `NIKA-SEC-007` for it; the private-data leg carries what a
