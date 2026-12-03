@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "e3380e6cbeb0acd59d2aef91f063414932f09671",
+  "revision": "9c52209dbe8c9679241e03ed9f4cb341138c9032",
   "inputs": {
-    "schemas/workflow.schema.json": "40685a063ff021b544512aea08e7a49047bbe792b17b74f43ce81fc04ca762ba",
+    "schemas/workflow.schema.json": "27dd0c259274cc46fa4545c12026d3b6b882a9ec00f95800d74916ce48b10aa1",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
     "templates/aggregate-by-key.nika": "a7a34d9415e3187ff32607d79272da49e790500f1998593730c5047dc8a111fd",
     "templates/api-upload-and-create.nika": "d78fe72bda643e088c9e992a33b32647d083f00c772c49babe7764efc353263b",
@@ -5901,7 +5901,7 @@
         {
           "pointer": "/$defs/agent/properties/vision/items/properties/source",
           "context": "/$defs/agent/properties/vision/items",
-          "required": false,
+          "required": true,
           "declaration": {
             "type": "string",
             "enum": [
@@ -5913,6 +5913,24 @@
             "path",
             "url"
           ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/allOf/0/if/properties/source",
+          "context": "/$defs/agent/properties/vision/items/allOf/0/if",
+          "required": false,
+          "declaration": {
+            "const": "file"
+          },
+          "siblings": []
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/allOf/1/if/properties/source",
+          "context": "/$defs/agent/properties/vision/items/allOf/1/if",
+          "required": false,
+          "declaration": {
+            "const": "url"
+          },
+          "siblings": []
         }
       ],
       "examples": [
@@ -7336,11 +7354,16 @@
           "context": "/$defs/agent",
           "required": false,
           "declaration": {
-            "description": "Reference images the agent application receives with the first prompt, in the `infer.vision` shape · each entry `{ source: file, path }` · a `source: file` path is a read inside `permits.fs.read`, judged before the file is opened · at most 8 entries · a task that runs on a seat (`run.access.protocol: acp`) only, and a seat takes no `source: url` (spec/02-verbs.md §Reference images).",
+            "description": "Reference images the agent application receives with the first prompt · each entry `{ source: file, path }`, a read inside `permits.fs.read` judged before the file is opened, its path one file (no glob expansion) · 1 to 8 entries · a task that runs on a seat (`run.access.protocol: acp`) only · a `source: url` entry `{ source: url, url }` is admitted here and refused on every route (NIKA-INFER-006) (spec/02-verbs.md §Reference images).",
             "type": "array",
+            "minItems": 1,
             "maxItems": 8,
             "items": {
               "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source"
+              ],
               "properties": {
                 "source": {
                   "type": "string",
@@ -7355,7 +7378,47 @@
                 "url": {
                   "type": "string"
                 }
-              }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "source": {
+                        "const": "file"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "path"
+                    ],
+                    "not": {
+                      "required": [
+                        "url"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "source": {
+                        "const": "url"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "url"
+                    ],
+                    "not": {
+                      "required": [
+                        "path"
+                      ]
+                    }
+                  }
+                }
+              ]
             }
           },
           "siblings": [
