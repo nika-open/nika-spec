@@ -41,10 +41,11 @@ surface:
       protocol = api | acp (aucune troisième famille « native ») · fallback = none (aussi le sens d''un fallback
       omis) · service_tier = standard | fast (les deux mots du langage, liés par chaque route à son propre contrôle
       natif ou refusés · omis = le palier par défaut de la route, qui peut rester inconnu) · profile = le nom
-      kebab-case d''un profil que l''application d''agents définit elle-même (un agent personnalisé Antigravity, un
-      agent Claude Code, un profil Codex), exécuté pour la session à la place de son défaut · acp seulement, refusé
-      à côté de protocol: api · omis = le défaut de l''application. Distinct de l''identité du modèle (model:) ·
-      spec/01-envelope.md §run.'
+      kebab-case d''un profil que l''application d''agents définit elle-même (un agent personnalisé Antigravity,
+      ou un agent Claude Code ou un profil Codex là où la route en lie un), exécuté pour la session à la place de
+      son défaut · de la configuration, jamais une autorisation (permits: et tools: bornent sa session) · acp
+      seulement, refusé à côté de protocol: api, protocol omis le sélectionne · omis = le défaut de
+      l''application. Distinct de l''identité du modèle (model:) · spec/01-envelope.md §run.'
   - id: run_reasoning
     status: active
     owner: spec

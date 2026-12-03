@@ -513,8 +513,9 @@ class SchemaShape(unittest.TestCase):
             with self.subTest(tier=repr(tier)):
                 self.assertFalse(admitted({"access": {"service_tier": tier}}))
         # A profile is a route-shaped name: ASCII kebab-case, nothing after it, no template.
-        for profile in ["draw", "draw-fast", "d2", "draw-", "draw\n", "\ndraw", "Draw", "draw fast",
-                        "draw_fast", "", "d\u00e9", "${{ inputs.who }}"]:
+        # A leading hyphen is refused too: a route may pass the name as a launch argument.
+        for profile in ["draw", "draw-fast", "d2", "draw-", "-draw", "--help", "draw\n", "\ndraw",
+                        "Draw", "draw fast", "draw_fast", "", "d\u00e9", "${{ inputs.who }}"]:
             with self.subTest(profile=profile):
                 self.assertEqual(admitted({"access": {"profile": profile}}), kebab(profile))
         for profile in [True, 1, None, ["draw"], {"name": "draw"}]:
@@ -863,7 +864,8 @@ class TheJudgeHasTeeth(unittest.TestCase):
         omitted = load(HARNESS / "029-file-acp-profile-omitted-sends-none")
         reported = load(HARNESS / "030-file-acp-profile-reported-and-read-back")
         after = load(HARNESS / "035-file-acp-profile-model-judged-after-profile")
-        for base in (launched, omitted, reported, after):
+        implied = load(HARNESS / "037-file-acp-profile-omitted-protocol-selects-acp")
+        for base in (launched, omitted, reported, after, implied):
             self.assertEqual(judge(*base) + shape_errors(base[1], base[2]), [])
         acp = lambda r: r["access_routes"]["antigravity"]["acp"]
         held = lambda e: e["observed"]["acp_config_before_first_prompt"]
@@ -941,6 +943,12 @@ class TheJudgeHasTeeth(unittest.TestCase):
             "an unknown report word": (
                 reported, lambda w, r, e: acp(r).update(profile_report="brief"),
                 "profile_report is applied or default"),
+            "the direct CLI answering a profile whose protocol is omitted": (
+                implied, lambda w, r, e: e["observed"].update(acp_prompts=0, cli_invocations=1),
+                "observed.cli_invocations: premises give 0"),
+            "an omitted protocol recorded as another than acp": (
+                implied, lambda w, r, e: e["receipt"].update(protocol="api"),
+                "receipt.protocol: premises give 'acp'"),
         }
         for label, (base, change, witness) in mutations.items():
             with self.subTest(mutation=label):

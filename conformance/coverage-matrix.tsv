@@ -196,6 +196,7 @@ envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/071-task-profil
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/072-run-profile-outside-access-refused
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/073-run-access-profile-not-a-string-refused
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/074-run-access-profile-trailing-newline-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/075-run-access-profile-leading-hyphen-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/023-agent-skill-missing-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/026-agent-skill-templated-path-refused
 verbs	NIKA-SEC-004	check-reject	conformance/tests/deep/029-skill-outside-fs-read-boundary-refused
@@ -237,6 +238,7 @@ envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/033-fi
 envelope	NIKA-1800	admission-refuse	conformance/tests/runtime/access-harness/034-file-acp-profile-route-offers-none-refused-before-inference
 envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/035-file-acp-profile-model-judged-after-profile
 envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/036-file-acp-profile-narrowed-effort-refused-before-prompt
+envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/037-file-acp-profile-omitted-protocol-selects-acp
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/hash/009-content-null-refused
 verbs	(positive)	positive-check	conformance/tests/stdlib/hash/010-empty-content-valid
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/hash/011-content-missing-refused

@@ -9,7 +9,7 @@ static gate (these fixtures use `input.nika`):
 | `003`+ | a selection declared in the file (`run.access` · `run.reasoning`) is honored exactly or refused before inference | [01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative) · LAW-CONF-0501 |
 
 The shape of a declaration is a separate, static question: its fixtures are
-`core/envelope/033`–`053` and `056`–`074`, judged by `conformance/runner.py`.
+`core/envelope/033`–`053` and `056`–`075`, judged by `conformance/runner.py`.
 A workflow that passes them proves nothing about any route.
 
 ## Access-selection fixture extension

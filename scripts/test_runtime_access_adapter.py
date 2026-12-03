@@ -772,12 +772,13 @@ class ServiceTierLaws(ScriptedEngineCase):
 
 
 class ProfileLaws(ScriptedEngineCase):
-    """028–036: a named profile is applied at launch (`agy acp --agent <name>`), the
-    model and the effort are judged against what that profile offers, and the record
-    says requested, never confirmed, since the session reports no profile. A profile
-    the application does not define refuses before the first prompt and is never
-    replaced by its default; a route that binds none refuses at admission; a session
-    that reports its profile is a premise this stage cannot realize."""
+    """028–037: a named profile is applied at launch (`agy acp --agent <name>`), also
+    when the protocol is omitted, the model and the effort are judged against what that
+    profile offers, and the record says requested, never confirmed, since the session
+    reports no profile. A profile the application does not define refuses before the
+    first prompt and is never replaced by its default; a route that binds none refuses
+    at admission; a session that reports its profile is a premise this stage cannot
+    realize."""
 
     def conformant(self, profile="brief", **overrides):
         record = profile_record(profile) if profile else None
@@ -824,6 +825,20 @@ class ProfileLaws(ScriptedEngineCase):
         self.assertVerdict("028", self.conformant(steps=[near]), "DIVERGE",
                            "observed.cli_invocations: want 0 · got 1",
                            "observed.acp_prompts: want 1 · got 0")
+
+    def test_an_omitted_protocol_reaches_the_profile_over_acp_never_the_cli(self):
+        # 037: the file names a profile and no protocol, and the route's direct CLI is
+        # signed in; only the ACP server launched with the profile may run the task.
+        declared = requirement(via="antigravity", profile="brief")
+        declared.pop("protocol")
+        plan = self.conformant(tasks=success(receipt_fields(
+            agy_configured(profile_record()), declared, via="antigravity")))
+        self.assertVerdict("037", plan, "AGREE", "acp launched profiles: antigravity:brief")
+        direct = {"do": "cli", "command": "agy", "argv": ["--agent", "brief", "-p", "Summarize"]}
+        self.assertVerdict("037", dict(plan, steps=[*AGY_PROBES, direct]), "DIVERGE",
+                           "observed.cli_invocations: want 0 · got 1",
+                           "observed.acp_prompts: want 1 · got 0",
+                           "receipt.transmitted_profile · the ACP peer received None")
 
     def test_an_omitted_profile_never_travels_and_records_nothing(self):
         plan = self.conformant(profile=None)
