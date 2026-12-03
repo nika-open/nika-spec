@@ -479,6 +479,60 @@ query_db:
 
 The MCP server `postgres` must be configured in the engine's MCP server registry.
 
+### The cost of an MCP call (normative)
+
+This section reads `mcp:` calls only: the call an `invoke:` task makes,
+and each call an `agent:` loop makes through its tool whitelist. What an
+`exec:` or a builtin's own network call costs is not read here.
+
+What an MCP call costs is read from a sourced price, never from the call
+itself. A price binds to the identity of the server the call resolves to,
+the catalog entry the engine's MCP registry binds that server to, never
+to the alias a workflow writes in `mcp:<server>/<tool>`: that segment is
+the operator's registry name. Each `mcp:` call takes exactly one of four
+readings. An engine judges them in this order, and the first that applies
+is the call's reading:
+
+| Reading | When | What a spend surface says |
+|---|---|---|
+| **local** | the engine runs the server in a jail it enforces with no network grant | `unpriced`: the operator's compute, never « free », even with a sourced price of zero · the task's journal frame names `cost_unpriced: local_tool`, as the keyless voice of `nika:tts_generate` names `local_model` |
+| **priced** | the engine's price data holds a non-zero price per call for the tool, with its source and the date it was read | the price for each request sent, a retried one included · before the run, a floor (`≥`) |
+| **declared free** | the engine's price data holds, with its source and date, a price of zero for the tool | zero, with its source and date: a proven zero |
+| **unpriced** | any other call, a call to a remote server included | `unpriced`, never zero |
+
+A server that can reach the network is never local.
+
+The figure an MCP tool reports about itself (a `cost_usd` in its
+`structuredContent`, or any other part of its result) is the server's
+word, not a price. An engine MUST NOT count it as spend, in a run's cost
+total, in an `agent:` loop's spend or against a cost cap. It stays data:
+an `invoke:` task's output carries it unchanged, and in an `agent:` loop
+the tool result reaches the model unchanged.
+
+An engine that enforces a cost cap MUST refuse a call that reads
+**unpriced**, and only that reading, with the engine's budget refusal, as
+for an unpriced `infer:`:
+
+- a literal `invoke:` of a tool that reads unpriced refuses the run
+  before any task runs;
+- a call an `agent:` loop makes that reads unpriced is refused before
+  its request is sent, and nothing is sent. The refusal fails the task
+  with a `budget_error` (`failure` · `verb_error`), as an `agent:` loop
+  whose budget runs out does, the last assistant message preserved at
+  `error.details.partial_output`: a cost cap is never fed back to the
+  model as a tool error.
+
+A **local** call and a **declared free** call are admitted under a cap,
+and a local call counts unpriced, as a local model does. The price data
+is engine data, not language surface, as every rate is
+([07 §the spend-honesty law](./07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)).
+*(Measured residual, 2026-12-03 · `nika 0.126.1` — the reference engine
+gives no MCP call a reading: it prices none and names no local tool. It
+counts the top-level `cost_usd` of any tool's output as spend, an MCP
+tool's or a data builtin's alike, in an `invoke:` task and in an `agent:`
+loop, and it admits an `unpriced` MCP call under `--max-cost-usd`. The
+law is the target.)*
+
 ### Fields
 
 | Field | Required | Type | Notes |
@@ -616,9 +670,11 @@ Do not confuse this loop intrinsic with parent→child composition
 **Tool-call errors inside the loop are fed back, not fatal** · a failing tool
 call returns its typed error to the MODEL as the tool result (the standard
 agentic convention: the model sees the failure and adapts) · the loop
-continues against its budgets. The ONE exception · a `security_error`
-(whitelist violation `NIKA-SEC-002` · blocklist) **fails the task
-immediately**: security boundaries are not negotiation material for a model.
+continues against its budgets. Two exceptions **fail the task
+immediately** · a `security_error` (whitelist violation `NIKA-SEC-002` ·
+blocklist): security boundaries are not negotiation material for a model;
+and a cost cap's refusal of an unpriced `mcp:` call (`budget_error` ·
+[§the cost of an MCP call](#the-cost-of-an-mcp-call-normative)).
 
 ### Tool whitelist · glob semantics
 
