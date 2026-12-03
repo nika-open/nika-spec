@@ -2945,6 +2945,32 @@ query_db:
 
 The MCP server `postgres` must be configured in the engine's MCP server registry.
 
+### The cost of an MCP call (normative)
+
+What an MCP call costs is read from a sourced price, never from the call
+itself. Each `mcp:` call takes exactly one of four readings, by what the
+engine knows about the tool and the server that serves it:
+
+| Reading | When | What a spend surface says |
+|---|---|---|
+| **priced** | the engine's price data holds a price per call for this tool, with its source and the date it was read | the price × the calls that run, as a floor (`≥`) |
+| **declared free** | the engine's price data holds a sourced price of zero for this tool | zero, with its source and date: a proven zero |
+| **local** | the server runs on the engine's own host and cannot reach the network | `unpriced`: the operator's compute, never « free » |
+| **unpriced** | any other call, a call to a remote server included | `unpriced`, never zero |
+
+The figure an MCP tool reports about itself (a `cost_usd` in its
+`structuredContent`, or any other part of its result) is the server's
+word, not a price. An engine MUST NOT count it as spend, in a run's cost
+total or against a cost cap, and passes it through unchanged as part of
+the task output. An engine that enforces a cost cap MUST NOT admit an
+`unpriced` MCP call under it as if it cost nothing. The price data is
+engine data, not language surface, as every rate is
+([07 §the spend-honesty law](./07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)).
+*(Measured residual, 2026-12-03 · `nika 0.126.1` — the reference engine
+prices no MCP call, still counts an MCP tool's own top-level `cost_usd` as
+spend, and admits an `unpriced` MCP call under `--max-cost-usd`. The law is
+the target.)*
+
 ### Fields
 
 | Field | Required | Type | Notes |
@@ -7204,7 +7230,7 @@ not bound ·
 | **floor** (`≥`) | the provable minimum · the real figure can only be higher |
 | **ceiling** (`≤`) | the provable worst case · a task's declared cap × a sourced rate, summed over the bounded tasks |
 | **UNBOUNDED** | a task with no provable limit, **named** one by one, carrying the why (`no max_tokens declared` · the author can fix it) |
-| **unpriced** | the task will spend, and no sourced rate exists for its model |
+| **unpriced** | the task will spend, and no sourced rate exists for its model or tool |
 
 The law (MUST) ·
 
@@ -7219,7 +7245,10 @@ The law (MUST) ·
 2. **Unknown stays unknown.** A figure the engine cannot source renders
    `unpriced`, never zero. A local model is `unpriced` — the operator's
    watts — never « free ». Absence of a rate is not a rate of zero, and
-   `0` is the one rendering a reader takes as a promise.
+   `0` is the one rendering a reader takes as a promise. A tool's own
+   report of what it cost is no rate either: an MCP tool's figure stays
+   data in its output and never enters a total
+   ([02 §the cost of an MCP call](./02-verbs.md#the-cost-of-an-mcp-call-normative)).
 3. **A proven zero is not an unknown.** A task whose `for_each`
    iterates a literal EMPTY collection provably never runs: it is
    counted **never-run** and gets no row. A ceiling over a task that
@@ -13260,9 +13289,11 @@ prices by tokens only whose response reports no usage), `cost_usd` is
 never a zero. The catalog itself is engine
 data, not language surface (spend-honesty law ·
 [07](../spec/07-conformance.md)). **Invoke-cost metering (normative)** · a
-tool whose structured output carries a top-level numeric `cost_usd`
+builtin whose structured output carries a top-level numeric `cost_usd`
 reports real spend; engines SHOULD meter it into the run's cost ledger
-through the same honest-spend channel `infer:` rides.
+through the same honest-spend channel `infer:` rides. An `mcp:` tool's
+`cost_usd` is its server's word about itself and is never metered
+([02 §the cost of an MCP call](../spec/02-verbs.md#the-cost-of-an-mcp-call-normative)).
 
 **Security (engine MUST)** · provider endpoints are ENGINE-FIXED constants
 (never workflow data — the provider egress is engine transport, exactly like

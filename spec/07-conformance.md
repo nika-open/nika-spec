@@ -108,7 +108,7 @@ not bound ·
 | **floor** (`≥`) | the provable minimum · the real figure can only be higher |
 | **ceiling** (`≤`) | the provable worst case · a task's declared cap × a sourced rate, summed over the bounded tasks |
 | **UNBOUNDED** | a task with no provable limit, **named** one by one, carrying the why (`no max_tokens declared` · the author can fix it) |
-| **unpriced** | the task will spend, and no sourced rate exists for its model |
+| **unpriced** | the task will spend, and no sourced rate exists for its model or tool |
 
 The law (MUST) ·
 
@@ -123,7 +123,10 @@ The law (MUST) ·
 2. **Unknown stays unknown.** A figure the engine cannot source renders
    `unpriced`, never zero. A local model is `unpriced` — the operator's
    watts — never « free ». Absence of a rate is not a rate of zero, and
-   `0` is the one rendering a reader takes as a promise.
+   `0` is the one rendering a reader takes as a promise. A tool's own
+   report of what it cost is no rate either: an MCP tool's figure stays
+   data in its output and never enters a total
+   ([02 §the cost of an MCP call](./02-verbs.md#the-cost-of-an-mcp-call-normative)).
 3. **A proven zero is not an unknown.** A task whose `for_each`
    iterates a literal EMPTY collection provably never runs: it is
    counted **never-run** and gets no row. A ceiling over a task that

@@ -16,6 +16,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · what an MCP call costs (2026-12-03)
+
+- 02 gains §The cost of an MCP call. Each `mcp:` call takes one of four
+  readings: **priced** (a price per call, with its source and date, so a
+  floor of price × calls), **declared free** (a sourced zero), **local**
+  (a server on the engine's host with no network: `unpriced`, never
+  « free ») or **unpriced** (any other call, a remote server's included,
+  never zero). An engine that enforces a cost cap does not admit an
+  `unpriced` MCP call under it as free.
+- What an MCP tool reports about its own cost is the server's word, not a
+  price: an engine never counts it as spend, in a run's total or against a
+  cost cap, and passes it through in the task output unchanged. The stdlib's
+  invoke-cost metering paragraph now names a builtin's top-level `cost_usd`,
+  where it named any tool's, and 07's `unpriced` row reads « its model or
+  tool ».
+
 ### Added · an agent on a seat looks at reference images (2026-12-03)
 
 - `agent:` gains `vision:` (02 §Reference images): images the agent
