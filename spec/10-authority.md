@@ -337,11 +337,23 @@ second fetch on the same connection included: one API can move private data into
 place. The project's operator disarms the private leg, and only that leg, with
 `reads_private: false` on a connection whose API serves public data.
 
-**The workflow never reaches the store.** The credential is the operator's: a workflow may not
-reach it through its own authority. Check refuses with `NIKA-AUTH-012` a `secrets:` entry whose
-`source` and `key` name the store of a connection the workflow binds, and a `permits.fs.read`
-entry that covers a connection's `file` credential (a relative path is read from the project
-file's directory, where the project's workflows run).
+**The workflow never reaches the store.** The credential is the operator's: no workflow of the
+project reaches it through its own authority, whether it binds the connection or not, and a
+child workflow is judged against its root project's connections. Check refuses with
+`NIKA-AUTH-012` a `secrets:` entry whose `source` and `key` name the store of any of the
+project's connections, and a `permits.fs.read` or `permits.fs.write` grant that covers a
+connection's `file` credential (a write would swap the operator's credential for the author's);
+it judges a relative path from the project file's directory. The run judges again by **file
+identity** (the canonical path and, where the system has one, the device and inode): a declared
+`file` secret that is a connection's credential file, whatever its spelling or working
+directory, refuses the run before any secret resolves, and every read or write of a builtin
+that reaches that file fails with `NIKA-AUTH-012`, whatever `permits.fs` grants. While a
+connection reads its credential from the environment, a process environment
+(`/proc/<pid>/environ`) is refused the same way, as a `file` secret and as a read. A harness
+seat reads files on its own and the engine confines nothing there: a run that binds a
+connection whose credential is a `file` and seats an `agent:` on a harness is refused
+(`NIKA-AUTH-012`); an `env` credential is not affected, since a seat starts with a cleared
+environment.
 
 **The capture is not secret-tainted.** The credential has no flow edge, so a connection fetch
 raises neither `NIKA-SEC-006` nor `NIKA-SEC-007` for it; the private-data leg carries what a

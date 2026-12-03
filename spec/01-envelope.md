@@ -1142,9 +1142,11 @@ connections:
 | `on_echo` | optional · `mask` or `fail` · default `mask` |
 
 A header named by a presentation may not appear in `headers:`. Neither may `Host`, `Forwarded`,
-`X-Forwarded` or any `X-Forwarded-*`, `X-Real-IP`, `True-Client-IP`, nor a hop-by-hop header
-(`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`, `Transfer-Encoding`,
-`Upgrade`). Header names compare case-insensitively with `_` read as `-`, the `X-Forwarded-`
+`X-Forwarded` or any `X-Forwarded-*`, a client-address header (`X-Real-IP`, `True-Client-IP`,
+`X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`, `X-Cluster-Client-IP`), `Via`, a target
+or method override (`X-Original-URL`, `X-Rewrite-URL`, `X-HTTP-Method-Override`), nor a
+hop-by-hop header (`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`,
+`Transfer-Encoding`, `Upgrade`). Header names compare case-insensitively with `_` read as `-`, the `X-Forwarded-`
 prefix included. A `file` credential's `path` is relative, has no `..` segment, and stays under
 the project file's directory once links are followed. An unknown key, a missing required key or
 a refused value fails the project's check (`NIKA-PARSE-029`).

@@ -463,5 +463,7 @@ envelope	NIKA-PARSE-029	check-reject	conformance/connections-file-outside/uses-c
 envelope	NIKA-PARSE-014	check-reject	conformance/connections/secret-named-connection-refused.nika
 authority	NIKA-AUTH-012	check-reject	conformance/connections/secret-reads-connection-store-refused.nika
 authority	NIKA-AUTH-012	check-reject	conformance/connections/fs-read-covers-credential-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/fs-write-covers-credential-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/unbound-connection-store-refused.nika
 stdlib	NIKA-SEC-018	check-reject	conformance/connections/operator-header-overridden-refused.nika
 stdlib	NIKA-SEC-018	check-reject	conformance/connections/real-ip-header-refused.nika

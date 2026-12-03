@@ -706,7 +706,7 @@ diagnostics:
     introduced_in: C2
     namespace: PARSE
     plane: check
-    condition: 'a connections: entry of nika.yaml is refused — a base_url that is not a literal https URL with a domain-name host (an IP literal, localhost and a .localhost name refused) and without userinfo, query or fragment · a file credential path that is absolute, has a .. segment, or leads out of the project directory through a link · a credential outside the env/file store set · no http/mcp presentation · a template in headers: · a presentation header repeated in headers: · Host, Forwarded, X-Forwarded or X-Forwarded-*, X-Real-IP, True-Client-IP or a hop-by-hop header, header names compared case-insensitively with _ read as - · an unknown key'
+    condition: 'a connections: entry of nika.yaml is refused — a base_url that is not a literal https URL with a domain-name host (an IP literal, localhost and a .localhost name refused) and without userinfo, query or fragment · a file credential path that is absolute, has a .. segment, or leads out of the project directory through a link · a credential outside the env/file store set · no http/mcp presentation · a template in headers: · a presentation header repeated in headers: · Host, Forwarded, X-Forwarded or X-Forwarded-*, a client-address header, Via, a target or method override or a hop-by-hop header, header names compared case-insensitively with _ read as - · an unknown key'
     outcome_class: failure
     cause: validation_error
     retryable: false
@@ -2215,7 +2215,7 @@ diagnostics:
     introduced_in: C2
     namespace: SEC
     plane: check
-    condition: 'a connection request leaves its connection — through its path (the resolved URL''s origin differs from the base URL''s, or its path does not keep the base path segment by segment · at check for a literal path, before the request otherwise · or a value a template inserts into path that is . or ..) or through a redirect to another origin (refused before any contact, whatever else the new URL carries; the diagnostic names the host unless it holds one of the run''s secrets)'
+    condition: 'a connection request leaves its connection — through its path (the resolved URL''s origin differs from the base URL''s, or its path does not keep the base path segment by segment · at check for a literal path, before the request otherwise · or a value a template inserts into path that is . or ..) or through a redirect to another origin (refused before any contact, whatever else the new URL carries; the diagnostic never names the host)'
     outcome_class: failure
     cause: security_error
     retryable: false
@@ -2231,7 +2231,7 @@ diagnostics:
     introduced_in: C2
     namespace: SEC
     plane: check
-    condition: 'a connection fetch sets a header the transport keeps for itself or the operator set — the connection''s presentation header, a header the connection''s headers: sets, Host, Forwarded, X-Forwarded or X-Forwarded-*, X-Real-IP, True-Client-IP or a hop-by-hop header, header names compared case-insensitively with _ read as - · at check, and again by the transport for a header a template renders'
+    condition: 'a connection fetch sets a header the transport keeps for itself or the operator set — the connection''s presentation header, a header the connection''s headers: sets, Host, Forwarded, X-Forwarded or X-Forwarded-*, a client-address header (X-Real-IP, True-Client-IP, X-Client-IP, CF-Connecting-IP, Fastly-Client-IP, X-Cluster-Client-IP), Via, a target or method override (X-Original-URL, X-Rewrite-URL, X-HTTP-Method-Override) or a hop-by-hop header, header names compared case-insensitively with _ read as - · at check, and again by the transport for a header a template renders'
     outcome_class: failure
     cause: security_error
     retryable: false
@@ -2542,7 +2542,7 @@ diagnostics:
     introduced_in: C2
     namespace: AUTH
     plane: check
-    condition: 'a connection fetch whose permits.net.http has no entry equal to the connection''s base host after the WHATWG host normalisation — the bare * entry does not count, and with no permits: block at all NIKA-AUTH-006 refuses first · or a workflow that reaches a connection''s credential store itself: a secrets: entry naming the store of a connection it binds, or a permits.fs.read entry that covers a connection''s file credential'
+    condition: 'a connection fetch whose permits.net.http has no entry equal to the connection''s base host after the WHATWG host normalisation — the bare * entry does not count, and with no permits: block at all NIKA-AUTH-006 refuses first · or a workflow that reaches a connection''s credential store itself: a secrets: entry naming the store of any of the project''s connections, or a permits.fs.read/permits.fs.write grant that covers a connection''s file credential, at check by spelling and at run by file identity (a declared file secret, a builtin read or write, a process environment while a connection reads the environment), or a harness seat beside a file credential'
     outcome_class: failure
     cause: security_error
     retryable: false

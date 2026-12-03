@@ -46,6 +46,16 @@ engine at its next `SPEC_PIN` bump.
   segment, and `.` or `..` is refused (`NIKA-SEC-017`); a redirect off the
   origin is `NIKA-SEC-017` whatever its URL carries, and a host that holds a
   secret is not named.
+- The store rule covers every connection of the project, a child judged
+  against its root, and `permits.fs.write`; the run judges by file identity
+  (a declared `file` secret, a builtin read or write, a process environment
+  while a connection reads the environment), and refuses a harness seat beside
+  a `file` credential (`NIKA-AUTH-012`). A connection is bound only for the
+  tasks check listed; a `file` credential is judged again before it is read.
+  A redirect error never names the host; the kept headers gain the other
+  client-address headers, `Via` and the target and method overrides; the echo
+  scan decodes double percent, both percent and JSON compositions and HTML
+  references.
 - `conformance/connections/` and four refused-project folders carry the static
   cases; the redirect, echo and path-value cases are owed to an engine's
   run-time tests.
