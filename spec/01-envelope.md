@@ -803,13 +803,13 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   connection actually used. With `protocol` omitted, the route connects
   the way it did before this declaration existed.
 - **No substitution · `fallback: none`.** An explicit selection (route ·
-  protocol · model · service tier · effort) is honored exactly or refused.
-  A route the engine cannot reach is refused before inference; a route that
-  fails during the run fails its task, and a declared retry stays on that
-  same route. Neither is replaced by another route, protocol, model, service
-  tier or effort — not even by an API key or a direct CLI that happens to
-  be configured on the same machine. Declared alternatives are not
-  specified; a later `fallback` value is additive.
+  protocol · profile · model · service tier · effort) is honored exactly or
+  refused. A route the engine cannot reach is refused before inference; a
+  route that fails during the run fails its task, and a declared retry stays
+  on that same route. Neither is replaced by another route, protocol,
+  profile, model, service tier or effort — not even by an API key or a
+  direct CLI that happens to be configured on the same machine. Declared
+  alternatives are not specified; a later `fallback` value is additive.
 - **Two words for the tier, bound by each route.** `service_tier` is the
   one closed vocabulary of this declaration: `standard` and `fast` are the
   language's words, not a route's. A route that offers a speed control
@@ -891,8 +891,8 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   attested · a confirmed configuration is never relabelled as the tier
   that served. A run that declares no tier records none.
   The declared selection is part of each model task's identity: a resume
-  never reuses a result obtained under a different route, protocol, model,
-  service tier or effort.
+  never reuses a result obtained under a different route, protocol,
+  profile, model, service tier or effort.
 - **Independent of entropy and clock.** `access:` and `reasoning:` take no
   part in the coupling above; the legal pairs and `NIKA-PARSE-026` ·
   `027` · `028` are judged identically with or without them.

@@ -254,7 +254,7 @@
     "run": {
       "type": "object",
       "additionalProperties": false,
-      "description": "The run's declarations · entropy and clock: every source of randomness and of time is declared, never ambient. The two dimensions couple: only `ambient × system` (the status quo) and `none | seeded × virtual` (the deterministic states) are legal, and a declared contradiction refuses at parse (NEP-0010). Plus the access route, the service tier asked of it and the native reasoning effort that serve every `infer:`/`agent:` task of the run (spec/01-envelope.md §run). Each key is optional; an absent key leaves its dimension exactly as it was.",
+      "description": "The run's declarations · entropy and clock: every source of randomness and of time is declared, never ambient. The two dimensions couple: only `ambient × system` (the status quo) and `none | seeded × virtual` (the deterministic states) are legal, and a declared contradiction refuses at parse (NEP-0010). Plus the access route, the service tier asked of it, the application profile it runs and the native reasoning effort that serve every `infer:`/`agent:` task of the run (spec/01-envelope.md §run). Each key is optional; an absent key leaves its dimension exactly as it was.",
       "properties": {
         "entropy": {
           "description": "none (strict determinism) · ambient (the honest status quo, default) · { seeded: <u64> } (the deterministic seams + the pinned seed · two runs of the same file with the same seed produce byte-identical journals)",
@@ -293,10 +293,18 @@
           "additionalProperties": false,
           "minProperties": 1,
           "not": {
-            "required": ["profile", "protocol"],
-            "properties": { "protocol": { "const": "api" } }
+            "type": "object",
+            "required": [
+              "profile",
+              "protocol"
+            ],
+            "properties": {
+              "protocol": {
+                "const": "api"
+              }
+            }
           },
-          "description": "How the run reaches its model, and the service tier it asks of that route · dimensions distinct from the model's identity (`model:` stays the `<provider>/<name>` string). Every key is optional; an empty declaration selects nothing and is refused. This shape is the whole static contract: whether the route exists, speaks the protocol, serves the model or offers the tier is judged by the engine before any inference, never by this schema (spec/01-envelope.md §run).",
+          "description": "How the run reaches its model, the service tier it asks of that route and the application profile it runs · dimensions distinct from the model's identity (`model:` stays the `<provider>/<name>` string). Every key is optional; an empty declaration selects nothing and is refused. A named profile beside `protocol: api` selects nothing that exists and is refused here. Beyond that, this shape is the whole static contract: whether the route exists, speaks the protocol, serves the model, defines the named profile or offers the tier is judged by the engine before any inference, never by this schema (spec/01-envelope.md §run).",
           "properties": {
             "via": {
               "type": "string",
@@ -314,7 +322,7 @@
               "enum": [
                 "none"
               ],
-              "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, model, effort or service tier, before admission or after it — an unavailable route refuses before inference and a route failing mid-run fails its task, never re-routed. Declared alternatives are unspecified; a later value is additive."
+              "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, profile, model, effort or service tier, before admission or after it — an unavailable route refuses before inference and a route failing mid-run fails its task, never re-routed. Declared alternatives are unspecified; a later value is additive."
             },
             "service_tier": {
               "enum": [
