@@ -141,7 +141,10 @@ additive), whatever the row's status: a `recovered` row whose child failed
 carries it beside the child's `code`, and a `cancelled` row carries the trace
 its child had opened when the batch stopped · `child_attempts` when the
 iteration's child call was retried (the traces of its earlier attempts,
-oldest first, each once; `child` names the last · additive). Each
+oldest first, each once; `child` names the last · additive) · the
+iteration's own `duration_ms`, `model_reported` and `model_reported_source`,
+each only when the iteration has it
+([§Per-item evidence](#per-item-evidence-additive) · additive). Each
 `task_retrying` frame of a task whose failed attempt ran a child workflow
 carries that attempt's `child` row, the record a terminal frame carries
 ([14](./14-composition.md) law 8). Failures
@@ -175,6 +178,46 @@ reference engine 0.118) beside the cost fields (`total_cost_usd` ·
 `tasks_total` · `tasks_ok` · `tasks_failed` · `tasks_recovered` ·
 `tasks_skipped` · `tasks_cancelled` · what a human card computes, so a
 machine reader never re-derives it from the task frames.
+
+### Per-item evidence (additive)
+
+A `for_each` task's terminal frame records the task as a whole. What one
+iteration recorded rides that iteration's row. A row MAY carry the fields
+below. Each has the meaning and the shape of the task-level field of the
+same name, taken over that iteration alone.
+
+| Field | Meaning |
+|---|---|
+| `duration_ms` | the iteration's own wall time, in integer milliseconds, read on the run clock as the task's is: its attempts and the backoff between them, the span a per-iteration `timeout:` covers ([03 §Semantics](./03-dag.md#semantics-closed-at-v1)) |
+| `model_reported` · `model_reported_source` | the session model the iteration's harness reported, and how it was learned: the pair a harness task terminal carries, with its vocabulary ([§Harness session model](#harness-session-model-additive)). Each row names the model its own session reported |
+
+**Absent is never zero.** A row carries a field only when its iteration
+has that fact. A producer never writes a placeholder (`0`, an empty string,
+`null`) for a fact the iteration does not have. A reader MUST NOT read an
+absent field as zero time, as zero spend, or as a seat that reported no
+model. A `never_started` row carries none of these fields: its iteration
+never began. A `cancelled` row carries only what its iteration recorded
+before it was abandoned. A failed iteration keeps what it recorded: an
+iteration whose seat turn failed after its prompt was sent keeps the model
+its harness reported, as a failed harness task terminal may. A row carries
+`model_reported` and `model_reported_source` together or not at all. A
+`duration_ms` of `0` is a reading of the clock, never a placeholder.
+
+**The terminal is unchanged.** Its `duration_ms` stays the task's own.
+Iterations can run in parallel, so a reader never adds the rows' times to
+obtain the task's. The terminal does not fold its rows' `model_reported`
+into a model of its own. A row's `model_reported` is the harness's report,
+never `model_served`. Spend stays on the terminal: none of these fields is
+spend, and a row says nothing about what its iteration cost.
+
+These fields extend the reference engine's item rows at its next MINOR.
+They add no kind and no trace envelope version. Paged rows carry them
+alike: a `task_items` page holds whole rows of the same shape
+([§Paged item evidence](#paged-item-evidence)). An older reader may keep
+them as uninterpreted row data or ignore them; it MUST NOT read their
+absence as zero time, zero spend or a seat that reported no model. A row
+an older producer wrote carries none of them and says nothing about what
+its iteration used.
 
 ### Paged item evidence
 
@@ -470,6 +513,8 @@ No terminal count closes the rows: nothing in the journal can prove the seat
 reported every call, so a reader names the rows it folded and the count the
 last frame gives, and never calls the sequence complete. A reader that does not
 know the kind ignores it and still checks the chain.
+
+### Harness session model (additive)
 
 A harness task terminal MAY carry `model_reported` and `model_reported_source`
 (`session_config` · `confirmed_selection` · `accepted_request` ·

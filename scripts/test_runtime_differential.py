@@ -650,6 +650,95 @@ class ItemProjectionLaws(TraceDoorCase):
                 self.assertEqual(self.judge_items(wanted, reply), "DIVERGE")
 
 
+class ItemEvidenceLaws(TraceDoorCase):
+    """17 §Per-item evidence: a row keeps its own iteration's evidence, and an absent
+    field is never zero. Fixtures 034 to 036 are synthetic; no engine claim."""
+
+    ROOT = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+    EVIDENCE = ("duration_ms", "model_reported", "model_reported_source")
+
+    def fixture_rows(self, name):
+        path = next(self.ROOT.glob(f"{name}-*/expected-verify.json"))
+        return runner.trace_expectation(path.read_text())["items"]["think"]
+
+    def judge_items(self, wanted, items):
+        return self.outcome({"verdict": "clean", "items": {"fan": wanted}},
+                            self.reply(0, ladder(self.trace)),
+                            self.reply(0, projection(self.trace, items)))
+
+    def test_the_door_compares_each_rows_own_evidence(self):
+        own, absent, failed = (self.fixture_rows(n) for n in ("034", "035", "036"))
+        self.assertEqual(self.judge_items(absent, absent), "AGREE")
+        for label, wanted, items in [
+            ("a zero for an iteration that never started", absent,
+             [*absent[:2], {**absent[2], "duration_ms": 0}]),
+            ("an empty model for an iteration no session reported", absent,
+             [absent[0], {**absent[1], "model_reported": "", "model_reported_source": "unspecified"},
+              absent[2]]),
+            ("a sibling's model copied onto a row", own,
+             [own[0], {**own[1], "model_reported": own[0]["model_reported"]}]),
+            ("the evidence of a failed row dropped", failed,
+             [failed[0], {k: v for k, v in failed[1].items() if k not in self.EVIDENCE}]),
+            ("the older row shape", own,
+             [{k: v for k, v in row.items() if k not in self.EVIDENCE} for row in own]),
+        ]:
+            with self.subTest(label=label):
+                self.assertEqual(self.judge_items(wanted, items), "DIVERGE")
+
+    def test_the_item_evidence_fixtures_hold_their_rows(self):
+        import hashlib
+        fixtures = sorted(self.ROOT.glob("0[0-9][0-9]-item-seat-evidence-*/expected-verify.json"))
+        self.assertEqual(len(fixtures), 3)
+        for path in fixtures:
+            with self.subTest(fixture=path.parent.name):
+                expected = runner.trace_expectation(path.read_text())
+                raw = path.with_name("trace.ndjson").read_bytes()
+                previous = hashlib.sha256(b"nika-trace-v1").hexdigest()
+                for line in raw.splitlines():
+                    self.assertEqual(json.loads(line)["chain"], previous)
+                    previous = hashlib.sha256(line).hexdigest()
+                provenance = json.loads(path.with_name("provenance.json").read_text())
+                self.assertEqual(provenance["trace_sha256"], hashlib.sha256(raw).hexdigest())
+                self.assertIn("NOT an engine-produced", provenance["construction"])
+                verify = provenance["derived_by"]["verify"]
+                self.assertEqual((verify["argv"][1:3], verify["exit"]), (["trace", "verify"], 0))
+                self.assertEqual(verify["verdict"], expected["verdict"])
+                terminals = [
+                    {f["key"]: f["value"] for f in event["fields"]}
+                    for event in map(json.loads, raw.splitlines())
+                    if event["kind"] in ("task_completed", "task_failed")
+                    and {"key": "task", "value": "think"} in event["fields"]]
+                self.assertEqual(len(terminals), 1)
+                terminal = terminals[0]
+                # The claim is the journal's own table, and the terminal folds no item's model.
+                rows = json.loads(terminal["items"])
+                self.assertEqual(rows, expected["items"]["think"])
+                self.assertFalse({"model_reported", "model_reported_source"} & set(terminal))
+                for row in rows:
+                    held = {key: row[key] for key in self.EVIDENCE if key in row}
+                    # Absent is never zero: a row that never started holds none of the
+                    # fields, and no row holds a placeholder for a fact it lacks.
+                    if row["status"] == "never_started":
+                        self.assertEqual(held, {})
+                    self.assertEqual("model_reported" in row, "model_reported_source" in row)
+                    if "model_reported" in row:
+                        self.assertIsInstance(row["model_reported"], str)
+                        self.assertTrue(row["model_reported"])
+                        # The terminal's vocabulary, as the harness_media reader holds it.
+                        self.assertIn(row["model_reported_source"], runner.trace_media.SOURCE)
+                    if "duration_ms" in row:
+                        self.assertIs(type(row["duration_ms"]), int)
+                        self.assertGreaterEqual(row["duration_ms"], 0)
+        own, absent, failed = (self.fixture_rows(n) for n in ("034", "035", "036"))
+        self.assertTrue(all(set(self.EVIDENCE) <= set(row) for row in own))
+        self.assertNotEqual(own[0]["model_reported"], own[1]["model_reported"])
+        self.assertEqual([sorted(set(self.EVIDENCE) & set(row)) for row in absent],
+                         [sorted(self.EVIDENCE), ["duration_ms"], []])
+        self.assertEqual([row["status"] for row in absent], ["ok", "failed", "never_started"])
+        self.assertEqual(failed[1]["status"], "failed")
+        self.assertTrue(set(self.EVIDENCE) | {"code", "message"} <= set(failed[1]))
+
+
 class SecondaryAssertionLaws(TraceDoorCase):
     """Independent assertions keep their own failures; none hides another."""
 

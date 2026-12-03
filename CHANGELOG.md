@@ -16,6 +16,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · each `for_each` item keeps its own seat evidence (2026-12-03)
+
+- An item row of a `for_each` terminal (17 §Per-item evidence, and 03 where
+  it lists the row's fields) MAY carry what its own iteration recorded:
+  `duration_ms`, its own wall time, and `model_reported` with
+  `model_reported_source`, the session model its harness reported. Each has
+  the meaning and the shape of the task-level field of the same name, which
+  the row cites and never restates. Until now a fan-out on a seat kept none
+  of this per item: the terminal held the task's time alone and no model, so
+  what one iteration used was lost.
+- Absent is never zero. A row carries a field only when its iteration has
+  the fact, and never a placeholder for it. A `never_started` row carries
+  none of the fields; an iteration that failed before any prompt keeps its
+  time and has no model; one whose seat turn failed after its prompt was
+  sent keeps the model its harness reported. A reader never reads an absent
+  field as zero time, zero spend or a seat that reported no model.
+- The task terminal is unchanged. Its `duration_ms` stays the task's own,
+  never the sum of the rows, and it folds no item's model into its own.
+  Paged `task_items` rows carry the fields alike. An older reader keeps them
+  as uninterpreted row data, as the published 0.126.1 projection does.
+- 17's paragraph on the `model_reported` of a harness task terminal gets its
+  own heading, §Harness session model, with its text unchanged, so a row can
+  cite it.
+- Not in this change: the item's usage split, its `tokens` and its
+  `access_selection`. The spec defines none of them on the task terminal:
+  the split's fields and `tokens` are the reference engine's frame fields,
+  and the `nika/access-selection@1` record is named only by the
+  access-harness runner contract. A row has no task-level shape to reuse for
+  them, so each joins the row once 17 defines it on the terminal.
+- Corpus: trace fixtures `runtime/trace/034-item-seat-evidence-own-rows`,
+  `035-item-seat-evidence-absent` and
+  `036-item-seat-evidence-failed-after-prompt`, synthetic variants of
+  golden001 judged by their `items` assertion and by
+  `scripts/test_runtime_differential.py`. No engine writes the fields yet:
+  the coverage matrix names the producer's proof `DECLARED-UNQUALIFIED`,
+  owed with the reference engine's change
+  ([nika-open/nika#2017](https://github.com/nika-open/nika/issues/2017)).
+
 ### Changed · what an MCP call costs (2026-12-03)
 
 - 02 gains §The cost of an MCP call. It reads `mcp:` calls only, the one an
