@@ -9,6 +9,7 @@ itself is refused at its call, and a child the reader cannot resolve is
 both ends. Inline docs, reader laws via a temp tree."""
 from __future__ import annotations
 
+import signal
 import sys
 import tempfile
 from pathlib import Path
@@ -16,6 +17,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
+import deep_static  # noqa: E402
 from deep_static import net_before_exec_errors  # noqa: E402
 
 CHECKS: list[tuple[str, bool]] = []
@@ -219,6 +221,39 @@ tasks:
   run_child:
     invoke: { workflow: "TARGET" }
 """
+DIAMOND_DEPTH = 20
+DIAMOND_SECONDS = 10
+LEVEL = """
+nika: {side}{i}
+permits: {{}}
+inputs:
+  body: {{ type: string, required: true }}
+tasks:
+{calls}"""
+CALL_NEXT = """  {task}:
+    invoke: {{ workflow: "./{side}{n}.nika", args: {{ body: "${{{{ inputs.body }}}}" }} }}
+"""
+
+
+class _Overran(Exception):
+    pass
+
+
+def within(seconds: float, run):
+    """`run()` under a wall-clock bound: its result, or None when it overruns."""
+    def stop(*_):
+        raise _Overran
+
+    previous = signal.signal(signal.SIGALRM, stop)
+    signal.setitimer(signal.ITIMER_REAL, seconds)
+    try:
+        return run()
+    except _Overran:
+        return None
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous)
+
 
 with tempfile.TemporaryDirectory() as tmp:
     base = Path(tmp)
@@ -279,6 +314,38 @@ with tempfile.TemporaryDirectory() as tmp:
     law("the reader-less check stays blind to children",
         judge(FETCH_THEN_CALL.replace("TARGET", "./shell.nika")) == []
         and judge(CALL_ALONE.replace("TARGET", "./missing.nika")) == [])
+
+    # A diamond: each of 20 levels calls the next twice, so a walk that
+    # re-reads a child at every call reaches the shell 2^20 times. The cap
+    # counts distinct files (21 here), so only judging each file once keeps
+    # the walk linear. A chain of the same files gives the same verdict.
+    for i in range(DIAMOND_DEPTH):
+        (base / f"d{i}.nika").write_text(LEVEL.format(i=i, side="d", calls=(
+            CALL_NEXT.format(task="left", side="d", n=i + 1)
+            + CALL_NEXT.format(task="right", side="d", n=i + 1))))
+        (base / f"c{i}.nika").write_text(LEVEL.format(i=i, side="c", calls=(
+            CALL_NEXT.format(task="only", side="c", n=i + 1))))
+    for side in "dc":
+        (base / f"{side}{DIAMOND_DEPTH}.nika").write_text(SHELL_CHILD)
+    judged: list[str] = []
+    _core_refuses = deep_static._core_refuses
+    deep_static._core_refuses = (
+        lambda text, doc: judged.append(doc.get("nika")) or _core_refuses(text, doc))
+    try:
+        diamond = within(DIAMOND_SECONDS, lambda: judge(
+            FETCH_THEN_CALL.replace("TARGET", "./d0.nika"), base))
+        diamond_reads = len(judged)
+        judged.clear()
+        chain = judge(FETCH_THEN_CALL.replace("TARGET", "./c0.nika"), base)
+    finally:
+        deep_static._core_refuses = _core_refuses
+    law(f"a diamond {DIAMOND_DEPTH} levels deep is judged within {DIAMOND_SECONDS} s",
+        diamond is not None)
+    law("each file of the diamond is judged once",
+        diamond is not None and diamond_reads == DIAMOND_DEPTH + 1)
+    law("the diamond gives the verdict of a chain of the same depth",
+        diamond is not None and diamond == chain and len(chain) == 1
+        and refused(chain, "run_child"))
 
 bad = [n for n, ok in CHECKS if not ok]
 print(f"order-law selftest · {len(CHECKS) - len(bad)}/{len(CHECKS)} laws hold")

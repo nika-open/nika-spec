@@ -425,6 +425,28 @@ law("a choice gate tested through a `nika:jq` stage clears it",
                  "  plan:\n    with: { a: \"${{ tasks.ask.output }}\" }\n"
                  "    invoke: { tool: \"nika:jq\", args: { input: \"${{ with.a }}\", "
                  "expression: \".\" } }\n")) == [])
+# A guard the check cannot read credits nothing (fail-closed), as at
+# `nika check`: naming the answer somewhere in it is no test of it.
+_CHOICE = '{ mode: choice, message: "Go?", choices: CHOICES }'
+law("a guard that does not parse, whatever it mentions, does not clear the agent",
+    len(judge(_gated(_CHOICE.replace("CHOICES", '["go", "no"]'),
+                     _GO.replace("WHEN", "${{ with.go == 'go' && }}")))) == 1)
+law("an island that never closes does not clear the agent",
+    len(judge(_gated(_CHOICE.replace("CHOICES", '["go", "no"]'),
+                     _GO.replace("WHEN", "${{ with.go == 'go'")))) == 1)
+law("a guard nested deeper than the parser follows does not clear the agent",
+    len(judge(_gated(_CHOICE.replace("CHOICES", '["go", "no"]'),
+                     _GO.replace("WHEN", "${{ " + "(" * 400 + "with.go == 'go'"
+                                 + ")" * 400 + " }}")))) == 1)
+# The island is read as `nika check` reads it: a `}}` inside a quoted string
+# does not close it, so these guards parse and test the answer.
+law("a `}}` inside a single-quoted string does not end the guard: it clears the agent",
+    judge(_gated(_CHOICE.replace("CHOICES", '["}}", "no"]'),
+                 _GO.replace("WHEN", "${{ with.go == '}}' }}"))) == [])
+law("a `}}` inside a double-quoted string does not end the guard: it clears the agent",
+    judge(_gated(_CHOICE.replace("CHOICES", '["a}}b", "no"]'),
+                 "  audit:\n    with: { go: \"${{ tasks.ask.output }}\" }\n"
+                 "    when: '${{ with.go == \"a}}b\" }}'\n")) == [])
 law("a confirm with `on_error:` stands in for no answer and clears nothing",
     len(judge(_gated('{ message: "Go?" }',
                      _GO.replace("WHEN", "${{ with.go == true }}")).replace(

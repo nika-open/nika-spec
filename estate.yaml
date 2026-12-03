@@ -287,7 +287,7 @@ patterns:
 - glob: "conformance/**"
   class: authored
   match_count: 229
-  aggregate_sha256: f9bb217c1e3ce45439b4d8730405ac983e7b0213cea020a1f148c4a626ab96f5
+  aggregate_sha256: 2d675ab5374ae68771506a8d2ab9a0562209e9f923573573262ad2eef9304866
   evidence: "the 95-workflow corpus (envelope · variables · verbs · errors · dag · gates · types · yaml-profile · values · composition · decision-goldens frozen at authoring time and consumed by decision_core_selftest.py) + the Python cores/selftests/runner + README/FINDINGS/runner-protocol; type-corpus + coverage-matrix excepted in files:"
 - glob: "proofs/**"
   class: testimonial

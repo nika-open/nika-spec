@@ -398,6 +398,38 @@ def _key_reads(tree, keys) -> list[bool]:
     return reads
 
 
+def _guard_islands(when: str) -> list[str] | None:
+    """The `${{ }}` bodies of a guard, read as `nika check` reads them: a
+    `\\${{` is literal text, and a `}}` inside a quoted string (`'…'` or
+    `"…"`, a `\\` escaping the next character) does not close an island.
+    None when an island never closes."""
+    bodies: list[str] = []
+    i = 0
+    while (start := when.find("${{", i)) != -1:
+        if start > 0 and when[start - 1] == "\\":
+            i = start + 3
+            continue
+        j, quote = start + 3, None
+        while j < len(when):
+            c = when[j]
+            if quote:
+                if c == "\\":
+                    j += 2
+                    continue
+                if c == quote:
+                    quote = None
+            elif c in "'\"":
+                quote = c
+            elif when.startswith("}}", j):
+                break
+            j += 1
+        else:
+            return None
+        bodies.append(when[start + 3:j])
+        i = j + 2
+    return bodies
+
+
 def _guard_tests(task: dict, keys: dict[str, bool], answers) -> bool:
     """The task's own `when:` tests the answer its `keys` carry. With the
     listed `answers`, it reads a key and some answer substituted (for a
@@ -408,15 +440,17 @@ def _guard_tests(task: dict, keys: dict[str, bool], answers) -> bool:
     when = task.get("when")
     if not keys or not isinstance(when, str):
         return False
-    bodies = EXPR_BODY.findall(when)
-    if len(bodies) != 1:
+    bodies = _guard_islands(when)
+    if bodies is None or len(bodies) != 1:
         return False
     from deep_static import (_CONSENT_UNKNOWN, CelError, _ConsentParser,
                              _consent_eval, _tokenize)
     try:
         tree = _ConsentParser(_tokenize(bodies[0].strip())).parse()
-    except CelError:
-        return any(re.search(rf"\bwith\.{re.escape(k)}\b", bodies[0]) for k in keys)
+    except (CelError, RecursionError):
+        # A guard the check cannot read credits nothing (fail-closed, as at
+        # `nika check`): naming the answer somewhere in it is no test of it.
+        return False
     reads = _key_reads(tree, keys)
     if not reads or (answers is None and all(reads)):
         return False

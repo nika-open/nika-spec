@@ -2458,13 +2458,21 @@ def _core_refuses(text: str, doc: dict) -> bool:
             or bool(cross_ref_errors(doc)))
 
 
-def _order_closure(t: dict, base_dir, stack: list[str], files: set[str]):
+def _order_closure(t: dict, base_dir, stack: list[str], files: set[str],
+                   memo: dict[str, tuple[bool, bool, bool, bool]]):
     """What the closure a child `workflow:` call stands for brings to the
     order law (spec 14: a child's contract is derived from its body), as
     `(net, shell, own)`: a net-effecting task anywhere in it, an `exec:`
     anywhere in it, and the closure breaking the law by itself. `None` for
     a task that is no child call, or when no reader is available (a
     reader-less check judges the call by its own bytes and sees neither).
+
+    Each resolved file is judged once per top-level check: `memo` keeps its
+    `(net, shell, own, unresolved)` by resolved path, so a file a diamond of
+    calls reaches many times is walked once (the cap counts files, not
+    calls). A cycle hit is not kept, since whether a file closes a cycle
+    depends on the path; a closure that holds a cycle is unresolved from
+    any path into it, so a kept result never depends on the path.
 
     A child the check cannot resolve may do anything, so it is all three
     (fail-closed). The list (10 §the unconditional laws): the target is no
@@ -2485,6 +2493,8 @@ def _order_closure(t: dict, base_dir, stack: list[str], files: set[str]):
     if not isinstance(child, dict) or cpath is None:
         return unresolved
     key = str(cpath)
+    if key in memo:
+        return memo[key][:3]
     if key in stack:
         return unresolved
     if key not in files:
@@ -2492,19 +2502,22 @@ def _order_closure(t: dict, base_dir, stack: list[str], files: set[str]):
             return unresolved
         files.add(key)
     if _core_refuses(cpath.read_text(), child):
+        memo[key] = (*unresolved, True)
         return unresolved
-    errs, net, shell = _order_scan(child, cpath.parent, stack + [key], files)
+    errs, net, shell = _order_scan(child, cpath.parent, stack + [key], files, memo)
+    memo[key] = (net, shell, bool(errs), False)
     return (net, shell, bool(errs))
 
 
-def _order_scan(doc: dict, base_dir, stack: list[str],
-                files: set[str]) -> tuple[list[dict], bool, bool]:
+def _order_scan(doc: dict, base_dir, stack: list[str], files: set[str],
+                memo: dict[str, tuple[bool, bool, bool, bool]],
+                ) -> tuple[list[dict], bool, bool]:
     """The order law over one workflow, with whether it holds a net-effecting
     task and a shell anywhere in its closure (its calls' closures included)."""
     tasks = iter_tasks(doc)
     if not tasks:
         return [], False, False
-    calls = {tid: _order_closure(t, base_dir, stack, files) for tid, t in tasks}
+    calls = {tid: _order_closure(t, base_dir, stack, files, memo) for tid, t in tasks}
     net_ids = {tid for tid, t in tasks
                if _net_effecting(t) or (calls[tid] is not None and calls[tid][0])}
     shells = {tid for tid, t in tasks
@@ -2556,7 +2569,7 @@ def net_before_exec_errors(doc: dict, base_dir=None) -> list[dict]:
     Unconditional — no block declares it, none can disable it. The path IS
     the witness. `base_dir` is the reader: without it a child call is
     judged by its own bytes (no claim about its closure)."""
-    return _order_scan(doc, base_dir, [], set())[0]
+    return _order_scan(doc, base_dir, [], set(), {})[0]
 
 
 # ── CONSENT · the affirmative-consent law (spec 10 · NEP-0020 · NIKA-SEC-014)
