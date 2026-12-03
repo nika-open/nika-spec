@@ -3,6 +3,8 @@
 #
 # showcase · T1 starter · generate an image with Antigravity
 #
+# Generate one image through Antigravity ACP and return its file path.
+#
 # Needs · a Nika build that recognizes the antigravity seat and a signed-in
 # agy CLI with image generation available. The draw uses the account's quota.
 # The CLI writes the image to its own artifact directory and reports the path.
