@@ -1,0 +1,13 @@
+# Expected: NIKA-SEC-017 at CHECK. The literal path resolves to /admin, outside the base path /v1
+# (stdlib §nika:fetch · Connections · the resolved URL).
+nika: conn-path-leaves-base-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/../admin", mode: raw }

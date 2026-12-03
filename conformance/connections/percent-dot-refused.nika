@@ -1,0 +1,13 @@
+# Expected: NIKA-SEC-017 at CHECK. The WHATWG parser reads `%2e%2e` as `..`: the path resolves to
+# /admin, outside the base path /v1 (stdlib §nika:fetch · Connections · the resolved URL).
+nika: conn-percent-dot-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/%2e%2e/admin", mode: raw }

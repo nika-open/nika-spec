@@ -133,6 +133,68 @@ engine at its next `SPEC_PIN` bump.
 - Not measured: whether each application uses the images it receives, and
   the largest image its adapter takes.
 
+### Added · project connections keep an API credential in the transport (2026-12-02)
+
+- 01 gains [the project's connections](./spec/01-envelope.md#the-projects-connections--connections-normative):
+  a `nika.yaml` declares an API by a literal `https` base URL, the store its
+  credential is read from, and how each transport presents it. The operator
+  keys `reads_private` and `on_echo` exist only there.
+- [stdlib `nika:fetch`](./stdlib/builtins-v0.1.md#nikafetch) gains `connection`
+  and `path`: the engine resolves the path in four steps, adds the credential
+  itself, per hop, to the connection's origin only, refuses a redirect to
+  another origin, and scans the response for the credential before the
+  workflow sees it.
+- 10 gains [connections carry private data](./spec/10-authority.md#connections-carry-private-data-normative):
+  a connection fetch needs a `permits.net.http` entry equal to the base host,
+  check reports each binding, and the fetch arms the lethal trifecta's
+  private-data leg unless the operator declares `reads_private: false`. The
+  credential is never a workflow value, so no `egress:` sanction is owed for it.
+- 05 allocates `NIKA-PARSE-029`, `NIKA-SEC-017` to `NIKA-SEC-019` and
+  `NIKA-AUTH-012`; the fetch arguments refuse with `NIKA-BUILTIN-FETCH-002`, and
+  an unresolved credential fails with the existing `NIKA-VAR-001`.
+- The credential stays the operator's: a secret name under the `connection:`
+  prefix is refused (`NIKA-PARSE-014`); a workflow that declares a secret
+  with a bound connection's store, or an `fs.read` that covers a connection's
+  credential file, is refused (`NIKA-AUTH-012`); an author header never
+  overrides a connection's own header, and the kept list gains `X-Forwarded`,
+  `X-Real-IP` and `True-Client-IP`, with `_` read as `-` (`NIKA-SEC-018`). A
+  base URL names a domain, and a `file` credential stays under the project
+  directory (`NIKA-PARSE-029`). A value inserted into `path` is one encoded
+  segment, and `.` or `..` is refused (`NIKA-SEC-017`); a redirect off the
+  origin is `NIKA-SEC-017` whatever its URL carries, and a host that holds a
+  secret is not named.
+- The store rule covers every connection of the project, a child judged
+  against its root, and `permits.fs.write`; the run judges by file identity
+  (a declared `file` secret, a builtin read or write, a process environment
+  while a connection reads the environment), and refuses a harness seat beside
+  a `file` credential (`NIKA-AUTH-012`). A connection is bound only for the
+  tasks check listed; a `file` credential is judged again before it is read.
+  A redirect error never names the host; the kept headers gain the other
+  client-address headers, `Via` and the target and method overrides; the echo
+  scan decodes double percent, both percent and JSON compositions and HTML
+  references.
+- `conformance/connections/` and four refused-project folders carry the static
+  cases; the redirect, echo and path-value cases are owed to an engine's
+  run-time tests.
+- Check also refuses a `permits.env` name equal to a connection's `env` key,
+  a stdio MCP server in a project that declares a `file` credential, and,
+  while a connection reads the environment, an `exec:` whose jail prefix is
+  `/proc`, an ancestor of it or a folder under it; it judges `~/` and
+  `$HOME/` grants with the operator's home, compares paths without regard to
+  case, and judges a file read at compose time by file identity. On every
+  surface that runs or rehearses a workflow, the run withholds the union of
+  the stores of every `nika.yaml` above each root it uses, keeps withheld
+  `env` keys out of every passthrough, refuses an `exec:` whose jail would
+  bind a credential file and a stdio MCP server beside a `file` credential,
+  withholds every `environ` path under `/proc/`, compares an opened file's
+  identity again, and never copies a credential store into a rehearsal
+  (`NIKA-AUTH-012`). The kept headers gain `X-HTTP-Method`,
+  `X-Method-Override`, `X-Original-Host`, `X-Host` and `Accept-Encoding`
+  (`NIKA-SEC-018`). The echo scan covers object keys, failure text, a hex
+  credential in lower and upper case, and forms wrapped across lines, and
+  states its limits and its memory. 10 states what the store rule costs and
+  what a harness seat can still reach.
+
 ### Fixed · agents and child calls under the order law and the trifecta (2026-12-03)
 
 - `NIKA-SEC-015` (the order law) now judges agents and child workflow calls

@@ -1,0 +1,20 @@
+# Expected: check-pass (static only). The response of a connection fetch feeds an infer: prompt
+# with no egress: sanction: the credential is never a workflow value, so the response carries no
+# secret taint and NIKA-SEC-006 has nothing to refuse (spec 10 §connections). The run would call
+# the network, so it is never attempted.
+nika: conn-response-feeds-infer
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search?q=nika", mode: raw }
+  brief:
+    with: { found: "${{ tasks.search.output }}" }
+    infer:
+      model: mock/echo
+      prompt: "Summarise: ${{ with.found }}"

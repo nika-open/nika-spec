@@ -1,0 +1,14 @@
+# Expected: check-pass (static only). The permit entry is the base host in other case: equal after
+# the WHATWG host normalisation, so it binds the credential (spec 10 §connections). The run would
+# call the network, so it is never attempted.
+nika: conn-host-case-passes
+
+permits:
+  net: { http: ["API.Example.COM"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search", mode: raw }
