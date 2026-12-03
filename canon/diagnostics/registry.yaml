@@ -1694,6 +1694,22 @@ diagnostics:
     span_required: true
     teaching: 'The declared images save could not write what was delivered. With nothing to write, ask the application for an image in the prompt, or drop save: and read images from .output when none is expected. With a fifth image, ask for at most four, or drop save: and read them from .output. A path the application reports is never opened; on a route with a session folder, the trace''s agent_image_folder_read frame says what the folder held.'
     notes: 'the harness-images law (02 §Harness images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with the images: field · widened with the session-folder images: a folder read that took no image after turns that ran fails closed under save, and an unusable session id fails before any prompt, so no turn is spent; a turn that did not run (another stop reason, a failure, a stop at timeout, or an end_turn the route reads as not run) keeps its own code · widened again to a delivery of more images than a save admits: a fifth image is a mismatch with the save, not a provider failure, so a retry whose on_codes names a provider code does not replay a turn that would deliver five again (the reference engine reported it as NIKA-INFER-001 until this change) · law_ids empty until the freeze batch.'
+  - id: NIKA-AGENT-008
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: AGENT
+    plane: run
+    condition: 'a cost cap refused an unpriced mcp: call before its request; the last assistant message is preserved at error.details.partial_output'
+    outcome_class: failure
+    cause: budget_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/budget_error.schema.json
+    span_required: true
+    teaching: 'Under a cost cap an agent: loop may call only an mcp: tool the engine can price, has declared free or runs local; this call reads unpriced, so the cap cannot bound it. Run without a cap, run the server local (in a jail with no network grant), or recover the partial explicitly through on_error:.'
+    notes: 'the MCP cost law (02 §The cost of an MCP call) · category: budget_error · transient: false (canon.yaml verbatim) · the agent: half of the cap refusal: the call is refused before its request and nothing is sent, never fed back to the model as a tool error; a literal invoke: refuses the run before any task with the engine''s budget refusal instead · law_ids empty until the freeze batch.'
   - id: NIKA-MCP-001
     status: reserved
     owner: spec

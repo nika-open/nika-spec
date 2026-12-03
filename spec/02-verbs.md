@@ -517,10 +517,10 @@ for an unpriced `infer:`:
   before any task runs;
 - a call an `agent:` loop makes that reads unpriced is refused before
   its request is sent, and nothing is sent. The refusal fails the task
-  with a `budget_error` (`failure` · `verb_error`), as an `agent:` loop
-  whose budget runs out does, the last assistant message preserved at
-  `error.details.partial_output`: a cost cap is never fed back to the
-  model as a tool error.
+  with `NIKA-AGENT-008`, a `budget_error` (`failure` · `verb_error`), as
+  an `agent:` loop whose budget runs out does, the last assistant message
+  preserved at `error.details.partial_output`: a cost cap is never fed
+  back to the model as a tool error.
 
 A **local** call and a **declared free** call are admitted under a cap,
 and a local call counts unpriced, as a local model does. The price data
