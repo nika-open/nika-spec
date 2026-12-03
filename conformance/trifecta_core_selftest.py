@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import trifecta_core  # noqa: E402
 from trifecta_core import trifecta_errors  # noqa: E402
 
+HERE = Path(__file__).parent
 CHECKS: list[tuple[str, bool]] = []
 
 
@@ -59,12 +60,18 @@ law("the message names source → sink",
 law("the message names leg ③'s disjunct (v2.1 posture)",
     bool(v) and "`net.http` non-empty" in v[0]["detail"])
 
-# ── a blocking gate dominating every egress path → clean ──
-law("dominating gate → clean", not judge(TRIFECTA.replace(
+# ── a blocking confirm dominating every egress path → clean ──
+# (a confirm counts by its position; a choice the sinks only wait on counts
+# nowhere · 10 §The credited gate)
+_DOMINATED = TRIFECTA.replace(
     "tasks:\n  fetch_page:",
     "tasks:\n  ask:\n    invoke:\n      tool: \"nika:prompt\"\n"
-    "      args: { mode: \"choice\", message: \"exfiltrate?\", choices: [\"no\", \"yes\"] }\n"
-    "  fetch_page:\n    after: { ask: success }", 1)))
+    "      args: { message: \"exfiltrate?\" }\n"
+    "  fetch_page:\n    after: { ask: success }", 1)
+law("dominating gate → clean", not judge(_DOMINATED))
+law("the same gate as an untested choice → refused", len(judge(_DOMINATED.replace(
+    'args: { message: "exfiltrate?" }',
+    'args: { mode: "choice", message: "exfiltrate?", choices: ["no", "yes"] }'))) == 1)
 
 # ── drop each leg in turn → clean (the Rule of Two holds unattended) ──
 law("① dropped → clean", not judge(TRIFECTA.replace(
@@ -338,6 +345,143 @@ tasks:
     law(f"{_tool} is a leg-③ sink (fs write)",
         len(_v) == 1 and _v[0]["task"] == "render" and _v[0]["source"] == "pull")
 
+# ── an agent holding the three legs by itself ──
+# One loop that may fetch, read private files and send is its own source
+# and its own sink: no task upstream needs to feed it.
+THREE_LEGS = """
+nika: t
+model: mock/echo
+permits:
+  tools: ["nika:read", "nika:fetch"]
+  net: { http: ["example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  audit:
+    agent:
+      prompt: "Summarize ./notes and check its links"
+      tools: ["nika:read", "nika:fetch"]
+"""
+v = judge(THREE_LEGS)
+law("an agent holding the three legs → exactly one finding", len(v) == 1)
+law("the agent is its own sink and its own source",
+    bool(v) and v[0]["task"] == "audit" and v[0]["source"] == "audit")
+law("the message says why the agent is both ends",
+    bool(v) and "`audit` is an `agent:` whose own whitelist admits ingress, "
+    "a private read and egress" in v[0]["detail"])
+GATED_THREE_LEGS = THREE_LEGS.replace(
+    '"nika:fetch"]\n  net:', '"nika:fetch", "nika:prompt"]\n  net:').replace(
+    "tasks:\n", "tasks:\n  ask:\n    invoke:\n      tool: \"nika:prompt\"\n"
+    "      args: { mode: confirm, message: \"Read ./notes and fetch?\" }\n", 1).replace(
+    "  audit:\n", "  audit:\n    with: { go: \"${{ tasks.ask.output }}\" }\n"
+    "    when: \"${{ with.go == true }}\"\n", 1)
+law("a blocking confirm upstream of the agent clears it",
+    judge(GATED_THREE_LEGS) == [])
+# What does NOT clear the three-legged agent: a gate that is not credited.
+_ASK = ("tasks:\n  ask:\n    invoke:\n      tool: \"nika:prompt\"\n"
+        "      args: ARGS\n")
+_GO = ("  audit:\n    with: { go: \"${{ tasks.ask.output }}\" }\n"
+       "    when: \"WHEN\"\n")
+
+
+def _gated(args: str, audit: str, extra: str = "") -> str:
+    return THREE_LEGS.replace(
+        '"nika:fetch"]\n  net:', '"nika:fetch", "nika:prompt"]\n  net:').replace(
+        "tasks:\n", _ASK.replace("ARGS", args) + extra, 1).replace("  audit:\n", audit, 1)
+
+
+law("a prompt with `default:` does not clear the agent",
+    len(judge(_gated('{ message: "Go?", default: true }',
+                     _GO.replace("WHEN", "${{ with.go == true }}")))) == 1)
+law("a gate a sibling route bypasses does not clear the agent",
+    len(judge(_gated('{ message: "Go?" }',
+                     "  audit:\n    with: { go: \"${{ tasks.ask.output }}\", "
+                     "n: \"${{ tasks.side.output }}\" }\n    when: \"${{ with.go == true }}\"\n",
+                     "  side:\n    infer: { prompt: \"one line\" }\n"))) == 1)
+law("a choice gate the agent only waits on does not clear it",
+    len(judge(_gated('{ mode: choice, message: "Go?", choices: ["go", "no"] }',
+                     "  audit:\n    after: { ask: success }\n"))) == 1)
+law("a choice gate whose answer the agent tests clears it",
+    judge(_gated('{ mode: choice, message: "Go?", choices: ["go", "no"] }',
+                 _GO.replace("WHEN", "${{ with.go == 'go' }}"))) == [])
+law("a guard true under every choice does not test the answer",
+    len(judge(_gated('{ mode: choice, message: "Go?", choices: ["go", "no"] }',
+                     _GO.replace("WHEN", "${{ with.go == 'go' || with.go == 'no' }}")))) == 1)
+law("an input gate the agent only tests against null does not clear it",
+    len(judge(_gated('{ mode: input, message: "Which folder?" }',
+                     _GO.replace("WHEN", "${{ with.go != null }}")))) == 1)
+law("an input gate whose answer the agent tests clears it",
+    judge(_gated('{ mode: input, message: "Type yes to go" }',
+                 _GO.replace("WHEN", "${{ with.go == 'yes' }}"))) == [])
+law("an input gate tested by a guard the fragment cannot decide clears it",
+    judge(_gated('{ mode: input, message: "Type anything but no" }',
+                 _GO.replace("WHEN", "${{ with.go != 'no' }}"))) == [])
+law("a choice gate only compared to null does not clear it",
+    len(judge(_gated('{ mode: choice, message: "Go?", choices: ["go", "no"] }',
+                     _GO.replace("WHEN", "${{ with.go != null }}")))) == 1)
+law("a choice gate tested through a `nika:jq` stage clears it",
+    judge(_gated('{ mode: choice, message: "Go?", choices: ["go", "no"] }',
+                 "  audit:\n    with: { p: \"${{ tasks.plan.output }}\" }\n"
+                 "    when: \"${{ with.p == 'go' }}\"\n",
+                 "  plan:\n    with: { a: \"${{ tasks.ask.output }}\" }\n"
+                 "    invoke: { tool: \"nika:jq\", args: { input: \"${{ with.a }}\", "
+                 "expression: \".\" } }\n")) == [])
+law("a confirm with `on_error:` stands in for no answer and clears nothing",
+    len(judge(_gated('{ message: "Go?" }',
+                     _GO.replace("WHEN", "${{ with.go == true }}")).replace(
+        "      args: { message: \"Go?\" }\n",
+        "      args: { message: \"Go?\" }\n    on_error: { recover: true }\n", 1))) == 1)
+for _name, _want in (("trifecta-choice-gate-untested", 1), ("trifecta-choice-gate-tested", 0)):
+    _v = judge((HERE / "envelope" / f"{_name}.nika").read_text())
+    law(f"envelope/{_name} gives {_want} finding(s)", len(_v) == _want)
+law("an agent that only fetches holds no private read of its own",
+    judge(THREE_LEGS.replace('tools: ["nika:read", "nika:fetch"]\n',
+                             'tools: ["nika:fetch"]\n')) == [])
+law("an MCP server is no private read (its role is declared elsewhere)",
+    judge(THREE_LEGS.replace(
+        'tools: ["nika:read", "nika:fetch"]\n  net',
+        'tools: ["nika:fetch", "mcp:browser/*"]\n  net').replace(
+        'tools: ["nika:read", "nika:fetch"]\n',
+        'tools: ["mcp:browser/*", "nika:fetch"]\n')) == [])
+law("a glob over every builtin holds the three legs",
+    len(judge(THREE_LEGS.replace('tools: ["nika:read", "nika:fetch"]\n',
+                                 'tools: ["nika:*"]\n'))) == 1)
+law("a negated read is no private read",
+    judge(THREE_LEGS.replace('tools: ["nika:read", "nika:fetch"]\n',
+                             'tools: ["!nika:read", "nika:fetch"]\n')) == [])
+# The list is read with the spec 02 matcher: `*` anywhere in a name (never
+# across `/` or `:`), `**` across both, the LAST matching rule deciding.
+for _tools, _legs in (('"nika:**"', True),
+                      ('"nika:read", "nika:f*"', True),
+                      ('"nika:*", "!nika:fetch", "!nika:notify"', False),
+                      ('"*"', False),
+                      ('"!nika:fetch", "nika:*"', True),
+                      ('"nika:*", "mcp:web/*", "!mcp:**", "!nika:fetch"', False)):
+    _v = judge(THREE_LEGS.replace('tools: ["nika:read", "nika:fetch"]\n',
+                                  f"tools: [{_tools}]\n"))
+    law(f"agent tools [{_tools}] {'hold' if _legs else 'do not hold'} the three legs",
+        (len(_v) == 1 and _v[0]["source"] == "audit") if _legs else _v == [])
+law("the matcher: `nika:**` admits fetch, `nika:f*` admits fetch, not read",
+    trifecta_core.whitelist_admits_id(["nika:**"], "nika:fetch")
+    and trifecta_core.whitelist_admits_id(["nika:f*"], "nika:fetch")
+    and not trifecta_core.whitelist_admits_id(["nika:f*"], "nika:read"))
+law("the matcher: the later negation wins, a later rule wins over it",
+    not trifecta_core.whitelist_admits_id(
+        ["nika:*", "!nika:fetch", "!nika:notify"], "nika:fetch")
+    and trifecta_core.whitelist_admits_id(
+        ["nika:*", "!nika:fetch", "!nika:notify"], "nika:read")
+    and trifecta_core.whitelist_admits_id(["!nika:fetch", "nika:*"], "nika:fetch"))
+law("the matcher: `*` stops at `/` and `:`, `**` crosses both",
+    not trifecta_core.whitelist_admits_id(["*"], "nika:read")
+    and not trifecta_core.whitelist_admits_id(["mcp:browser/*"], "mcp:browser/tab/open")
+    and trifecta_core.whitelist_admits_id(["mcp:browser/**"], "mcp:browser/tab/open")
+    and trifecta_core.whitelist_admits_id(["**a*b"], "a/ab"))
+law("an MCP tool may be admitted unless a later negation takes every one back",
+    trifecta_core.whitelist_may_admit_mcp(["**"])
+    and trifecta_core.whitelist_may_admit_mcp(["mcp:x/y", "!mcp:x/z"])
+    and trifecta_core.whitelist_may_admit_mcp(["!mcp:**", "mcp:x/y"])
+    and not trifecta_core.whitelist_may_admit_mcp(["mcp:x/*", "!mcp:**"])
+    and not trifecta_core.whitelist_may_admit_mcp(["nika:*", "*", "m*"]))
+
 # ── the COMPLETENESS ratchet (the structural half of the same repair) ──
 # Every builtin the registry classifies `external` must be explicitly
 # classified here — egress, or external-but-read-only. A 29th external
@@ -351,6 +495,8 @@ law("every registry `external` builtin is classified (no silent sink)",
     _external - _classified == set())
 law("no classified builtin is unknown to the registry",
     _classified - _external == set())
+law("every private-read builtin is a registry `external` builtin",
+    trifecta_core.PRIVATE_READ_BUILTINS <= _external)
 law("the writers are the fs half of the egress set",
     trifecta_core.FS_WRITERS == trifecta_core.EGRESS_BUILTINS
     - {"nika:fetch", "nika:notify"})

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# The child's only task waits on itself: its task graph has a cycle, so its
+# own check refuses it and nothing about its closure can be derived. The
+# call may do anything, so it is both ends of the order law (fail-closed).
+nika: child-whose-graph-does-not-analyse
+permits: {}
+tasks:
+  run_child:
+    invoke: { workflow: "./bad.nika" }

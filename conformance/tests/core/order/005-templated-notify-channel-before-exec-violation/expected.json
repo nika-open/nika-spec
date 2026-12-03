@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-015",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md \u00a7the unconditional laws \u00b7 05 NIKA-SEC-015 \u00b7 `nika:notify` is net-effecting on the webhook channel, and a `channel:` that is not a literal counts as the webhook (fail-closed): the run picks the channel, an unconditional law cannot. `act` is ordered after `ping` (the path is the witness: ping \u2192 act). A literal other channel is no source for this law."
+}

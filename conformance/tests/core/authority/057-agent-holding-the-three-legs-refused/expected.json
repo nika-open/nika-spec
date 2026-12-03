@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "05 NIKA-SEC-009 · 10 §The credited gate · NEP-0002 · the agent's own whitelist admits ingress (`nika:fetch`), a private read (`nika:read`) and egress (`nika:fetch`): one loop reads both into one context and can send both out, so `audit` is its own source and its own sink, and no blocking gate stands upstream of it."
+}

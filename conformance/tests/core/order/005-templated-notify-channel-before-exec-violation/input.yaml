@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# The channel is an input, so the run may pick the webhook: a notify whose
+# channel is not a literal counts as the webhook (fail-closed), and the shell
+# ordered after it sits downstream of the network.
+nika: templated-notify-channel-before-exec
+inputs:
+  ch: { type: string, default: "webhook" }
+permits:
+  exec: ["echo"]
+  tools: ["nika:notify"]
+  net: { http: ["hooks.example.com"] }
+tasks:
+  ping:
+    invoke:
+      tool: "nika:notify"
+      args:
+        channel: "${{ inputs.ch }}"
+        target: "https://hooks.example.com/run"
+        message: "started"
+  act:
+    after: { ping: success }
+    exec: { command: ["echo", "done"] }

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# An agent allowed `nika:fetch` reaches the network, and its answer carries
+# what it read: the shell that binds that answer runs on content the
+# workflow did not author.
+nika: agent-fetch-before-exec
+model: mock/echo
+permits:
+  exec: ["echo"]
+  tools: ["nika:fetch"]
+  net: { http: ["example.com"] }
+tasks:
+  browse:
+    agent:
+      prompt: "Read https://example.com/data and summarize it"
+      tools: ["nika:fetch"]
+  act:
+    with: { page: "${{ tasks.browse.output }}" }
+    exec: { command: ["echo", "${{ with.page }}"] }
