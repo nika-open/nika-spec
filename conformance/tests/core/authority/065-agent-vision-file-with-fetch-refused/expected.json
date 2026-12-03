@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · 05 NIKA-SEC-009 · 10 §The credited gate · NEP-0002 · a source: file entry of vision:, whatever its path form, is the agent's own private read, as a read tool in its whitelist is: its bytes enter the agent's context before the first prompt · the whitelist admits ingress and egress (nika:fetch), so `look` is its own source and its own sink, and no blocking gate stands upstream of it · the vision twin of 057."
+}

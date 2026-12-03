@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "category": "security_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · a literal reference image path outside permits.fs.read is refused at check, before the file is opened · the agent twin of 042."
+}

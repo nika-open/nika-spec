@@ -1614,8 +1614,8 @@ to be supplied by the deployment.
 
 By default, a `secrets.<name>` value reaching ANY effect, an `exec:` or
 `invoke:` sink, OR an `infer:`/`agent:` **prompt** (`prompt:` + `system:`,
-and an `infer:` task's `vision:` entries: the URL the provider fetches, the
-file path that chooses the bytes it receives),
+and an `infer:` or `agent:` task's `vision:` entries: the URL the provider
+fetches, the file path that chooses the bytes it receives),
 is a **blocking leak**: the engine masks its own output but cannot follow a
 secret a subprocess, a tool, or a third-party provider re-emits (`nika check`
 refuses the workflow — `NIKA-SEC-006`, the taint path in the diagnostic;
@@ -1880,9 +1880,11 @@ no file + CEL + `nika:jq`): zero fs, zero net, zero shell, zero tools, zero
 env passthrough (its children see the runner env floor plus their task
 `env:` maps, nothing else). That property is checkable BEFORE the run. An
 `infer:` that names a `vision:` file or a `{ file: }` project file reads it,
-so it needs an `fs.read` grant
-([02 §Vision inputs](./02-verbs.md#vision-inputs--vision-normative));
-a `vision:` URL, which the provider fetches, needs none.
+and so does an `agent:` that names a `vision:` file, so each needs an
+`fs.read` grant
+([02 §Vision inputs](./02-verbs.md#vision-inputs--vision-normative) ·
+[§Reference images](./02-verbs.md#reference-images--vision-normative));
+an `infer:` `vision:` URL, which the provider fetches, needs none.
 
 > #### 🔴 `permits: {}` MUST be identical to an absent block · corrected 2026-08-11
 >
@@ -2997,6 +2999,9 @@ research:
         required: [findings]
         properties:
           findings: { type: array, items: { type: string } }
+      # vision:                         # on a seat only (run.access.protocol: acp) · §Reference images
+      #   - source: file                # a read · permits.fs.read admits the path
+      #     path: "./refs/diagram.png"
 ```
 
 ### Fields
@@ -3013,6 +3018,7 @@ research:
 | `temperature` | no | number 0-2 | Sampling temperature |
 | `schema` | no | object, or `{ file: <path> }` | raw JSON Schema, inline or kept in a project file ([§Project files](#project-files---file--normative)) · validates the agent's **final message** as structured output (same contract as `infer.schema:` · the out-of-core hatch — the typed door is `returns:` · [09](./09-types.md)) · `.output` becomes the matching object |
 | `images` | no | object | `{ save?: <path> }` · makes the images an agent application delivered during its turn a value of the task, and with `save:` writes them in the project ([§Harness images](#harness-images--images-normative)) · a task that runs on a seat (`run.access.protocol: acp`) only · `.output` becomes `{ message, images }` |
+| `vision` | no | array | Reference images sent with the first prompt · each `{ source: file, path: <path> }`, a read inside `permits.fs.read` whose path names one file · 1 to 8 entries, each of that closed shape · a task that runs on a seat (`run.access.protocol: acp`) only · `source: url` is admitted by the shape and refused on every route (`NIKA-INFER-006`) ([§Reference images](#reference-images--vision-normative)) |
 
 ### Loop semantics
 
@@ -3196,6 +3202,115 @@ task's resume identity: editing a `SKILL.md` re-runs the task (the same
 law as an edited prompt — a resume never serves output produced under a
 different skill).
 
+### Reference images · `vision:` (normative)
+
+An `agent:` task that runs on an agent application's seat
+(`run.access.protocol: acp` · [01 §run](./01-envelope.md)) can send the
+application images to look at. `vision:` takes the entries of
+`infer.vision` ([§Vision inputs](#vision-inputs--vision-normative)) in a
+closed shape: a list of `{ source: file, path: <path> }` entries. The images
+go with the first prompt ·
+
+```yaml
+draw:
+    agent:
+      prompt: "Draw a red paper boat in the style of the attached image."
+      vision:
+        - source: file
+          path: "./refs/style.png"      # read by the engine · its bytes reach the application
+      images:
+        save: "./out/boat.jpg"          # optional · the drawing, written by the engine
+```
+
+```yaml
+permits:
+  fs: { read: ["./refs/**"], write: ["./out/**"] }   # the reference is a read · the drawing a write
+```
+
+- **A read inside `permits.fs.read`.** Each `source: file` entry is a read
+  whose bytes reach the agent application, the class of `nika:read` and of an
+  `infer:` `vision:` file. The table and the timing of
+  [§Vision inputs](#vision-inputs--vision-normative) apply unchanged: under an
+  absent `permits:` block the entry is `NIKA-AUTH-006`, and outside a declared
+  `fs.read` it is `NIKA-SEC-004`. A literal path, or a whole bare `const`
+  reference, is judged at check, and so is any form under an `fs.read` that
+  admits no path. Any other form is judged at run on its rendered value,
+  before the file is opened. A granted file that cannot be read fails
+  `NIKA-BUILTIN-READ-001` (no file at the path) or `NIKA-BUILTIN-READ-002`
+  (any other read failure). Every file is judged and read before the session
+  opens. At run, each read's decision, allowed or refused, writes one
+  `permit_checked` frame (plane `fs` ·
+  [10](./10-authority.md#the-effect-vocabulary-normative--closed)).
+- **One entry, one file.** A path names one file: it is never expanded as a
+  glob, and a `*` in it is a character of the file's name. Resolved, no
+  component between the project root and the file is a symbolic link (for a
+  granted file outside the project, no component of its path is): a link
+  there fails the task `NIKA-FILE-001` before the file is read, as it fails
+  a project file ([§Project files](#project-files---file--normative)). An
+  entry listed twice is read twice, sent twice, and counts twice toward the
+  limits. Each attempt of a `retry:` reads and judges every file again.
+- **Reads, not writes.** `vision:` reads under `fs.read`; `images: { save: }`
+  writes under `fs.write` ([§Harness images](#harness-images--images-normative)).
+  A task may declare either or both. An `fs.write` grant never admits a
+  reference image, and the same-path law (`NIKA-SEC-012`) judges writes only.
+- **The shape.** Each entry names its `source:`. A `source: file` entry holds
+  `path:` and no `url:`; a `source: url` entry holds `url:` and no `path:`;
+  neither is empty, and no entry holds another key. The list holds 1 to 8
+  entries. An empty list, a longer one, or an entry outside this shape is
+  refused at parse (`NIKA-PARSE`), before any path is judged. The schema
+  admits `source: url`, and every route refuses it today (see "A seat's
+  field").
+- **The limits.** Each file holds at most 6 MiB, and the files of one task
+  at most 8 MiB together. Under `for_each`, the limits apply to each item's
+  task on its own. The type is read from the bytes, never from the
+  extension, and must be PNG, JPEG, GIF or WebP. A file past a limit, or of
+  another type, is a request the route cannot carry as written: the task
+  fails `NIKA-INFER-006` before the session opens, and nothing is sent.
+  `NIKA-INFER-006` is not transient, so a `retry:` that does not name it in
+  `on_codes:` does not retry it.
+- **What is sent.** The engine sends the bytes it read, unchanged, as image
+  content after the prompt's text, in list order. Each attempt opens its own
+  session and sends them with its first prompt. A repair prompt on the same
+  session does not send them again.
+- **A seat's field.** Two refusals are requests the chosen route cannot
+  carry as written: each names `NIKA-INFER-006`, the code of these vision
+  refusals, and comes before any prompt. On a route without a seat (the
+  engine's own loop over an API or local model), `vision:` is refused before
+  the first request, because that loop has no session to send the images
+  to. On a seat, a `source: url` entry is refused before the session opens,
+  because Nika never fetches the image and the application would. `check`
+  refuses both when the file declares the route: `run.access.protocol: api`
+  is the engine's own loop, and `acp` a seat. With no protocol declared, the
+  route resolves at launch: `check` judges the route it resolves, and the
+  run refuses before the first request. A seat whose application does not
+  advertise image prompts when the session starts (ACP `initialize`) refuses
+  the task there, before the first prompt, with `NIKA-INFER-001`: a session
+  that does not advertise what the file asks keeps that code, as in
+  [01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative).
+- **Provider egress.** The entries are part of what the task sends. A secret
+  in a `vision:` entry is the `agent` sink's leak (`NIKA-SEC-006`) unless its
+  `egress:` sanctions `{ to: "agent" }`, exactly as a secret in the prompt is
+  ([01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)).
+  Untrusted content that picks a path picks what the application sees, so the
+  task's output carries it (`NIKA-SEC-009`), as a `nika:read` whose path it
+  picks does. A `source: file` entry, whatever its path form, is also a
+  private read of the agent's own: an agent whose `tools:` admit ingress and
+  egress and that holds one holds the three legs of `NIKA-SEC-009` by itself
+  ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)).
+  The tools an application on a seat brings of its own (a shell, a web
+  search) are outside this reading of `tools:`: the ruling on them is still
+  owed, as it is for the order law.
+- **Evidence.** Each image sent writes one `agent_vision_sent` frame
+  ([17 §Agent vision records](./17-trace.md#agent-vision-records-additive)):
+  its digest, size, type and dimensions, never its bytes. An attempt writes
+  its frames only once every entry is read and within the limits and the
+  seat has advertised image prompts; an attempt refused before that writes
+  none. The width and height come from the image header and are absent when
+  the header cannot be read; the type check applies all the same.
+- **Not measured.** Whether a given application uses the images it receives,
+  and the largest image its adapter takes, are not measured here. A seat may
+  take less than these limits.
+
 ### Harness images · `images:` (normative)
 
 An `agent:` task that runs on an agent application's seat
@@ -3273,6 +3388,7 @@ The engine MUST ·
 - Detect the `nika:done` completion sentinel and exit gracefully
 - Return the final model response as task output
 - Resolve `skills:` at compose time · judge every path against the declared `permits.fs.read` boundary BEFORE opening it (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one) · inject the `## Skills` section in source order exactly as specified above · fail statically (`NIKA-AGENT-003`/`NIKA-AGENT-004`) on a missing or invalid skill file — never start a run with a half-composed context
+- Under `vision:` · refuse at parse an empty list, more than 8 entries, an entry without `source:`, a `source: file` entry without `path:` or with `url:`, a `source: url` entry without `url:` or with `path:`, an empty `path:` or `url:`, and any other key (`NIKA-PARSE`) · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`), reading a path as one file with no glob expansion · fail a symbolic link between the project root and the file (`NIKA-FILE-001`), as for a project file, before the read · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-006`), before the session opens, the limits counted per task and, under `for_each`, per item · read and judge the files again on each attempt · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read, and one `agent_vision_sent` frame per image sent once every entry is read and within the limits and the seat has advertised image prompts (none for a refused attempt) · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · count a `source: file` entry, whatever its path form, as the agent's own private read, so that an agent whose `tools:` admit ingress and egress and that holds one is refused `NIKA-SEC-009` unless a credited gate clears it ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-006` before the first request, at check when the file declares the route (`run.access.protocol`) · refuse a seat that does not advertise image prompts at `initialize` with `NIKA-INFER-001` before the first prompt, as any session that does not advertise what the file asks ([01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative))
 - Under `images:` · make the images received on the task's own session, and only those, the `images` list of `.output` · never open a path the application reports · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when none was received · fail a turn that delivers a fifth image to a save before any write · refuse `images:` on a route without a seat before the first request
 
 ---
@@ -6321,6 +6437,7 @@ these from this file alone.
 | `NIKA-INFER-002` | structured output failed `schema:` validation (after any engine-internal retries) | `validation_error` | false |
 | `NIKA-INFER-004` | the provider spent tokens yet the visible answer is empty — a thinking model ate the budget on its reasoning trace (fail-closed · raise `max_tokens` or use a no-think variant) | `validation_error` | false |
 | `NIKA-INFER-005` | the provider stopped at the output cap (`max_tokens`) — the visible answer is cut: it is preserved at `error.details.partial_output` with the provider's stop reason at `error.details.stop_reason`, and is never the task output nor validated against `schema:` · raise `max_tokens` (the message says whether the task set it or a default applied), or recover the partial through `on_error:` | `budget_error` | false |
+| `NIKA-INFER-006` | the code of the agent vision refusals the chosen route cannot carry as written: an `agent:` task's `vision:` on the engine's own loop, a `source: url` entry of it on a seat, or a reference image past the size limits or of another type ([02 §Reference images](./02-verbs.md#reference-images--vision-normative)) · refused before any prompt, the first two at check when the file declares the route (`run.access.protocol`) · no retry makes the route carry it · a session that does not advertise what the file asks, image prompts included, keeps `NIKA-INFER-001`, as in [01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative) | `validation_error` | false |
 | `NIKA-INFER-003` | the provider reported no token usage for a priced model — the ledger cannot bill the call honestly, so the call fails closed (the usage-absence gate · R3-F1) | `validation_error` | false |
 | `NIKA-EXEC-001` | non-zero exit code (default capture modes · see [02 §exec](./02-verbs.md#exec--shell-command)) | `process_error` | false |
 | `NIKA-EXEC-002` | spawn failure (command not found · permission) | `process_error` | false |
@@ -6333,7 +6450,7 @@ these from this file alone.
 | `NIKA-AGENT-005` | the provider reported no token usage for a priced model — every budget and ledger reads the turn as free, so the loop fails closed (the usage-absence gate · R3-F1) | `budget_error` | false |
 | `NIKA-AGENT-006` | the agent's final message (no tool calls) stopped at the output cap (`max_tokens`) — the cut message is preserved at `error.details.partial_output`, never the task output (the rule of `NIKA-INFER-005`) | `budget_error` | false |
 | `NIKA-AGENT-007` | an `agent:` task declaring `images: { save: }` completed without receiving image bytes on its own session (no image, or only a path the application reported, which is never opened) — the declared file is never left unwritten behind a success ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) | `validation_error` | false |
-| `NIKA-FILE-001` | the path of a project file (a `prompt:`/`system:`/`schema:` `{ file: }`) breaks the path law: a `${{ }}` template or a glob, an absolute path, a backslash, a drive or a URI scheme, a `..` or a hidden segment, or a symbolic link — judged before the read boundary and before any read ([02 §Project files](./02-verbs.md#project-files---file--normative)) | `validation_error` | false |
+| `NIKA-FILE-001` | the path of a project file (a `prompt:`/`system:`/`schema:` `{ file: }`) breaks the path law: a `${{ }}` template or a glob, an absolute path, a backslash, a drive or a URI scheme, a `..` or a hidden segment, or a symbolic link — judged before the read boundary and before any read ([02 §Project files](./02-verbs.md#project-files---file--normative)) · also a symbolic link between the project root and an `agent:` `vision:` file, judged at run before that file is read ([02 §Reference images](./02-verbs.md#reference-images--vision-normative)) | `validation_error` | false |
 | `NIKA-FILE-002` | a project file inside the read boundary is missing, unreadable or not a regular file at compose time — an ungranted path is `NIKA-AUTH-006` / `NIKA-SEC-004` before the file is opened | `validation_error` | false |
 | `NIKA-FILE-003` | a project file is not valid UTF-8 or holds more than 65,536 bytes | `validation_error` | false |
 | `NIKA-MCP-001` | MCP server not configured / not reachable at call time | `tool_error` | engine-assessed |
@@ -6343,10 +6460,10 @@ these from this file alone.
 | `NIKA-SEC-003` | run-recursion bound — nested-run depth exceeded OR self-launching workflow | `security_error` | false |
 | `NIKA-SEC-004` | effect outside the declared `permits:` capability boundary (fs/net/exec/tool · [01 §permits](./01-envelope.md#permits--optional--the-declared-capability-boundary)) · ⚠️ **`env` is the fifth category since D-2026-08-11-N22 and this code does NOT yet cover it** — measured 2026-08-11 on the shipped binary: an in-process expression reads the ambient environment under an absent `permits:` block and under an explicit empty `permits.env`, and the static check reports the body as pure compute. Stated as an obligation, not a guarantee: a spec that listed `env` here before the engine enforced it would be the parallel-list defect this vocabulary exists to prevent · ✅ **the measured hole is CLOSED since 2026-08-15** — re-measured that day on the same three authority shapes (absent block · explicit empty `permits.env` · granted `permits.env`): all three now REFUSE at `nika check` with `NIKA-VAR-005`, naming the class the program reached for. The remedy is D-2026-08-11-N26's SUBTRACTION, not coverage by this code: `env` is withheld from the function set every jq seam compiles with, so the program never becomes runnable. The first half of the ⚠️ therefore STANDS — this code still does not make `env` a boundary category — while the evidence sentence behind it no longer holds | `security_error` | false |
 | `NIKA-SEC-005` | SSRF block — a `nika:fetch`/`nika:notify` URL resolves to a loopback/private/link-local/metadata target (the always-on engine floor · independent of `permits:`, with ONE carve-out: an exact loopback literal in `permits.net.http` declassifies the floor for that host only · [01 §permits](./01-envelope.md#permits--optional--the-declared-capability-boundary)) | `security_error` | false |
-| `NIKA-SEC-006` | secret flow — a `secrets.<name>` value reaches an unsanctioned sink (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` `vision:` entry), or reaches a **route field** whatever its `egress:` (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress route fields](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) · the diagnostic carries the **taint path** + the exact `egress:` clause that would sanction a send, or the field a route names ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative) · rules in [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | `security_error` | false |
+| `NIKA-SEC-006` | secret flow — a `secrets.<name>` value reaches an unsanctioned sink (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` or `agent:` `vision:` entry), or reaches a **route field** whatever its `egress:` (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress route fields](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) · the diagnostic carries the **taint path** + the exact `egress:` clause that would sanction a send, or the field a route names ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative) · rules in [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | `security_error` | false |
 | `NIKA-SEC-007` | secret egress — a tainted value reaches the workflow boundary (`outputs:` · where a result leaves the run) · the diagnostic carries the taint path ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative)) | `security_error` | false |
 | `NIKA-SEC-008` | a `nika:fetch` whose RESOLVED URL path names a data-as-code class — matched case-insensitively on the final extension; the diagnostic names the class and both repairs ([10 §authority](./10-authority.md)) | `security_error` | false |
-| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled), the untrusted content **reaches** an egress-capable task's effect surface (a realized flow · an `agent:` whose own whitelist admits ingress, a private read (`nika:read` · `nika:grep` · `nika:glob` · `nika:edit`) and egress realizes that flow by itself: one loop reads the private files and the untrusted content into one context and can send both out, so it is its own source and its own sink), and no credited human gate dominates it: a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
+| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled), the untrusted content **reaches** an egress-capable task's effect surface (a realized flow · an `agent:` whose own whitelist admits ingress and egress, and that holds a private read of its own (`nika:read` · `nika:grep` · `nika:glob` · `nika:edit` in that whitelist, or a `source: file` entry of its `vision:`, whatever its path form), realizes that flow by itself: one loop reads the private files and the untrusted content into one context and can send both out, so it is its own source and its own sink), and no credited human gate dominates it: a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
 | `NIKA-SEC-010` | the approval-capability law is violated (NEP-0013 · the 6th invariant) — a rate-limited approval burst (`approval.rate_limited` · the N+1th distinct mint of a run, never a queue) · an approval whose resolved content hash differs from the shown hash (`approval.content_mismatch`) · a ticket replayed outside its run/step/hash scope (`approval.scope_mismatch`) · or the static heterogeneous-batch refusal (one prompt whose descendant closure unleashes two or more of `exec · write · net`) | `security_error` | false |
 | `NIKA-SEC-011` | preview-commit divergence — the commit digest recomputed at the sink over the exact bytes about to fire differs from the preview digest judged at resolution (one bit of rendered argv · a permuted context field · a mutated tool argument) · the step refuses fail-closed and the receipt carries `divergence: {preview, commit}` — judged = executed at the action scale (NEP-0015 · F-P6) | `security_error` | false |
 | `NIKA-SEC-012` | unordered shared mutations — two tasks incomparable in the DAG closure whose `nika:write`/`nika:edit`/`nika:remove_file` targets or `agent:` `images.save` targets (the save path and its `-2`, `-3`, `-4` siblings · [02 §Harness images](./02-verbs.md#harness-images--images-normative)) collide (a literal path in lexical normal form · a whole bare `const`/`inputs` reference with a string const value or string input default, keyed by that string's lexical normal form · otherwise that reference's own immutable binding identity, distinct from file names) with no precedence path (`with:` · `group` fold · `after:` other than `unwind`) to serialize them, or a `for_each` fan mutating one known path · parallelism is safe exactly where the mutations are provably disjoint (NEP-0014 law 1 · F-P15) | `security_error` | false |
@@ -8523,7 +8640,7 @@ never a parallel list):
 
 | Effect category | Carried by | Granted by |
 |---|---|---|
-| `fs` (read · write) | `nika:read` · `nika:grep` · `nika:write` · `nika:edit` · `nika:remove_file` (write · no read) · file-writing media builtins · the files whose content reaches a model provider (an `infer:` `vision:` file · a `skills:` entry · a `{ file: }` project file · read) · an `agent:` `images.save` (write) | `permits.fs.read` / `permits.fs.write` (path globs) |
+| `fs` (read · write) | `nika:read` · `nika:grep` · `nika:write` · `nika:edit` · `nika:remove_file` (write · no read) · file-writing media builtins · the files whose content reaches a model provider or an agent application (an `infer:` or `agent:` `vision:` file · a `skills:` entry · a `{ file: }` project file · read) · an `agent:` `images.save` (write) | `permits.fs.read` / `permits.fs.write` (path globs) |
 | `net` | `nika:fetch` · `nika:notify` (webhook) · any URL-reaching builtin | `permits.net.http` (host allowlist · SSRF floor beneath) |
 | `exec` | the `exec:` verb | `permits.exec` (`false` · `true` · program allowlist) |
 | `tools` | the `invoke:` verb surface | `permits.tools` (id globs) |
@@ -8552,7 +8669,13 @@ Two derived facts the engine computes and no author writes:
   neither it is **pure compute**: zero required effects (provider egress,
   a `vision:` URL the provider fetches included, is governed by the secrets
   flow rules, not by a capability category: a secret in any `vision:` entry
-  is the `infer` sink's, `NIKA-SEC-006` unless sanctioned).
+  is the `infer` sink's, `NIKA-SEC-006` unless sanctioned). An `agent:`
+  task's `vision:` files are `fs` reads the same way
+  ([02 §Reference images](./02-verbs.md#reference-images--vision-normative)):
+  each is judged by `permits.fs.read` before it is opened, and at run each
+  read's decision writes one `permit_checked` frame
+  ([17](./17-trace.md#the-permit-witness-normative--required--nep-0007)); a
+  secret in one of its entries is the `agent` sink's.
 - **The workflow's needed boundary** — the union of its tasks' required
   effects, as a `permits:` block (`nika check --infer-permits` prints
   it; the round-trip law holds: the inferred block re-checks clean).
@@ -8854,7 +8977,19 @@ upstream of the agent, and the agent tests its answer (`with: { go:
 `core/authority/059-agent-holding-the-three-legs-choice-gate-untested-refused`
 (refused: a `choice` gate the agent only waits on is credited nowhere).
 Its whitelist is read with the [02](./02-verbs.md#tool-whitelist--glob-semantics)
-matcher, as the order law reads it.
+matcher, as the order law reads it. A `source: file` entry of its `vision:`
+([02 §Reference images](./02-verbs.md#reference-images--vision-normative)),
+whatever its path form, is a private read of the agent's own, as a read tool
+in that whitelist is, because the engine puts the file's bytes in the
+agent's context before its first prompt: an agent whose whitelist admits
+ingress and egress and that holds one holds the three legs by itself, and
+the same credited gate clears it
+(`core/authority/065-agent-vision-file-with-fetch-refused` and
+`core/authority/067-agent-vision-rendered-path-with-fetch-refused` refused,
+`core/authority/066-agent-vision-file-with-fetch-gated-passes` clean). The
+tools an application on a seat brings of its own (a shell, a web search)
+are outside this reading of `tools:`: the ruling on them is still owed, as
+it is for the order law above.
 
 ## Secret flow refusals carry their codes (normative)
 
@@ -10575,7 +10710,7 @@ re-meant:
 `permit_checked` · `lift` · `run_sealed` ·
 `agent_tools_selected` · `agent_nudge` · `agent_stalled` ·
 `agent_compose_checked` · `agent_budget_checkpoint` · `agent_image_observed` ·
-`agent_tool_call_observed`
+`agent_tool_call_observed` · `agent_vision_sent`
 
 Per-task terminal frames carry the task's witness fields (the observed
 `task_completed`: `task` · `note` · `duration_ms` · `def_hash` ·
@@ -10671,6 +10806,35 @@ limits for an individual oversized row, a task output or the whole journal;
 it never truncates rows to manufacture complete evidence. Inline tables
 remain valid. An older verifier can ignore the new kind and still check
 the chain; an older item reader may report the paged table as unrecorded.
+
+### Agent vision records (additive)
+
+`agent_vision_sent` is diagnostic Agent-class evidence: one frame per image
+an `agent:` task's `vision:` sends
+([02 §Reference images](./02-verbs.md#reference-images--vision-normative)),
+per attempt. An attempt writes its frames only once every entry is read and
+within the limits and the seat has advertised image prompts, before its
+first prompt. An attempt refused before that point (a read, a limit, a type,
+the route or the seat's `initialize`) writes no `agent_vision_sent` frame:
+the `permit_checked` frames of the reads it made remain. A frame is never a
+permission decision: the read's decision is its `permit_checked` frame.
+Each frame carries `task`, `attempt`, optional `iteration` (the item's
+index, inside a `for_each`), and `vision_image`: one compact JSON object,
+serialized as JSON text, with these keys.
+
+| Key | Meaning |
+|---|---|
+| `schema` | `nika/agent-vision-image@1` |
+| `index` | the entry's place in `vision:`, counted from 0 |
+| `path` | for a file inside the project, its path relative to the project root, as rendered and normalized; for any other file, its file name only. Never an absolute host path. Every run secret in it is masked as `***` |
+| `sha256` | the digest of the bytes sent |
+| `size_bytes` | their size |
+| `mime_type` | the type read from the bytes: `image/png` · `image/jpeg` · `image/gif` · `image/webp` |
+| `width` · `height` | from the image header · absent when the header cannot be read (the type is still read from the bytes) |
+| `block` | the content block that carried it: `image` |
+
+A frame never holds the image's bytes. A reader that does not know the kind
+ignores it and still checks the chain.
 
 ### Harness image observations (additive)
 

@@ -23,10 +23,11 @@ Three legs, read off the DECLARED boundary and the task graph
   only and does not apply); an `exec:` is ALSO tainted when a tainted
   data ancestor feeds it OR a tainted WRITER ran earlier under a declared
   `fs.read` (the file-mediated channel a static argv scan cannot see); an
-  `agent:` whose OWN whitelist admits ingress, a private read
-  (`PRIVATE_READ_BUILTINS`) and egress is tainted by itself — one loop
-  reads both into one context and can send both out, so it is its own
-  source and its own sink.
+  `agent:` whose OWN whitelist admits ingress and egress, and that holds
+  a private read of its own (a `PRIVATE_READ_BUILTINS` tool in that
+  whitelist, or a `source: file` entry in its `vision:`), is tainted by
+  itself — one loop reads both into one context and can send both out,
+  so it is its own source and its own sink.
 - ③ external egress · `permits.net.http` non-empty, OR a declared
   `fs.write` glob escapes the workspace (absolute · `~` · a preserved
   leading `..` after lexical normalization), OR `permits.exec` enabled.
@@ -262,16 +263,43 @@ def _whitelist_admits(tools, targets: set[str], mcp: bool = True) -> bool:
             or (mcp and whitelist_may_admit_mcp(tools)))
 
 
+def vision_names_file(action) -> bool:
+    """An agent's `vision:` holds a `source: file` entry, whatever its path
+    form (02 §Reference images): the engine reads the file and puts its
+    bytes in the agent's context before the first prompt, so the entry is a
+    private read of the agent's own, as a read tool in its whitelist is. A
+    `source: url` entry is never one: the engine reads no file for it."""
+    vision = action.get("vision") if isinstance(action, dict) else None
+    return isinstance(vision, list) and any(
+        isinstance(e, dict) and e.get("source") == "file" for e in vision)
+
+
+def agent_private_read(task: dict) -> str | None:
+    """Where an `agent:` gets a private read of its own: "whitelist" (a
+    `PRIVATE_READ_BUILTINS` tool it admits), "vision" (a `source: file`
+    entry in its `vision:`, whatever its path form), or None. The tools an
+    application on a seat brings of its own (a shell, a web search) are not
+    read here: the ruling on them is owed (spec 10)."""
+    action = task.get("agent") if isinstance(task, dict) else None
+    tools = action.get("tools") if isinstance(action, dict) else None
+    if _whitelist_admits(tools, PRIVATE_READ_BUILTINS, mcp=False):
+        return "whitelist"
+    if vision_names_file(action):
+        return "vision"
+    return None
+
+
 def agent_holds_three_legs(task: dict) -> bool:
-    """An `agent:` whose own whitelist admits ingress, a private read and
-    egress: one loop reads private files and untrusted content into one
-    context and can send both out, so its effect is tainted by itself (its
-    own source and its own sink)."""
+    """An `agent:` whose own whitelist admits ingress and egress, and that
+    holds a private read of its own (`agent_private_read`): one loop reads
+    private data and untrusted content into one context and can send both
+    out, so its effect is tainted by itself (its own source and its own
+    sink)."""
     action = task.get("agent") if isinstance(task, dict) else None
     tools = action.get("tools") if isinstance(action, dict) else None
     return (_whitelist_admits(tools, {INGRESS_BUILTIN})
-            and _whitelist_admits(tools, PRIVATE_READ_BUILTINS, mcp=False)
-            and _whitelist_admits(tools, EGRESS_BUILTINS))
+            and _whitelist_admits(tools, EGRESS_BUILTINS)
+            and agent_private_read(task) is not None)
 
 
 def _verb_of(task: dict):
@@ -697,10 +725,16 @@ def trifecta_errors(doc) -> list[dict]:
                for g in dom[i]):
             continue
         src = eff_origin[i]
-        itself = (f" · `{tid}` is an `agent:` whose own whitelist admits "
-                  f"ingress, a private read and egress: it is its own source "
-                  f"and its own sink"
-                  if src == tid and verbs[i] == "agent" else "")
+        itself = ""
+        if src == tid and verbs[i] == "agent":
+            itself = (f" · `{tid}` is an `agent:` whose own whitelist admits "
+                      f"ingress, a private read and egress: it is its own "
+                      f"source and its own sink"
+                      if agent_private_read(order[i][1]) == "whitelist" else
+                      f" · `{tid}` is an `agent:` whose own whitelist admits "
+                      f"ingress and egress, and whose `vision:` holds a "
+                      f"`source: file` entry, whatever its path form (a "
+                      f"private read): it is its own source and its own sink")
         errs.append({
             "code": "NIKA-SEC-009", "namespace": "NIKA-SEC",
             "category": "security_error", "task": tid, "source": src,

@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "category": "security_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · §Vision inputs · a declared block whose fs.read admits no path refuses a rendered reference image path at check · an fs.write grant, which images.save uses, never admits a read · the agent twin of 053."
+}

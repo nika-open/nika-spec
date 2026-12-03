@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# A path names one file and is never expanded: "./refs/*.png" is a file
+# whose name holds a star, which the grant for ./refs/plan.png does not admit.
+nika: agent-vision-star-path-is-literal
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  fs: { read: ["./refs/plan.png"] }
+tasks:
+  look:
+    agent:
+      prompt: "Describe the attached plan."
+      vision:
+        - source: file
+          path: "./refs/*.png"
