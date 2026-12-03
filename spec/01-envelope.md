@@ -730,6 +730,7 @@ run:
     protocol: acp           # api | acp
     fallback: none          # none · also what an omitted fallback means
     service_tier: fast      # standard | fast · omitted keeps the route's default
+    profile: draw           # a named profile the application defines · acp only · optional
   reasoning:                # optional
     effort: high            # the EXACT native value the route offers
 ```
@@ -744,7 +745,7 @@ default tier and effort (the status quo). Each key is optional on its own: an
 absent key leaves its dimension exactly as it was. The key set is closed
 (`{entropy, clock, access, reasoning}` only — a typo'd declaration is refused
 in both parse modes, like `permits:`), and so are the nested sets
-(`access: {via, protocol, fallback, service_tier}` · `reasoning: {effort}`).
+(`access: {via, protocol, fallback, service_tier, profile}` · `reasoning: {effort}`).
 
 - **`entropy: { seeded: N }`** forces the deterministic seams and pins the
   run's seed: two runs of the same file with the same `N` produce
@@ -784,6 +785,7 @@ configuration, never in the file.
 | `access.protocol` | `api` \| `acp` | `api` · the route's inference API · `acp` · an Agent Client Protocol session with an agent application · there is no third value |
 | `access.fallback` | `none` | the declared selection is exact · an omitted `fallback` means `none` once `access:` is declared |
 | `access.service_tier` | `standard` \| `fast` | the serving speed asked of the route · `fast` is its faster tier for the selected model, `standard` its regular one · omitted, the route keeps its own default, which may stay unknown |
+| `access.profile` | kebab-case name | a named profile the selected agent application itself defines (an agent, with its tools, instructions and defaults), run for the session in place of the application's default · `protocol: acp` only · omitted, the application's default |
 | `reasoning.effort` | nonempty string | the EXACT native value the selected route advertises for the selected model |
 
 An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
@@ -820,6 +822,24 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   route offers, so the tier is judged against the options offered AFTER
   both are selected. Omitted, the route keeps its own default tier, which
   may be either and may remain unknown · omission is not `standard`.
+- **A named profile, the application's own.** `profile` names a profile
+  that the selected agent application itself defines in its own
+  configuration: an Antigravity custom agent, a Claude Code agent, a Codex
+  profile. The specification freezes no format for that definition, and the
+  engine never writes, edits or synthesizes one: the definition stays the
+  application's, and the workflow names it. Only an agent application
+  reached over `acp` can run a named profile: `profile` with
+  `protocol: api` is refused statically, and with `protocol` omitted it
+  selects `acp`. A route that offers no named profiles, or that does not
+  define the named one, is refused before inference with a diagnostic
+  naming the field: the name is never ignored and never replaced by the
+  application's default. The model, the effort and the tier are judged
+  against what the session offers once the profile is applied, since a
+  profile can narrow them. The name is applied the way the route offers it
+  (a launch option of the application, or a session selection method),
+  before the first prompt. Where the session reports the profile it runs,
+  the report is read back and a mismatch is refused; where it does not, the
+  record says the profile was requested, never that it was confirmed.
 - **Native effort, never translated.** The value is forwarded as the
   selected route's own option. There is no universal effort scale: a value
   is not an alias of another route's value, and an engine MUST NOT map,
@@ -831,10 +851,12 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   check`) is the shape only: the closed key sets, string values, a
   nonempty ASCII kebab-case `via`, a nonempty `effort` without surrounding
   whitespace (the Unicode White_Space property · inner characters stay as
-  written), the `protocol`, `fallback` and `service_tier` enums, no
-  template · a violation is `NIKA-PARSE` · `validation_error`. Whether a
-  route exists, speaks the protocol, serves the model or offers the tier
-  or the effort is a runtime fact. The engine discovers it (an ACP handshake or a capability query is
+  written), the `protocol`, `fallback` and `service_tier` enums, a
+  nonempty ASCII kebab-case `profile` that does not sit beside
+  `protocol: api`, no template · a violation is `NIKA-PARSE` ·
+  `validation_error`. Whether a route exists, speaks the protocol, serves
+  the model, defines the named profile or offers the tier or the effort is a
+  runtime fact. The engine discovers it (an ACP handshake or a capability query is
   discovery, not inference) and MUST refuse a selection it cannot honor
   exactly before any inference request is sent — no prompt, no API
   inference call — with a diagnostic naming the failed field, the requested

@@ -292,6 +292,10 @@
           "type": "object",
           "additionalProperties": false,
           "minProperties": 1,
+          "not": {
+            "required": ["profile", "protocol"],
+            "properties": { "protocol": { "const": "api" } }
+          },
           "description": "How the run reaches its model, and the service tier it asks of that route · dimensions distinct from the model's identity (`model:` stays the `<provider>/<name>` string). Every key is optional; an empty declaration selects nothing and is refused. This shape is the whole static contract: whether the route exists, speaks the protocol, serves the model or offers the tier is judged by the engine before any inference, never by this schema (spec/01-envelope.md §run).",
           "properties": {
             "via": {
@@ -318,6 +322,11 @@
                 "fast"
               ],
               "description": "The serving speed asked of the route · standard (the route's regular tier) · fast (its faster tier, where the route offers one for the selected model). The one closed vocabulary of this declaration: a route binds each word to its own native control and the engine applies that control exactly, or refuses before inference. A word is never translated into another model, another effort or another route's control, and fast is never served as standard. Omitted, the route keeps its own default tier, which may be either and may stay unknown: omission is not standard. A route's native words (`on` · `off` · a boolean) are not values here. There is no third value."
+            },
+            "profile": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])",
+              "description": "A named profile the selected agent application itself defines (an Antigravity custom agent, a Claude Code agent, a Codex profile), run for the session in place of its default · ASCII kebab-case, nothing after it · acp only: refused beside protocol: api · the engine never writes the definition and refuses a route that does not define the name before inference, never falling back to the default. A literal, never a `${{ }}` template."
             }
           }
         },
