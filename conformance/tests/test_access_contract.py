@@ -28,11 +28,11 @@ SCHEMA = json.loads((ROOT / "schemas/workflow.schema.json").read_text(encoding="
 ENVELOPE = ROOT / "conformance/tests/core/envelope"
 HARNESS = ROOT / "conformance/tests/runtime/access-harness"
 FIRST_ACCESS_FIXTURE = 33
-# An access fixture is one whose document declares the `run:` block, an `access:` key or a
-# `service_tier:` key wherever it was written (a misplaced one has no `run:` line): the
-# envelope's later fixtures for other laws (the retired version tag, a withdrawn secret source)
-# are not the access contract's to cite.
-ACCESS_SUBJECT = re.compile(r"^\s*(run|access|service_tier):", re.M)
+# An access fixture is one whose document declares the `run:` block, an `access:` key, a
+# `service_tier:` key or a `profile:` key wherever it was written (a misplaced one has no
+# `run:` line): the envelope's later fixtures for other laws (the retired version tag, a
+# withdrawn secret source) are not the access contract's to cite.
+ACCESS_SUBJECT = re.compile(r"^\s*(run|access|service_tier|profile):", re.M)
 ENVELOPE_KEYS = {"nika", "model", "inputs", "const", "secrets", "permits", "run", "tasks", "outputs"}
 ACCESS_LAWS = {"LAW-SURFACE-0503", "LAW-GRAMMAR-0502", "LAW-GRAMMAR-0503", "LAW-CONF-0501"}
 # The reference engine's execution-access family (NIKA-1800..1849). An admission
@@ -46,9 +46,12 @@ MODEL_ID = re.compile(r"^[a-z][a-z0-9-]*/\S+$")
 VERBS = ("infer", "exec", "invoke", "agent")
 
 ROUTE_KEYS = {"acp", "cli", "api"}
-ACP_KEYS = {"available", "config", "readback", "default_model", "models", "prompt"}
+ACP_KEYS = {"available", "config", "readback", "default_model", "models", "prompt", "profiles",
+            "profile_report"}
 OFFER_KEYS = {"effort", "service_tier"}
-APPLIED_KEYS = {"model", "effort", "service_tier"}
+# A named profile the application defines: what its session offers once applied.
+PROFILE_KEYS = {"models", "default_model"}
+APPLIED_KEYS = {"model", "effort", "service_tier", "profile"}
 OBSERVED_KEYS = {"acp_config_before_first_prompt", "acp_prompts", "api_inference_requests",
                  "cli_invocations"}
 # A declared service tier keeps six facts apart: the language word requested, the native values
@@ -56,15 +59,25 @@ OBSERVED_KEYS = {"acp_config_before_first_prompt", "acp_prompts", "api_inference
 # witness states (the tier carried on the turn, the tier the provider reports).
 TIER_FACTS = {"requested_service_tier", "offered_service_tier", "transmitted_service_tier",
               "configured_service_tier", "turn_service_tier", "effective_service_tier"}
+# A named profile keeps four: the name requested, the name sent, the name the session
+# reported, and whether that evidence confirms the profile or only requested it.
+PROFILE_FACTS = {"requested_profile", "transmitted_profile", "configured_profile",
+                 "profile_evidence"}
 RECEIPT_KEYS = {"access_via", "protocol", "requested_model", "requested_effort",
                 "transmitted_model", "transmitted_effort", "configured_model",
-                "configured_effort", "model_evidence", "responding_model"} | TIER_FACTS
+                "configured_effort", "model_evidence", "responding_model"} | TIER_FACTS \
+    | PROFILE_FACTS
 # The language's two words (01 §run), and the native value each route of the reference binding
 # table gives them over ACP (runtime/access-harness/README.md): codex reads `fast` as its
 # `fast-mode` option set to `on`, and `standard` as that option set to `off`. A route absent
 # from this table binds no tier, and neither does any route over its inference API.
 TIER_WORDS = ("standard", "fast")
 TIER_BINDING = {"codex": {"standard": "off", "fast": "on"}}
+# How each route of the reference binding table applies a named profile over ACP: antigravity
+# launches its ACP server with the name (`agy acp --agent <name>`). A route absent from this
+# table runs no named profile. Whether a session reports the profile it runs is a session
+# premise (`acp.profile_report`), not a binding fact.
+PROFILE_BINDING = {"antigravity": "launch"}
 
 
 def laws() -> dict:
@@ -121,27 +134,26 @@ def shape_errors(run: dict, expected: dict) -> list[str]:
                 if "readback" in acp and (acp.get("config") != "options"
                                           or acp["readback"] not in {"confirmed", "unconfirmed"}):
                     errors.append(f"{via}.acp.readback is confirmed|unconfirmed, options only")
-                models = acp.get("models")
-                if not isinstance(models, dict) or not models:
-                    errors.append(f"{via}.acp.models must be a nonempty object")
-                else:
-                    for model, offer in models.items():
-                        if not MODEL_ID.match(model):
-                            errors.append(f"{via}.acp.models: {model!r} is not <provider>/<name>")
-                        errors += closed(offer, OFFER_KEYS, f"{via}.acp.models.{model}")
-                        efforts = offer.get("effort") if isinstance(offer, dict) else None
-                        if not isinstance(efforts, list) or any(
-                                not isinstance(e, str) or not e for e in efforts):
-                            errors.append(f"{via}.acp.models.{model}.effort must list nonempty strings")
-                        tiers = offer.get("service_tier", []) if isinstance(offer, dict) else []
-                        if (not isinstance(tiers, list) or any(t not in TIER_WORDS for t in tiers)
-                                or len(set(tiers)) != len(tiers)):
-                            errors.append(f"{via}.acp.models.{model}.service_tier lists standard, "
-                                          "fast or both, once each")
-                        elif tiers and acp.get("config") == "legacy":
-                            errors.append(f"{via}.acp: a legacy session offers no service tier")
+                legacy = acp.get("config") == "legacy"
+                errors += offer_errors(acp.get("models"), f"{via}.acp", legacy)
                 if "default_model" in acp and not MODEL_ID.match(str(acp["default_model"])):
                     errors.append(f"{via}.acp.default_model is not <provider>/<name>")
+                profiles = acp.get("profiles", {"absent": {}})
+                if not isinstance(profiles, dict) or not profiles:
+                    errors.append(f"{via}.acp.profiles must be a nonempty object")
+                elif "profiles" in acp:
+                    for name, offer in profiles.items():
+                        label = f"{via}.acp.profiles.{name}"
+                        if not KEBAB.match(name):
+                            errors.append(f"{via}.acp.profiles: {name!r} is not kebab-case")
+                        errors += closed(offer, PROFILE_KEYS, label)
+                        if isinstance(offer, dict) and "models" in offer:
+                            errors += offer_errors(offer["models"], label, legacy)
+                        if isinstance(offer, dict) and "default_model" in offer \
+                                and not MODEL_ID.match(str(offer["default_model"])):
+                            errors.append(f"{label}.default_model is not <provider>/<name>")
+                if acp.get("profile_report", "applied") not in {"applied", "default"}:
+                    errors.append(f"{via}.acp.profile_report is applied or default")
                 if acp.get("prompt", "completes") not in {"completes", "session_dies"}:
                     errors.append(f"{via}.acp.prompt must be completes or session_dies")
         for side, flag, extra in (("cli", "available", set()), ("api", "configured", {"responder"})):
@@ -171,6 +183,36 @@ def shape_errors(run: dict, expected: dict) -> list[str]:
     return errors
 
 
+def offer_errors(models, label: str, legacy: bool) -> list[str]:
+    """A session's model offer: each model with its efforts and, in the language's words,
+    its tiers."""
+    if not isinstance(models, dict) or not models:
+        return [f"{label}.models must be a nonempty object"]
+    errors = []
+    for model, offer in models.items():
+        if not MODEL_ID.match(model):
+            errors.append(f"{label}.models: {model!r} is not <provider>/<name>")
+        errors += closed(offer, OFFER_KEYS, f"{label}.models.{model}")
+        efforts = offer.get("effort") if isinstance(offer, dict) else None
+        if not isinstance(efforts, list) or any(not isinstance(e, str) or not e for e in efforts):
+            errors.append(f"{label}.models.{model}.effort must list nonempty strings")
+        tiers = offer.get("service_tier", []) if isinstance(offer, dict) else []
+        if (not isinstance(tiers, list) or any(t not in TIER_WORDS for t in tiers)
+                or len(set(tiers)) != len(tiers)):
+            errors.append(f"{label}.models.{model}.service_tier lists standard, fast or both, "
+                          "once each")
+        elif tiers and legacy:
+            errors.append(f"{label}: a legacy session offers no service tier")
+    return errors
+
+
+def session_offer(acp: dict, profile) -> dict:
+    """What the session offers once the named profile is applied: the profile's own
+    models, else the application's (01 §run · judged once the profile is applied)."""
+    offer = acp.get("profiles", {}).get(profile, {}) if profile else {}
+    return offer.get("models", acp["models"])
+
+
 def infer_grade(attestation) -> bool:
     return (isinstance(attestation, dict) and attestation.get("single_turn") is True
             and attestation.get("no_implicit_tools") is True
@@ -188,8 +230,10 @@ def predict(workflow: dict, run: dict) -> tuple[str, dict]:
     declared = workflow.get("run", {})
     access = declared.get("access", {})
     effort = declared.get("reasoning", {}).get("effort")
-    tier = access.get("service_tier")
-    model, via, protocol = workflow.get("model"), access.get("via"), access.get("protocol")
+    tier, profile = access.get("service_tier"), access.get("profile")
+    # A profile with the protocol omitted selects acp (01 §run).
+    model, via = workflow.get("model"), access.get("via")
+    protocol = access.get("protocol", "acp" if profile is not None else None)
     verbs = [verb for task in workflow["tasks"].values() for verb in VERBS if verb in task]
     model_tasks = sum(verb in {"infer", "agent"} for verb in verbs)
     route = run["access_routes"].get(via)
@@ -200,13 +244,15 @@ def predict(workflow: dict, run: dict) -> tuple[str, dict]:
         return "admission", {"reason": "a launch option contradicts the declared route"}
     if route is None:
         return "admission", {"reason": "the declared route is not staged"}
+    if protocol == "api" and profile is not None:
+        return "static", {"reason": "a profile beside protocol: api is refused statically"}
     if protocol == "api":
         if not route.get("api", {}).get("configured"):
             return "admission", {"reason": "the route does not speak api here"}
         if tier is not None:
             return "admission", unbound
         return "run", {"protocol": "api", "via": via, "model": model, "effort": effort,
-                       "tier": None, "responder": route["api"].get("responder"),
+                       "tier": None, "profile": None, "responder": route["api"].get("responder"),
                        "api": model_tasks, "acp": 0, "cli": 0}
     if protocol != "acp":
         raise ValueError("an access-selection fixture declares api or acp")
@@ -219,14 +265,21 @@ def predict(workflow: dict, run: dict) -> tuple[str, dict]:
         return "admission", {"reason": "infer: has no attested ACP one-shot on this route"}
     if tier is not None and binding is None:
         return "admission", unbound
-    if model not in acp["models"]:
+    if profile is not None and via not in PROFILE_BINDING:
+        return "admission", {"reason": "the route offers no named profile"}
+    # A profile is applied first; the application runs no session for one it does not
+    # define, and never its default instead.
+    if profile is not None and profile not in acp.get("profiles", {}):
+        return "session", {"reason": "the application does not define the named profile"}
+    models = session_offer(acp, profile)
+    if model not in models:
         return "session", {"reason": "the session does not advertise the model"}
     if effort is not None and (acp["config"] == "legacy"
-                               or effort not in acp["models"][model]["effort"]):
+                               or effort not in models[model]["effort"]):
         return "session", {"reason": "the selected model is not offered this effort"}
     # The tier is judged last, against what the SELECTED model offers. A session
     # that only acknowledges a model request exposes no option to apply one with.
-    offered = acp["models"][model].get("service_tier", [])
+    offered = models[model].get("service_tier", [])
     if tier is not None and acp["config"] == "legacy":
         return "session", {"reason": "a session that only acknowledges cannot apply a service tier"}
     if tier is not None and tier not in offered:
@@ -234,8 +287,14 @@ def predict(workflow: dict, run: dict) -> tuple[str, dict]:
     configured = acp["config"] == "options"
     if configured and acp.get("readback", "confirmed") == "unconfirmed":
         return "session", {"reason": "the read-back configuration does not hold the selection"}
+    # Where the session reports the profile it runs, the report is read back.
+    report = acp.get("profile_report")
+    if profile is not None and report == "default":
+        return "session", {"reason": "the session reports a profile other than the one applied"}
     return "run", {
         "protocol": "acp", "via": via, "model": model, "effort": effort,
+        "profile": profile, "profile_reported": report == "applied",
+        "profiles_defined": bool(acp.get("profiles")),
         "tier": tier, "tier_offered": offered, "tier_values": binding or {},
         "configured": configured, "responder": None,  # an ACP session names no responder
         "dies": acp.get("prompt", "completes") == "session_dies",
@@ -266,6 +325,9 @@ def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
     admission = expected.get("admission", {})
     zero = {"acp_prompts": 0, "api_inference_requests": 0, "cli_invocations": 0}
     diffs = []
+    if plane == "static":
+        return [f"the file is refused before any run ({facts['reason']}) · no runtime fixture "
+                "holds it"]
     if plane == "admission":
         if admission.get("accepted") is not False:
             diffs.append(f"premises refuse at admission ({facts['reason']}) · fixture claims otherwise")
@@ -297,7 +359,8 @@ def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
         # A declared tier is held in the language's word; a session default is never applied.
         applied = {"model": facts["model"],
                    **({"effort": facts["effort"]} if facts["effort"] else {}),
-                   **({"service_tier": tier} if tier else {})}
+                   **({"service_tier": tier} if tier else {}),
+                   **({"profile": facts["profile"]} if facts["profile"] else {})}
         if observed.get("acp_config_before_first_prompt") != applied:
             diffs.append(f"the peer holds {applied} before its first prompt")
     elif "acp_config_before_first_prompt" in observed:
@@ -306,10 +369,18 @@ def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
     # A run that declares no tier records none: every tier fact is unknown. The
     # scripted peer witnesses neither the turn nor the provider, so those two
     # stay unknown for a declared tier as well.
+    # A run that names no profile records none. A named one is requested and sent as
+    # written; only the session's own report configures it, and only that confirms it.
+    profile = facts["profile"]
+    reported = profile is not None and facts.get("profile_reported")
     want = {"access_via": facts["via"], "protocol": facts["protocol"],
             "requested_model": facts["model"], "requested_effort": facts["effort"],
             "transmitted_model": facts["model"], "responding_model": facts["responder"],
-            **dict.fromkeys(TIER_FACTS), "requested_service_tier": tier}
+            **dict.fromkeys(TIER_FACTS), "requested_service_tier": tier,
+            "requested_profile": profile, "transmitted_profile": profile,
+            "configured_profile": profile if reported else None,
+            "profile_evidence": None if profile is None
+            else "confirmed" if reported else "requested"}
     if facts["protocol"] == "acp":
         confirmed = facts["configured"]
         want.update({
@@ -339,6 +410,12 @@ def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
                 "requested_service_tier", "transmitted_service_tier"} <= set(receipt):
             diffs.append("a tier offered and not declared: the receipt states that none was "
                          "requested and none travelled")
+        if profile and not PROFILE_FACTS <= set(receipt):
+            diffs.append("a fixture that honors a named profile keeps its four facts apart")
+        if not profile and facts["profiles_defined"] and not {
+                "requested_profile", "transmitted_profile"} <= set(receipt):
+            diffs.append("profiles defined and none named: the receipt states that none was "
+                         "requested and none travelled")
     return diffs
 
 
@@ -358,10 +435,23 @@ class SchemaShape(unittest.TestCase):
         self.assertIs(access["additionalProperties"], False)
         self.assertEqual(access["minProperties"], 1)
         self.assertNotIn("required", access)
-        self.assertEqual(set(access["properties"]), {"via", "protocol", "fallback", "service_tier"})
+        self.assertEqual(set(access["properties"]),
+                         {"via", "protocol", "fallback", "service_tier", "profile"})
         self.assertEqual(access["properties"]["protocol"]["enum"], ["api", "acp"])
         self.assertEqual(access["properties"]["fallback"]["enum"], ["none"])
         self.assertEqual(access["properties"]["via"]["pattern"], "^[a-z][a-z0-9-]*(?![\\s\\S])")
+
+    def test_a_profile_is_a_kebab_name_and_acp_only(self):
+        access = SCHEMA["properties"]["run"]["properties"]["access"]
+        profile = access["properties"]["profile"]
+        # The same literal rule as the route id: an open set the application defines.
+        self.assertEqual((profile["type"], profile["pattern"]),
+                         ("string", access["properties"]["via"]["pattern"]))
+        self.assertFalse({"enum", "const", "default", "examples"} & set(profile))
+        # The one cross-key rule of the shape: a profile never sits beside protocol: api.
+        # `type: object` keeps a non-mapping access from being refused a second time.
+        self.assertEqual(access["not"], {"type": "object", "required": ["profile", "protocol"],
+                                         "properties": {"protocol": {"const": "api"}}})
 
     def test_the_service_tier_is_two_words_and_nothing_else(self):
         tier = SCHEMA["properties"]["run"]["properties"]["access"]["properties"]["service_tier"]
@@ -422,6 +512,21 @@ class SchemaShape(unittest.TestCase):
         for tier in [True, False, 1, None, ["fast"], {"fast": True}]:
             with self.subTest(tier=repr(tier)):
                 self.assertFalse(admitted({"access": {"service_tier": tier}}))
+        # A profile is a route-shaped name: ASCII kebab-case, nothing after it, no template.
+        for profile in ["draw", "draw-fast", "d2", "draw-", "draw\n", "\ndraw", "Draw", "draw fast",
+                        "draw_fast", "", "d\u00e9", "${{ inputs.who }}"]:
+            with self.subTest(profile=profile):
+                self.assertEqual(admitted({"access": {"profile": profile}}), kebab(profile))
+        for profile in [True, 1, None, ["draw"], {"name": "draw"}]:
+            with self.subTest(profile=repr(profile)):
+                self.assertFalse(admitted({"access": {"profile": profile}}))
+        # Beside protocol: api it names nothing that exists; omitted, it selects acp.
+        for access, ok in [({"profile": "draw", "protocol": "api"}, False),
+                           ({"profile": "draw", "protocol": "acp"}, True),
+                           ({"profile": "draw", "via": "antigravity"}, True),
+                           ({"protocol": "api", "via": "openai"}, True)]:
+            with self.subTest(access=access):
+                self.assertEqual(admitted({"access": access}), ok)
 
     def test_selection_is_declared_only_under_run(self):
         places = []
@@ -429,7 +534,7 @@ class SchemaShape(unittest.TestCase):
         def walk(node, pointer):
             if isinstance(node, dict):
                 for name in node.get("properties", {}):
-                    if name in {"access", "reasoning", "service_tier"}:
+                    if name in {"access", "reasoning", "service_tier", "profile"}:
                         places.append(f"{pointer}/properties/{name}")
                 for key, child in node.items():
                     walk(child, f"{pointer}/{key}")
@@ -440,6 +545,7 @@ class SchemaShape(unittest.TestCase):
         walk(SCHEMA, "")
         self.assertEqual(sorted(places), [
             "/properties/run/properties/access",
+            "/properties/run/properties/access/properties/profile",
             "/properties/run/properties/access/properties/service_tier",
             "/properties/run/properties/reasoning"])
 
@@ -751,6 +857,127 @@ class TheJudgeHasTeeth(unittest.TestCase):
                 {"admission": {"accepted": True}, "workflow_state": "success",
                  "tasks": {"summarize": {"status": "success"}},
                  "observed": dict(zero, api_inference_requests=1)})), refusals["027"]))
+
+    def test_profile_mutations_are_caught_for_their_own_reason(self):
+        launched = load(HARNESS / "028-file-acp-profile-applied-at-launch-recorded-as-requested")
+        omitted = load(HARNESS / "029-file-acp-profile-omitted-sends-none")
+        reported = load(HARNESS / "030-file-acp-profile-reported-and-read-back")
+        after = load(HARNESS / "035-file-acp-profile-model-judged-after-profile")
+        for base in (launched, omitted, reported, after):
+            self.assertEqual(judge(*base) + shape_errors(base[1], base[2]), [])
+        acp = lambda r: r["access_routes"]["antigravity"]["acp"]
+        held = lambda e: e["observed"]["acp_config_before_first_prompt"]
+        undefined = "the application does not define the named profile"
+
+        def on_codex(w, r, e):
+            """The same file and session on a route the binding table gives no profile."""
+            w["run"]["access"]["via"] = "codex"
+            r["access_routes"]["codex"] = r["access_routes"].pop("antigravity")
+            e["receipt"]["access_via"] = "codex"
+
+        mutations = {
+            "the profile never launched": (
+                launched, lambda w, r, e: held(e).pop("profile"), "the peer holds"),
+            "another profile launched": (
+                launched, lambda w, r, e: held(e).update(profile="review"), "the peer holds"),
+            "another name recorded as sent": (
+                launched, lambda w, r, e: e["receipt"].update(transmitted_profile="review"),
+                "receipt.transmitted_profile: premises give 'brief'"),
+            "a requested profile recorded as configured": (
+                launched, lambda w, r, e: e["receipt"].update(configured_profile="brief"),
+                "receipt.configured_profile: premises give None"),
+            "the request relabelled as confirmed": (
+                launched, lambda w, r, e: e["receipt"].update(profile_evidence="confirmed"),
+                "receipt.profile_evidence: premises give 'requested'"),
+            "a reported profile recorded as requested only": (
+                reported, lambda w, r, e: e["receipt"].update(configured_profile=None,
+                                                              profile_evidence="requested"),
+                "receipt.configured_profile: premises give 'brief'"),
+            "a profile recorded for a file that named none": (
+                omitted, lambda w, r, e: e["receipt"].update(requested_profile="brief"),
+                "receipt.requested_profile: premises give None"),
+            "the application's default held as a profile": (
+                omitted, lambda w, r, e: held(e).update(profile="brief"), "the peer holds"),
+            "the name dropped from the file, the profile still claimed": (
+                launched, lambda w, r, e: w["run"]["access"].pop("profile"),
+                "receipt.requested_profile: premises give None"),
+            "a profile the application does not define admitted": (
+                launched, lambda w, r, e: acp(r).pop("profiles"), undefined),
+            "another defined profile standing in for the name": (
+                launched, lambda w, r, e: acp(r).update(profiles={"review": {}}), undefined),
+            "a profile admitted on a route that binds none": (
+                launched, on_codex, "the route offers no named profile"),
+            "a profile beside protocol: api": (
+                launched, lambda w, r, e: w["run"]["access"].update(protocol="api"),
+                "a profile beside protocol: api is refused statically"),
+            "the model judged on the default offer": (
+                after, lambda w, r, e: acp(r)["profiles"]["brief"].pop("models"),
+                "the session does not advertise the model"),
+            "an effort the profile narrows away admitted": (
+                after, lambda w, r, e: acp(r)["profiles"]["brief"]["models"][
+                    "gemini/gemini-3-pro"].update(effort=["low"]),
+                "the selected model is not offered this effort"),
+            "a mismatched report admitted": (
+                reported, lambda w, r, e: acp(r).update(profile_report="default"),
+                "the session reports a profile other than the one applied"),
+            "a profile fact left out of an honored profile": (
+                launched, lambda w, r, e: e["receipt"].pop("profile_evidence"),
+                "keeps its four facts apart"),
+            "defined profiles left unstated by the receipt": (
+                omitted, lambda w, r, e: e["receipt"].pop("requested_profile"),
+                "profiles defined and none named"),
+            "an unknown profile receipt key": (
+                launched, lambda w, r, e: e["receipt"].update(active_profile="brief"),
+                "receipt: unknown key 'active_profile'"),
+            "a profile name that is not kebab-case": (
+                launched, lambda w, r, e: acp(r).update(profiles={"Brief": {}}),
+                "'Brief' is not kebab-case"),
+            "an unknown profile key": (
+                launched, lambda w, r, e: acp(r)["profiles"]["brief"].update(tools=[]),
+                "unknown key 'tools'"),
+            "an empty profile map": (
+                launched, lambda w, r, e: acp(r).update(profiles={}),
+                "profiles must be a nonempty object"),
+            "an unknown report word": (
+                reported, lambda w, r, e: acp(r).update(profile_report="brief"),
+                "profile_report is applied or default"),
+        }
+        for label, (base, change, witness) in mutations.items():
+            with self.subTest(mutation=label):
+                found = self.findings(change, base)
+                self.assertTrue(any(witness in line for line in found),
+                                f"{witness!r} not in {found}")
+
+    def test_profile_refusals_observe_zero_inference_on_their_plane(self):
+        zero = {"acp_prompts": 0, "api_inference_requests": 0, "cli_invocations": 0}
+        refusals = {number: load(next(HARNESS.glob(f"{number}-*")))
+                    for number in ("031", "032", "033", "034", "036")}
+        honored = {"admission": {"accepted": True}, "workflow_state": "success",
+                   "tasks": {"summarize": {"status": "success"}}}
+        for number, base in refusals.items():
+            with self.subTest(fixture=number, case="clean"):
+                self.assertEqual(judge(*base) + shape_errors(base[1], base[2]), [])
+            for label, leak in {"a prompt was sent": {"acp_prompts": 1},
+                                "the API was called": {"api_inference_requests": 1},
+                                "the CLI was started": {"cli_invocations": 1}}.items():
+                with self.subTest(fixture=number, leak=label):
+                    self.assertTrue(self.caught(
+                        lambda w, r, e, leak=leak: e["observed"].update(leak), base))
+            with self.subTest(fixture=number, case="run under the default anyway"):
+                self.assertTrue(self.caught(lambda w, r, e: (e.clear(), e.update(
+                    dict(honored, observed=dict(zero, acp_prompts=1)))), base))
+        with self.subTest(case="a session refusal claimed at admission"):
+            self.assertTrue(self.caught(lambda w, r, e: (e.clear(), e.update(
+                {"admission": {"accepted": False, "error_code": "NIKA-1800"},
+                 "observed": dict(zero)})), refusals["032"]))
+        with self.subTest(case="an admission refusal claimed as a task failure"):
+            self.assertTrue(self.caught(lambda w, r, e: (e.clear(), e.update(
+                {"admission": {"accepted": True}, "workflow_state": "failure",
+                 "tasks": {"summarize": {"status": "failure", "error_code": TASK_CODE}},
+                 "observed": dict(zero)})), refusals["034"]))
+        with self.subTest(case="a session refusal with the engine's own number"):
+            self.assertTrue(self.caught(lambda w, r, e: e["tasks"]["summarize"].update(
+                error_code="NIKA-1804"), refusals["033"]))
 
     def test_refusals_observe_zero_inference_on_their_plane(self):
         zero = {"acp_prompts": 0, "api_inference_requests": 0, "cli_invocations": 0}

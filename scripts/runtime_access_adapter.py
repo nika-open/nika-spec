@@ -15,8 +15,9 @@ adapter, never a fallback. One fixture is one isolated stage and one real
   endpoint, built from `access_routes` alone, in a private HOME, TMPDIR, project
   and PATH with an explicit environment and a fake key. No host binary, account
   store or provider is read or reached;
-- observe: every peer's own log. ACP requests, selections, the configuration
-  returned and the configuration held when a prompt arrived; product-CLI
+- observe: every peer's own log. ACP launches (a named profile among them),
+  requests, selections, the configuration returned and the configuration held
+  when a prompt arrived; product-CLI
   processes split into discovery or sign-in probes and direct invocations;
   endpoint requests split into model listings and inference requests;
 - decode: the engine's task terminal frames, `access_id`, `access_requirement`
@@ -56,9 +57,14 @@ COUNTS = ("acp_prompts", "api_inference_requests", "cli_invocations")
 TIER_WORDS = ("standard", "fast")
 TIER_FACTS = ("requested_service_tier", "offered_service_tier", "transmitted_service_tier",
               "configured_service_tier", "turn_service_tier", "effective_service_tier")
+# A declared profile: the name the file requested, the name the route was launched or
+# selected with, the name its session reported, and what that evidence amounts to.
+PROFILE_FACTS = ("requested_profile", "transmitted_profile", "configured_profile",
+                 "profile_evidence")
 RECEIPT_KEYS = ("access_via", "protocol", "requested_model", "requested_effort",
                 "transmitted_model", "transmitted_effort", "configured_model",
-                "configured_effort", "model_evidence", "responding_model") + TIER_FACTS
+                "configured_effort", "model_evidence", "responding_model") + TIER_FACTS \
+    + PROFILE_FACTS
 TERMINAL_KINDS = ("task_completed", "task_failed", "task_skipped", "task_cancelled")
 VERBS = ("infer", "exec", "invoke", "agent")
 ENV_FILE = "NIKA_ACCESS_EVIDENCE_DIR"
@@ -85,8 +91,14 @@ class AgentRoute:
     identity: dict        # an initialize self-report the registry admits (name, version pin)
     product_command: str  # the product CLI: PATH presence and the sign-in probe
     effort_option: str    # the session's reasoning option id (category thought_level)
-    tier_option: TierOption  # the session's service tier option and its two native values
+    tier_option: TierOption | None  # the session's service tier option, or none bound
     discovery: tuple      # exact product-CLI argv that discover, never infer
+    version_line: str     # what the product CLI's version probe prints
+    acp_args: tuple = ()  # the speaker's own words when it is a command of the product CLI
+    shape_text: str | None = None   # what a command-shape probe prints on stderr
+    auth_file: str | None = None    # a sign-in the registry reads as a file under HOME
+    profile_option: str | None = None  # the launch option that runs a named profile
+    reports_usage: bool = False     # a finished turn carries its token counts
 
 
 @dataclass(frozen=True)
@@ -118,6 +130,9 @@ class ApiRoute:
 # it is never the identity of an audited completion profile. The tier option is
 # the route's own speed control: `fast-mode` reads `on` for the language's `fast`
 # and `off` for its `standard`, and exists only for a model that offers a tier.
+# A named profile is applied the way the route offers it: `antigravity` launches
+# its ACP server with `--agent <name>` (`agy acp --agent <name>`, measured on
+# Antigravity 1.5.23), and its session reports no profile. `codex` binds none.
 AGENT_ROUTES = {
     "codex": AgentRoute(
         acp_command="codex-acp",
@@ -131,6 +146,27 @@ AGENT_ROUTES = {
                    (("features", "list"), "discovery:capability"),
                    (("mcp", "list"), "discovery:capability"),
                    (("mcp", "list", "--json"), "discovery:capability")),
+        version_line="codex 0.0.0 (scripted conformance double)",
+    ),
+    # Antigravity's ACP server is a command of its own CLI (`agy acp`); `agy --version`
+    # prints the bare release, `agy acp --help` names the protocol on stderr, and the
+    # sign-in is a file its ACP server keeps under HOME. A finished turn it ran carries
+    # its counts. Model and effort are config options (`model` · `thought_level`).
+    "antigravity": AgentRoute(
+        acp_command="agy",
+        identity={"name": "Antigravity ACP Server", "version": "1.5.23",
+                  "title": "Scripted ACP peer (nika-spec access conformance)"},
+        product_command="agy",
+        effort_option="thought_level",
+        tier_option=None,
+        discovery=((("--version",), "discovery:version"),
+                   (("acp", "--help"), "discovery:shape")),
+        version_line="1.5.23",
+        acp_args=("acp",),
+        shape_text="Start an Agent Client Protocol server over stdio (scripted conformance double)",
+        auth_file=".gemini/antigravity-cli/cache/acp-auth-state.json",
+        profile_option="--agent",
+        reports_usage=True,
     ),
 }
 API_ROUTES = {
@@ -139,7 +175,7 @@ API_ROUTES = {
 # Every product CLI and ACP speaker the reference engine's registry looks for on
 # PATH: none may be reachable through the stage's system directories.
 REGISTRY_BINARIES = ("gemini", "qwen", "kimi", "opencode", "codex", "codex-acp", "copilot",
-                     "grok", "claude", "claude-agent-acp")
+                     "grok", "claude", "claude-agent-acp", "agy")
 SYSTEM_PATH = ("/usr/bin", "/bin")
 # The reference engine's machine refusals of a Run whose API route has no known
 # USD price: its unknown-cost admission refuses a route it cannot review (the
@@ -147,6 +183,10 @@ SYSTEM_PATH = ("/usr/bin", "/bin")
 # needs a fresh interactive choice the host may not offer. Recognized only to
 # classify a run that did nothing: never read as agreement.
 UNKNOWN_PRICE_REFUSALS = ("price unknown:", "unknown-cost admission")
+PROFILE_REPORT_GAP = (
+    "a session that reports the profile it runs rests on a premise no route of the reference "
+    "binding table realizes: antigravity applies a profile at launch and its session reports "
+    "none, so no supported seam stages a profile report or a mismatch read from one")
 ATTESTATION_GAP = (
     "an infer: task on an agent-application route rests on the subscription-harness "
     "attestation premise (02 §Subscription harness access); run.json states that premise "
@@ -210,8 +250,8 @@ def _flag(value, label):
 
 def _acp(acp, via):
     label = f"{via}.acp"
-    _closed(acp, ("available", "config", "readback", "default_model", "models", "prompt"), label,
-            ("available",))
+    _closed(acp, ("available", "config", "readback", "default_model", "models", "prompt",
+                  "profiles", "profile_report"), label, ("available",))
     if not _flag(acp["available"], f"{label}.available"):
         if set(acp) != {"available"}:
             raise FixtureError(f"{label}: an unavailable adapter declares no session")
@@ -224,7 +264,30 @@ def _acp(acp, via):
         raise FixtureError(f"{label}.readback is confirmed or unconfirmed, options only")
     if acp.get("prompt", "completes") not in ("completes", "session_dies"):
         raise FixtureError(f"{label}.prompt must be completes or session_dies")
-    models = acp["models"]
+    legacy = acp["config"] == "legacy"
+    _models(acp["models"], label, legacy)
+    if "default_model" in acp:
+        _word(acp["default_model"], f"{label}.default_model")
+    # The named profiles the application itself defines, each with what its session
+    # offers once applied. Absent, the application defines none.
+    if "profiles" in acp:
+        profiles = acp["profiles"]
+        if not isinstance(profiles, dict) or not profiles:
+            raise FixtureError(f"{label}.profiles must be a nonempty object (absent, the "
+                               "application defines none)")
+        for name, offer in profiles.items():
+            if not ROUTE_ID.fullmatch(name):
+                raise FixtureError(f"{label}.profiles: {name!r} is not kebab-case")
+            _closed(offer, ("models", "default_model"), f"{label}.profiles.{name}")
+            if "models" in offer:
+                _models(offer["models"], f"{label}.profiles.{name}", legacy)
+            if "default_model" in offer:
+                _word(offer["default_model"], f"{label}.profiles.{name}.default_model")
+    if acp.get("profile_report", "applied") not in ("applied", "default"):
+        raise FixtureError(f"{label}.profile_report must be applied or default")
+
+
+def _models(models, label, legacy):
     if not isinstance(models, dict) or not models:
         raise FixtureError(f"{label}.models must be a nonempty object")
     for model, offer in models.items():
@@ -237,7 +300,7 @@ def _acp(acp, via):
             _word(effort, f"{label}.models.{model}.effort value")
         if len(set(efforts)) != len(efforts):
             raise FixtureError(f"{label}.models.{model}.effort repeats a value")
-        if acp["config"] == "legacy" and efforts:
+        if legacy and efforts:
             raise FixtureError(f"{label}: a legacy session offers no effort option")
         # The offer is written in the language's words; the route's binding turns
         # it into its own option. Absent or empty: the model has no speed control.
@@ -247,10 +310,8 @@ def _acp(acp, via):
                                "standard, fast or both")
         if len(set(tiers)) != len(tiers):
             raise FixtureError(f"{label}.models.{model}.service_tier repeats a word")
-        if acp["config"] == "legacy" and tiers:
+        if legacy and tiers:
             raise FixtureError(f"{label}: a legacy session offers no service tier option")
-    if "default_model" in acp:
-        _word(acp["default_model"], f"{label}.default_model")
 
 
 def _routes(routes):
@@ -285,7 +346,7 @@ def _observed(value):
             raise FixtureError(f"observed.{key} must be an exact nonnegative integer")
     if "acp_config_before_first_prompt" in value:
         applied = value["acp_config_before_first_prompt"]
-        _closed(applied, ("model", "effort", "service_tier"),
+        _closed(applied, ("model", "effort", "service_tier", "profile"),
                 "observed.acp_config_before_first_prompt")
         for key, word in applied.items():
             _word(word, f"observed.acp_config_before_first_prompt.{key}")
@@ -313,6 +374,9 @@ def _receipt(value):
         elif key == "requested_service_tier":
             if word not in (*TIER_WORDS, None):
                 raise FixtureError("receipt.requested_service_tier must be standard, fast or null")
+        elif key == "profile_evidence":
+            if word not in ("confirmed", "requested", None):
+                raise FixtureError("receipt.profile_evidence must be confirmed, requested or null")
         elif key == "offered_service_tier":
             if word is not None:
                 if not isinstance(word, list):
@@ -372,7 +436,7 @@ def _declaration(root) -> tuple[dict, set]:
     import yaml
     run = _entries(_entries(root).get("run"))
     declared = {}
-    for section, keys in (("access", ("via", "protocol", "fallback", "service_tier")),
+    for section, keys in (("access", ("via", "protocol", "fallback", "service_tier", "profile")),
                           ("reasoning", ("effort",))):
         entries = _entries(run.get(section))
         for key in keys:
@@ -383,6 +447,16 @@ def _declaration(root) -> tuple[dict, set]:
     for task in _entries(_entries(root).get("tasks")).values():
         verbs |= set(_entries(task)) & set(VERBS)
     return declared, verbs
+
+
+def profile_offer(acp: dict, name: str) -> dict:
+    """What a session offers once the named profile is applied: the profile's own
+    models and default, else the application's (a default only beside its models)."""
+    offer = acp["profiles"][name]
+    if "models" in offer:
+        return {key: offer[key] for key in ("models", "default_model") if key in offer}
+    default = offer.get("default_model", acp.get("default_model"))
+    return {"models": acp["models"], **({"default_model": default} if default else {})}
 
 
 def contract(directory: pathlib.Path, expected: dict, run: dict) -> Contract:
@@ -418,10 +492,22 @@ def contract(directory: pathlib.Path, expected: dict, run: dict) -> Contract:
             raise Unsupported(f"route {via}: the reference engine has no API binding this stage "
                               "can serve")
         acp = route.get("acp") or {}
-        if acp.get("available") and acp.get("default_model", next(iter(acp["models"]))) not in \
-                acp["models"]:
-            raise Unsupported(f"route {via}: an unadvertised default_model cannot be the current "
-                              "value of an ACP select option")
+        if not acp.get("available"):
+            continue
+        agent = AGENT_ROUTES[via]
+        for offer in [acp, *(profile_offer(acp, name) for name in acp.get("profiles", {}))]:
+            if offer.get("default_model", next(iter(offer["models"]))) not in offer["models"]:
+                raise Unsupported(f"route {via}: an unadvertised default_model cannot be the "
+                                  "current value of an ACP select option")
+            if agent.tier_option is None and any(
+                    model.get("service_tier") for model in offer["models"].values()):
+                raise Unsupported(f"route {via}: the reference binding gives this route no service "
+                                  "tier option, so a tier offer cannot be staged")
+        if "profiles" in acp and agent.profile_option is None:
+            raise Unsupported(f"route {via}: the reference binding applies no named profile on "
+                              "this route, so the profiles the world defines cannot be staged")
+        if "profile_report" in acp:
+            raise Unsupported(PROFILE_REPORT_GAP)
     if "infer" in verbs and (declared.get("via") in AGENT_ROUTES or declared.get("protocol") == "acp"):
         raise Unsupported(ATTESTATION_GAP)
     return Contract(routes, launch, observed, receipt, tasks, declared, workflow)
@@ -482,21 +568,7 @@ class Stage:
             cli_ready = bool((route.get("cli") or {}).get("available"))
             agent = AGENT_ROUTES.get(via)
             if agent is not None and (acp_ready or cli_ready):
-                # The product CLI is present and signed in whenever the route has a
-                # path: the reference engine's ACP route asks it for its sign-in.
-                # Only `cli.available` opens its direct invocation.
-                self.peer(agent.product_command, "cli", {
-                    "route": via, "signed_in": True, "direct": cli_ready,
-                    "version_line": f"{agent.product_command} 0.0.0 (scripted conformance double)",
-                    "discovery": [{"argv": list(argv), "kind": kind}
-                                  for argv, kind in agent.discovery]})
-            if agent is not None and acp_ready:
-                tier = agent.tier_option
-                self.peer(agent.acp_command, "acp", {
-                    "route": via, "acp": acp, "identity": agent.identity,
-                    "effort_option": agent.effort_option,
-                    "tier_option": {"id": tier.id, "category": tier.category,
-                                    "values": dict(tier.values)}})
+                self.agent(via, agent, acp, acp_ready, cli_ready)
             if "api" in route:
                 binding = API_ROUTES[via]
                 port = self.serve(via, route["api"])
@@ -505,6 +577,38 @@ class Stage:
                 self.env[binding.base_url_env] = f"http://127.0.0.1:{port}{binding.path}"
                 if route["api"]["configured"]:
                     self.env[binding.key_env] = FAKE_KEY
+
+    def agent(self, via: str, agent: AgentRoute, acp: dict, acp_ready: bool, cli_ready: bool):
+        """An agent application's binaries. The product CLI is present and signed in
+        whenever the route has a path: the reference engine's ACP route asks it for
+        its sign-in. Only `cli.available` opens its direct invocation."""
+        cli = {"route": via, "signed_in": True, "direct": cli_ready,
+               "version_line": agent.version_line, "shape_text": agent.shape_text,
+               "discovery": [{"argv": list(argv), "kind": kind} for argv, kind in agent.discovery]}
+        if agent.auth_file is not None:
+            # A sign-in the registry reads by the file's presence alone.
+            signed = self.dirs["home"] / agent.auth_file
+            signed.parent.mkdir(parents=True, exist_ok=True)
+            signed.write_text('{"scripted": "nika-spec access conformance"}\n', encoding="utf-8")
+            self.staged.append(f"{via} sign-in file (~/{agent.auth_file})")
+        speaker = None
+        if acp_ready:
+            tier = agent.tier_option
+            speaker = {"route": via, "acp": acp, "identity": agent.identity,
+                       "effort_option": agent.effort_option,
+                       "tier_option": None if tier is None else {
+                           "id": tier.id, "category": tier.category, "values": dict(tier.values)},
+                       "profile_option": agent.profile_option, "usage": agent.reports_usage}
+        if agent.acp_command != agent.product_command:
+            self.peer(agent.product_command, "cli", cli)
+            if speaker is not None:
+                self.peer(agent.acp_command, "acp", speaker)
+            return
+        # One binary speaks ACP through one of its own commands: the wrapper runs the
+        # agent for that exact argv and the CLI for any other. Without an adapter,
+        # that argv is a direct invocation like any other.
+        self.peer(agent.product_command, "dispatch", {
+            "route": via, "acp_args": list(agent.acp_args), "cli": cli, "acp": speaker})
 
     def peer(self, name: str, kind: str, config: dict):
         path = self.dirs["config"] / f"{kind}-{name}.json"
@@ -690,15 +794,21 @@ def observe(logs: pathlib.Path, api: list[dict]) -> Observation:
                    and "method" in r["message"]]
         prompts = [r for r in records if r.get("event") == "prompt"]
         observation.prompts += [dict(prompt, route=route) for prompt in prompts]
+        launch = next((r for r in records if r.get("event") == "launch"), {})
         for opened in (r for r in records if r.get("event") == "session"):
             mine = [r for r in records if r.get("session") == opened["session"]]
             observation.sessions.append({
                 "route": route, "pid": start["pid"], "session": opened["session"], "t": opened["t"],
+                # The profile the process was launched with, and the one its session
+                # reported (none: no route of the table reports one).
+                "launched_profile": launch.get("profile"), "reported_profile": None,
                 "selections": [{key: r.get(key) for key in ("method", "config_id", "value", "outcome")}
                                for r in mine if r.get("event") == "selection"],
                 "readbacks": [r["configOptions"] for r in mine if r.get("event") == "readback"]})
         observation.acp.append({
             "route": route, "pid": start["pid"], "methods": methods,
+            "launched_profile": launch.get("profile"),
+            "refusals": [r["reason"] for r in records if r.get("event") == "refused"],
             "selections": [{key: r.get(key) for key in ("method", "config_id", "value", "outcome")}
                            for r in records if r.get("event") == "selection"],
             "readbacks": [r["configOptions"] for r in records if r.get("event") == "readback"],
@@ -710,13 +820,13 @@ def observe(logs: pathlib.Path, api: list[dict]) -> Observation:
 
 def applied_words(prompt: dict) -> dict:
     """What a prompt record says a client selection had applied, in the fixture's
-    vocabulary: the model and the effort verbatim, the service tier read back
-    through the route's binding as the language word it holds."""
+    vocabulary: the model, the effort and a launched profile verbatim, the service
+    tier read back through the route's binding as the language word it holds."""
     applied = dict(prompt["applied"])
     if "service_tier" in applied:
-        # Only a staged agent route logs a prompt, and the table binds every one.
+        # Only a staged agent route logs a prompt, and only a bound one logs a tier.
         tier = AGENT_ROUTES[prompt["route"]].tier_option
-        applied["service_tier"] = tier.word(applied["service_tier"])
+        applied["service_tier"] = None if tier is None else tier.word(applied["service_tier"])
     return applied
 
 
@@ -751,7 +861,7 @@ def acp_facts(observation: Observation) -> dict | None:
     if not chosen:
         return None
     session, binding = chosen[0], AGENT_ROUTES.get(chosen[0]["route"])
-    tier_id = None if binding is None else binding.tier_option.id
+    tier_id = None if binding is None or binding.tier_option is None else binding.tier_option.id
     sent = {"model": [s["value"] for s in session["selections"]
                       if s["method"] == "session/set_model" or s["config_id"] == "model"],
             "effort": [s["value"] for s in session["selections"]
@@ -770,6 +880,10 @@ def acp_facts(observation: Observation) -> dict | None:
                  if tier_id is not None and option.get("id") == tier_id), None)
     facts["transmitted_service_tier"] = sent["service_tier"][-1] if sent["service_tier"] else None
     facts["configured_service_tier"] = tier if sent["service_tier"] else None
+    # A profile travels as the launch option of the session's own process; only the
+    # session's own report could confirm it.
+    facts["transmitted_profile"] = session["launched_profile"]
+    facts["configured_profile"] = session["reported_profile"]
     return facts
 
 
@@ -785,8 +899,12 @@ def diff_physical(expected: dict, observation: Observation) -> list[str]:
     if expected.get("requested_service_tier", "") is None:
         # No tier was asked: no tier selection may travel (01 §run · omission is not standard).
         expected.setdefault("transmitted_service_tier", None)
+    if expected.get("requested_profile", "") is None:
+        # No profile was named: none may travel (01 §run · omitted, the application's default).
+        expected.setdefault("transmitted_profile", None)
     keys = [key for key in ("transmitted_model", "transmitted_effort", "transmitted_service_tier",
-                            "configured_model", "configured_effort", "configured_service_tier")
+                            "transmitted_profile", "configured_model", "configured_effort",
+                            "configured_service_tier", "configured_profile")
             if key in expected]
     if not keys:
         return []
@@ -817,16 +935,19 @@ def diff_physical(expected: dict, observation: Observation) -> list[str]:
                     diffs.append(f"receipt.{key} · the {record['route']} endpoint received "
                                  f"{field_name} {record[field_name]!r} · the receipt asserts "
                                  f"{expected[key]!r}, sent on this route as {want!r}")
-            for key in ("configured_model", "configured_effort", "configured_service_tier"):
+            for key in ("configured_model", "configured_effort", "configured_service_tier",
+                        "configured_profile"):
                 if key in expected and expected[key] is not None:
                     diffs.append(f"receipt.{key} · an API route reads back no configuration")
+        if expected.get("transmitted_profile") is not None:
+            diffs.append("receipt.transmitted_profile · an API route runs no named profile")
     return diffs
 
 
 # ----------------------------------------------------------------- the receipt
 
 SELECTION_KEYS = {"schema", "protocol", "model", "effort", "responder", "changed_mid_turn",
-                  "service_tier"}
+                  "service_tier", "profile"}
 VALUE_KEYS = {"requested", "option", "transmitted", "configured", "configured_source"}
 # A declared service tier: the five facts, what the session offered, and the two
 # facts only a witness states (the turn's own tier, the provider's).
@@ -849,10 +970,12 @@ def decode_requirement(raw, strict_json) -> dict:
     except ValueError as error:
         raise InvalidEvidence(f"access_requirement is not one JSON object ({error})") from error
     if (not isinstance(value, dict) or not value
-            or set(value) - {"via", "protocol", "fallback", "service_tier", "effort"}):
+            or set(value) - {"via", "protocol", "fallback", "service_tier", "profile", "effort"}):
         raise InvalidEvidence("access_requirement is not a closed nonempty requirement")
     if not all(_text(word) for word in value.values()):
         raise InvalidEvidence("access_requirement holds a non-string or empty word")
+    if "profile" in value and not ROUTE_ID.fullmatch(value["profile"]):
+        raise InvalidEvidence("access_requirement names a profile that is not kebab-case")
     if (value.get("protocol", "acp") not in ("acp", "api")
             or value.get("fallback", "none") != "none"
             or value.get("service_tier", TIER_WORDS[0]) not in TIER_WORDS):
@@ -905,6 +1028,22 @@ def _service_tier(entry) -> None:
             raise InvalidEvidence(f"service_tier {witness} value and its evidence disagree")
 
 
+def _profile(entry) -> None:
+    """The optional `profile` record of a selection: the five facts of a value.
+    Requested is the file's name; option is the route's own control (a launch
+    option or a session method); configured is what the session itself reported,
+    with its source, and stays null where the session reports nothing."""
+    label = "access_selection.profile"
+    if not isinstance(entry, dict) or set(entry) != VALUE_KEYS:
+        raise InvalidEvidence(f"{label} is not the five facts")
+    if not isinstance(entry["requested"], str) or not ROUTE_ID.fullmatch(entry["requested"]):
+        raise InvalidEvidence(f"{label} requests {entry['requested']!r}, not a profile name")
+    if any(entry[key] is not None and not _text(entry[key])
+           for key in ("option", "transmitted", "configured", "configured_source")):
+        raise InvalidEvidence(f"{label} holds a non-string or empty fact")
+    _confirmation(label, entry)
+
+
 def decode_selection(raw, strict_json) -> dict:
     """`access_selection` under `nika/access-selection@1`: that name pins the closed
     shape and vocabulary; another schema name has no admitted reading here."""
@@ -935,6 +1074,9 @@ def decode_selection(raw, strict_json) -> dict:
     # Present only for a declared tier (judge_receipts holds it to the file).
     if "service_tier" in value:
         _service_tier(value["service_tier"])
+    # Present only for a declared profile (judge_receipts holds it to the file).
+    if "profile" in value:
+        _profile(value["profile"])
     responder = value["responder"]
     if not isinstance(responder, dict) or set(responder) != {"model", "evidence"}:
         raise InvalidEvidence("access_selection.responder is not {model, evidence}")
@@ -954,7 +1096,7 @@ def project_receipt(access_id: str, selection: dict) -> dict:
     """The engine's record in the fixture's vocabulary (access-harness/README.md)."""
     model, effort = selection["model"], selection["effort"]
     source = model["configured_source"]
-    tier = selection.get("service_tier")
+    tier, profile = selection.get("service_tier"), selection.get("profile")
 
     def tier_fact(key):
         """A selection that declares no tier records none: every tier fact is unknown."""
@@ -979,6 +1121,13 @@ def project_receipt(access_id: str, selection: dict) -> dict:
         "configured_service_tier": tier_fact("configured"),
         "turn_service_tier": tier_fact("turn"),
         "effective_service_tier": tier_fact("effective"),
+        # A selection that names no profile records none. A profile the session did not
+        # report stays requested: only the session's own report confirms one.
+        "requested_profile": None if profile is None else profile["requested"],
+        "transmitted_profile": None if profile is None else profile["transmitted"],
+        "configured_profile": None if profile is None else profile["configured"],
+        "profile_evidence": None if profile is None
+        else "confirmed" if profile["configured"] is not None else "requested",
     }
 
 
@@ -1019,6 +1168,12 @@ def judge_receipts(access: Contract, events: list[dict], event_fields, strict_js
             if "service_tier" in access.declared and "service_tier" not in selection:
                 raise InvalidEvidence("access_selection records no service tier for the one the "
                                       "file declares")
+            # Likewise a profile record exists exactly when the file names a profile.
+            if "profile" in selection and "profile" not in access.declared:
+                raise InvalidEvidence("access_selection records a profile the file never named")
+            if "profile" in access.declared and "profile" not in selection:
+                raise InvalidEvidence("access_selection records no profile for the one the file "
+                                      "names")
         except InvalidEvidence as error:
             diffs.append(f"receipt: task {task}: invalid evidence ({error})")
             continue
@@ -1039,6 +1194,9 @@ def judge_receipts(access: Contract, events: list[dict], event_fields, strict_js
         if requirement.get("service_tier") != got["requested_service_tier"]:
             diffs.append(f"receipt: task {task}: the requirement and the selection request "
                          "different service tiers")
+        if requirement.get("profile") != got["requested_profile"]:
+            diffs.append(f"receipt: task {task}: the requirement and the selection request "
+                         "different profiles")
         if "protocol" in requirement and selection["protocol"] != requirement["protocol"]:
             diffs.append(f"receipt: task {task}: travelled {selection['protocol']} under a declared "
                          f"protocol {requirement['protocol']}")
@@ -1135,6 +1293,13 @@ def notes(stage: Stage, proc, observation: Observation) -> list[str]:
              f"{counts['acp_prompts']} prompt(s) · selections "
              + (", ".join(f"{s['config_id'] or s['method']}={s['value']}:{s['outcome']}"
                           for process in observation.acp for s in process["selections"]) or "none")]
+    launched = [f"{process['route']}:{process['launched_profile']}" for process in observation.acp
+                if process["launched_profile"] is not None]
+    refusals = [f"{process['route']}: {reason}" for process in observation.acp
+                for reason in process["refusals"]]
+    if launched or refusals:
+        lines.append(f"peers · acp launched profiles: {', '.join(launched) or 'none'}"
+                     f" · session refusals: {'; '.join(refusals) or 'none'}")
     probes = [f"{record['route']} {' '.join(record['argv'])}" for record in observation.cli
               if record["kind"] != "direct"]
     direct = [f"{record['route']} {' '.join(record['argv'])}" for record in observation.cli

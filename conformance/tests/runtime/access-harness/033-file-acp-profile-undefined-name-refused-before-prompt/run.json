@@ -1,0 +1,21 @@
+{
+  "access_routes": {
+    "antigravity": {
+      "acp": {
+        "available": true,
+        "config": "options",
+        "models": {
+          "gemini/gemini-3-pro": {
+            "effort": [
+              "low",
+              "high"
+            ]
+          }
+        },
+        "profiles": {
+          "review": {}
+        }
+      }
+    }
+  }
+}

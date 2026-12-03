@@ -16,6 +16,53 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · an agent application's own profile for the access route (2026-12-03)
+
+- `run.access` gains `profile` ([01 §run](./spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)):
+  the name of a profile the selected agent application defines in its own
+  configuration (an Antigravity custom agent, a Claude Code agent, a Codex
+  profile), run for the session in place of the application's default. The
+  name is ASCII kebab-case and a literal, like `via`. The engine never
+  writes, edits or synthesizes the definition: the file names it, the
+  application defines it.
+- Only an agent application reached over `acp` runs a named profile:
+  `profile` beside `protocol: api` is refused statically (`NIKA-PARSE` ·
+  `validation_error`), and with `protocol` omitted it selects `acp`. The
+  schema's guard for that pair carries `type: object`, so a scalar
+  `access:` is still refused once.
+- A route that offers no named profiles, or an application that does not
+  define the name, is refused before inference with a diagnostic naming
+  the field. The name is never ignored and never replaced by the
+  application's default. The model, the effort and the tier are judged
+  against what the session offers once the profile is applied. The name is
+  applied the way the route offers it, before the first prompt. Where the
+  session reports the profile it runs, the report is read back and a
+  mismatch is refused; where it does not, the record says the profile was
+  requested, never confirmed. A run that names no profile records none.
+- An engine that predates the key refuses it as an unknown `run.access` key
+  in both parse modes. It never ignores it.
+- Fixtures: `core/envelope/066` to `074`. `039`'s note names the widened key
+  set.
+- Runtime fixtures: `runtime/access-harness/028` to `036`. A profile applied
+  at launch is recorded as requested, and an omitted one sends nothing and
+  records nothing. A reported profile is read back, and a report naming
+  another one is refused before the first prompt. An application that
+  defines no profile, or not that one, opens no session, so the task fails
+  with zero prompts. A route that offers no profile refuses it at admission,
+  and the model and the effort are judged against the profile's offer, not
+  the default's.
+- The access adapter and its scripted peer execute those fixtures for the
+  reference engine's `antigravity` route, which applies a profile as a
+  launch option of its ACP server (`agy acp --agent <name>`, measured on
+  Antigravity 1.5.23, whose session reports no profile). A route world lists
+  the profiles the application defines, `observed` reports the profile the
+  peer's process was launched with, and the receipt keeps four profile facts
+  apart ([access-harness contract](./conformance/tests/runtime/access-harness/README.md)).
+  No route of the binding table reports its profile, so `030` and `031` are
+  judged by the contract test alone; a profile applied through a session
+  method and resume under a changed profile have no fixture yet.
+  LAW-CONF-0501 declares them as debt.
+
 ### Added · an agent on a seat looks at reference images (2026-12-03)
 
 - `agent:` gains `vision:` (02 §Reference images): images the agent

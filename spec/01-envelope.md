@@ -861,8 +861,9 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   exactly before any inference request is sent — no prompt, no API
   inference call — with a diagnostic naming the failed field, the requested
   value and the available choices wherever the route revealed them.
-- **Applied, then confirmed.** Over `acp`, the model, the effort and the
-  service tier are applied, in that order, through the session's own
+- **Applied, then confirmed.** Over `acp`, a declared profile is applied
+  first, the way the route offers it; the model, the effort and the
+  service tier follow, in that order, through the session's own
   selection methods before the first prompt. Where the session exposes
   configuration options, the resulting configuration is read back, and one
   that does not hold every applied value is refused, never assumed: a
@@ -889,7 +890,10 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   and it names two facts only a witness can state: the tier carried on the
   turn itself and the tier the provider reports. Both stay unknown until
   attested · a confirmed configuration is never relabelled as the tier
-  that served. A run that declares no tier records none.
+  that served. A run that declares no tier records none. For a declared
+  profile the record keeps the name requested, the name sent and the name
+  the session reported, where it reports one; a run that declares no
+  profile records none.
   The declared selection is part of each model task's identity: a resume
   never reuses a result obtained under a different route, protocol,
   profile, model, service tier or effort.

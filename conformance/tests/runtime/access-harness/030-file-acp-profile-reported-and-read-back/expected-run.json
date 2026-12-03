@@ -1,0 +1,38 @@
+{
+  "admission": {
+    "accepted": true
+  },
+  "workflow_state": "success",
+  "tasks": {
+    "summarize": {
+      "status": "success"
+    }
+  },
+  "receipt": {
+    "access_via": "antigravity",
+    "protocol": "acp",
+    "requested_model": "gemini/gemini-3-pro",
+    "requested_effort": "high",
+    "transmitted_model": "gemini/gemini-3-pro",
+    "transmitted_effort": "high",
+    "configured_model": "gemini/gemini-3-pro",
+    "configured_effort": "high",
+    "model_evidence": "configured",
+    "responding_model": null,
+    "requested_profile": "brief",
+    "transmitted_profile": "brief",
+    "configured_profile": "brief",
+    "profile_evidence": "confirmed"
+  },
+  "observed": {
+    "acp_config_before_first_prompt": {
+      "model": "gemini/gemini-3-pro",
+      "effort": "high",
+      "profile": "brief"
+    },
+    "acp_prompts": 1,
+    "api_inference_requests": 0,
+    "cli_invocations": 0
+  },
+  "note": "01 §run a named profile, the application's own · this session reports the profile it runs, and the report holds the one applied: the receipt records it as configured and says confirmed. The premise of a session that reports is the fixture's own: no route of the command adapter's binding table reads such a report (Antigravity 1.5.23 sends none), so the adapter classifies this fixture UNSUPPORTED and only the contract judge executes it."
+}
