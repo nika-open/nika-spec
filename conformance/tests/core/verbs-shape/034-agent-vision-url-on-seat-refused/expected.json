@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-001",
+      "category": "provider_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · a seat takes no source: url entry · a run that declares run.access.protocol: acp is a seat, a route that cannot carry the request as written · refused at check, before the session opens."
+}

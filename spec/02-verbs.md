@@ -783,20 +783,25 @@ permits:
   (`NIKA-PARSE`). Each file holds at most 6 MiB, and the files of one task at
   most 8 MiB together. The type is read from the bytes, never from the
   extension, and must be PNG, JPEG, GIF or WebP. A file past a limit, or of
-  another type, fails the task before the session opens: nothing is sent.
+  another type, is a request the route cannot carry as written: the task
+  fails `NIKA-INFER-001` before the session opens, and nothing is sent.
 - **What is sent.** The engine sends the bytes it read, unchanged, as image
   content after the prompt's text, in list order. Each attempt opens its own
   session and sends them with its first prompt. A repair prompt on the same
   session does not send them again.
-- **A seat's field.** On a route without a seat (the engine's own loop over
-  an API or local model), `vision:` is refused before the first request,
-  as `images:` is, and `check` says so for the route it resolves. A seat
-  takes no `source: url` entry: Nika never fetches the image, and the
-  application would. Such an entry is refused before the session opens, and
-  `check` says so too. A seat whose application does not advertise image
-  prompts when the session starts (ACP `initialize`) is refused there, before
-  any prompt, with the route's refusal (`NIKA-INFER-001`); `check` names a
-  seat known not to advertise them.
+- **A seat's field.** Each refusal below is a request the chosen route
+  cannot carry as written, so each names `NIKA-INFER-001` and comes before
+  any prompt. On a route without a seat (the engine's own loop over an API or
+  local model), `vision:` is refused before the first request, because that
+  loop has no session to send the images to. On a seat, a `source: url`
+  entry is refused before the session opens, because Nika never fetches the
+  image and the application would. A seat whose application does not
+  advertise image prompts when the session starts (ACP `initialize`) is
+  refused there. `check` refuses the first two when the file declares the
+  route: `run.access.protocol: api` is the engine's own loop, and `acp` a
+  seat. With no protocol declared, the route resolves at launch: `check`
+  judges the route it resolves, and the run refuses before the first
+  request. `check` also names a seat known not to advertise image prompts.
 - **Provider egress.** The entries are part of what the task sends. A secret
   in a `vision:` entry is the `agent` sink's leak (`NIKA-SEC-006`) unless its
   `egress:` sanctions `{ to: "agent" }`, exactly as a secret in the prompt is
@@ -888,7 +893,7 @@ The engine MUST ·
 - Detect the `nika:done` completion sentinel and exit gracefully
 - Return the final model response as task output
 - Resolve `skills:` at compose time · judge every path against the declared `permits.fs.read` boundary BEFORE opening it (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one) · inject the `## Skills` section in source order exactly as specified above · fail statically (`NIKA-AGENT-003`/`NIKA-AGENT-004`) on a missing or invalid skill file — never start a run with a half-composed context
-- Under `vision:` · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`) · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type, before the session opens · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read and one `agent_vision_sent` frame per image sent · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, before the first request
+- Under `vision:` · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`) · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-001`), before the session opens · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read and one `agent_vision_sent` frame per image sent · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-001` before the first request, at check when the file declares the route (`run.access.protocol`)
 - Under `images:` · make the images received on the task's own session, and only those, the `images` list of `.output` · never open a path the application reports · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when none was received · fail a turn that delivers a fifth image to a save before any write · refuse `images:` on a route without a seat before the first request
 
 ---

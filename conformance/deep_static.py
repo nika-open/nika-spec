@@ -32,6 +32,12 @@
 #                 none|seeded×system) · entropy: none × a live structural
 #                 randomness source refuses at check (NIKA-PARSE-028) ·
 #                 judged on the DECLARED pair (LAW-TEMPORAL-0435 · NEP-0010)
+#   AGENT-VISION-ROUTE  an agent's vision: on a declared route that
+#                 cannot carry it (02-verbs §Reference images ·
+#                 NIKA-INFER-001): run.access.protocol: api (the engine's
+#                 own loop) refuses the field, protocol: acp (a seat)
+#                 refuses a source: url entry · an undeclared protocol
+#                 resolves at launch and is judged at run
 #   AGENT-SKILLS  agent.skills: paths resolve at compose time
 #                 (02-verbs §Agent Skills · check≡run) · a missing /
 #                 unreadable / templated / glob path is NIKA-AGENT-003 ·
@@ -477,7 +483,8 @@ def _vision_files(t: dict) -> list:
     """The `path:` of every `source: file` entry of an infer or agent
     task's `vision:` list (02 §Vision inputs · §Reference images), as
     written. A `source: url` entry is never an fs effect, never listed
-    here: the provider fetches it, and a seat refuses it at run."""
+    here: the provider fetches it, and a seat refuses it
+    (NIKA-INFER-001 · agent_vision_route_errors)."""
     body = t.get("infer", t.get("agent"))
     vision = body.get("vision") if isinstance(body, dict) else None
     if not isinstance(vision, list):
@@ -1495,6 +1502,49 @@ def run_entropy_clock_errors(doc: dict, tasks: list) -> list[dict]:
     return errs
 
 
+def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
+    """02 §Reference images · an agent's vision: rides a seat only. The
+    file shows the route only when it declares run.access.protocol (01
+    §run.access · one run, one route): `api` is the engine's own loop,
+    which refuses vision: before the first request, and `acp` is a seat,
+    which refuses a `source: url` entry before the session opens. Each
+    is a request the route cannot carry as written (NIKA-INFER-001).
+    With no protocol declared the route resolves at launch, and the
+    size and type limits are read from the bytes: both are judged at
+    run, never here."""
+    run = doc.get("run")
+    access = run.get("access") if isinstance(run, dict) else None
+    protocol = access.get("protocol") if isinstance(access, dict) else None
+    if protocol not in ("api", "acp"):
+        return []
+    errs: list[dict] = []
+    for tid, t in tasks:
+        agent = t.get("agent")
+        if not isinstance(agent, dict) or "vision" not in agent:
+            continue
+        if protocol == "api":
+            errs.append({"code": "NIKA-INFER-001", "namespace": "NIKA-INFER",
+                         "category": "provider_error",
+                         "detail": f"task '{tid}' declares agent.vision: on the engine's "
+                                   "own loop (run.access.protocol: api) · the route has "
+                                   "no seat to send reference images to · run the task "
+                                   "on a seat (protocol: acp), or drop vision: "
+                                   "(02 §Reference images)"})
+            continue
+        vision = agent.get("vision")
+        urls = [i for i, e in enumerate(vision if isinstance(vision, list) else [])
+                if isinstance(e, dict) and e.get("source") == "url"]
+        if urls:
+            errs.append({"code": "NIKA-INFER-001", "namespace": "NIKA-INFER",
+                         "category": "provider_error",
+                         "detail": f"task '{tid}' sends a seat a source: url reference "
+                                   f"image (vision[{urls[0]}]) · Nika never fetches it, "
+                                   "and the seat cannot take it as written · use "
+                                   "source: file with a path inside permits.fs.read "
+                                   "(02 §Reference images)"})
+    return errs
+
+
 _SKILL_GLOB = re.compile(r"[*?[]")
 
 
@@ -1932,6 +1982,10 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
     # contradictions (NIKA-PARSE-026 / 027) and entropy: none × a live
     # structural randomness source (NIKA-PARSE-028)
     errs.extend(run_entropy_clock_errors(doc, tasks))
+
+    # AGENT-VISION-ROUTE · 02-verbs §Reference images · a declared
+    # route that cannot carry an agent's vision: (NIKA-INFER-001)
+    errs.extend(agent_vision_route_errors(doc, tasks))
 
     # AGENT-SKILLS · 02-verbs §Agent Skills · check≡run
     # NIKA-AGENT-003 missing/unreadable/templated/glob · NIKA-AGENT-004 invalid

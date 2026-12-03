@@ -103,7 +103,7 @@ verbs	NIKA-EXEC	run-fail	conformance/verbs/exec-spawn-fail.nika
 verbs	NIKA-SEC-gate	check-reject	conformance/verbs/invoke-unknown-tool-reject.nika
 verbs	NIKA-TIMEOUT	run-fail	conformance/verbs/timeout-basic.nika
 verbs	NIKA-TIMEOUT	run-fail	conformance/verbs/timeout-per-iteration.nika
-verbs	NIKA-INFER	check-reject	EMPTY (no mock infer-namespace check reject; infer statics covered via PARSE-014/SEC-secrets)
+verbs	NIKA-INFER	check-reject	covered by the NIKA-INFER-001 rows (an agent's vision: on a declared route that cannot carry it · conformance/tests/core/verbs-shape/033-agent-vision-engine-loop-refused · conformance/tests/core/verbs-shape/034-agent-vision-url-on-seat-refused); infer statics covered via PARSE-014/SEC-secrets
 verbs	NIKA-INFER	run-fail	EMPTY (no mock NIKA-INFER-001/002 exemplar in lab)
 verbs	NIKA-INFER	recovered	EMPTY
 verbs	NIKA-INFER	positive-run	covered under envelope pillar (envelope/secrets-infer-egress-sanctioned.nika — run-level mock infer, upgraded 2026-07-08)
@@ -440,3 +440,5 @@ authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/058-agent-v
 authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/059-agent-vision-rendered-path-write-grant-only-refused
 authority	(positive)	positive-check	conformance/tests/core/authority/060-agent-vision-rendered-path-deferred
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/061-agent-vision-path-from-fetch-trifecta-refused
+verbs	NIKA-INFER-001	check-reject	conformance/tests/core/verbs-shape/033-agent-vision-engine-loop-refused
+verbs	NIKA-INFER-001	check-reject	conformance/tests/core/verbs-shape/034-agent-vision-url-on-seat-refused

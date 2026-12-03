@@ -31,11 +31,14 @@ engine at its next `SPEC_PIN` bump.
 - The limits: at most 8 entries, refused at parse beyond that (`NIKA-PARSE`);
   at most 6 MiB per file and 8 MiB per task; PNG, JPEG, GIF or WebP, read
   from the bytes. A file past a limit, or of another type, fails the task
-  before the session opens.
-- `vision:` is a seat's field, as `images:` is. On the engine's own loop it
-  is refused before the first request. A seat takes no `source: url` entry.
-  A seat whose application does not advertise image prompts at `initialize`
-  is refused there, before any prompt, with `NIKA-INFER-001`.
+  with `NIKA-INFER-001` before the session opens.
+- `vision:` is a seat's field. Each of these refusals is a request the
+  chosen route cannot carry as written, and names `NIKA-INFER-001` before
+  any prompt: `vision:` on the engine's own loop, a `source: url` entry on a
+  seat, and a seat whose application does not advertise image prompts at
+  `initialize`. `check` refuses the first two when the file declares the
+  route (`run.access.protocol: api` or `acp`); otherwise the route resolves
+  at launch and the run refuses before the first request.
 - The entries are provider-egress sinks of the task: a secret in one is
   `NIKA-SEC-006` unless `egress: [{ to: "agent" }]` sanctions it (01 §egress,
   05 and `canon.yaml`), and untrusted content that picks a path reaches the
@@ -44,9 +47,9 @@ engine at its next `SPEC_PIN` bump.
   and per attempt, with the image's digest, size, type and dimensions, never
   its bytes.
 - The JSON Schema admits `agent.vision`, with at most 8 entries, and the
-  reference checker judges an agent's vision files as it judges an infer's.
-  Fixtures `core/verbs-shape/031` and `032`, and `core/authority/057` to
-  `061`.
+  reference checker judges an agent's vision files as it judges an infer's,
+  and refuses `vision:` on a declared route that cannot carry it. Fixtures
+  `core/verbs-shape/031` to `034`, and `core/authority/057` to `061`.
 - Not measured: whether each application uses the images it receives, and
   the largest image its adapter takes.
 
