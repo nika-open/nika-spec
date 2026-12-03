@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# An entry with a path and no source: names no reading of the path, so the
+# schema refuses it before any boundary is judged.
+nika: agent-vision-entry-without-source
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  look:
+    agent:
+      prompt: "Describe the attached plan."
+      vision:
+        - path: "./private/secret.png"

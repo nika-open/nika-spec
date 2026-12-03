@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# A source: file entry that also names a url: refused at parse, so the
+# entry has one reading only.
+nika: agent-vision-file-entry-with-url
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  look:
+    agent:
+      prompt: "Describe the attached plan."
+      vision:
+        - source: file
+          path: "./refs/plan.png"
+          url: "https://example.com/plan.png"

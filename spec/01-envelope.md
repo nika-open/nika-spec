@@ -636,9 +636,11 @@ no file + CEL + `nika:jq`): zero fs, zero net, zero shell, zero tools, zero
 env passthrough (its children see the runner env floor plus their task
 `env:` maps, nothing else). That property is checkable BEFORE the run. An
 `infer:` that names a `vision:` file or a `{ file: }` project file reads it,
-so it needs an `fs.read` grant
-([02 §Vision inputs](./02-verbs.md#vision-inputs--vision-normative));
-a `vision:` URL, which the provider fetches, needs none.
+and so does an `agent:` that names a `vision:` file, so each needs an
+`fs.read` grant
+([02 §Vision inputs](./02-verbs.md#vision-inputs--vision-normative) ·
+[§Reference images](./02-verbs.md#reference-images--vision-normative));
+an `infer:` `vision:` URL, which the provider fetches, needs none.
 
 > #### 🔴 `permits: {}` MUST be identical to an absent block · corrected 2026-08-11
 >

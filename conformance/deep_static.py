@@ -34,7 +34,7 @@
 #                 judged on the DECLARED pair (LAW-TEMPORAL-0435 · NEP-0010)
 #   AGENT-VISION-ROUTE  an agent's vision: on a declared route that
 #                 cannot carry it (02-verbs §Reference images ·
-#                 NIKA-INFER-001): run.access.protocol: api (the engine's
+#                 NIKA-INFER-006): run.access.protocol: api (the engine's
 #                 own loop) refuses the field, protocol: acp (a seat)
 #                 refuses a source: url entry · an undeclared protocol
 #                 resolves at launch and is judged at run
@@ -484,7 +484,7 @@ def _vision_files(t: dict) -> list:
     task's `vision:` list (02 §Vision inputs · §Reference images), as
     written. A `source: url` entry is never an fs effect, never listed
     here: the provider fetches it, and a seat refuses it
-    (NIKA-INFER-001 · agent_vision_route_errors)."""
+    (NIKA-INFER-006 · agent_vision_route_errors)."""
     body = t.get("infer", t.get("agent"))
     vision = body.get("vision") if isinstance(body, dict) else None
     if not isinstance(vision, list):
@@ -1508,7 +1508,8 @@ def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
     §run.access · one run, one route): `api` is the engine's own loop,
     which refuses vision: before the first request, and `acp` is a seat,
     which refuses a `source: url` entry before the session opens. Each
-    is a request the route cannot carry as written (NIKA-INFER-001).
+    is a request the route cannot carry as written (NIKA-INFER-006, never
+    transient: no retry can make the route carry it).
     With no protocol declared the route resolves at launch, and the
     size and type limits are read from the bytes: both are judged at
     run, never here."""
@@ -1523,8 +1524,8 @@ def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
         if not isinstance(agent, dict) or "vision" not in agent:
             continue
         if protocol == "api":
-            errs.append({"code": "NIKA-INFER-001", "namespace": "NIKA-INFER",
-                         "category": "provider_error",
+            errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
+                         "category": "validation_error",
                          "detail": f"task '{tid}' declares agent.vision: on the engine's "
                                    "own loop (run.access.protocol: api) · the route has "
                                    "no seat to send reference images to · run the task "
@@ -1535,8 +1536,8 @@ def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
         urls = [i for i, e in enumerate(vision if isinstance(vision, list) else [])
                 if isinstance(e, dict) and e.get("source") == "url"]
         if urls:
-            errs.append({"code": "NIKA-INFER-001", "namespace": "NIKA-INFER",
-                         "category": "provider_error",
+            errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
+                         "category": "validation_error",
                          "detail": f"task '{tid}' sends a seat a source: url reference "
                                    f"image (vision[{urls[0]}]) · Nika never fetches it, "
                                    "and the seat cannot take it as written · use "
@@ -1984,7 +1985,7 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
     errs.extend(run_entropy_clock_errors(doc, tasks))
 
     # AGENT-VISION-ROUTE · 02-verbs §Reference images · a declared
-    # route that cannot carry an agent's vision: (NIKA-INFER-001)
+    # route that cannot carry an agent's vision: (NIKA-INFER-006)
     errs.extend(agent_vision_route_errors(doc, tasks))
 
     # AGENT-SKILLS · 02-verbs §Agent Skills · check≡run
@@ -2349,6 +2350,8 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                              "detail": f"task '{tid}' · vision file path computed at run, "
                                        "and permits.fs.read admits no path (02 §Vision "
                                        "inputs · grant the paths the task may name)"})
+            reaches = ("the seat's application" if isinstance(t.get("agent"), dict)
+                       else "the provider")
             for vf in _static_vision_paths(t, doc):
                 if not _taint_globbed(vf, read_globs):
                     errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
@@ -2356,8 +2359,8 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                                  "detail": f"task '{tid}' · vision file {vf!r} "
                                            f"(canonical {_taint_canonical_path(vf)!r}) "
                                            f"outside permits.fs.read {read_globs} "
-                                           "(02 §Vision inputs · the image reaches the "
-                                           "provider · grant the path)"})
+                                           f"(02 §Vision inputs · the image reaches "
+                                           f"{reaches} · grant the path)"})
 
     return errs
 

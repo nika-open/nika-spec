@@ -225,21 +225,25 @@ the chain; an older item reader may report the paged table as unrecorded.
 `agent_vision_sent` is diagnostic Agent-class evidence: one frame per image
 an `agent:` task's `vision:` sends
 ([02 §Reference images](./02-verbs.md#reference-images--vision-normative)),
-per attempt, written before the session opens. It is never a permission
-decision: the read's decision is its `permit_checked` frame. Each frame
-carries `task`, `attempt`, optional `iteration` (the item's index, inside a
-`for_each`), and `vision_image`: one compact JSON object, serialized as JSON
-text, with these keys.
+per attempt. An attempt writes its frames only once every entry is read and
+within the limits and the seat has advertised image prompts, before its
+first prompt. An attempt refused before that point (a read, a limit, a type,
+the route or the seat's `initialize`) writes no `agent_vision_sent` frame:
+the `permit_checked` frames of the reads it made remain. A frame is never a
+permission decision: the read's decision is its `permit_checked` frame.
+Each frame carries `task`, `attempt`, optional `iteration` (the item's
+index, inside a `for_each`), and `vision_image`: one compact JSON object,
+serialized as JSON text, with these keys.
 
 | Key | Meaning |
 |---|---|
 | `schema` | `nika/agent-vision-image@1` |
 | `index` | the entry's place in `vision:`, counted from 0 |
-| `path` | the entry's path as rendered, every run secret in it masked as `***` |
+| `path` | for a file inside the project, its path relative to the project root, as rendered and normalized; for any other file, its file name only. Never an absolute host path. Every run secret in it is masked as `***` |
 | `sha256` | the digest of the bytes sent |
 | `size_bytes` | their size |
 | `mime_type` | the type read from the bytes: `image/png` · `image/jpeg` · `image/gif` · `image/webp` |
-| `width` · `height` | from the image header |
+| `width` · `height` | from the image header · absent when the header cannot be read (the type is still read from the bytes) |
 | `block` | the content block that carried it: `image` |
 
 A frame never holds the image's bytes. A reader that does not know the kind

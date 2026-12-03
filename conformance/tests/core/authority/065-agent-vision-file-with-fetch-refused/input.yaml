@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# The agent may fetch pages and is sent a project file: one loop holds the
-# private image and untrusted pages in one context and can send both out.
+# The agent may fetch pages and holds a source: file entry: one loop holds
+# the private image and untrusted pages in one context and can send both out.
 nika: agent-vision-file-with-fetch
 run:
   access:

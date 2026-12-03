@@ -264,11 +264,11 @@ def _whitelist_admits(tools, targets: set[str], mcp: bool = True) -> bool:
 
 
 def vision_names_file(action) -> bool:
-    """An agent's `vision:` holds a `source: file` entry (02 §Reference
-    images): the engine reads the file and puts its bytes in the agent's
-    context before the first prompt, so the entry is a private read of the
-    agent's own, as a read tool in its whitelist is. A `source: url` entry
-    is never one: no project file is read."""
+    """An agent's `vision:` holds a `source: file` entry, whatever its path
+    form (02 §Reference images): the engine reads the file and puts its
+    bytes in the agent's context before the first prompt, so the entry is a
+    private read of the agent's own, as a read tool in its whitelist is. A
+    `source: url` entry is never one: the engine reads no file for it."""
     vision = action.get("vision") if isinstance(action, dict) else None
     return isinstance(vision, list) and any(
         isinstance(e, dict) and e.get("source") == "file" for e in vision)
@@ -276,8 +276,10 @@ def vision_names_file(action) -> bool:
 
 def agent_private_read(task: dict) -> str | None:
     """Where an `agent:` gets a private read of its own: "whitelist" (a
-    `PRIVATE_READ_BUILTINS` tool it admits), "vision" (a project file in its
-    `vision:`), or None."""
+    `PRIVATE_READ_BUILTINS` tool it admits), "vision" (a `source: file`
+    entry in its `vision:`, whatever its path form), or None. The tools an
+    application on a seat brings of its own (a shell, a web search) are not
+    read here: the ruling on them is owed (spec 10)."""
     action = task.get("agent") if isinstance(task, dict) else None
     tools = action.get("tools") if isinstance(action, dict) else None
     if _whitelist_admits(tools, PRIVATE_READ_BUILTINS, mcp=False):
@@ -730,9 +732,9 @@ def trifecta_errors(doc) -> list[dict]:
                       f"source and its own sink"
                       if agent_private_read(order[i][1]) == "whitelist" else
                       f" · `{tid}` is an `agent:` whose own whitelist admits "
-                      f"ingress and egress, and whose `vision:` sends it a "
-                      f"project file (a private read): it is its own source "
-                      f"and its own sink")
+                      f"ingress and egress, and whose `vision:` holds a "
+                      f"`source: file` entry, whatever its path form (a "
+                      f"private read): it is its own source and its own sink")
         errs.append({
             "code": "NIKA-SEC-009", "namespace": "NIKA-SEC",
             "category": "security_error", "task": tid, "source": src,

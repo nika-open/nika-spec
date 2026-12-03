@@ -364,14 +364,19 @@ upstream of the agent, and the agent tests its answer (`with: { go:
 `core/authority/059-agent-holding-the-three-legs-choice-gate-untested-refused`
 (refused: a `choice` gate the agent only waits on is credited nowhere).
 Its whitelist is read with the [02](./02-verbs.md#tool-whitelist--glob-semantics)
-matcher, as the order law reads it. A `vision:` entry that names a project
-file ([02 §Reference images](./02-verbs.md#reference-images--vision-normative))
-is a private read of the agent's own, as a read tool in that whitelist is,
-because the engine puts the file's bytes in the agent's context before its
-first prompt: an agent whose whitelist admits ingress and egress and that is
-sent a file holds the three legs by itself, and the same credited gate
-clears it (`core/authority/065-agent-vision-file-with-fetch-refused` ·
-`core/authority/066-agent-vision-file-with-fetch-gated-passes`).
+matcher, as the order law reads it. A `source: file` entry of its `vision:`
+([02 §Reference images](./02-verbs.md#reference-images--vision-normative)),
+whatever its path form, is a private read of the agent's own, as a read tool
+in that whitelist is, because the engine puts the file's bytes in the
+agent's context before its first prompt: an agent whose whitelist admits
+ingress and egress and that holds one holds the three legs by itself, and
+the same credited gate clears it
+(`core/authority/065-agent-vision-file-with-fetch-refused` and
+`core/authority/067-agent-vision-rendered-path-with-fetch-refused` refused,
+`core/authority/066-agent-vision-file-with-fetch-gated-passes` clean). The
+tools an application on a seat brings of its own (a shell, a web search)
+are outside this reading of `tools:`: the ruling on them is still owed, as
+it is for the order law above.
 
 ## Secret flow refusals carry their codes (normative)
 

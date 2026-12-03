@@ -552,7 +552,7 @@ research:
 | `temperature` | no | number 0-2 | Sampling temperature |
 | `schema` | no | object, or `{ file: <path> }` | raw JSON Schema, inline or kept in a project file ([§Project files](#project-files---file--normative)) · validates the agent's **final message** as structured output (same contract as `infer.schema:` · the out-of-core hatch — the typed door is `returns:` · [09](./09-types.md)) · `.output` becomes the matching object |
 | `images` | no | object | `{ save?: <path> }` · makes the images an agent application delivered during its turn a value of the task, and with `save:` writes them in the project ([§Harness images](#harness-images--images-normative)) · a task that runs on a seat (`run.access.protocol: acp`) only · `.output` becomes `{ message, images }` |
-| `vision` | no | array | Reference images sent with the first prompt · each `{ source: file, path: <path> }` (the `infer.vision` shape), a read inside `permits.fs.read` · at most 8 · a task that runs on a seat (`run.access.protocol: acp`) only, and a seat takes no `source: url` ([§Reference images](#reference-images--vision-normative)) |
+| `vision` | no | array | Reference images sent with the first prompt · each `{ source: file, path: <path> }`, a read inside `permits.fs.read` whose path names one file · 1 to 8 entries, each of that closed shape · a task that runs on a seat (`run.access.protocol: acp`) only · `source: url` is admitted by the shape and refused on every route (`NIKA-INFER-006`) ([§Reference images](#reference-images--vision-normative)) |
 
 ### Loop semantics
 
@@ -740,10 +740,10 @@ different skill).
 
 An `agent:` task that runs on an agent application's seat
 (`run.access.protocol: acp` · [01 §run](./01-envelope.md)) can send the
-application images to look at. `vision:` has the shape of `infer.vision`
-([§Vision inputs](#vision-inputs--vision-normative)): a list of
-`{ source: file, path: <path> }` entries. The images go with the first
-prompt ·
+application images to look at. `vision:` takes the entries of
+`infer.vision` ([§Vision inputs](#vision-inputs--vision-normative)) in a
+closed shape: a list of `{ source: file, path: <path> }` entries. The images
+go with the first prompt ·
 
 ```yaml
 draw:
@@ -775,46 +775,66 @@ permits:
   opens. At run, each read's decision, allowed or refused, writes one
   `permit_checked` frame (plane `fs` ·
   [10](./10-authority.md#the-effect-vocabulary-normative--closed)).
+- **One entry, one file.** A path names one file: it is never expanded as a
+  glob, and a `*` in it is a character of the file's name. A symbolic link at
+  the path is not followed: the read is refused, as a `nika:read` of that path
+  is. An entry listed twice is read twice, sent twice, and counts twice toward
+  the limits. Each attempt of a `retry:` reads and judges every file again.
 - **Reads, not writes.** `vision:` reads under `fs.read`; `images: { save: }`
   writes under `fs.write` ([§Harness images](#harness-images--images-normative)).
   A task may declare either or both. An `fs.write` grant never admits a
   reference image, and the same-path law (`NIKA-SEC-012`) judges writes only.
-- **The limits.** At most 8 entries: a longer list is refused at parse
-  (`NIKA-PARSE`). Each file holds at most 6 MiB, and the files of one task at
-  most 8 MiB together. The type is read from the bytes, never from the
+- **The shape.** Each entry names its `source:`. A `source: file` entry holds
+  `path:` and no `url:`; a `source: url` entry holds `url:` and no `path:`;
+  no entry holds another key. The list holds 1 to 8 entries. An empty list,
+  a longer one, or an entry outside this shape is refused at parse
+  (`NIKA-PARSE`), before any path is judged. The schema admits
+  `source: url`, and every route refuses it today (see "A seat's field").
+- **The limits.** Each file holds at most 6 MiB, and the files of one task
+  at most 8 MiB together. Under `for_each`, the limits apply to each item's
+  task on its own. The type is read from the bytes, never from the
   extension, and must be PNG, JPEG, GIF or WebP. A file past a limit, or of
   another type, is a request the route cannot carry as written: the task
-  fails `NIKA-INFER-001` before the session opens, and nothing is sent.
+  fails `NIKA-INFER-006` before the session opens, and nothing is sent.
+  `NIKA-INFER-006` is not transient, so a `retry:` that does not name it in
+  `on_codes:` does not retry it.
 - **What is sent.** The engine sends the bytes it read, unchanged, as image
   content after the prompt's text, in list order. Each attempt opens its own
   session and sends them with its first prompt. A repair prompt on the same
   session does not send them again.
-- **A seat's field.** Each refusal below is a request the chosen route
-  cannot carry as written, so each names `NIKA-INFER-001` and comes before
-  any prompt. On a route without a seat (the engine's own loop over an API or
-  local model), `vision:` is refused before the first request, because that
-  loop has no session to send the images to. On a seat, a `source: url`
-  entry is refused before the session opens, because Nika never fetches the
-  image and the application would. A seat whose application does not
-  advertise image prompts when the session starts (ACP `initialize`) is
-  refused there. `check` refuses the first two when the file declares the
+- **A seat's field.** Two refusals are requests the chosen route cannot
+  carry as written: each names `NIKA-INFER-006` and comes before any prompt.
+  On a route without a seat (the engine's own loop over an API or local
+  model), `vision:` is refused before the first request, because that loop
+  has no session to send the images to. On a seat, a `source: url` entry is
+  refused before the session opens, because Nika never fetches the image and
+  the application would. `check` refuses both when the file declares the
   route: `run.access.protocol: api` is the engine's own loop, and `acp` a
   seat. With no protocol declared, the route resolves at launch: `check`
   judges the route it resolves, and the run refuses before the first
-  request. `check` also names a seat known not to advertise image prompts.
+  request. A seat whose application does not advertise image prompts when
+  the session starts (ACP `initialize`) refuses the task there, before the
+  first prompt, with `NIKA-INFER-001`.
 - **Provider egress.** The entries are part of what the task sends. A secret
   in a `vision:` entry is the `agent` sink's leak (`NIKA-SEC-006`) unless its
   `egress:` sanctions `{ to: "agent" }`, exactly as a secret in the prompt is
   ([01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)).
   Untrusted content that picks a path picks what the application sees, so the
   task's output carries it (`NIKA-SEC-009`), as a `nika:read` whose path it
-  picks does. A file entry is also a private read of the agent's own: an
-  agent whose `tools:` admit ingress and egress and that is sent a file holds
-  the three legs of `NIKA-SEC-009` by itself
+  picks does. A `source: file` entry, whatever its path form, is also a
+  private read of the agent's own: an agent whose `tools:` admit ingress and
+  egress and that holds one holds the three legs of `NIKA-SEC-009` by itself
   ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)).
+  The tools an application on a seat brings of its own (a shell, a web
+  search) are outside this reading of `tools:`: the ruling on them is still
+  owed, as it is for the order law.
 - **Evidence.** Each image sent writes one `agent_vision_sent` frame
   ([17 §Agent vision records](./17-trace.md#agent-vision-records-additive)):
-  its digest, size and type, never its bytes.
+  its digest, size, type and dimensions, never its bytes. An attempt writes
+  its frames only once every entry is read and within the limits and the
+  seat has advertised image prompts; an attempt refused before that writes
+  none. The width and height come from the image header and are absent when
+  the header cannot be read; the type check applies all the same.
 - **Not measured.** Whether a given application uses the images it receives,
   and the largest image its adapter takes, are not measured here. A seat may
   take less than these limits.
@@ -896,7 +916,7 @@ The engine MUST ·
 - Detect the `nika:done` completion sentinel and exit gracefully
 - Return the final model response as task output
 - Resolve `skills:` at compose time · judge every path against the declared `permits.fs.read` boundary BEFORE opening it (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one) · inject the `## Skills` section in source order exactly as specified above · fail statically (`NIKA-AGENT-003`/`NIKA-AGENT-004`) on a missing or invalid skill file — never start a run with a half-composed context
-- Under `vision:` · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`) · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-001`), before the session opens · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read and one `agent_vision_sent` frame per image sent · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · count a `source: file` entry as the agent's own private read, so that an agent whose `tools:` admit ingress and egress and that is sent a file is refused `NIKA-SEC-009` unless a credited gate clears it ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-001` before the first request, at check when the file declares the route (`run.access.protocol`)
+- Under `vision:` · refuse at parse an empty list, more than 8 entries, an entry without `source:`, a `source: file` entry without `path:` or with `url:`, a `source: url` entry without `url:` or with `path:`, and any other key (`NIKA-PARSE`) · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`), reading a path as one file with no glob expansion and following no symbolic link · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-006`), before the session opens, the limits counted per task and, under `for_each`, per item · read and judge the files again on each attempt · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read, and one `agent_vision_sent` frame per image sent once every entry is read and within the limits and the seat has advertised image prompts (none for a refused attempt) · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · count a `source: file` entry, whatever its path form, as the agent's own private read, so that an agent whose `tools:` admit ingress and egress and that holds one is refused `NIKA-SEC-009` unless a credited gate clears it ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-006` before the first request, at check when the file declares the route (`run.access.protocol`) · refuse a seat that does not advertise image prompts at `initialize` with `NIKA-INFER-001` before the first prompt
 - Under `images:` · make the images received on the task's own session, and only those, the `images` list of `.output` · never open a path the application reports · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when none was received · fail a turn that delivers a fifth image to a save before any write · refuse `images:` on a route without a seat before the first request
 
 ---
