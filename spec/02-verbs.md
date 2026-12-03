@@ -481,29 +481,54 @@ The MCP server `postgres` must be configured in the engine's MCP server registry
 
 ### The cost of an MCP call (normative)
 
+This section reads `mcp:` calls only: the call an `invoke:` task makes,
+and each call an `agent:` loop makes through its tool whitelist. What an
+`exec:` or a builtin's own network call costs is not read here.
+
 What an MCP call costs is read from a sourced price, never from the call
-itself. Each `mcp:` call takes exactly one of four readings, by what the
-engine knows about the tool and the server that serves it:
+itself. A price binds to the identity of the server the call resolves to,
+the catalog entry the engine's MCP registry binds that server to, never
+to the alias a workflow writes in `mcp:<server>/<tool>`: that segment is
+the operator's registry name. Each `mcp:` call takes exactly one of four
+readings. An engine judges them in this order, and the first that applies
+is the call's reading:
 
 | Reading | When | What a spend surface says |
 |---|---|---|
-| **priced** | the engine's price data holds a price per call for this tool, with its source and the date it was read | the price × the calls that run, as a floor (`≥`) |
-| **declared free** | the engine's price data holds a sourced price of zero for this tool | zero, with its source and date: a proven zero |
-| **local** | the server runs on the engine's own host and cannot reach the network | `unpriced`: the operator's compute, never « free » |
+| **local** | the engine runs the server in a jail it enforces with no network grant | `unpriced`: the operator's compute, never « free », even with a sourced price of zero · the call's record names `cost_unpriced: local_tool`, as the keyless voice of `nika:tts_generate` names `local_model` |
+| **priced** | the engine's price data holds a non-zero price per call for the tool, with its source and the date it was read | the price for each request sent, a retried one included · before the run, a floor (`≥`) |
+| **declared free** | the engine's price data holds, with its source and date, a price of zero for the tool | zero, with its source and date: a proven zero |
 | **unpriced** | any other call, a call to a remote server included | `unpriced`, never zero |
+
+A server that can reach the network is never local.
 
 The figure an MCP tool reports about itself (a `cost_usd` in its
 `structuredContent`, or any other part of its result) is the server's
 word, not a price. An engine MUST NOT count it as spend, in a run's cost
-total or against a cost cap, and passes it through unchanged as part of
-the task output. An engine that enforces a cost cap MUST NOT admit an
-`unpriced` MCP call under it as if it cost nothing. The price data is
-engine data, not language surface, as every rate is
+total, in an `agent:` loop's spend or against a cost cap. It stays data:
+an `invoke:` task's output carries it unchanged, and in an `agent:` loop
+the tool result reaches the model unchanged.
+
+An engine that enforces a cost cap MUST refuse a call that reads
+**unpriced**, and only that reading, with the engine's budget refusal, as
+for an unpriced `infer:`:
+
+- a literal `invoke:` of a tool that reads unpriced refuses the run
+  before any task runs;
+- any other call that reads unpriced, one an `agent:` loop makes or one
+  whose tool name is templated, is refused before its request is sent,
+  and nothing is sent.
+
+A **local** call and a **declared free** call are admitted under a cap,
+and a local call counts unpriced, as a local model does. The price data
+is engine data, not language surface, as every rate is
 ([07 §the spend-honesty law](./07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)).
 *(Measured residual, 2026-12-03 · `nika 0.126.1` — the reference engine
-prices no MCP call, still counts the top-level `cost_usd` of any tool's
-output as spend, an MCP tool's or a data builtin's alike, and admits an
-`unpriced` MCP call under `--max-cost-usd`. The law is the target.)*
+gives no MCP call a reading: it prices none and names no local tool. It
+counts the top-level `cost_usd` of any tool's output as spend, an MCP
+tool's or a data builtin's alike, in an `invoke:` task and in an `agent:`
+loop, and it admits an `unpriced` MCP call under `--max-cost-usd`. The
+law is the target.)*
 
 ### Fields
 

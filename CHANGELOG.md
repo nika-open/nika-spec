@@ -18,21 +18,44 @@ engine at its next `SPEC_PIN` bump.
 
 ### Changed · what an MCP call costs (2026-12-03)
 
-- 02 gains §The cost of an MCP call. Each `mcp:` call takes one of four
-  readings: **priced** (a price per call, with its source and date, so a
-  floor of price × calls), **declared free** (a sourced zero), **local**
-  (a server on the engine's host with no network: `unpriced`, never
-  « free ») or **unpriced** (any other call, a remote server's included,
-  never zero). An engine that enforces a cost cap does not admit an
-  `unpriced` MCP call under it as free.
+- 02 gains §The cost of an MCP call. It reads `mcp:` calls only, the one an
+  `invoke:` task makes and each one an `agent:` loop makes; what an `exec:`
+  or a builtin's own network call costs is not read there. A price binds to
+  the server the call resolves to, the catalog entry the engine's MCP
+  registry binds it to, never to the alias in `mcp:<server>/<tool>`. Each
+  call takes the first of four readings that applies, in this order:
+  **local** (the engine runs the server in a jail it enforces with no
+  network grant: `unpriced`, the operator's compute, never « free », and
+  its record names `cost_unpriced: local_tool`), **priced** (a non-zero
+  price per call, with its source and date: the price for each request
+  sent, a retried one included), **declared free** (a sourced price of
+  zero: a proven zero) or **unpriced** (any other call, never zero). A
+  server that can reach the network is never local.
+- Under a cost cap, only the unpriced reading is refused, with the engine's
+  budget refusal, as for an unpriced `infer:`. A literal `invoke:` of such
+  a tool refuses the run before any task runs; any other such call, one an
+  `agent:` loop makes or one whose tool name is templated, is refused
+  before its request is sent. A local call and a declared free call are
+  admitted, a local one counting unpriced as a local model does. 07 names
+  this one admission rule beside the reading it holds normative.
 - What an MCP tool reports about its own cost is the server's word, not a
-  price: an engine never counts it as spend, in a run's total or against a
-  cost cap, and passes it through in the task output unchanged. The stdlib's
-  invoke-cost metering paragraph now names the top-level `cost_usd` of a
-  builtin that bills its call from the engine's own rates
-  (`nika:image_generate`, `nika:tts_generate`), where it named any tool's:
-  a figure a data builtin passes on from its input is data, never spend.
-  07's `unpriced` row reads « its model or tool ».
+  price: an engine never counts it as spend, in a run's total, in an
+  `agent:` loop's spend or against a cost cap. An `invoke:` task's output
+  carries it unchanged, and in an `agent:` loop the tool result reaches the
+  model unchanged.
+- The stdlib's invoke-cost metering paragraph now says which builtins
+  meter: those whose own output has `cost_usd` ride a `cost_basis`, the
+  provider's exact report (`provider_reported`) or the engine's dated
+  rates, as `nika:image_generate` and `nika:tts_generate` do. A `null`
+  `cost_usd` from such a call to a paid provider enters the ledger as
+  unpriced, never as zero. A `cost_usd` any other tool returns is data,
+  whatever `cost_basis` rides beside it, a figure `nika:jq` or
+  `nika:json_merge_patch` passes on from its input included. 07's
+  `unpriced` row names « an `mcp:` tool it calls » beside its model.
+- The coverage matrix gains two `DECLARED-UNQUALIFIED` rows, the MCP
+  self-report and the cap admission. The runtime run door can neither
+  stage an MCP server, set a cost cap nor assert a spend without an
+  injected route world, so no runtime case carries them yet.
 
 ### Added · a seat's session folder, the type a save names, and the evidence of image requests (2026-12-03)
 
