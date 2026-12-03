@@ -1,0 +1,14 @@
+# Expected: NIKA-SEC-017 at CHECK. The path resolves to /v10/search, which starts with the
+# string "/v1" but is not under the base path /v1: the prefix is matched segment by segment
+# (stdlib §nika:fetch · Connections).
+nika: conn-path-sibling-prefix-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/../v10/search", mode: raw }

@@ -1,0 +1,18 @@
+# Expected: NIKA-SEC-018 at CHECK. The connection `scoped` sets X-Org itself: the operator scopes
+# access, and an author header never overrides it, whatever its case or `_` spelling
+# (stdlib §nika:fetch · Connections · headers).
+nika: conn-operator-header-overridden-refused
+
+permits:
+  net: { http: ["scoped.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args:
+        connection: scoped
+        path: "/search"
+        headers: { x_org: "another-team" }
+        mode: raw

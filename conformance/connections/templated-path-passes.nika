@@ -1,0 +1,17 @@
+# Expected: check-pass (static only). A templated path that starts with a literal `/` passes check;
+# its resolved URL is judged before the request (stdlib §nika:fetch · Connections). The run would
+# call the network, so it is never attempted.
+nika: conn-templated-path-passes
+
+inputs:
+  q: { type: string }
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search?q=${{ inputs.q }}", mode: raw }

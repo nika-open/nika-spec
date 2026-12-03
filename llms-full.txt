@@ -1570,7 +1570,11 @@ inline literal value) is rejected (`NIKA-PARSE` · `validation_error`).
 
 Sensitive values available via `${{ secrets.<name> }}`. A secret is always
 a **reference to a store**, never an inline literal. The engine **masks**
-resolved secret values in logs, traces, and journal events.
+resolved secret values in logs, traces, and journal events. A secret name
+that starts with `connection:` is refused (`NIKA-PARSE-014`): the prefix
+names the credentials of the project's
+[connections](#the-projects-connections--connections-normative), which no
+workflow declares or reads.
 
 **`source` · closed enum** (the only three v0.1 values) ·
 
@@ -1667,6 +1671,13 @@ is a literal you can check OR the secret itself, never both). Sanctioning the
 egress clears the **send**, not the **capture**: a sanctioned `exec:`/tool can
 still embed the secret in its captured output, so that output stays tainted and
 re-leaks if it reaches an unsanctioned sink downstream.
+
+A request made through a project [connection](#the-projects-connections--connections-normative)
+is not a secret's egress: the credential is never a workflow value, so there is nothing to
+sanction and nothing to taint. That capture is **private data** instead, for the lethal-trifecta
+law ([10 §connections](./10-authority.md#connections-carry-private-data-normative)), and the engine
+masks an echo of the credential before the workflow sees it
+([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)).
 
 **Route fields (normative) · no `egress:` rule declassifies them.** A few
 fields name *where* an effect goes or *which* model it calls instead of
@@ -2343,6 +2354,60 @@ arm:
     plafond: 0.80
     manqué: rattraper-une-fois  # one digest that covers every missed day, told the range it covers
 ```
+
+## The project's connections · `connections:` (normative)
+
+A `nika.yaml` may declare **connections**: an API the project calls with a credential its
+operator holds. A connection names the base URL, the credential's store, and how each transport
+presents it. A workflow names the connection and a path
+([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)); the engine adds the credential to
+the request itself, so the credential is **never a value of the workflow**: no expression reads
+it, no output carries it, and the flow analysis has no edge for it.
+
+```yaml
+nika: research
+connections:
+  api:
+    base_url: "https://api.example.com/v1"
+    credential: { source: env, key: API_TOKEN }
+    http: { header: "X-Api-Token" }                       # sends the credential as is
+    mcp:  { header: "Authorization", scheme: "Bearer" }   # sends "Bearer <credential>"
+    headers: { X-Org: "my-team" }                         # literal, never a credential
+    reads_private: true                                   # the default · 10 §connections
+    on_echo: mask                                         # the default · stdlib §nika:fetch
+```
+
+| Key | Rule |
+|---|---|
+| name | kebab-case, unique in the project |
+| `base_url` | required · a literal `https` URL whose host is a domain name (an IP literal, `localhost` and a `.localhost` name are refused: the run's network floor refuses them) · no `${{ }}`, no userinfo, no query, no fragment · its path, when present, is the prefix every request keeps |
+| `credential` | required · the closed `source:` set of [`secrets:`](#secrets--optional--a-reference-to-a-store--masked) (`env` with `key:`, `file` with `path:`) · a `file` path resolves from the directory that holds this `nika.yaml`, is relative, has no `..` segment, and stays under that directory once links are followed |
+| `http` · `mcp` | at least one · `{ header, scheme? }` · the value sent is the credential, or `<scheme> <credential>` |
+| `headers` | optional · literal string values only · a `${{ }}` is refused |
+| `reads_private` | optional · boolean · default `true` |
+| `on_echo` | optional · `mask` or `fail` · default `mask` |
+
+A header named by a presentation may not appear in `headers:`. Neither may `Host`, `Forwarded`,
+`X-Forwarded` or any `X-Forwarded-*`, a client-address header (`X-Real-IP`, `True-Client-IP`,
+`X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`, `X-Cluster-Client-IP`), `Via`, a target
+or method override (`X-Original-URL`, `X-Rewrite-URL`, `X-Original-Host`, `X-Host`,
+`X-HTTP-Method-Override`, `X-HTTP-Method`, `X-Method-Override`), `Accept-Encoding`, nor a
+hop-by-hop header (`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`,
+`Transfer-Encoding`, `Upgrade`). Header names compare case-insensitively with `_` read as `-`, the `X-Forwarded-`
+prefix included. A `file` credential's `path` is relative, has no `..` segment, and stays under
+the project file's directory once links are followed. An unknown key, a missing required key or
+a refused value fails the project's check (`NIKA-PARSE-029`).
+
+**Operator keys.** `connections:`, and in it `reads_private` and `on_echo`, exist only in
+`nika.yaml`. A workflow carries none of them: the project's operator states what a key unlocks
+and how an echo of it is handled, never the text an author or a model writes.
+
+**Which project.** A workflow's project file is the nearest `nika.yaml` found by walking up from
+the **workflow file's own directory**, never from the current directory, so check and run read
+the same one. A workflow with no project file cannot name a connection.
+
+**What gets committed.** The project file names the variable or the file, never the value, as a
+workflow's `secrets:` block does.
 
 ## Examples
 
@@ -6468,7 +6533,7 @@ stay internal machinery per §Taxonomy ownership.
 | `NIKA-INVOKE` | `invoke:` verb errors | 001-099 |
 | `NIKA-AGENT` | `agent:` verb errors | 001-099 |
 | `NIKA-PROVIDER` | Provider adapter errors | 001-099 per provider |
-| `NIKA-BUILTIN-<BUILTIN>` | Builtin tool errors · per-builtin sub-namespace (`NIKA-BUILTIN-WAIT-001` · `NIKA-BUILTIN-NOTIFY-001` · `NIKA-BUILTIN-INSPECT-001` · `NIKA-BUILTIN-IMAGE_GENERATE-001..007` + `NIKA-BUILTIN-IMAGE_FX-001..006` + `NIKA-BUILTIN-IMAGE_COMPOSE-001..006` — the §Media builtins' planes, stdlib page normative · `NIKA-BUILTIN-FETCH-001` — `nika:fetch`'s network/extraction errors, whose instances carry `category: network_error` though the namespace is the uniform `NIKA-BUILTIN`) | 001-099 per builtin |
+| `NIKA-BUILTIN-<BUILTIN>` | Builtin tool errors · per-builtin sub-namespace (`NIKA-BUILTIN-WAIT-001` · `NIKA-BUILTIN-NOTIFY-001` · `NIKA-BUILTIN-INSPECT-001` · `NIKA-BUILTIN-IMAGE_GENERATE-001..007` + `NIKA-BUILTIN-IMAGE_FX-001..006` + `NIKA-BUILTIN-IMAGE_COMPOSE-001..006` — the §Media builtins' planes, stdlib page normative · `NIKA-BUILTIN-FETCH-001` — `nika:fetch`'s network/extraction errors, whose instances carry `category: network_error` though the namespace is the uniform `NIKA-BUILTIN` · `NIKA-BUILTIN-FETCH-002` — a `connection` argument `nika:fetch` cannot use, `category: validation_error` · [stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | 001-099 per builtin |
 | `NIKA-MCP` | MCP client errors | 001-099 |
 | `NIKA-SEC` | Security policy violations (SSRF · blocklist) | 001-099 |
 | `NIKA-TIMEOUT` | Task or step timeouts | 001-099 |
@@ -6518,7 +6583,7 @@ these from this file alone.
 | `NIKA-PARSE-011` | `retry:` block violates the spec shape (§retry below) | `validation_error` | false |
 | `NIKA-PARSE-012` | `on_error:` block violates the spec shape (fields mutually exclusive) | `validation_error` | false |
 | `NIKA-PARSE-013` | `extract:` binding uses a reserved name (`output` · `status` · `error` · `started_at` · `ended_at` · `duration_ms`) | `validation_error` | false |
-| `NIKA-PARSE-014` | `secrets:` entry is not a store reference — inline literals forbidden ([01 §secrets](./01-envelope.md)) | `validation_error` | false |
+| `NIKA-PARSE-014` | `secrets:` entry is not a store reference — inline literals forbidden · or its name starts with `connection:`, the prefix of the project connections' credentials ([01 §secrets](./01-envelope.md)) | `validation_error` | false |
 | `NIKA-PARSE-017` | duplicate mapping key — no silent last-wins | `validation_error` | false |
 | `NIKA-PARSE-018` | missing required field in a verb body (`infer.prompt` · `exec.command` · `invoke.tool`) | `validation_error` | false |
 | `NIKA-PARSE-019` | generic structural validation — wrong YAML shape for a field | `validation_error` | false |
@@ -6529,6 +6594,7 @@ these from this file alone.
 | `NIKA-PARSE-026` | a declared `entropy` × `clock` contradiction — `ambient × virtual` cannot be both live and reproducible ([01 §determinism](./01-envelope.md)) | `validation_error` | false |
 | `NIKA-PARSE-027` | the other declared contradiction — an `entropy: none` or `seeded` run declaring `clock: system`: a reproducible run cannot read the wall clock ([01 §determinism](./01-envelope.md)) | `validation_error` | false |
 | `NIKA-PARSE-028` | `entropy: none` while a structural randomness source is consumed (a live retry `jitter` · `nika:uuid`) — the claim and the run disagree ([01 §determinism](./01-envelope.md)) | `validation_error` | false |
+| `NIKA-PARSE-029` | a `connections:` entry of `nika.yaml` is refused — a `base_url` that is not a literal `https` URL with a domain-name host (an IP literal, `localhost` and a `.localhost` name refused) and without userinfo, query or fragment · a `file` credential path that is absolute, has a `..` segment, or leads out of the project directory through a link · a `credential` outside the `env`/`file` store set · no `http`/`mcp` presentation · a `${{ }}` in `headers:` · a presentation header repeated in `headers:` · `Host`, `Forwarded`, `X-Forwarded` or `X-Forwarded-*`, a client-address header, `Via`, a target or method override or a hop-by-hop header, header names compared case-insensitively with `_` read as `-` · an unknown key ([01 §connections](./01-envelope.md#the-projects-connections--connections-normative)) | `validation_error` | false |
 | `NIKA-COMP-001` | an `invoke: { workflow: <path> }` target is not statically resolvable (templated · malformed · unpinned registry ref · a pinned registry ref until registry children run · [14 §form](./14-composition.md#the-form-normative)) | `validation_error` | false |
 | `NIKA-COMP-002` | the child workflow's effect boundary exceeds `Authority(parent) ∩ declared` ([14 laws 3/4](./14-composition.md#the-ten-laws-normative--g22--constitution-103)) | `security_error` | false |
 | `NIKA-COMP-003` | the static call graph is not acyclic (self-launch · cycle · [14 law 7](./14-composition.md#the-ten-laws-normative--g22--constitution-103) · `NIKA-SEC-003` is the runtime backstop) | `validation_error` | false |
@@ -6549,7 +6615,7 @@ these from this file alone.
 | `NIKA-TYPE-007` | a schema file (`schema: { file: }`) holds no JSON Schema: it parses as neither JSON nor YAML under the profile, holds no mapping, or holds a `$ref` that leaves the file (only a local `#…` fragment) — judged at compose time, after the read law ([02 §Project files](./02-verbs.md#project-files---file--normative)) | `validation_error` | false |
 | `NIKA-TYPE-101` | run-time contract violation — the decoded value does not fit `returns:` (`exec:`/`invoke:` lane · `infer:`/`agent:` stay `NIKA-INFER-002`-class) | `validation_error` | false |
 | `NIKA-DEFAULT-001` | a `default:` that does not conform to its own `type:` — the declaration would hand a caller a value its type forbids ([09 §types](./09-types.md)) | `validation_error` | false |
-| `NIKA-VAR-001` | unresolved reference (unknown namespace entry · undeclared `inputs`/`const`/`secrets`/`with` key) | `variable_error` | false |
+| `NIKA-VAR-001` | unresolved reference (unknown namespace entry · undeclared `inputs`/`const`/`secrets`/`with` key · a declared secret, or a [connection](./01-envelope.md#the-projects-connections--connections-normative) credential, whose env var or file is missing at run) | `variable_error` | false |
 | `NIKA-VAR-002` | binding cardinality — a jq binding emitted zero or multiple values (evaluation-time · data-dependent) | `variable_error` | false |
 | `NIKA-VAR-003` | provably-invalid path into a declared `schema:` (static walk · [04](./04-variables.md)) | `validation_error` | false |
 | `NIKA-VAR-004` | jq runtime error while evaluating a binding | `variable_error` | false |
@@ -6594,18 +6660,22 @@ these from this file alone.
 | `NIKA-SEC-006` | secret flow — a `secrets.<name>` value reaches an unsanctioned sink (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` or `agent:` `vision:` entry), or reaches a **route field** whatever its `egress:` (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress route fields](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) · the diagnostic carries the **taint path** + the exact `egress:` clause that would sanction a send, or the field a route names ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative) · rules in [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | `security_error` | false |
 | `NIKA-SEC-007` | secret egress — a tainted value reaches the workflow boundary (`outputs:` · where a result leaves the run) · the diagnostic carries the taint path ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative)) | `security_error` | false |
 | `NIKA-SEC-008` | a `nika:fetch` whose RESOLVED URL path names a data-as-code class — matched case-insensitively on the final extension; the diagnostic names the class and both repairs ([10 §authority](./10-authority.md)) | `security_error` | false |
-| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled), the untrusted content **reaches** an egress-capable task's effect surface (a realized flow · an `agent:` whose own whitelist admits ingress and egress, and that holds a private read of its own (`nika:read` · `nika:grep` · `nika:glob` · `nika:edit` in that whitelist, or a `source: file` entry of its `vision:`, whatever its path form), realizes that flow by itself: one loop reads the private files and the untrusted content into one context and can send both out, so it is its own source and its own sink), and no credited human gate dominates it: a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
+| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty · a `nika:fetch` through a project connection that does not declare `reads_private: false`) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled), the untrusted content **reaches** an egress-capable task's effect surface (a realized flow · an `agent:` whose own whitelist admits ingress and egress, and that holds a private read of its own (`nika:read` · `nika:grep` · `nika:glob` · `nika:edit` in that whitelist, or a `source: file` entry of its `vision:`, whatever its path form), realizes that flow by itself: one loop reads the private files and the untrusted content into one context and can send both out, so it is its own source and its own sink), and no credited human gate dominates it: a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
 | `NIKA-SEC-010` | the approval-capability law is violated (NEP-0013 · the 6th invariant) — a rate-limited approval burst (`approval.rate_limited` · the N+1th distinct mint of a run, never a queue) · an approval whose resolved content hash differs from the shown hash (`approval.content_mismatch`) · a ticket replayed outside its run/step/hash scope (`approval.scope_mismatch`) · or the static heterogeneous-batch refusal (one prompt whose descendant closure unleashes two or more of `exec · write · net`) | `security_error` | false |
 | `NIKA-SEC-011` | preview-commit divergence — the commit digest recomputed at the sink over the exact bytes about to fire differs from the preview digest judged at resolution (one bit of rendered argv · a permuted context field · a mutated tool argument) · the step refuses fail-closed and the receipt carries `divergence: {preview, commit}` — judged = executed at the action scale (NEP-0015 · F-P6) | `security_error` | false |
 | `NIKA-SEC-012` | unordered shared mutations — two tasks incomparable in the DAG closure whose `nika:write`/`nika:edit`/`nika:remove_file` targets or `agent:` `images.save` targets (the save path and its `-2`, `-3`, `-4` siblings · [02 §Harness images](./02-verbs.md#harness-images--images-normative)) collide (a literal path in lexical normal form · a whole bare `const`/`inputs` reference with a string const value or string input default, keyed by that string's lexical normal form · otherwise that reference's own immutable binding identity, distinct from file names) with no precedence path (`with:` · `group` fold · `after:` other than `unwind`) to serialize them, or a `for_each` fan mutating one known path · parallelism is safe exactly where the mutations are provably disjoint (NEP-0014 law 1 · F-P15) | `security_error` | false |
 | `NIKA-SEC-014` | the affirmative-consent law — a confirm-mode human gate (`invoke: { tool: "nika:prompt" }` · mode absent or `confirm`) reaches an egress-capable task over a route no affirmative gate closes: a REFUSED confirm settles success with value `false`, so a bare `after: { gate: success }` edge, a `when:` that never reads the answer, and a `when:` provably true on the refusal all let the effect through · the gate is credited only when every route consumes the answer and proves false on it (the Kleene-falsifiable `when:` · `when: false` · a closer confirm gate owns its closure) · an undecidable gate defers to the advisory hint, never a refusal ([10 §the affirmative-consent law](./10-authority.md#the-affirmative-consent-law--normative--nep-0020) · NEP-0020 · P0-2) | `security_error` | false |
 | `NIKA-SEC-015` | the order law — a shell (an `exec:` task · a child `workflow:` call whose closure holds an `exec:`) sits transitively downstream of a net-effecting task (`nika:fetch` · `nika:notify` on the webhook channel, which a `channel:` that is not a literal counts as (fail-closed) · an invoked `mcp:*` tool · an `agent:` whose whitelist, read with the [02](./02-verbs.md#tool-whitelist--glob-semantics) matcher, admits either one or may admit an `mcp:*` tool · a child `workflow:` call whose derived effect boundary holds network) over the derived graph (`with:` data edges ∪ `after:` control edges): content the workflow did not author must not reach a shell · a child call whose own closure breaks the law is refused at the call, and a child the check cannot resolve (the one list in [10 §the unconditional laws](./10-authority.md): no static program path · unreadable · refused by its own Core check · a call-graph cycle · past the walk's 64 files) counts as both ends (fail-closed · [14](./14-composition.md)) · the diagnostic names the PATH, which is the witness · **UNCONDITIONAL** — no block declares it and none can disable it ([10 §the unconditional laws](./10-authority.md)) | `security_error` | false |
 | `NIKA-SEC-016` | the effect-safe retry law — a declared `retry:` (`max_attempts > 1`) on a `nika:fetch` whose method replays side effects (`POST` · `PUT` · `DELETE` · `PATCH`) with no `idempotency-key` header: the failure may be ambiguous (the server may have committed before the socket dropped or the error was emitted), so the engine types the keyless call's failures non-transient and the declared retry is refused statically (an `on_codes:` retry would blind-replay regardless of `transient`) · pair an `idempotency-key` header (the receiver dedups the replay) or drop the `retry:` — GET/HEAD retry free ([§the effect-safe retry law](#the-effect-safe-retry-law-normative--issue-1371) · issue #1371) | `security_error` | false |
+| `NIKA-SEC-017` | a connection request leaves its connection — through its path (the resolved URL's origin differs from the base URL's, or its path does not keep the base path segment by segment · at check for a literal `path`, before the request otherwise · or a value a template inserts into `path` that is `.` or `..`) or through a redirect to another origin (refused before any contact, whatever else the new URL carries; the diagnostic never names the host · [stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
+| `NIKA-SEC-018` | a connection fetch sets a header the transport keeps for itself or the operator set — the connection's presentation header, a header the connection's `headers:` sets, `Host`, `Forwarded`, `X-Forwarded` or `X-Forwarded-*`, a client-address header (`X-Real-IP`, `True-Client-IP`, `X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`, `X-Cluster-Client-IP`), `Via`, a target or method override (`X-Original-URL`, `X-Rewrite-URL`, `X-Original-Host`, `X-Host`, `X-HTTP-Method-Override`, `X-HTTP-Method`, `X-Method-Override`), `Accept-Encoding` or a hop-by-hop header, header names compared case-insensitively with `_` read as `-` · at check, and again by the transport for a header a template renders ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
+| `NIKA-SEC-019` | the response of a connection whose `on_echo:` is `fail` carries its credential — the diagnostic names the connection and the forms found, never the value ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
 | `NIKA-AUTH-006` | an absent `permits:` block — DeclaredPermits is empty, so every effect the body requires is refused before any token; the diagnostic carries the inferred block, ready to paste ([10 §authority](./10-authority.md)) | `security_error` | false |
 | `NIKA-AUTH-007` | an interpolation reaches a permit BOUND (a host · glob · program · env name inside `permits:`) — a bound must be a literal, or the boundary is self-serve ([10 §authority](./10-authority.md)) | `security_error` | false |
 | `NIKA-AUTH-008` | an untrusted value reaches a permitted verb's ARGUMENT and its canonical resolved form escapes the step's permit — the diagnostic carries the taint path ([10 §authority](./10-authority.md)) | `security_error` | false |
 | `NIKA-AUTH-009` | an `env:` entry naming one of the engine's dangerous variables — an inert dead grant, flagged rather than silently passed ([01 §permits](./01-envelope.md)) | `security_error` | false |
 | `NIKA-AUTH-011` | a `lift:` entry whose named law would not have fired on this task — a trapdoor that lifts nothing is refused, never a silent no-op, because a lift's whole value is being countable and reviewable ([10 §the authored doors](./10-authority.md)) | `validation_error` | false |
+| `NIKA-AUTH-012` | a connection fetch whose `permits.net.http` has no entry equal to the connection's base host after the WHATWG host normalisation — the bare `*` entry does not count, and with no `permits:` block at all `NIKA-AUTH-006` refuses first · or a workflow that reaches a connection's credential store itself: a `secrets:` entry naming the store of any of the project's connections, a `permits.env` name equal to a connection's `env` key (the root workflow and its children), or a `permits.fs.read`/`permits.fs.write` grant that covers a connection's `file` credential (a `~/` or `$HOME/` grant judged with the operator's home, paths compared case-insensitively, the credential's canonical path and its macOS `/private` alias both judged), or a task that starts a stdio MCP server (`mcp:<server>/<tool>`, or an `agent:` tool entry under `mcp:`) while the project declares a `file` credential, bound or not, or an `exec:` whose jail prefix is `/proc`, an ancestor of it or a folder under it while a connection reads the environment, at check by spelling and by file identity for a file read at compose time (a `{ file: }`, a skill), and at run by file identity against the union of the stores of every `nika.yaml` above each root the run uses, on every surface that runs or rehearses a workflow (a declared `file` secret, its open handle included, a builtin read or write, a credential store copied into a rehearsal, an `exec:` whose jail would bind a credential file or, while a connection reads the environment, `/proc`, a stdio MCP server started beside a `file` credential, a process environment at any `environ` path under `/proc/` while a connection reads the environment), or an `agent:` seated on a harness in a run that binds a connection whose credential is a `file` ([10 §connections](./10-authority.md#connections-carry-private-data-normative)) | `security_error` | false |
 | `NIKA-AUTH-010` | a `net.http` entry carrying a `*` anywhere but as the whole bare-`*` entry — hosts are exact names, and the bare `*` stays the explicit, visible escape ([01 §permits](./01-envelope.md)) | `security_error` | false |
 | `NIKA-DECIDE-001` | the decision bundle is malformed or violates its own laws (float weight · undeclared evidence key in rules · identity key feeding a technical dimension · missing contradictory fixture · monotonicity violated by the bundle's own fixtures · [11 §nika:decide](./11-decision.md#nikadecide--the-deterministic-kernel-as-a-builtin)) | `validation_error` | false |
 | `NIKA-DECIDE-002` | the evidence snapshot does not satisfy the bundle's evidence schema (type misfit · unauthorized source · integrity below the declared floor · undeclared key · [11 §evidence IR](./11-decision.md#evidence-ir-normative--g14)) | `validation_error` | false |
@@ -9139,13 +9209,145 @@ refusal classes were report-only until W4:
 
 | Code | Class | Witness (in the diagnostic) |
 |---|---|---|
-| `NIKA-SEC-006` | a `secrets.<name>` value reaches an **unsanctioned sink** (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` `vision:` entry) · or a **route field**, which no `egress:` rule clears (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | the **taint path**, source-first (`secrets.api_key → with.tok → tasks.call.output → exec`) + the exact `egress: [{ to: "<sink>" }]` clause that would sanction a send, or the route field it reached |
+| `NIKA-SEC-006` | a `secrets.<name>` value reaches an **unsanctioned sink** (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` `vision:` entry) · or a **route field**, which no `egress:` rule clears (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | the **taint path**, source-first (`secrets.api_key → with.tok → tasks.call.output → exec`) + the exact `egress: [{ to: "<sink>" }]` clause that would sanction a send, or the route field it reached · when the secret rode a `nika:fetch` header and a project [connection](./01-envelope.md#the-projects-connections--connections-normative)'s origin matches the fetch's literal host, the fix names `connection:` with `path:` first (and the `permits.net.http` entry equal to its host when the workflow lacks one), the `egress:` clause second; when none matches, it names declaring a connection for that host first |
 | `NIKA-SEC-007` | a tainted value reaches the **workflow boundary** (`outputs:` — where a result leaves the run) | the taint path into the `outputs:` entry |
 
 Both are `security_error`, check-time, blocking. The taint path is not
 decoration: it is the **minimal witness** that lets an author decide
 sanction-or-fix without re-deriving the flow by eye. The secret's
 *value* never appears in any diagnostic.
+
+## Connections carry private data (normative)
+
+A `nika:fetch` that names a project
+[connection](./01-envelope.md#the-projects-connections--connections-normative) sends a credential
+the workflow never holds. Three rules bind it, all judged by `nika check` and again by the run.
+
+**The binding is declared in the workflow.** A connection fetch requires a declared
+`permits.net.http` with an entry **equal** to the connection's base host, both read by the WHATWG
+host parser the transport connects with (lowercase, IDNA to punycode, no trailing dot), or check
+refuses with `NIKA-AUTH-012`. The bare `*` entry does not count, since it would let any base host
+through, and a subdomain glob is already refused by `NIKA-AUTH-010`; with no `permits:` block at
+all, `NIKA-AUTH-006` refuses first. The workflow itself names where the key goes. Check reports each binding
+the workflow uses, with the credential's store and the project file that declares it, for
+example `secret api (env API_TOKEN, ./nika.yaml) → https://api.example.com (X-Api-Token)`.
+
+**What the key unlocks is private.** A connection fetch arms the lethal trifecta's
+private-data leg, beside `permits.fs.read`: the data an account, a mailbox or a tracker returns
+is private even though the key never enters the flow. It is also untrusted ingress, like every
+`nika:fetch`, and a connection forces a non-empty `permits.net.http`, which is external egress.
+So a task able to send out that the response reaches needs a human gate (`NIKA-SEC-009`), a
+second fetch on the same connection included: one API can move private data into a public
+place. The project's operator disarms the private leg, and only that leg, with
+`reads_private: false` on a connection whose API serves public data.
+
+**The workflow never reaches the store.** The credential is the operator's: no workflow of the
+project reaches it through its own authority, whether it binds the connection or not, and a
+child workflow is judged against its root project's connections. Check refuses with
+`NIKA-AUTH-012`:
+
+- a `secrets:` entry whose `source` and `key` name the store of any of the project's
+  connections;
+- a `permits.env` name equal to a connection's `env` key, in the root workflow and in its
+  children: the passthrough would hand the credential to a child process;
+- a `permits.fs.read` or `permits.fs.write` grant that covers a connection's `file` credential
+  (a write would swap the operator's credential for the author's);
+- a task that starts a stdio MCP server (an `invoke:` of `mcp:<server>/<tool>`, or an `agent:`
+  tool entry under `mcp:`, a glob included) while the project declares a `file` credential,
+  bound by the workflow or not: a stdio MCP server runs in a jail that binds the whole project
+  folder, read and write, and a `file` credential always sits in that folder. The finding sits
+  at the task, and its fix names `source: env`;
+- while a connection reads its credential from the environment, an `exec:` whose jail prefix
+  is `/proc`, an ancestor of `/proc` or a folder under it: the jail would bind the process
+  environments.
+
+Check judges a relative path from the project file's directory and a `~/` or `$HOME/` grant
+with the operator's home directory. It judges the credential file by its canonical path and by
+that path's macOS alias without the `/private` prefix (`/private/tmp/…` is also `/tmp/…`). It
+compares paths without regard to case, so on a case-sensitive filesystem it may refuse a grant
+that names another file: the rule fails closed. A file read at compose time (a prompt, system
+or schema `{ file: }`, a skill) is judged by **file identity**
+(the canonical path and, where the system has one, the device and inode): a hard link or
+another letter case that reaches a credential file is refused (`NIKA-AUTH-012`), and a
+committed symbolic link is already refused by the path law (`NIKA-FILE-001`).
+
+The run judges again by file identity, on every surface that runs or rehearses a workflow. It
+withholds the **union** of the connection stores of every `nika.yaml` found walking up to the
+filesystem root from each root the run uses: the workflow file's folder, and the folder its
+builtins and `exec:` jail resolve paths against (the working directory, or the root a server
+holds). Each root is walked at its absolute place and at its resolved (canonical) place. A
+nested project file does not hide its parent's stores. Binding still follows the governing
+project file only; withholding takes the union, so it fails closed. A project file met on the
+way that exists but is not a regular file, holds more than 1 MiB, cannot be read or does not
+parse refuses the run with `NIKA-AUTH-012`, naming the file. Two cases declare nothing instead:
+an absent file, and a file this process may not read (an `exec:` sandbox over a nested run),
+since the workflow's builtins cannot reach it either. With no `nika.yaml` on any of those
+paths, nothing is withheld. A surface that rehearses a workflow in a
+copy of its inputs never copies in a credential store, judged by path and by file identity, so
+the store's text is never held in a receipt.
+
+- A declared `file` secret that is a connection's credential file, whatever its spelling or
+  working directory, refuses the run before any secret resolves. A declared `file` secret
+  whose open still lands on a credential file refuses the run as well (`NIKA-AUTH-012`).
+- Every read or write of a builtin that reaches that file fails with `NIKA-AUTH-012`, whatever
+  `permits.fs` grants; a `vision:` file is read through `nika:read`, so the rule covers it.
+  Once a builtin has opened a file, under a declared `permits.fs` boundary or under none, and
+  once the secret resolver has opened a declared `file` secret, the identity read from the open
+  handle is compared again, so a parent directory swapped between the judgment and the open
+  reaches no credential file. A volume that reports inode 0 is compared by canonical path
+  only.
+- While a connection reads its credential from the environment, a process environment is
+  refused the same way, as a `file` secret and as a read, at every path Linux serves it: any
+  canonical path under `/proc/` whose last component is `environ` (`/proc/<pid>/environ`,
+  `/proc/<pid>/task/<tid>/environ`, `/proc/thread-self/environ`). The open is judged too: any
+  file a builtin read opens on procfs is refused, judged on the open handle's device against
+  that of `/proc`, whatever name led there, and a declared `file` secret whose open lands on
+  procfs refuses the run the same way. So a parent directory swapped between the judgment and
+  the open reaches no process environment either.
+- The run drops every withheld `env` key from an `exec:` command's passthrough. A stdio MCP
+  server gets the runner's floor only, and a harness seat gets a fixed floor and its own
+  passthrough list, with credential-shaped names refused; neither receives a `permits.env`
+  name.
+- An `exec:` whose OS jail would bind a credential file is refused before any spawn
+  (`NIKA-AUTH-012`). The jail binds each fs grant's literal prefix; the run expands `~/`,
+  resolves the prefix to its canonical path and compares it with the credential file in any
+  letter case. While a connection reads the environment, an `exec:` whose jail prefix is
+  `/proc`, an ancestor of it or a folder under it is refused the same way. This is a refusal
+  before the spawn, not a deny of one path inside the sandbox.
+- A run that would start a stdio MCP server while the project declares a `file` credential is
+  refused at run start, before any server starts (`NIKA-AUTH-012`), for the reason check gives
+  above. The engine reaches only stdio MCP servers today, so every `mcp:` tool counts. A remote
+  (http) server, once the engine reaches one, runs in no local jail with the project bound, and
+  this rule will not apply to it.
+- A harness seat reads files on its own and the engine confines nothing there: a run that binds
+  a connection whose credential is a `file` and seats an `agent:` on a harness is refused
+  (`NIKA-AUTH-012`), even when the seat and that credential are unrelated. An `env` credential
+  is not affected, since a seat starts with a cleared environment.
+
+**What the store rule costs, and what it does not close.**
+
+- A project with a `file` credential makes every broad grant that covers the credential's folder
+  fail check with `NIKA-AUTH-012`, since a grant cannot exclude a path. The remedies are a
+  narrower grant that leaves the credential's folder out, or a credential with `source: env`.
+- One token cannot be both a connection's credential and an `env` passthrough or a declared
+  secret: an operator who needs both uses two variables.
+- A project with a `file` credential runs no stdio MCP server, bound connection or not. The
+  remedy is a credential with `source: env`.
+- While a connection reads the environment, every read of an `environ` path under `/proc/` is
+  refused, whatever process it names, and no `exec:` jail may bind `/proc`, an ancestor of it
+  (`/` included) or a folder under it.
+- A nested project's workflow also withholds the stores of every project file above it, so a
+  parent's credential stays out of reach even where the nested file binds nothing.
+- A harness seat runs as the user, unconfined: it can read any file the user can, the
+  credential file of a connection the run does not bind included, and the engine's environment
+  through `/proc/<ppid>/environ` or `ps eww`. The seat rule narrows that exposure; it does not
+  close it.
+
+**The capture is not secret-tainted.** The credential has no flow edge, so a connection fetch
+raises neither `NIKA-SEC-006` nor `NIKA-SEC-007` for it; the private-data leg carries what a
+taint would have protected. A `secrets.<name>` an author writes into the same fetch's
+`headers:` keeps every rule of
+[01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification).
 
 ## The permit-parameterization taint (normative)
 
@@ -13232,7 +13434,8 @@ invoke: { tool: "nika:fetch", args: { url: "https://example.com/article", mode: 
 ```
 | Arg | Notes |
 |---|---|
-| `url` | required · may use `${{ ... }}` |
+| `url` | required unless `connection` is given · may use `${{ ... }}` |
+| `connection` · `path` | a project [connection](../spec/01-envelope.md#the-projects-connections--connections-normative) and the path to call on it · exclusive with `url` · `path` is required with `connection`, starts with a literal `/` (a templated path too), may use `${{ ... }}` · see **Connections** below |
 | `method` | `GET` (default) · `POST` · `PUT` · `DELETE` · `PATCH` · `HEAD` |
 | `headers` · `body` | extra headers · body (objects auto-JSON: a non-string `body` is sent as JSON with `content-type: application/json` unless `headers` names a content type · a string body is sent as written) · auth rides `headers` (`x-api-key: "${{ secrets.KEY }}"` · masked) |
 | `form` | `application/x-www-form-urlencoded` object of scalar fields (string · number · boolean — nesting refused · reshape with `nika:jq`) · body-bearing method required |
@@ -13360,6 +13563,92 @@ when: ${{ with.observed_status == 404 }}
 Its 404 follows the success edge; a failure edge is reserved for actual failures.
 JSON extraction of an HTML error body still fails, and a HEAD or 204
 response with an empty body remains an empty string under `mode: raw`.
+
+**Connections (normative)** · a fetch that names `connection` calls the project's API with the
+credential the project declares; the workflow never holds it.
+
+- **The arguments.** `connection` with `url`, `connection` without `path`, a `path` that does not
+  start with a literal `/`, `traverse` with `connection`, and a connection the project does not
+  declare (or no project file reachable from the workflow file's directory) are refused at check
+  with `NIKA-BUILTIN-FETCH-002`.
+- **The resolved URL** is built in four steps, never by a relative join (which drops the base
+  path for a path that starts with `/`): (1) concatenate the base URL, without its trailing `/`,
+  and `path`; (2) parse the result with the WHATWG URL parser, whose host parser lowercases the
+  host and maps IDNA to punycode, and which resolves `.` and `..` segments, `%2e` among them, and
+  decodes no other percent-encoding (`..%2f` stays a name); (3) the parsed origin (scheme, host,
+  port) MUST equal the base URL's; (4) the parsed path MUST start with the base path segment by
+  segment (`/v1` is a prefix of `/v1/search`, not of `/v10/search`; a trailing `/` and a bare `/`
+  add no segment). A literal `path` is judged at check, a templated one before the request; a
+  path that fails either step is `NIKA-SEC-017`.
+- **A value inserted into `path` is one segment.** Each value a `${{ }}` inserts is
+  percent-encoded before step (1), every byte outside `A-Z a-z 0-9 - . _ ~` escaped (`/`, `?`,
+  `#` and `%` among them), so a value never adds a segment, a query or a fragment and cannot
+  forge another request inside the API; the literal parts of `path` stay as written. A value
+  that is `.` or `..` would move the path, which no encoding prevents, and is refused before the
+  request (`NIKA-SEC-017`).
+- **The base path is not a credential boundary.** The credential is bound to the origin: a
+  same-origin redirect may leave the prefix, and the credential still rides it.
+- **Headers.** `headers:` may add headers, except the connection's presentation header, a header
+  the connection's own `headers:` sets (the operator scopes access, and an author never overrides
+  it), `Host`, `Forwarded`, `X-Forwarded` or any `X-Forwarded-*`, the client-address headers
+  (`X-Real-IP`, `True-Client-IP`, `X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`,
+  `X-Cluster-Client-IP`), `Via`, the target and method overrides (`X-Original-URL`,
+  `X-Rewrite-URL`, `X-Original-Host`, `X-Host`, `X-HTTP-Method-Override`, `X-HTTP-Method`,
+  `X-Method-Override`), `Accept-Encoding` (an author's value would turn the client's own
+  decompression off, and the echo scan would read compressed bytes) and the hop-by-hop headers
+  (`Connection`, `Keep-Alive`, `Proxy-Connection`, `TE`, `Trailer`, `Transfer-Encoding`,
+  `Upgrade`), header names compared case-insensitively with `_` read as `-`, the `X-Forwarded-`
+  prefix included: refused at check, and refused again by the transport whatever a templated
+  header map renders to (`NIKA-SEC-018`).
+- **The credential is resolved at run start,** and only for the connections the workflow names;
+  a `file` credential is judged again just before it is read, and stays unbound when the file
+  then leads out of the project directory. A connection is bound only for the tasks check
+  listed with it.
+  A credential that does not resolve fails the task before its request; the error names the
+  connection and the variable or file, never a value, with `NIKA-VAR-001`, the code a
+  `${{ secrets.<name> }}` that does not resolve fails with.
+- **The credential is added by the transport,** per hop, only when the hop's origin equals the
+  connection's, with the connection's literal `headers:`. It never sits in the request's header
+  map, an argument, a task record, an event or a child's environment; the engine masks it like a
+  secret wherever it would appear.
+- **Redirects.** A redirect to another origin is refused before any contact (`NIKA-SEC-017`: the
+  request leaves its connection), whatever else the new URL carries. The error never names the
+  host, since a redirect's host is the server's choice: it says "another origin". A
+  same-origin redirect is followed, credential included, under the usual hop cap.
+- **The echo scan.** Before a value is released to the workflow, the engine looks for the
+  credential in the raw response (body and headers), in the value extracted by `mode`,
+  `selector` or `jq`, and in a body kept for a status listed in `response.accept`. It looks for
+  the credential raw; JSON-escaped (with `\/` and `\uXXXX` spellings); percent-encoded (a `+`
+  read both as a space and as written); hex in either case; and base64, standard and URL-safe,
+  padded or not, after 0, 1 and 2 preceding bytes (the three alignments a value takes inside a
+  longer encoded string). A partial encoding is found by decoding the text, view by view over
+  the whole of it: percent (a `+` read both ways), percent twice, JSON, percent of the
+  JSON-decoded text and JSON of the percent-decoded one, and HTML character references (numeric
+  and named); the hit masks the span it was decoded from. A credential made only of hex digits
+  is looked for in lower case and in upper case, in the text and in each decoded view; a mix of
+  cases is not found. The raw, hex and base64 forms are also found when wrapped across lines, in
+  the text and in its JSON-decoded view. The scan also covers the keys of an extracted JSON
+  object, and the text of a failure (its message and details) before the failure reaches the
+  workflow. Each hit is replaced with `***` and recorded as a warning that names the connection,
+  the count and the forms, never the value; with `on_echo: fail` the task fails instead
+  (`NIKA-SEC-019`).
+- **What the echo scan costs, and misses.** At most two decoded views are alive at once, about
+  10 bytes of views per body byte, so about 640 MiB at the 64 MiB body cap. A text past 4 GiB,
+  which the body cap keeps out of reach, is masked whole: the scan fails closed. It does not
+  find a body compressed with zstd (the client never asks for zstd, and an author's
+  `Accept-Encoding` is refused on a connection request), encodings stacked beyond the composed
+  views, HTML references combined with another view, or an HTML reference written without its
+  `;`. This is defence in depth: a server can return the credential transformed beyond these
+  forms, and a token derived from it (a token exchange) is a new value the engine does not
+  know.
+- **The file builtins never reach the store.** A file builtin judges each path by file identity
+  against the withheld credential stores (the union of every project file above the run's
+  roots), whatever `permits.fs` grants, and judges again the identity read from the open handle
+  once the file is open, under a declared `permits.fs` boundary or under none; a volume that
+  reports inode 0 is compared by canonical path only. While a connection reads the environment,
+  any canonical path under `/proc/` whose last component is `environ` is refused, and so is any
+  file a read opens on procfs, judged on the open handle. Each refusal is `NIKA-AUTH-012`
+  ([10 §connections](../spec/10-authority.md#connections-carry-private-data-normative)).
 
 **Security (engine MUST)** · SSRF defense (reject private-net + cloud-metadata `169.254.169.254` unless configured) · honor task-level `timeout` · reject self-signed TLS by default.
 

@@ -1,0 +1,13 @@
+# Expected: NIKA-BUILTIN-FETCH-002 at CHECK. A connection does not crawl: traverse prepares its own
+# requests, outside the connection's rules.
+nika: conn-traverse-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  crawl:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/docs", traverse: { max_pages: 3 } }
