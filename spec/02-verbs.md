@@ -495,7 +495,7 @@ is the call's reading:
 
 | Reading | When | What a spend surface says |
 |---|---|---|
-| **local** | the engine runs the server in a jail it enforces with no network grant | `unpriced`: the operator's compute, never « free », even with a sourced price of zero · the call's record names `cost_unpriced: local_tool`, as the keyless voice of `nika:tts_generate` names `local_model` |
+| **local** | the engine runs the server in a jail it enforces with no network grant | `unpriced`: the operator's compute, never « free », even with a sourced price of zero · the task's journal frame names `cost_unpriced: local_tool`, as the keyless voice of `nika:tts_generate` names `local_model` |
 | **priced** | the engine's price data holds a non-zero price per call for the tool, with its source and the date it was read | the price for each request sent, a retried one included · before the run, a floor (`≥`) |
 | **declared free** | the engine's price data holds, with its source and date, a price of zero for the tool | zero, with its source and date: a proven zero |
 | **unpriced** | any other call, a call to a remote server included | `unpriced`, never zero |
@@ -515,9 +515,12 @@ for an unpriced `infer:`:
 
 - a literal `invoke:` of a tool that reads unpriced refuses the run
   before any task runs;
-- any other call that reads unpriced, one an `agent:` loop makes or one
-  whose tool name is templated, is refused before its request is sent,
-  and nothing is sent.
+- any other call that reads unpriced, one an `agent:` loop makes
+  included, is refused before its request is sent, and nothing is sent.
+  The refusal fails the task with a `budget_error` (`failure` ·
+  `verb_error`), as an `agent:` loop whose budget runs out does, its
+  partial output preserved: a cost cap is never fed back to the model as
+  a tool error.
 
 A **local** call and a **declared free** call are admitted under a cap,
 and a local call counts unpriced, as a local model does. The price data

@@ -128,9 +128,11 @@ The law (MUST) ·
    one a data builtin passes on from its input, stays data in its output
    and never enters a total
    ([02 §the cost of an MCP call](./02-verbs.md#the-cost-of-an-mcp-call-normative)).
-   Among tools, only a media builtin's own bill, its `cost_usd` riding a
-   `cost_basis`, is spend
-   ([stdlib §media builtins](../stdlib/builtins-v0.1.md#media-builtins-5)).
+   Among the figures a tool reports about itself, only a media builtin's
+   own bill, its `cost_usd` riding a `cost_basis`, is spend
+   ([stdlib §media builtins](../stdlib/builtins-v0.1.md#media-builtins-5));
+   an `mcp:` call's spend is its reading
+   ([02 §the cost of an MCP call](./02-verbs.md#the-cost-of-an-mcp-call-normative)).
 3. **A proven zero is not an unknown.** A task whose `for_each`
    iterates a literal EMPTY collection provably never runs: it is
    counted **never-run** and gets no row. A ceiling over a task that

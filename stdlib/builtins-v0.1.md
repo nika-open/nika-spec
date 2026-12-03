@@ -900,7 +900,8 @@ price page (`YYYY-MM-DD`). When neither the provider's report nor the
 catalog yields a figure (a model the catalog does not price, or one it
 prices by tokens only whose response reports no usage), `cost_usd` is
 `null` and both markers are absent — never an estimate dressed as truth,
-never a zero — and the call enters the run's cost ledger as unpriced.
+never a zero — and a call to a paid provider enters the run's cost
+ledger as unpriced.
 The catalog itself is engine
 data, not language surface (spend-honesty law ·
 [07](../spec/07-conformance.md)). **Invoke-cost metering (normative)** · a

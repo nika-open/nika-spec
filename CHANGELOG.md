@@ -34,8 +34,10 @@ engine at its next `SPEC_PIN` bump.
 - Under a cost cap, only the unpriced reading is refused, with the engine's
   budget refusal, as for an unpriced `infer:`. A literal `invoke:` of such
   a tool refuses the run before any task runs; any other such call, one an
-  `agent:` loop makes or one whose tool name is templated, is refused
-  before its request is sent. A local call and a declared free call are
+  `agent:` loop makes included, is refused before its request is sent and
+  fails the task with a `budget_error`, never fed back to the model. A
+  local call's journal frame names `cost_unpriced: local_tool`. A local
+  call and a declared free call are
   admitted, a local one counting unpriced as a local model does. 07 names
   this one admission rule beside the reading it holds normative.
 - What an MCP tool reports about its own cost is the server's word, not a
@@ -54,8 +56,9 @@ engine at its next `SPEC_PIN` bump.
   `unpriced` row names « an `mcp:` tool it calls » beside its model.
 - The coverage matrix gains two `DECLARED-UNQUALIFIED` rows, the MCP
   self-report and the cap admission. The runtime run door can neither
-  stage an MCP server, set a cost cap nor assert a spend without an
-  injected route world, so no runtime case carries them yet.
+  stage an MCP server nor set a cost cap, and its receipt has no cost
+  key with or without a route world, so no runtime case carries them
+  yet.
 
 ### Added · a seat's session folder, the type a save names, and the evidence of image requests (2026-12-03)
 
