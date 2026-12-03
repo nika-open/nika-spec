@@ -16,6 +16,49 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · engine 0.126.1 is the current release, and 0.126.0 is recorded (2026-12-03)
+
+- The README, CONTRIBUTING, SECURITY, the QUICKSTART status line, the
+  pre-commit hook example and 00 §Pre-1.0 stability contract name engine
+  0.126.1, which embeds this spec at `93188b7`, as 0.126.0 does, and say
+  where the project stands: 0.126 is the current release line, and 0.125.x
+  is the previous one. 00 gains a dated amendment and keeps the
+  2026-11-26 one as history, and the README's family table says the
+  frozen editor extension is not qualified with 0.126. The README's pin
+  example reads engine v0.126.1, and its first two commands print
+  `93188b7`.
+- Both releases keep machine protocol 2. Their `SPEC_PIN` moves from
+  `810bb19` to `93188b7`, so they embed the child trace an item row
+  names, 08's note on trace collection, the route fields of 01 §egress,
+  the tool calls a harness seat reported and the canonical code of a
+  failed access-harness task (the entries below). 0.126.0 carries
+  corrections found in real use since 0.125.2, most of them on agent
+  seats over ACP. 0.126.1 is a security release: on a redirect to another
+  origin, `nika:fetch` and `nika:notify` drop every header that carries
+  one of the run's secrets, and refuse with `NIKA-SEC-004` a redirect that
+  would resend a secret in its body or carry one in its URL.
+- `timeline/timeline.yaml` gains `current-release-line-0-126`,
+  `release-0-126-0` (published `2026-12-03T00:50:58Z` as release
+  `467091792`, from engine commit `b705d6575`) and `release-0-126-1`
+  (published `2026-12-03T03:58:54Z` as release `467227831`, from engine
+  commit `26662fda8`), proved live by `timeline/verify.py`. The timeline
+  README names `current-release-line-0-126` as the entry that opened the
+  current line.
+- `CONFORMANT_IMPLEMENTATIONS.md` gains a 0.126.1 row, measured at
+  `93188b7` with the released macOS arm64 binary; 0.126.0 embeds the same
+  commit and is not measured apart. Two runs from fresh checkouts gave
+  identical verdicts. The static sweep gives 452/460: the reds of 0.125.2
+  and `stdlib/builtins/009`, whose multipart file part 0.126.0 now judges
+  at check and refuses under the fixture's `fs.read` entry `./out`
+  (`NIKA-SEC-004`). The runtime differential gives 133 agree and
+  10 diverge of 189 fixtures: the eight new trace fixtures agree, the
+  nine access-harness divergences of 0.125.2 remain, and
+  `stdlib/behavioral/012` diverges, because 0.126.0 reports a value that
+  holds bytes with its bytes withheld. The lints differential keeps 7/7.
+  `run.sh` judges 116 files, five more than at `810bb19`, and gives
+  102 PASS, 10 DRIFT, 0 DIVERGENT and 4 BUG: the five route-field cases
+  pass, and the four BUGs are those of 0.125.2.
+
 ### Fixed · a task that fails on its declared route records the canonical code (2026-12-02)
 
 - The ten `runtime/access-harness` fixtures whose task fails on its declared
