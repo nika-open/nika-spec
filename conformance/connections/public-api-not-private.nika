@@ -1,0 +1,19 @@
+# Expected: check-pass (static only). The project's operator declared public-api with
+# reads_private: false, so its response arms no private-data leg and the same chain needs no
+# gate (spec 10 §connections). The run would call the network, so it is never attempted.
+nika: conn-public-api-not-private
+
+permits:
+  net: { http: ["public.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  listing:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: public-api, path: "/listing", mode: raw }
+  next_page:
+    with: { found: "${{ tasks.listing.output }}" }
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: public-api, path: "/listing?after=${{ with.found }}", mode: raw }

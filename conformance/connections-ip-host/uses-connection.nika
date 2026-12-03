@@ -1,0 +1,13 @@
+# Expected: NIKA-PARSE-029 at CHECK. The project file beside this workflow is refused: its
+# connection's base_url is an IP literal, which the run's network floor refuses (spec 01 §connections).
+nika: conn-connections-ip-host
+
+permits:
+  net: { http: ["127.0.0.1"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search", mode: raw }

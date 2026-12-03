@@ -1,0 +1,8 @@
+# A project file this folder's fixture is checked against: its connection's base_url names an IP
+# literal: a connection calls a remote API by its domain name.
+nika: connections-ip-host
+connections:
+  api:
+    base_url: "https://127.0.0.1/v1"
+    credential: { source: env, key: FAKE_API_KEY_FOR_TEST }
+    http: { header: "X-Api-Token" }
