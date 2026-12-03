@@ -3339,11 +3339,12 @@ halftone:
   lists the images in the order the session delivered them, then those of
   its session folder (below), each
   `{ index, path, sha256, size_bytes, mime_type, width, height }`: `index`
-  counts from 0, `path` is the project-relative path the engine wrote (`null`
-  without `save:`), and `sha256` digests the bytes received. `mime_type` is
-  the type read from those bytes (`image/png` · `image/jpeg` · `image/gif` ·
-  `image/webp`), never the type the application declared with them or the
-  extension of a file's name, and `null` for bytes of none of these types.
+  counts from 0, `path` is the path the engine wrote, the `save:` path as the
+  workflow declares it after rendering (`null` without `save:`), and `sha256`
+  digests the bytes received. `mime_type` is the type read from those bytes
+  (`image/png` · `image/jpeg` · `image/gif` · `image/webp`), never the type
+  the application declared with them or the extension of a file's name, and
+  `null` for bytes of none of these types.
   `width` and `height` come from the image header, and are `null` when it
   cannot be read.
 - **This session's bytes only.** An entry is an image whose bytes the engine
@@ -3366,12 +3367,15 @@ halftone:
     included) and before the session is closed, and only when its turns
     ran: each prompt was answered (`end_turn`), and not as a turn the
     application could not run.
-  - *Which folder.* The id the application gave when the session opened,
-    taken as one path component: 1 to 128 bytes of ASCII letters, digits,
-    `.`, `_` and `-`, and neither `.` nor `..`. Any other id refuses the
-    read. No component of the folder's path below that home is a symbolic
-    link, and the folder is a directory; otherwise the read is refused. A
-    folder that lists more than 512 entries refuses the read.
+  - *Which folder.* The id the application gives when the session opens is
+    judged then, before the first prompt, as one path component: 1 to 128
+    bytes of ASCII letters, digits, `.`, `_` and `-`, and neither `.` nor
+    `..`. Under `save:`, an id of any other form fails the task
+    `NIKA-AGENT-007` before any prompt, so no turn is spent; without
+    `save:`, the turn runs and the folder is not read. No component of the
+    folder's path below that home is a symbolic link, and the folder is a
+    directory; otherwise the read is refused. A folder that lists more than
+    512 entries refuses the read.
   - *Which files.* Just before the first prompt the engine lists the folder
     and notes the time; an absent folder lists as empty. Once the last turn
     has ended it lists the folder again. A file counts only when its name
@@ -3385,10 +3389,17 @@ halftone:
     with a frame header) or WebP (whose RIFF length is the file's), of at
     most 6 MiB. Any other file is skipped and is no image of the task. The
     bytes are taken as read, never converted.
-  - *How many, in which order.* At most four: a fifth image refuses the
-    delivery before any file is written, with or without `save:`. The
-    folder's images come after any image whose bytes the session delivered,
-    in the order of their modification times, then of their names.
+  - *How many, in which order.* The folder's images come after any image
+    whose bytes the session delivered, in the order of their modification
+    times, then of their names. Under `save:`, the fifth-image law below
+    applies unchanged: a delivery of a fifth image is refused before any
+    file is written. Without `save:`, the first four of the folder's images
+    are kept, and the trace counts the others as not kept, so a turn's work
+    is never lost for an extra image.
+  - *A release that changes.* This rule is written for releases that send no
+    image bytes on the session. A release that also sent them would give
+    each image twice; the route's version pin, judged before the session
+    opens, is what catches it.
   - *Fail closed.* A refused read, or a folder absent after the turn (an
     application version that moved it, say), gives no image, and the trace
     says why ([17 §Harness image folder reads](./17-trace.md#harness-image-folder-reads-additive)).
@@ -3396,8 +3407,8 @@ halftone:
     message naming why; without `save:`, `images` is empty.
   - *The session's output, not a read of the task.* No `permits.fs.read`
     grant admits or refuses the folder, and reading it writes no
-    `permit_checked` frame. A `save:` writes these images under
-    `permits.fs.write`, as it writes any other.
+    `permit_checked` frame: the confinement above is its boundary. A `save:`
+    writes these images under `permits.fs.write`, as it writes any other.
 
   No other folder of an application is ever opened. A folder that sessions
   share never is: where the `codex` application saves its images, for one.
@@ -3438,9 +3449,9 @@ halftone:
 - **Evidence.** Every received image keeps its trace observation
   ([17 §Harness image observations](./17-trace.md#harness-image-observations-additive)),
   and an image from a session folder has one with a source of its own; a
-  saved one also records there the project-relative `saved_path`, so a run's
-  artifact list carries the file with the digest of the bytes received. On a
-  route with a session folder, each attempt writes one
+  saved one also records there its `saved_path`, the path it was written at,
+  so a run's artifact list carries the file with the digest of the bytes
+  received. On a route with a session folder, each attempt writes one
   `agent_image_folder_read` frame that says what the read found
   ([17 §Harness image folder reads](./17-trace.md#harness-image-folder-reads-additive)).
   Each session an attempt opens writes its id in one `agent_session_opened`
@@ -3465,7 +3476,7 @@ The engine MUST ·
 - Return the final model response as task output
 - Resolve `skills:` at compose time · judge every path against the declared `permits.fs.read` boundary BEFORE opening it (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one) · inject the `## Skills` section in source order exactly as specified above · fail statically (`NIKA-AGENT-003`/`NIKA-AGENT-004`) on a missing or invalid skill file — never start a run with a half-composed context
 - Under `vision:` · refuse at parse an empty list, more than 8 entries, an entry without `source:`, a `source: file` entry without `path:` or with `url:`, a `source: url` entry without `url:` or with `path:`, an empty `path:` or `url:`, and any other key (`NIKA-PARSE`) · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`), reading a path as one file with no glob expansion · fail a symbolic link between the project root and the file (`NIKA-FILE-001`), as for a project file, before the read · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-006`), before the session opens, the limits counted per task and, under `for_each`, per item · read and judge the files again on each attempt · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read, and one `agent_vision_sent` frame per image sent once every entry is read and within the limits and the seat has advertised image prompts (none for a refused attempt) · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · count a `source: file` entry, whatever its path form, as the agent's own private read, so that an agent whose `tools:` admit ingress and egress and that holds one is refused `NIKA-SEC-009` unless a credited gate clears it ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-006` before the first request, at check when the file declares the route (`run.access.protocol`) · refuse a seat that does not advertise image prompts at `initialize` with `NIKA-INFER-001` before the first prompt, as any session that does not advertise what the file asks ([01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative))
-- Under `images:` · make the images received on the task's own session and those taken from its session folder, and only those, the `images` list of `.output` · never open a path the application reports · take images from a route's session folder only under §Harness images' rule (the route's own per-session folder, after a turn that ran and before the session closes, a session id of one plain component, no symbolic link followed and no subfolder entered, files new to the turn by name and by time, complete PNG, JPEG or WebP of at most 6 MiB, at most four, bytes unconverted) and open no other folder · write one `agent_image_folder_read` frame per attempt on such a route, and give no image from a read that is refused or finds no folder · read each image's type from its bytes · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when none was received · fail a turn that delivers a fifth image to a save before any write · refuse, with `NIKA-INFER-006` and before any write, a delivery whose bytes are not the type its `save:` extension names · keep the text of a recognized image request in the trace only, never in `.output` · write one `agent_session_opened` frame per session an attempt opens · refuse `images:` on a route without a seat before the first request
+- Under `images:` · make the images received on the task's own session and those taken from its session folder, and only those, the `images` list of `.output` · never open a path the application reports · take images from a route's session folder only under §Harness images' rule (the route's own per-session folder, after a turn that ran and before the session closes, a session id of one plain component judged when the session opens, no symbolic link followed and no subfolder entered, files new to the turn by name and by time, complete PNG, JPEG or WebP of at most 6 MiB, bytes unconverted) and open no other folder · under `save:`, fail an id of another form `NIKA-AGENT-007` before any prompt, and apply the fifth-image law to the whole delivery; without `save:`, keep the first four images of the folder and count the others as not kept · write one `agent_image_folder_read` frame per attempt on such a route, and give no image from a read that is refused or finds no folder · read each image's type from its bytes · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when none was received · fail a turn that delivers a fifth image to a save before any write · refuse, with `NIKA-INFER-006` and before any write, a delivery whose bytes are not the type its `save:` extension names · keep the text of a recognized image request in the trace only, never in `.output` · write one `agent_session_opened` frame per session an attempt opens · refuse `images:` on a route without a seat before the first request
 
 ---
 
@@ -6525,7 +6536,7 @@ these from this file alone.
 | `NIKA-AGENT-004` | a `skills:` file is not a valid Agent Skill (no/unterminated/non-mapping frontmatter · missing/empty `name`/`description`) | `validation_error` | false |
 | `NIKA-AGENT-005` | the provider reported no token usage for a priced model — every budget and ledger reads the turn as free, so the loop fails closed (the usage-absence gate · R3-F1) | `budget_error` | false |
 | `NIKA-AGENT-006` | the agent's final message (no tool calls) stopped at the output cap (`max_tokens`) — the cut message is preserved at `error.details.partial_output`, never the task output (the rule of `NIKA-INFER-005`) | `budget_error` | false |
-| `NIKA-AGENT-007` | an `agent:` task declaring `images: { save: }` completed without receiving image bytes on its own session (no image, or only a path the application reported, which is never opened) and without taking one from its session folder (on a route with one: a turn that did not run, a session id refused, a folder absent, linked, not a directory, unreadable or of more than 512 entries, or no new image in it · the message names which) — the declared file is never left unwritten behind a success ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) | `validation_error` | false |
+| `NIKA-AGENT-007` | an `agent:` task declaring `images: { save: }` has no image to write: it completed without receiving image bytes on its own session (no image, or only a path the application reported, which is never opened) and without taking one from its session folder (on a route with one: a turn that did not run, a folder absent, linked, not a directory, unreadable or of more than 512 entries, or no new image in it), or, on a route with a session folder, the session's id is not one plain path component, judged when the session opens and failing the task before any prompt · the message names which — the declared file is never left unwritten behind a success ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) | `validation_error` | false |
 | `NIKA-FILE-001` | the path of a project file (a `prompt:`/`system:`/`schema:` `{ file: }`) breaks the path law: a `${{ }}` template or a glob, an absolute path, a backslash, a drive or a URI scheme, a `..` or a hidden segment, or a symbolic link — judged before the read boundary and before any read ([02 §Project files](./02-verbs.md#project-files---file--normative)) · also a symbolic link between the project root and an `agent:` `vision:` file, judged at run before that file is read ([02 §Reference images](./02-verbs.md#reference-images--vision-normative)) | `validation_error` | false |
 | `NIKA-FILE-002` | a project file inside the read boundary is missing, unreadable or not a regular file at compose time — an ungranted path is `NIKA-AUTH-006` / `NIKA-SEC-004` before the file is opened | `validation_error` | false |
 | `NIKA-FILE-003` | a project file is not valid UTF-8 or holds more than 65,536 bytes | `validation_error` | false |
@@ -8756,7 +8767,9 @@ Two derived facts the engine computes and no author writes:
   ([02 §Harness images](./02-verbs.md#harness-images--images-normative))
   are the session's output, not a read of the task: no `fs.read` grant
   admits or refuses them, the read writes no `permit_checked` frame, and
-  only their `save:` is an effect, an `fs` write.
+  only their `save:` is an effect, an `fs` write. The read's confinement is
+  its boundary: a session id of one plain path component, no symbolic link
+  followed, no subfolder entered, and only the files new to the turn.
 - **The workflow's needed boundary** — the union of its tasks' required
   effects, as a `permits:` block (`nika check --infer-permits` prints
   it; the round-trip law holds: the inferred block re-checks clean).
@@ -10930,16 +10943,17 @@ instance a cancelled task; a blob may or may not exist). It carries no inline
 image payload. A peer-reported savedPath stays a claim, never file authority.
 When the task declares `images: { save: }`
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)), the
-observation of an image the engine wrote also carries `saved_path`: the
-project-relative path of that write, whose bytes are the received ones, so the
-received digest is the file's. An image the engine did not write has no
-`saved_path`.
+observation of an image the engine wrote also carries `saved_path`: the path of
+that write, the `save:` path as the workflow declares it after rendering (with
+its `-n` for image *n*), which need not be relative to the project. The bytes
+written are the received ones, so the received digest is the file's. An image
+the engine did not write has no `saved_path`.
 
 **An image from a session folder.** An image the engine took from the
 session folder of the task's seat
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) has an
-observation of its own, written once the folder read ends, one per image in
-the order of the task's `images`. It holds the keys above, with
+observation of its own, written once the folder read ends, one per image the
+read keeps, in the order of the task's `images`. It holds the keys above, with
 `source: seat_session_folder`; `tool_call_id: null`, since no call carried its
 bytes; `reported_saved_path: null`, since no text of the answer is read for a
 path; `file_verified: true`, since the engine read the file; `mime_type`, the
@@ -11145,9 +11159,10 @@ A harness task terminal MAY carry `model_reported` and `model_reported_source`
 found in the session folder of the task's seat
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)). An
 attempt of an `agent:` task that declares `images:` on a route with a session
-folder writes one, once its session has opened, when its turns end and before any image of
-the folder is observed or written. It carries `task`, `attempt`, optional
-`iteration` (the item's index, inside a `for_each`), and
+folder writes one, once its session has opened: when its turns end, before any
+image of the folder is observed or written, or, for a session id refused, when
+the session opens, before the first prompt. It carries `task`, `attempt`,
+optional `iteration` (the item's index, inside a `for_each`), and
 `harness_image_folder`: one compact JSON object, serialized as JSON text, with
 exactly these keys, in any order.
 
@@ -11155,20 +11170,22 @@ exactly these keys, in any order.
 |---|---|
 | `schema` | `nika/harness-image-folder@1` |
 | `seat` | the route whose folder it is: `antigravity` |
-| `state` | `read`, or why nothing was read: `turn_not_run` (a turn of the attempt did not run) · `session_id_refused` (the id is not one plain path component) · `absent` (no folder once the turns ended) · `linked` (a symbolic link on the folder's path) · `not_a_directory` · `unreadable` · `too_many_entries` (the folder lists more than 512 entries) |
+| `state` | `read`, or why nothing was read: `turn_not_run` (a turn of the attempt did not run) · `session_id_refused` (the id is not one plain path component; judged when the session opens) · `absent` (no folder once the turns ended) · `linked` (a symbolic link on the folder's path) · `not_a_directory` · `unreadable` · `too_many_entries` (the folder lists more than 512 entries) |
 | `listed` | how many entries the listing after the turns held |
 | `new_entries` | how many of them were new to the turn, by name and by time |
 | `images` | how many images the read took |
+| `not_kept` | without `save:`, how many images of the folder came after the first four and were not kept; `0` under `save:` |
 | `skipped` | the first 16 new entries the read did not take, in name order, each `{entry, reason}`: `entry` is the name under the receive bound of 255 bytes, masked by the id rule of [§Harness tool-call observations](#harness-tool-call-observations-additive); `reason` is `directory` · `linked` · `not_a_file` · `not_an_image` · `incomplete` · `too_large` · `unreadable` |
 | `skipped_more` | how many more new entries the read did not take |
 
-`images`, the entries in `skipped` and `skipped_more` add up to `new_entries`.
-A state other than `read` reads nothing: its counts are `0` and `skipped` is
-empty. A read that took more than four images refuses the delivery
-([02 §Harness images](./02-verbs.md#harness-images--images-normative)), and the
+`images`, `not_kept`, the entries in `skipped` and `skipped_more` add up to
+`new_entries`. A state other than `read` reads nothing: its counts are `0` and
+`skipped` is empty. Under `save:`, the read takes every image it finds, and a
+delivery of more than four is refused
+([02 §Harness images](./02-verbs.md#harness-images--images-normative)); the
 frame still counts them. The frame holds no path of the folder, no session id
-and no home. It is no permission decision. A reader that does not know the kind ignores it and
-still checks the chain.
+and no home. It is no permission decision. A reader that does not know the
+kind ignores it and still checks the chain.
 
 ### Harness image requests (additive)
 
@@ -11185,11 +11202,10 @@ other call keeps its row alone, and a row never holds a raw input
 
 | `recognizer` | the call, as its adapter reports it | `prompt_role` | the text kept |
 |---|---|---|---|
-| `codex.image_generation` | on the `codex` route, the call titled `Image generation` | `revised_prompt` | the prompt as the image service rewrote it, which the call's end reports as `revisedPrompt` |
+| `codex.image_generation` | on the `codex` route, the call titled `Image generation` (read from the adapter's source, pending a measurement) | `revised_prompt` | the prompt as the image service rewrote it, which the call's end reports as `revisedPrompt` |
 | `antigravity.image_subagent` | on the `antigravity` route, the call whose raw input names `TypeName: "image-generator"` | `subagent_brief` | the brief the seat's agent gave its image subagent, the raw input's `Prompt` |
 
-The `codex` reading comes from its adapter's source and is not measured; the
-`antigravity` one was measured on its 1.5.22 release.
+The `antigravity` reading was measured on its 1.5.22 release.
 
 **When a record is written.** Right after its call's row: when the call
 reaches a final status, or when the turn that left it open ends. A call with

@@ -911,9 +911,11 @@ class HarnessMediaLaws(TraceDoorCase):
             value["blob"]["mime_type"] = "image/jpeg"
         return value
 
-    def test_a_saved_image_names_its_project_relative_path(self):
+    def test_a_saved_image_names_the_path_it_was_written_at(self):
         for source in [self.image("stored"), self.folder_image()]:
             with self.subTest(source=source["source"]):
+                for declared in ["/abs/out/boat.jpg", "~/out/boat.jpg", "./out/boat-2.jpg"]:
+                    self.assertTrue(runner.trace_media.image_valid(dict(source, saved_path=declared)))
                 image = dict(source, saved_path="out/boat.jpg")
                 self.assertTrue(runner.trace_media.image_valid(image))
                 wanted = self.claim(image)

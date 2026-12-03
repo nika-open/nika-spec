@@ -262,16 +262,17 @@ instance a cancelled task; a blob may or may not exist). It carries no inline
 image payload. A peer-reported savedPath stays a claim, never file authority.
 When the task declares `images: { save: }`
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)), the
-observation of an image the engine wrote also carries `saved_path`: the
-project-relative path of that write, whose bytes are the received ones, so the
-received digest is the file's. An image the engine did not write has no
-`saved_path`.
+observation of an image the engine wrote also carries `saved_path`: the path of
+that write, the `save:` path as the workflow declares it after rendering (with
+its `-n` for image *n*), which need not be relative to the project. The bytes
+written are the received ones, so the received digest is the file's. An image
+the engine did not write has no `saved_path`.
 
 **An image from a session folder.** An image the engine took from the
 session folder of the task's seat
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) has an
-observation of its own, written once the folder read ends, one per image in
-the order of the task's `images`. It holds the keys above, with
+observation of its own, written once the folder read ends, one per image the
+read keeps, in the order of the task's `images`. It holds the keys above, with
 `source: seat_session_folder`; `tool_call_id: null`, since no call carried its
 bytes; `reported_saved_path: null`, since no text of the answer is read for a
 path; `file_verified: true`, since the engine read the file; `mime_type`, the
@@ -477,9 +478,10 @@ A harness task terminal MAY carry `model_reported` and `model_reported_source`
 found in the session folder of the task's seat
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)). An
 attempt of an `agent:` task that declares `images:` on a route with a session
-folder writes one, once its session has opened, when its turns end and before any image of
-the folder is observed or written. It carries `task`, `attempt`, optional
-`iteration` (the item's index, inside a `for_each`), and
+folder writes one, once its session has opened: when its turns end, before any
+image of the folder is observed or written, or, for a session id refused, when
+the session opens, before the first prompt. It carries `task`, `attempt`,
+optional `iteration` (the item's index, inside a `for_each`), and
 `harness_image_folder`: one compact JSON object, serialized as JSON text, with
 exactly these keys, in any order.
 
@@ -487,20 +489,22 @@ exactly these keys, in any order.
 |---|---|
 | `schema` | `nika/harness-image-folder@1` |
 | `seat` | the route whose folder it is: `antigravity` |
-| `state` | `read`, or why nothing was read: `turn_not_run` (a turn of the attempt did not run) · `session_id_refused` (the id is not one plain path component) · `absent` (no folder once the turns ended) · `linked` (a symbolic link on the folder's path) · `not_a_directory` · `unreadable` · `too_many_entries` (the folder lists more than 512 entries) |
+| `state` | `read`, or why nothing was read: `turn_not_run` (a turn of the attempt did not run) · `session_id_refused` (the id is not one plain path component; judged when the session opens) · `absent` (no folder once the turns ended) · `linked` (a symbolic link on the folder's path) · `not_a_directory` · `unreadable` · `too_many_entries` (the folder lists more than 512 entries) |
 | `listed` | how many entries the listing after the turns held |
 | `new_entries` | how many of them were new to the turn, by name and by time |
 | `images` | how many images the read took |
+| `not_kept` | without `save:`, how many images of the folder came after the first four and were not kept; `0` under `save:` |
 | `skipped` | the first 16 new entries the read did not take, in name order, each `{entry, reason}`: `entry` is the name under the receive bound of 255 bytes, masked by the id rule of [§Harness tool-call observations](#harness-tool-call-observations-additive); `reason` is `directory` · `linked` · `not_a_file` · `not_an_image` · `incomplete` · `too_large` · `unreadable` |
 | `skipped_more` | how many more new entries the read did not take |
 
-`images`, the entries in `skipped` and `skipped_more` add up to `new_entries`.
-A state other than `read` reads nothing: its counts are `0` and `skipped` is
-empty. A read that took more than four images refuses the delivery
-([02 §Harness images](./02-verbs.md#harness-images--images-normative)), and the
+`images`, `not_kept`, the entries in `skipped` and `skipped_more` add up to
+`new_entries`. A state other than `read` reads nothing: its counts are `0` and
+`skipped` is empty. Under `save:`, the read takes every image it finds, and a
+delivery of more than four is refused
+([02 §Harness images](./02-verbs.md#harness-images--images-normative)); the
 frame still counts them. The frame holds no path of the folder, no session id
-and no home. It is no permission decision. A reader that does not know the kind ignores it and
-still checks the chain.
+and no home. It is no permission decision. A reader that does not know the
+kind ignores it and still checks the chain.
 
 ### Harness image requests (additive)
 
@@ -517,11 +521,10 @@ other call keeps its row alone, and a row never holds a raw input
 
 | `recognizer` | the call, as its adapter reports it | `prompt_role` | the text kept |
 |---|---|---|---|
-| `codex.image_generation` | on the `codex` route, the call titled `Image generation` | `revised_prompt` | the prompt as the image service rewrote it, which the call's end reports as `revisedPrompt` |
+| `codex.image_generation` | on the `codex` route, the call titled `Image generation` (read from the adapter's source, pending a measurement) | `revised_prompt` | the prompt as the image service rewrote it, which the call's end reports as `revisedPrompt` |
 | `antigravity.image_subagent` | on the `antigravity` route, the call whose raw input names `TypeName: "image-generator"` | `subagent_brief` | the brief the seat's agent gave its image subagent, the raw input's `Prompt` |
 
-The `codex` reading comes from its adapter's source and is not measured; the
-`antigravity` one was measured on its 1.5.22 release.
+The `antigravity` reading was measured on its 1.5.22 release.
 
 **When a record is written.** Right after its call's row: when the call
 reaches a final status, or when the turn that left it open ends. A call with

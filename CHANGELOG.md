@@ -23,23 +23,36 @@ engine at its next `SPEC_PIN` bump.
   §Harness images). Today one route has such a folder: `antigravity`, at
   `.gemini/antigravity-cli/brain/<session id>/` under the home the engine
   gives the application. The engine reads it under one rule: after a turn
-  that ran and before the session closes; a session id of one plain path
-  component; no symbolic link followed, no subfolder entered; only files new
-  to the turn by name and by modification time; complete PNG, JPEG or WebP
-  bytes of at most 6 MiB, never converted; at most four images, a fifth
-  refusing the delivery with or without `save:`. No other folder is opened,
+  that ran and before the session closes; no symbolic link followed, no
+  subfolder entered; only files new to the turn by name and by modification
+  time; complete PNG, JPEG or WebP bytes of at most 6 MiB, never converted.
+  The session id is judged when the session opens, as one plain path
+  component: under `save:`, any other id fails `NIKA-AGENT-007` before any
+  prompt, so no turn is spent; without `save:`, the turn runs and the folder
+  is not read. Under `save:`, the fifth-image law applies to the whole
+  delivery; without `save:`, the first four images of the folder are kept
+  and the trace counts the others as not kept. No other folder is opened,
   and a folder that sessions share (where the `codex` application saves its
-  images) never is. The folder is the session's output, not a read of the
-  task: no `fs.read` grant admits it and no `permit_checked` frame is written
-  for it (10). A read that is refused, or finds no folder, gives no image:
-  under `save:` the task fails `NIKA-AGENT-007`, its message naming why, and
-  05 and the registry widen that code to say so.
+  images) never is. A release that also sent the bytes on the session would
+  give each image twice; the route's version pin is what catches it. The
+  folder is the session's output, not a read of the task: no `fs.read` grant
+  admits it and no `permit_checked` frame is written for it, and its
+  confinement is its boundary (10). A read that is refused, or finds no
+  folder, gives no image: under `save:` the task fails `NIKA-AGENT-007`, its
+  message naming why, and 05 and the registry widen that code to say so.
 - `.output.images[].mime_type` is the type read from the bytes, never the
   type the application declared or a file name's extension. Under `save:`,
   the path's extension names a type (`.png`, `.jpg` or `.jpeg`, `.gif`,
   `.webp`), and an image of another type refuses the delivery with
   `NIKA-INFER-006` before any write: a JPEG under `.png` is refused, never
   converted. 05 and the registry widen `NIKA-INFER-006` to this refusal.
+- **Behaviour change:** under `save:`, an image whose bytes do not match the
+  type the saved path's extension names is now refused, on every route,
+  where it was written as received until now. A seat that writes PNG saved
+  under `.jpg` is refused too.
+- `.output.images[].path` and the `saved_path` of an image's observation are
+  the `save:` path as the workflow declares it after rendering, which need
+  not be relative to the project. 02 and 17 called them project-relative.
 - 17 gains three additive kinds. `agent_image_folder_read`, one per attempt
   on a route with a session folder, says what the read found: its state,
   counts and the first 16 entries it skipped, with no folder path, session id
@@ -49,13 +62,14 @@ engine at its next `SPEC_PIN` bump.
   masked, never folded, cut for display or digested, with `in_sent_prompt`
   saying whether it appears as is in a prompt the engine sent. That text
   stays in the trace and never enters `.output`. `agent_session_opened`
-  records the id of each session an attempt opens. The image observation of
+  records the id of each session an `agent:` attempt opens.
+  `agent_image_folder_read` also counts the images not kept (`not_kept`). The image observation of
   a folder image has the source `seat_session_folder` and four keys of its
   own: `seat`, `folder_entry`, `file_mtime_ms` and `request_tool_call_id`.
 - No seat reports the exact prompt its image model received, or the
   reference images it used: a request record is the seat's report, never
-  proof of either. The `codex` recognizer is read from its adapter's source
-  and not measured.
+  proof of either. The `codex` recognizer is read from its adapter's source,
+  pending a measurement, and 17 marks it so.
 - The trace reader of `harness_media` admits the folder receipt and the
   `saved_path` a saved image carries, which it refused until now. Trace
   fixture `runtime/trace/033-image-session-folder` is a synthetic folder

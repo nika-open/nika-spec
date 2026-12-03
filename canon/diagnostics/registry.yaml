@@ -1669,7 +1669,7 @@ diagnostics:
     introduced_in: C2
     namespace: AGENT
     plane: run
-    condition: 'an agent task declaring images save completed without receiving image bytes on its own session (no image, or only a path the application reported, which is never opened) and without taking one from its session folder (on a route with one: a turn that did not run, a session id refused, a folder absent, linked, not a directory, unreadable or of more than 512 entries, or no new image in it; the message names which)'
+    condition: 'an agent task declaring images save has no image to write: it completed without receiving image bytes on its own session (no image, or only a path the application reported, which is never opened) and without taking one from its session folder (on a route with one: a turn that did not run, a folder absent, linked, not a directory, unreadable or of more than 512 entries, or no new image in it), or, on a route with a session folder, the session''s id is not one plain path component, judged when the session opens and failing the task before any prompt; the message names which'
     outcome_class: failure
     cause: validation_error
     retryable: false
@@ -1677,7 +1677,7 @@ diagnostics:
     payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
     span_required: true
     teaching: 'The declared images save had nothing to write: ask the application for an image in the prompt, or drop save: and read images from .output when none is expected. A path the application reports is never opened; on a route with a session folder, the trace''s agent_image_folder_read frame says what the folder held.'
-    notes: 'the harness-images law (02 §Harness images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with the images: field · widened with the session-folder images: a folder read that took no image fails closed under save · law_ids empty until the freeze batch.'
+    notes: 'the harness-images law (02 §Harness images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with the images: field · widened with the session-folder images: a folder read that took no image fails closed under save, and an unusable session id fails before any prompt, so no turn is spent · law_ids empty until the freeze batch.'
   - id: NIKA-MCP-001
     status: reserved
     owner: spec

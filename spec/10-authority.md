@@ -67,7 +67,9 @@ Two derived facts the engine computes and no author writes:
   ([02 §Harness images](./02-verbs.md#harness-images--images-normative))
   are the session's output, not a read of the task: no `fs.read` grant
   admits or refuses them, the read writes no `permit_checked` frame, and
-  only their `save:` is an effect, an `fs` write.
+  only their `save:` is an effect, an `fs` write. The read's confinement is
+  its boundary: a session id of one plain path component, no symbolic link
+  followed, no subfolder entered, and only the files new to the turn.
 - **The workflow's needed boundary** — the union of its tasks' required
   effects, as a `permits:` block (`nika check --infer-permits` prints
   it; the round-trip law holds: the inferred block re-checks clean).

@@ -115,8 +115,9 @@ The image assertion is the closed `nika/harness-image-observation@1` receipt:
 `schema`, `source`, `tool_call_id`, `mime_type`, `received_bytes`, `blob`,
 `storage`, `storage_failure`, `received_sha256`, `reported_saved_path`,
 `file_verified` and `permission_evidence`, and `saved_path` when the engine
-wrote the image: a nonempty path with no NUL, never on a `storage: none`
-receipt, and never opened by the reader. Permission evidence is the literal
+wrote the image. That is the `save:` path as the workflow declares it after
+rendering, not necessarily relative to the project: a nonempty path with no
+NUL, never on a `storage: none` receipt, and never opened by the reader. Permission evidence is the literal
 `separate permit_checked frames`. The nullable fields stay null when unknown.
 A receipt has one of two sources ·
 
