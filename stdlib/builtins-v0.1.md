@@ -670,11 +670,13 @@ credential the project declares; the workflow never holds it.
   the whole of it: percent (a `+` read both ways), percent twice, JSON, percent of the
   JSON-decoded text and JSON of the percent-decoded one, and HTML character references (numeric
   and named); the hit masks the span it was decoded from. A credential made only of hex digits
-  is found in either letter case, and a CR or LF inside a base64 run is skipped, so base64
-  wrapped across lines is found. The scan also covers the keys of an extracted JSON object, and
-  the text of a failure (its message and details) before the failure reaches the workflow. Each
-  hit is replaced with `***` and recorded as a warning that names the connection, the count and
-  the forms, never the value; with `on_echo: fail` the task fails instead (`NIKA-SEC-019`).
+  is looked for in lower case and in upper case, in the text and in each decoded view; a mix of
+  cases is not found. The raw, hex and base64 forms are also found when wrapped across lines, in
+  the text and in its JSON-decoded view. The scan also covers the keys of an extracted JSON
+  object, and the text of a failure (its message and details) before the failure reaches the
+  workflow. Each hit is replaced with `***` and recorded as a warning that names the connection,
+  the count and the forms, never the value; with `on_echo: fail` the task fails instead
+  (`NIKA-SEC-019`).
 - **What the echo scan costs, and misses.** At most two decoded views are alive at once, about
   10 bytes of views per body byte, so about 640 MiB at the 64 MiB body cap. A text past 4 GiB,
   which the body cap keeps out of reach, is masked whole: the scan fails closed. It does not
@@ -685,10 +687,12 @@ credential the project declares; the workflow never holds it.
   forms, and a token derived from it (a token exchange) is a new value the engine does not
   know.
 - **The file builtins never reach the store.** A file builtin judges each path by file identity
-  against the project's credential stores, whatever `permits.fs` grants, and judges again the
-  identity read from the open handle once the file is open; a volume that reports inode 0 is
-  compared by canonical path only. While a connection reads the environment, any canonical path
-  under `/proc/` whose last component is `environ` is refused. Each refusal is `NIKA-AUTH-012`
+  against the withheld credential stores (the union of every project file above the run's
+  roots), whatever `permits.fs` grants, and judges again the identity read from the open handle
+  once the file is open, under a declared `permits.fs` boundary or under none; a volume that
+  reports inode 0 is compared by canonical path only. While a connection reads the environment,
+  any canonical path under `/proc/` whose last component is `environ` is refused. Each refusal is
+  `NIKA-AUTH-012`
   ([10 §connections](../spec/10-authority.md#connections-carry-private-data-normative)).
 
 **Security (engine MUST)** · SSRF defense (reject private-net + cloud-metadata `169.254.169.254` unless configured) · honor task-level `timeout` · reject self-signed TLS by default.

@@ -60,19 +60,23 @@ engine at its next `SPEC_PIN` bump.
   cases; the redirect, echo and path-value cases are owed to an engine's
   run-time tests.
 - Check also refuses a `permits.env` name equal to a connection's `env` key,
-  and a stdio MCP server in a project that declares a `file` credential; it
-  judges `~/` and `$HOME/` grants with the operator's home, compares paths
-  without regard to case, and judges a file read at compose time by file
-  identity. The run resolves the withheld stores from its project root on
-  every door, drops withheld `env` keys from every passthrough, refuses an
-  `exec:` whose jail would bind a credential file and a stdio MCP server
-  beside a `file` credential, withholds every `environ` path under `/proc/`,
-  and compares an opened file's identity again (`NIKA-AUTH-012`). The kept
-  headers gain `X-HTTP-Method`, `X-Method-Override`, `X-Original-Host`,
-  `X-Host` and `Accept-Encoding` (`NIKA-SEC-018`). The echo scan covers object
-  keys, failure text, hex in either case and wrapped base64, and states its
-  limits and its memory. 10 states what the store rule costs and what a
-  harness seat can still reach.
+  a stdio MCP server in a project that declares a `file` credential, and,
+  while a connection reads the environment, an `exec:` whose jail prefix is
+  `/proc`, an ancestor of it or a folder under it; it judges `~/` and
+  `$HOME/` grants with the operator's home, compares paths without regard to
+  case, and judges a file read at compose time by file identity. On every
+  surface that runs or rehearses a workflow, the run withholds the union of
+  the stores of every `nika.yaml` above each root it uses, keeps withheld
+  `env` keys out of every passthrough, refuses an `exec:` whose jail would
+  bind a credential file and a stdio MCP server beside a `file` credential,
+  withholds every `environ` path under `/proc/`, compares an opened file's
+  identity again, and never copies a credential store into a rehearsal
+  (`NIKA-AUTH-012`). The kept headers gain `X-HTTP-Method`,
+  `X-Method-Override`, `X-Original-Host`, `X-Host` and `Accept-Encoding`
+  (`NIKA-SEC-018`). The echo scan covers object keys, failure text, a hex
+  credential in lower and upper case, and forms wrapped across lines, and
+  states its limits and its memory. 10 states what the store rule costs and
+  what a harness seat can still reach.
 
 ### Fixed · agents and child calls under the order law and the trifecta (2026-12-03)
 
