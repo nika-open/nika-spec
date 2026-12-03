@@ -506,8 +506,8 @@ exactly these keys, in any order.
 to `new_entries`, and `listed` is at least `new_entries` plus `stale`. An image
 of the task is never in `skipped`. A state other than `read` reads nothing: its
 counts are `0` and `skipped` is empty. Under `save:`, a read that stops at the
-image that makes the delivery hold five leaves the delivery refused
-([02 §Harness images](./02-verbs.md#harness-images--images-normative)); the
+image that makes the delivery hold five leaves the delivery refused with
+`NIKA-AGENT-007` ([02 §Harness images](./02-verbs.md#harness-images--images-normative)); the
 frame counts what the read found up to it. The frame holds no path of the
 folder, no session id and no home. It is no permission decision. A reader that
 does not know the kind ignores it and still checks the chain.

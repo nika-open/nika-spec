@@ -38,8 +38,8 @@ engine at its next `SPEC_PIN` bump.
   path component: under `save:`, any other id fails `NIKA-AGENT-007` before
   any prompt, so no turn is spent; without `save:`, the turn runs and the
   folder is not read. Under `save:`, the read stops at the image that makes
-  the delivery hold five, and the fifth-image law refuses the delivery;
-  without `save:`, the read stops once it has kept four images of the
+  the delivery hold five, and the fifth-image law refuses the delivery with
+  `NIKA-AGENT-007`; without `save:`, the read stops once it has kept four images of the
   folder and counts the entries left as not examined, never opening them.
   No other folder is opened, and a folder that sessions share (where the
   `codex` application saves its images) never is. The folder is the
@@ -60,6 +60,14 @@ engine at its next `SPEC_PIN` bump.
   type the saved path's extension names is now refused, on every route,
   where it was written as received until now. A seat that writes PNG saved
   under `.jpg` is refused too.
+- **Behaviour change:** under `save:`, a turn that delivers a fifth image now
+  fails `NIKA-AGENT-007`, which 05 and the registry widen to say the save
+  cannot write what was delivered: no image, or more images than it admits.
+  02 named no code for this refusal, and the reference engine reported it as
+  `NIKA-INFER-001`, a provider failure. This matters to `on_codes:` filters:
+  a `retry:` whose `on_codes` lists `NIKA-INFER-001` no longer replays a
+  turn that would deliver five images again, and an `on_error:` whose
+  `on_codes` lists it no longer catches the refusal.
 - `.output.images[].path` and the `saved_path` of an image's observation are
   the `save:` path as the workflow declares it after rendering, with its
   `-n` for image n, which need not be relative to the project: a host path
