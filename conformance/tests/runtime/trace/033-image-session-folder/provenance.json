@@ -1,0 +1,50 @@
+{
+  "construction": "synthetic additive journal variant; NOT an engine-produced seat run",
+  "base_fixture": "conformance/tests/runtime/trace/001-golden-chained-journal",
+  "base_spec_commit": "056fcf2abd7d9db8663ca9f4315c6b4a0930e126",
+  "source_trace_sha256": "12b59e5e39077ec657966c22fc7ad191107686509ac62fe00adcdadf0dfbd76f",
+  "mutations": [
+    "workflow_started: permits_json declares fs.write ./out/** beside golden001's exec and env grants",
+    "task think: notes agent · antigravity (started) and agent · 1 turns (completed); its output and outcome value become { message, images } with one saved image",
+    "insert before the think terminal, in this order: agent_session_opened, agent_tool_call_observed (the image call), agent_image_request_observed (its record), agent_image_folder_read (state read, one new entry, one image), agent_image_observed (source seat_session_folder, saved)",
+    "add harness_media_count 1 to the think terminal",
+    "recompute SHA-256 previous-line links"
+  ],
+  "kept_from_golden": "every other field and line of golden001, its chain link aside: the workflow and semantic hashes, the def and input hashes, and the think terminal's tokens and unpriced mark, which no seat run measured",
+  "image_bytes": {
+    "hex": "ffd8ffdb00430001010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101ffc0000b080001000101011100ffc40014000100000000000000000000000000000000ffc40014100100000000000000000000000000000000ffda0008010100003f003fffd9",
+    "size": 141,
+    "sha256": "5fd3bc76dc9268dac560ea1573dc88acae72ef69ab8fd729a4be8ab9cf29f048",
+    "form": "a complete baseline JPEG, 1 by 1, one grey component: start marker, quantization table, frame header, one DC and one AC Huffman table, scan header, one entropy byte, end marker",
+    "decoded_by": "macOS sips read it as a 1 by 1 JPEG and converted it to PNG"
+  },
+  "receipt_bytes": "received_bytes and received_sha256 are those of image_bytes; the session id, call id, brief, entry name and times are synthetic; no session folder, seat or file existed",
+  "blob": "synthetic locator; NO blob bundled or storage performed; availability and decoding NOT asserted",
+  "trace_sha256": "6d98f60832b0e848b024c3d86b8960ee49a8515ca1ac23ece297ea15db4f0776",
+  "engine": {
+    "version": "nika 0.126.1 (26662fda8)",
+    "binary_sha256": "6c202ae2f199a96a7bdcaff3489a2e5f5dd7122c75e1c34d72b642a4b72b0077",
+    "released": true,
+    "build": "the published 0.126.1 release binary; it predates the session-folder source, the folder read, the request record and the session frame, and walks them as opaque frames"
+  },
+  "derived_by": {
+    "verify": {
+      "argv": [
+        "nika",
+        "trace",
+        "verify",
+        "trace.ndjson",
+        "--json",
+        "--color",
+        "never"
+      ],
+      "exit": 0,
+      "stdout_sha256": "100f5e03c95ff97015a2161c87bdcc6e62094ab02411cde2f2aa5c38250857c9",
+      "verdict": "clean",
+      "events": 15,
+      "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"
+    }
+  },
+  "native_verify": "RUN once: the chain verdict only; the receipt is judged by the reader of expected-verify.json, and no engine wrote it",
+  "durable_proof": "this record is one run of one build, no more; what re-proves it durably is the engine's conformance test, which re-verifies these bytes and runs this reader on every engine change once the engine's spec pin includes them"
+}

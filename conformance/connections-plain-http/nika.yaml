@@ -1,0 +1,7 @@
+# A project file this folder's fixture is checked against: its connection's base_url is `http://`: a credential is only sent over https.
+nika: connections-plain-http
+connections:
+  api:
+    base_url: "http://api.example.com"
+    credential: { source: env, key: FAKE_API_KEY_FOR_TEST }
+    http: { header: "X-Api-Token" }

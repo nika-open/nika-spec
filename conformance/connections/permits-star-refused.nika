@@ -1,0 +1,13 @@
+# Expected: NIKA-AUTH-012 at CHECK. The bare `*` entry admits the base host but does not bind a
+# credential to it: the workflow must name api.example.com itself (spec 10 §connections).
+nika: conn-permits-star-refused
+
+permits:
+  net: { http: ["*"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search", mode: raw }

@@ -1,0 +1,19 @@
+# Expected: NIKA-SEC-009 at CHECK. public-api-not-private with the private connection `api`: the
+# response is private data by default, so a second fetch on the same connection that it reaches
+# completes the lethal trifecta with no human gate (spec 10 §connections).
+nika: conn-api-listing-chain-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  listing:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/listing", mode: raw }
+  next_page:
+    with: { found: "${{ tasks.listing.output }}" }
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/listing?after=${{ with.found }}", mode: raw }

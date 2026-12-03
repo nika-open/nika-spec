@@ -1,0 +1,8 @@
+# A project file this folder's fixture is checked against: its connection's literal headers set `host`, a header the transport keeps (compared case-insensitively).
+nika: connections-kept-header
+connections:
+  api:
+    base_url: "https://api.example.com"
+    credential: { source: env, key: FAKE_API_KEY_FOR_TEST }
+    http: { header: "X-Api-Token" }
+    headers: { host: "elsewhere.example.net" }

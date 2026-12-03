@@ -32,6 +32,91 @@ engine at its next `SPEC_PIN` bump.
   where it named any tool's, and 07's `unpriced` row reads « its model or
   tool ».
 
+### Added · a seat's session folder, the type a save names, and the evidence of image requests (2026-12-03)
+
+- A seat whose application writes a session's images in a folder named by
+  the session's id now gives those images to `agent:` `images:` (02
+  §Harness images). Today one route has such a folder: `antigravity`, at
+  `.gemini/antigravity-cli/brain/<session id>/` under the home the
+  application's process runs with. On the reference engine that is the
+  user's own home, beside the user's own sessions, so the read's
+  confinement is the only boundary between them. The engine reads the
+  folder under one rule: after turns that ran (each answered `end_turn`,
+  and none the route reads as not run) and before the session closes; the
+  folder opened as a handle for each listing and each entry relative to
+  it, no symbolic link followed below the home, no subfolder entered and no
+  file whose link count is not 1; a file with no image signature in its
+  first 12 bytes skipped unread past them; only files new to the turn by name and by modification time, to
+  the whole second; complete PNG, JPEG or WebP bytes of at most 6 MiB, at
+  most 6 MiB and one byte read per file, never converted. A file whose
+  digest is that of an image the session delivered on the attempt, or of
+  an image the engine sent on the session (a `vision:` reference), is
+  skipped. The session id is judged when the session opens, as one plain
+  path component: under `save:`, any other id fails `NIKA-AGENT-007` before
+  any prompt, so no turn is spent; without `save:`, the turn runs and the
+  folder is not read. Under `save:`, the read stops at the image that makes
+  the delivery hold five, and the fifth-image law refuses the delivery with
+  `NIKA-AGENT-007`; without `save:`, the read stops once it has kept four
+  images of the folder and counts the entries left as not examined, never
+  opening them.
+  No other folder is opened, and a folder that sessions share (where the
+  `codex` application saves its images) never is. The folder is the
+  session's output, not a read of the task: no `fs.read` grant admits it
+  and no `permit_checked` frame is written for it, and its confinement is
+  its boundary (10). After turns that ran, a read that is refused, or
+  finds no folder, gives no image: under `save:` the task fails
+  `NIKA-AGENT-007`, its message naming why, and 05 and the registry widen
+  that code to say so. A turn that did not run keeps its own code, which
+  wins over `NIKA-AGENT-007`.
+- `.output.images[].mime_type` is the type read from the bytes, never the
+  type the application declared or a file name's extension. Under `save:`,
+  the path's extension names a type (`.png`, `.jpg` or `.jpeg`, `.gif`,
+  `.webp`), and an image of another type refuses the delivery with
+  `NIKA-INFER-006` before any write: a JPEG under `.png` is refused, never
+  converted. 05 and the registry widen `NIKA-INFER-006` to this refusal.
+- **Behaviour change:** under `save:`, an image whose bytes do not match the
+  type the saved path's extension names is now refused, on every route,
+  where it was written as received until now. A seat that writes PNG saved
+  under `.jpg` is refused too.
+- **Behaviour change:** under `save:`, a turn that delivers a fifth image now
+  fails `NIKA-AGENT-007`, which 05 and the registry widen to say the save
+  cannot write what was delivered: no image, or more images than it admits.
+  02 named no code for this refusal, and the reference engine reported it as
+  `NIKA-INFER-001`, a provider failure. This matters to `on_codes:` filters:
+  a `retry:` whose `on_codes` lists `NIKA-INFER-001` no longer replays a
+  turn that would deliver five images again, and an `on_error:` whose
+  `on_codes` lists it no longer catches the refusal.
+- `.output.images[].path` and the `saved_path` of an image's observation are
+  the `save:` path as the workflow declares it after rendering, with its
+  `-n` for image n, which need not be relative to the project: a host path
+  can appear in both. 02 and 17 called them project-relative. The trace
+  masks every run secret in `saved_path`.
+- 17 gains three additive kinds. `agent_image_folder_read`, one per attempt
+  on a route with a session folder, says what the read found: its state,
+  the counts of new, stale and not examined entries and of images, and the
+  first 16 entries it examined that are not images of the task, with no
+  folder path, session id or home. `agent_image_request_observed` keeps the
+  text a seat reported for a call that made an image (the `revisedPrompt`
+  of the `codex` image call, the brief of the `antigravity` image
+  subagent), bounded to 32,768 bytes and masked, never folded, cut for
+  display or digested, with `in_sent_prompt` saying whether it appears as
+  is in a prompt the engine sent; 17 states what its masking cannot find.
+  That text stays in the trace and never enters `.output`.
+  `agent_session_opened` records the id of each session an `agent:` attempt
+  opens. The image observation of a folder image has the source
+  `seat_session_folder` and four keys of its own: `seat`, `folder_entry`,
+  `file_mtime_ms` and `request_tool_call_id`.
+- No seat reports the exact prompt its image model received, or the
+  reference images it used: a request record is the seat's report, never
+  proof of either. The `codex` recognizer is read from its adapter's source,
+  pending a measurement, and 17 marks it so.
+- The trace reader of `harness_media` admits the folder receipt and the
+  `saved_path` a saved image carries, which it refused until now. Trace
+  fixture `runtime/trace/033-image-session-folder` is a synthetic `agent:`
+  task whose folder image, a complete JPEG, is saved after the session
+  frame, the image call's row and request record, and the folder read. The
+  three new kinds have coverage rows and no reader assertion yet.
+
 ### Added · an agent on a seat looks at reference images (2026-12-03)
 
 - `agent:` gains `vision:` (02 §Reference images): images the agent
@@ -92,6 +177,68 @@ engine at its next `SPEC_PIN` bump.
   `068`.
 - Not measured: whether each application uses the images it receives, and
   the largest image its adapter takes.
+
+### Added · project connections keep an API credential in the transport (2026-12-02)
+
+- 01 gains [the project's connections](./spec/01-envelope.md#the-projects-connections--connections-normative):
+  a `nika.yaml` declares an API by a literal `https` base URL, the store its
+  credential is read from, and how each transport presents it. The operator
+  keys `reads_private` and `on_echo` exist only there.
+- [stdlib `nika:fetch`](./stdlib/builtins-v0.1.md#nikafetch) gains `connection`
+  and `path`: the engine resolves the path in four steps, adds the credential
+  itself, per hop, to the connection's origin only, refuses a redirect to
+  another origin, and scans the response for the credential before the
+  workflow sees it.
+- 10 gains [connections carry private data](./spec/10-authority.md#connections-carry-private-data-normative):
+  a connection fetch needs a `permits.net.http` entry equal to the base host,
+  check reports each binding, and the fetch arms the lethal trifecta's
+  private-data leg unless the operator declares `reads_private: false`. The
+  credential is never a workflow value, so no `egress:` sanction is owed for it.
+- 05 allocates `NIKA-PARSE-029`, `NIKA-SEC-017` to `NIKA-SEC-019` and
+  `NIKA-AUTH-012`; the fetch arguments refuse with `NIKA-BUILTIN-FETCH-002`, and
+  an unresolved credential fails with the existing `NIKA-VAR-001`.
+- The credential stays the operator's: a secret name under the `connection:`
+  prefix is refused (`NIKA-PARSE-014`); a workflow that declares a secret
+  with a bound connection's store, or an `fs.read` that covers a connection's
+  credential file, is refused (`NIKA-AUTH-012`); an author header never
+  overrides a connection's own header, and the kept list gains `X-Forwarded`,
+  `X-Real-IP` and `True-Client-IP`, with `_` read as `-` (`NIKA-SEC-018`). A
+  base URL names a domain, and a `file` credential stays under the project
+  directory (`NIKA-PARSE-029`). A value inserted into `path` is one encoded
+  segment, and `.` or `..` is refused (`NIKA-SEC-017`); a redirect off the
+  origin is `NIKA-SEC-017` whatever its URL carries, and a host that holds a
+  secret is not named.
+- The store rule covers every connection of the project, a child judged
+  against its root, and `permits.fs.write`; the run judges by file identity
+  (a declared `file` secret, a builtin read or write, a process environment
+  while a connection reads the environment), and refuses a harness seat beside
+  a `file` credential (`NIKA-AUTH-012`). A connection is bound only for the
+  tasks check listed; a `file` credential is judged again before it is read.
+  A redirect error never names the host; the kept headers gain the other
+  client-address headers, `Via` and the target and method overrides; the echo
+  scan decodes double percent, both percent and JSON compositions and HTML
+  references.
+- `conformance/connections/` and four refused-project folders carry the static
+  cases; the redirect, echo and path-value cases are owed to an engine's
+  run-time tests.
+- Check also refuses a `permits.env` name equal to a connection's `env` key,
+  a stdio MCP server in a project that declares a `file` credential, and,
+  while a connection reads the environment, an `exec:` whose jail prefix is
+  `/proc`, an ancestor of it or a folder under it; it judges `~/` and
+  `$HOME/` grants with the operator's home, compares paths without regard to
+  case, and judges a file read at compose time by file identity. On every
+  surface that runs or rehearses a workflow, the run withholds the union of
+  the stores of every `nika.yaml` above each root it uses, keeps withheld
+  `env` keys out of every passthrough, refuses an `exec:` whose jail would
+  bind a credential file and a stdio MCP server beside a `file` credential,
+  withholds every `environ` path under `/proc/`, compares an opened file's
+  identity again, and never copies a credential store into a rehearsal
+  (`NIKA-AUTH-012`). The kept headers gain `X-HTTP-Method`,
+  `X-Method-Override`, `X-Original-Host`, `X-Host` and `Accept-Encoding`
+  (`NIKA-SEC-018`). The echo scan covers object keys, failure text, a hex
+  credential in lower and upper case, and forms wrapped across lines, and
+  states its limits and its memory. 10 states what the store rule costs and
+  what a harness seat can still reach.
 
 ### Fixed · agents and child calls under the order law and the trifecta (2026-12-03)
 
