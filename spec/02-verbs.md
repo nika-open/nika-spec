@@ -502,6 +502,13 @@ a changed identity, a changed definition, or a tool added or removed
 is drift, and the server is refused until its operator approves it
 again (`NIKA-MCP-003`).
 
+A server's tool list is read whole, page by page as the server
+offers it (`nextCursor`), before anything is pinned or compared. A
+list the engine cannot read whole, a cursor the server repeats or
+more pages than the engine reads, is refused (`NIKA-MCP-002`), for a
+server the engine starts as for a remote one: nothing is pinned from
+it and no call is made on that connect.
+
 When approving a tool, the operator may declare its **role**: that it
 reads private data, that it sends data out of the machine, both, or
 neither. A declared role sets the tool's legs for the lethal trifecta
