@@ -20,8 +20,11 @@ engine at its next `SPEC_PIN` bump.
 
 - 02 says a server's tool list is read whole, page by page, before
   anything is pinned or compared; a list the engine cannot read whole
-  (a cursor the server repeats, or more pages than it reads) is
-  `NIKA-MCP-002`, for every server, and nothing is pinned from it.
+  (a repeated cursor, more pages, bytes or tools than it reads, or an
+  entry that is not an object with a string `name`) and a tool name
+  holding a control, format or whitespace character or past the
+  engine's bound are `NIKA-MCP-002`, for every server, and nothing is
+  pinned from them.
 - 02 gains §MCP approval and pins. A server is called only once its
   operator has approved it. Approval pins the server's identity (the
   command and arguments of a server the engine starts, or a remote
