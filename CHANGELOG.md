@@ -21,10 +21,13 @@ engine at its next `SPEC_PIN` bump.
 - 02 gains §MCP approval and pins. A server is called only once its
   operator has approved it. Approval pins the server's identity (the
   command and arguments of a server the engine starts, or a remote
-  server's URL in normal form) and each tool's definition as listed.
-  A call outside the pins is `NIKA-MCP-006`; a changed identity or
-  definition, or a tool added or removed, is drift (`NIKA-MCP-003`). A
-  role the operator declares for a tool sets its trifecta legs.
+  server's URL in normal form) and each tool's `name`, `title`,
+  `description`, `inputSchema`, `outputSchema` and `annotations`, never
+  its `_meta` or `icons`. A call outside the pins is `NIKA-MCP-006`; a
+  changed identity or pinned field, or a tool added or removed, is
+  drift (`NIKA-MCP-003`). A role the operator declares for a tool sets
+  its trifecta legs, and a role the engine cannot read counts as both;
+  on a remote server a role decides only the private-data leg.
 - 02 gains §Remote MCP servers. The engine's MCP server registry may name
   a server by a URL. The engine reaches it over the MCP Streamable HTTP
   transport only, at protocol revision `2025-11-25` only, and never
@@ -44,15 +47,16 @@ engine at its next `SPEC_PIN` bump.
   performs no authorization flow, so a `401` or `403`, at `initialize`
   or on a call, is `NIKA-MCP-001` and never transient.
 - At approval and on every connect, every string the engine pins or
-  hands to a model is scanned for the credential: each tool's name,
-  title, description, input and output schemas and annotations, and the
-  `initialize` result's instructions and server info. A hit is refused
+  hands to a model is scanned for the credential: every string of each
+  tool's pinned fields, object keys included, and the `initialize`
+  result's instructions and server info. A hit is refused
   with `NIKA-SEC-019` whatever `on_echo` says, and nothing is pinned
   from it. On a call, a tool result and an error text follow `on_echo`,
   as a connection fetch's response does.
 - Every new session is a connect, so the pins are verified and the
-  definitions scanned before any call on it. A session id goes only to
-  the URL that issued it and is never kept between runs.
+  definitions scanned before any call on it. A call that gets a `404`
+  with the session id is `NIKA-MCP-002`, not transient. A session id
+  goes only to the URL that issued it and is never kept between runs.
 - No redirect is followed. The engine answers a server's `ping`, answers
   every other server request with `-32601`, admits at most 8 per call,
   and ignores a server's notifications. A remote call whose request has

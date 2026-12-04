@@ -1740,7 +1740,7 @@ diagnostics:
     introduced_in: C0
     namespace: MCP
     plane: unclassified
-    condition: 'MCP tool call failed (transport · tool-side error) · for a remote server, also a transport failure during a call: the stream closed before the response, a response past its bound, malformed SSE, more than 8 requests from the server, or a redirect · a remote server''s call whose request has left is never transient: the call may have had its effect, and a stopped call is recorded as sent, its result unknown; a stdio server''s failure stays engine-assessed'
+    condition: 'MCP tool call failed (transport · tool-side error) · for a remote server, also a transport failure during a call: the stream closed before the response, a response past its bound, malformed SSE, more than 8 requests from the server, a 404 to a call that carried the session id (the next call opens a new session), or a redirect · a remote server''s call whose request has left is never transient: the call may have had its effect, and a stopped call is recorded as sent, its result unknown; a stdio server''s failure stays engine-assessed'
     outcome_class: failure
     cause: tool_error
     retryable: false
@@ -2294,7 +2294,7 @@ diagnostics:
     introduced_in: C2
     namespace: SEC
     plane: unclassified
-    condition: 'the response of a connection whose on_echo: is fail carries its credential: a connection fetch''s response, or a tool result or the text of a tool error or of a protocol error that a remote MCP server bound to the connection sends on a call · or, whatever on_echo: says, a string such a server gives the engine to pin or to hand to a model carries it (a tool''s name, title, description, inputSchema with its property descriptions, outputSchema or annotations, or the instructions or serverInfo of its initialize result), refused when the operator approves the server and on every connect, nothing pinned from it — the diagnostic names the connection and the forms found, never the value'
+    condition: 'the response of a connection whose on_echo: is fail carries its credential: a connection fetch''s response, or a tool result or the text of a tool error or of a protocol error that a remote MCP server bound to the connection sends on a call · or, whatever on_echo: says, a string such a server gives the engine to pin or to hand to a model carries it (a string of a tool''s pinned fields, name, title, description, inputSchema, outputSchema or annotations, object keys included, or of the instructions or serverInfo of its initialize result), refused when the operator approves the server and on every connect, nothing pinned from it — the diagnostic names the connection and the forms found, never the value'
     outcome_class: failure
     cause: security_error
     retryable: false
@@ -2673,7 +2673,7 @@ diagnostics:
     introduced_in: C2
     namespace: MCP
     plane: run
-    condition: 'the live tool list of a pinned MCP server drifted from the lockfile — a pinned tool''s definition changed, a tool was added or removed, or the server''s identity (its command and arguments, or a remote server''s URL in normal form) changed (the rug-pull refusal · fail closed)'
+    condition: 'the live tool list of a pinned MCP server drifted from its pins — a pinned tool''s definition changed, a tool was added or removed, or the server''s identity (its command and arguments, or a remote server''s URL in normal form) changed (the rug-pull refusal · fail closed)'
     outcome_class: failure
     cause: security_error
     retryable: false

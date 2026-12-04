@@ -488,7 +488,11 @@ approved it. Approval reads the server's tool list and writes its
 - per server, its identity: the command and arguments of a server the
   engine starts, or the URL of a remote server in its normal form
   ([§Remote MCP servers](#remote-mcp-servers-normative));
-- per tool, its definition as the server lists it.
+- per tool, its definition as the server lists it, in exactly these
+  fields: `name`, `title`, `description`, `inputSchema`,
+  `outputSchema` and `annotations`. A tool's `_meta` and `icons` are
+  not pinned: `_meta` may vary from one listing to the next and would
+  read as drift, and icons are for display only.
 
 Nothing is pinned on first contact. A call to a tool of a server that
 was never approved, or to a tool outside its pins, is refused before
@@ -503,14 +507,17 @@ reads private data, that it sends data out of the machine, both, or
 neither. A declared role sets the tool's legs for the lethal trifecta
 (`NIKA-SEC-009`, [05](./05-errors.md)): a role that reads private data
 arms the private-data leg, and a role that sends data out arms the
-external-egress leg. With no role declared, a tool arms neither leg of
-its own, except on a remote server
+external-egress leg. A declared role the engine cannot read counts as
+both legs, failing closed. With no role declared, a tool arms neither
+leg of its own, except on a remote server. On a remote server a
+declared role decides only the private-data leg, since a remote call
+is always external egress and untrusted ingress
 ([10 §connections](./10-authority.md#connections-carry-private-data-normative)).
 Every `mcp:` tool stays untrusted ingress, whatever its role.
 
 *(Residual, 2026-12-04 · `nika 0.126.1` — the reference engine pins a
-tool's name, description and input schema only, so a change in its
-title, output schema or annotations is not drift there.)*
+stdio tool's `name`, `description` and `inputSchema` only, so a change
+in any other pinned field is not drift there.)*
 
 ### Remote MCP servers (normative)
 
@@ -583,13 +590,14 @@ not change.
 - **The echo scan.** What a server bound to a connection sends is
   scanned for the credential with the echo scan of a connection fetch.
   - When the operator approves the server, and on every connect, the
-    scan covers every string the engine pins or hands to a model: each
-    tool's `name`, `title`, `description`, `inputSchema` (its property
-    descriptions included), `outputSchema` and `annotations`, and the
-    `instructions` and `serverInfo` of the `initialize` result. A hit
-    is refused with `NIKA-SEC-019` whatever `on_echo` says, nothing is
-    pinned from it, and no call is made on that session: the pins are
-    committed with the project, and a model would read the credential.
+    scan covers every string the engine pins or hands to a model: every
+    string of each tool's pinned fields (`name`, `title`,
+    `description`, `inputSchema`, `outputSchema` and `annotations`),
+    object keys included, and the `instructions` and `serverInfo` of
+    the `initialize` result. A hit is refused with `NIKA-SEC-019`
+    whatever `on_echo` says, nothing is pinned from it, and no call is
+    made on that session: the pins are committed with the project, and
+    a model would read the credential.
   - On a call, the scan covers the tool result, its structured content
     with its keys, and the text of a tool error or of a protocol error.
     A hit follows `on_echo`: it is masked, or it fails the call under
@@ -608,8 +616,9 @@ not change.
   request has left, the engine never retries the call on its own: the
   call may have had its effect. A transport failure after the request
   was sent (the stream closed before the response, a response past its
-  bound, malformed SSE, too many server requests, a redirect on the
-  call) is `NIKA-MCP-002` and is not transient, and the record of a
+  bound, malformed SSE, too many server requests, a `404` to a call
+  that carried the session id, a redirect on the call) is
+  `NIKA-MCP-002` and is not transient, and the record of a
   stopped call says the request was sent and its result is unknown.
   Only a failure before any byte of the request was sent may be
   transient, under the [retry policy](./05-errors.md#retry-policy).
@@ -618,11 +627,14 @@ not change.
 - **Sessions.** Every new session with a remote server is a connect:
   the first `initialize`, and a new `initialize` after the session
   expires, after a `404` to a request that carried the session id, or
-  after a reconnect. On every connect the engine verifies the pins and
-  scans the definitions, as above, before any call on that session. An
-  `Mcp-Session-Id` is sent only to the URL that issued it, never to
-  another registry entry on the same origin, and is never kept from one
-  run to the next. When a session expires is the engine's choice.
+  after a reconnect. A call whose request got a `404` that way fails
+  with `NIKA-MCP-002`, not transient, and is not sent again: the next
+  call opens a new session, which is a connect. On every connect the
+  engine verifies the pins and scans the definitions, as above, before
+  any call on that session. An `Mcp-Session-Id` is sent only to the
+  URL that issued it, never to another registry entry on the same
+  origin, and is never kept from one run to the next. When a session
+  expires is the engine's choice.
 - **One request at a time per server.** A server's session has one
   request in flight at a time, in a deterministic order. Calls to
   different servers may run in parallel.
