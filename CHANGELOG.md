@@ -20,9 +20,10 @@ engine at its next `SPEC_PIN` bump.
 
 - 02 §MCP approval and pins names the exact set a tool name may not
   hold: an empty name, a control character (Cc), a `White_Space`
-  character, a format character (Cf) or a `Default_Ignorable_Code_Point`
-  (Unicode 16). Every engine refuses exactly this set, no more, with
-  `NIKA-MCP-002`.
+  character, a format character (Cf) or a `Default_Ignorable_Code_Point`,
+  each property at Unicode 16.0. An engine refuses a name for its
+  characters or its length on exactly this set, no more, with
+  `NIKA-MCP-002`; the length counts code points.
 
 ### Added · remote MCP servers over Streamable HTTP (2026-12-04)
 
@@ -30,8 +31,8 @@ engine at its next `SPEC_PIN` bump.
   anything is pinned or compared; a list the engine cannot read whole
   (a repeated cursor, more pages, bytes or tools than it reads, an
   entry that is not an object with a string `name`, or a name listed
-  twice) and a tool name holding a Cc, Cf or `White_Space` character
-  or past the engine's bound (at least 128 characters) are
+  twice) and a tool name holding a character the name rule refuses
+  or past the engine's bound (at least 128 code points) are
   `NIKA-MCP-002`, for every server, and nothing is pinned from them.
   An approved server that lists such a name now fails to connect; the
   server must rename the tool. A remote server's host is never a name
