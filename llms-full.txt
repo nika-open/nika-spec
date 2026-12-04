@@ -2432,6 +2432,11 @@ prefix included. A `file` credential's `path` is relative, has no `..` segment, 
 the project file's directory once links are followed. An unknown key, a missing required key or
 a refused value fails the project's check (`NIKA-PARSE-029`).
 
+**Where the `mcp` presentation goes.** It rides every request the engine sends to a remote MCP
+server that the engine's MCP server registry binds to the connection, with the connection's
+literal `headers:`, and only to the connection's origin
+([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)).
+
 **Operator keys.** `connections:`, and in it `reads_private` and `on_echo`, exist only in
 `nika.yaml`. A workflow carries none of them: the project's operator states what a key unlocks
 and how an echo of it is handled, never the text an author or a model writes.
@@ -3043,6 +3048,181 @@ query_db:
 ```
 
 The MCP server `postgres` must be configured in the engine's MCP server registry.
+
+### MCP approval and pins (normative)
+
+A server the registry names is called only once its operator has
+approved it. Approval reads the server's tool list and writes its
+**pins**, committed with the project:
+
+- per server, its identity: the command and arguments of a server the
+  engine starts, or the URL of a remote server in its normal form
+  ([§Remote MCP servers](#remote-mcp-servers-normative));
+- per tool, its definition as the server lists it, in exactly these
+  fields: `name`, `title`, `description`, `inputSchema`,
+  `outputSchema` and `annotations`. A tool's `_meta` and `icons` are
+  not pinned: `_meta` may vary from one listing to the next and would
+  read as drift, and icons are for display only.
+
+Nothing is pinned on first contact. A call to a tool of a server that
+was never approved, or to a tool outside its pins, is refused before
+the server is started or reached (`NIKA-MCP-006`). Every connect
+compares the server's identity and its live tool list with the pins:
+a changed identity, a changed definition, or a tool added or removed
+is drift, and the server is refused until its operator approves it
+again (`NIKA-MCP-003`).
+
+When approving a tool, the operator may declare its **role**: that it
+reads private data, that it sends data out of the machine, both, or
+neither. A declared role sets the tool's legs for the lethal trifecta
+(`NIKA-SEC-009`, [05](./05-errors.md)): a role that reads private data
+arms the private-data leg, and a role that sends data out arms the
+external-egress leg. A declared role the engine cannot read counts as
+both legs, failing closed. With no role declared, a tool arms neither
+leg of its own, except on a remote server. On a remote server a
+declared role decides only the private-data leg, since a remote call
+is always external egress and untrusted ingress
+([10 §connections](./10-authority.md#connections-carry-private-data-normative)).
+Every `mcp:` tool stays untrusted ingress, whatever its role.
+
+*(Residual, 2026-12-04 · `nika 0.126.1` — the reference engine pins a
+stdio tool's `name`, `description` and `inputSchema` only, so a change
+in any other pinned field is not drift there.)*
+
+### Remote MCP servers (normative)
+
+The engine's MCP server registry may name a server by a URL instead of a
+command the engine starts. The engine reaches such a **remote server**
+over the network. The rules below bind every `mcp:` call to one: an
+`invoke:` of one of its tools, and each call an `agent:` loop makes to
+one through its whitelist. The tool reference grammar, `permits.tools`
+and [§the cost of an MCP call](#the-cost-of-an-mcp-call-normative) do
+not change.
+
+- **The transport.** A remote server is reached over the MCP Streamable
+  HTTP transport only, at protocol revision `2025-11-25` only. A server
+  that answers `initialize` with any other revision is refused with
+  `NIKA-MCP-001`, which names the revision asked and the revision
+  answered. The deprecated HTTP+SSE transport is never spoken and never
+  probed for: a server that offers only it fails `initialize` with
+  `NIKA-MCP-001`.
+- **The URL.** The URL is `https`. Plain `http` is admitted only on an
+  exact loopback host (`localhost`, a `127.x.y.z` literal or `::1`),
+  reached under the exact-loopback declassification a `nika:fetch`
+  follows
+  ([01 §permits](./01-envelope.md#permits--optional--the-declared-capability-boundary)).
+  The host is a domain name or an exact loopback host, never any other
+  IP literal. The URL never carries userinfo, a query or a fragment: a
+  credential reaches a server only through a connection.
+- **A connection, or none.** A registry entry may name a project
+  [connection](./01-envelope.md#the-projects-connections--connections-normative)
+  that authenticates the server. With none, the server is reached with
+  no credential. With one, the project file of the workflow that makes
+  the call declares that connection, the connection declares an `mcp`
+  presentation, its `headers:` set none of the headers the MCP
+  transport owns (`Mcp-Session-Id`, `MCP-Protocol-Version`, `Accept`,
+  `Content-Type`, names compared case-insensitively with `_` read as
+  `-`), and the URL's origin (scheme, host and port, the host read by
+  the WHATWG host parser) equals the origin of the connection's base
+  URL. The URL's path need not keep the base path.
+- **A refused entry.** An entry is refused before any request, with
+  `NIKA-MCP-007`, when its URL breaks the rules above, when it names a
+  connection the project does not declare or one that declares no
+  `mcp` presentation, when that connection's `headers:` set a header
+  the MCP transport owns, when its URL's origin is not its
+  connection's, or when it binds a catalog entry for its price
+  ([§the cost of an MCP call](#the-cost-of-an-mcp-call-normative)) whose
+  remote URLs do not include its URL: a paid server never reads as a
+  free one.
+- **Authority.** A call to a remote server needs the tool grant in
+  `permits.tools`, as every `mcp:` call does, and a `net` effect on the
+  server's host. That effect is judged against `permits.net.http` by
+  `nika check` and again at every request, by the law a `nika:fetch` to
+  that host follows: a host outside the boundary is `NIKA-SEC-004`, the
+  bare `*` admits a server with no connection, and the SSRF floor
+  applies beneath, as for a fetch. A server bound to a connection
+  needs an entry equal to the connection's base host, and the bare `*`
+  does not count (`NIKA-AUTH-012`,
+  [10 §connections](./10-authority.md#connections-carry-private-data-normative)).
+  `nika check --infer-permits` prints the effect ([10](./10-authority.md)).
+- **The credential.** A server authenticates only through the connection
+  its registry entry names. The connection's `mcp` presentation and its
+  literal `headers:` ride every request the engine sends to the server,
+  and only to the connection's origin. A workflow value never
+  authenticates a server. A credential that does not resolve fails the
+  call before any request, with `NIKA-VAR-001`, and the engine masks
+  the credential wherever it would appear, as for a connection fetch
+  ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)). The
+  engine performs no authorization flow: a `401` or `403` answer, at
+  `initialize` or on a call, is `NIKA-MCP-001` and is never transient.
+  The error names the authorization the server asked for and the engine
+  does not perform, and the engine follows no URL that answer names.
+- **The echo scan.** What a server bound to a connection sends is
+  scanned for the credential with the echo scan of a connection fetch.
+  - When the operator approves the server, and on every connect, the
+    scan covers every string the engine pins or hands to a model: every
+    string of each tool's pinned fields (`name`, `title`,
+    `description`, `inputSchema`, `outputSchema` and `annotations`),
+    object keys included, and the `instructions` and `serverInfo` of
+    the `initialize` result. A hit is refused with `NIKA-SEC-019`
+    whatever `on_echo` says, nothing is pinned from it, and no call is
+    made on that session: the pins are committed with the project, and
+    a model would read the credential.
+  - On a call, the scan covers the tool result, its structured content
+    with its keys, and the text of a tool error or of a protocol error.
+    A hit follows `on_echo`: it is masked, or it fails the call under
+    `on_echo: fail` (`NIKA-SEC-019`), as for a connection fetch.
+- **No redirect.** The engine follows no redirect: a `3xx` answer is
+  `NIKA-MCP-001` at `initialize` and `NIKA-MCP-002` on a call.
+- **What a server asks.** The engine declares no client capability. It
+  answers a `ping` a server sends, and answers every other server
+  request with the JSON-RPC error `-32601` (method not found): sampling,
+  elicitation and roots are never served. A call admits at most 8
+  server requests; past that it fails with `NIKA-MCP-002`. A
+  notification a server sends (progress, logging) is ignored: it never
+  reaches a workflow, a model or a pin. The engine opens no GET stream
+  and never resumes a broken stream.
+- **A request that has left is never sent again.** Once a call's
+  request has left, the engine never retries the call on its own: the
+  call may have had its effect. A transport failure after the request
+  was sent (the stream closed before the response, a response past its
+  bound, malformed SSE, too many server requests, a `404` to a call
+  that carried the session id, a redirect on the call) is
+  `NIKA-MCP-002` and is not transient, and the record of a
+  stopped call says the request was sent and its result is unknown.
+  Only a failure before any byte of the request was sent may be
+  transient, under the [retry policy](./05-errors.md#retry-policy).
+  This rule binds a remote server; the failure class of a server the
+  engine starts stays the engine's to assess.
+- **Sessions.** Every new session with a remote server is a connect:
+  the first `initialize`, and a new `initialize` after the session
+  expires, after a `404` to a request that carried the session id, or
+  after a reconnect. A call whose request got a `404` that way fails
+  with `NIKA-MCP-002`, not transient, and is not sent again: the next
+  call opens a new session, which is a connect. On every connect the
+  engine verifies the pins and scans the definitions, as above, before
+  any call on that session. An `Mcp-Session-Id` is sent only to the
+  URL that issued it, never to another registry entry on the same
+  origin, and is never kept from one run to the next. When a session
+  expires is the engine's choice.
+- **One request at a time per server.** A server's session has one
+  request in flight at a time, in a deterministic order. Calls to
+  different servers may run in parallel.
+- **Pins.** A remote server is approved and pinned under
+  [§MCP approval and pins](#mcp-approval-and-pins-normative). Its
+  identity is its URL only, compared in its normal form, the WHATWG
+  URL serialization: a host's letter case, a default port written out,
+  or an empty path written as `/` is not drift, and any other change of
+  URL needs a new approval. The connection an entry names is the
+  operator's local grant, not identity, as a stdio server's network
+  setting is not. Every connect verifies the live tool list against the
+  pins: a credential that changes the tools a server serves is drift
+  (`NIKA-MCP-003`), and a call to a tool outside the pins is refused
+  (`NIKA-MCP-006`).
+
+*(Residual, 2026-12-04 · `nika 0.126.1` — the reference engine refuses
+every registry entry that names a URL, when approving it and when
+calling it, so it reaches no remote server. The law is the target.)*
 
 ### The cost of an MCP call (normative)
 
@@ -6750,8 +6930,11 @@ these from this file alone.
 | `NIKA-FILE-001` | the path of a project file (a `prompt:`/`system:`/`schema:` `{ file: }`) breaks the path law: a `${{ }}` template or a glob, an absolute path, a backslash, a drive or a URI scheme, a `..` or a hidden segment, or a symbolic link — judged before the read boundary and before any read ([02 §Project files](./02-verbs.md#project-files---file--normative)) · also a symbolic link between the project root and an `agent:` `vision:` file, judged at run before that file is read ([02 §Reference images](./02-verbs.md#reference-images--vision-normative)) | `validation_error` | false |
 | `NIKA-FILE-002` | a project file inside the read boundary is missing, unreadable or not a regular file at compose time — an ungranted path is `NIKA-AUTH-006` / `NIKA-SEC-004` before the file is opened | `validation_error` | false |
 | `NIKA-FILE-003` | a project file is not valid UTF-8 or holds more than 65,536 bytes | `validation_error` | false |
-| `NIKA-MCP-001` | MCP server not configured / not reachable at call time | `tool_error` | engine-assessed |
-| `NIKA-MCP-002` | MCP tool call failed (transport · tool-side error) | `tool_error` | engine-assessed |
+| `NIKA-MCP-001` | MCP server not configured / not reachable at call time · for a remote server, also a refused handshake: a TLS failure, a `404` at `initialize`, a server that offers only the deprecated HTTP+SSE transport, an answer at a protocol revision other than `2025-11-25` (the error names the revision asked and the one answered), or a redirect at `initialize` · and a `401` or `403`, at `initialize` or on a call, never transient (the error names the authorization the engine does not perform) ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) | `tool_error` | engine-assessed |
+| `NIKA-MCP-002` | MCP tool call failed (transport · tool-side error) · for a remote server, also a transport failure during a call: the stream closed before the response, a response past its bound, malformed SSE, more than 8 requests from the server, a `404` to a call that carried the session id (the next call opens a new session), or a redirect · a remote server's call whose request has left is never transient: the call may have had its effect, and a stopped call is recorded as sent, its result unknown; a stdio server's failure stays engine-assessed ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) | `tool_error` | engine-assessed |
+| `NIKA-MCP-003` | the live tool list of a pinned MCP server drifted from its pins — a pinned tool's definition changed, a tool was added or removed, or the server's identity (its command and arguments, or a remote server's URL in normal form) changed (the rug-pull refusal · fail closed) ([02 §MCP approval and pins](./02-verbs.md#mcp-approval-and-pins-normative)) | `security_error` | false |
+| `NIKA-MCP-006` | a run named an MCP tool the operator never approved — its server is declared but was never approved, or the tool is outside the set it was approved with; refused before the server is started or reached (the approved-only law · fail closed) ([02 §MCP approval and pins](./02-verbs.md#mcp-approval-and-pins-normative)) | `security_error` | false |
+| `NIKA-MCP-007` | a remote MCP server's registry entry is refused before any request — a URL that is not `https` (plain `http` only on an exact loopback host), whose host is an IP literal other than an exact loopback literal, or that carries userinfo, a query or a fragment · a connection the project does not declare, or one that declares no `mcp` presentation · a connection whose `headers:` set a header the MCP transport owns (`Mcp-Session-Id`, `MCP-Protocol-Version`, `Accept`, `Content-Type`) · a URL whose origin is not its connection's · a catalog binding whose remote URLs do not include the URL ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) | `security_error` | false |
 | `NIKA-SEC-001` | `exec:` blocklist hit | `security_error` | false |
 | `NIKA-SEC-002` | agent tool call outside the `tools:` whitelist | `security_error` | false |
 | `NIKA-SEC-003` | run-recursion bound — nested-run depth exceeded OR self-launching workflow | `security_error` | false |
@@ -6760,7 +6943,7 @@ these from this file alone.
 | `NIKA-SEC-006` | secret flow — a `secrets.<name>` value reaches an unsanctioned sink (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` or `agent:` `vision:` entry), or reaches a **route field** whatever its `egress:` (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress route fields](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) · the diagnostic carries the **taint path** + the exact `egress:` clause that would sanction a send, or the field a route names ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative) · rules in [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | `security_error` | false |
 | `NIKA-SEC-007` | secret egress — a tainted value reaches the workflow boundary (`outputs:` · where a result leaves the run) · the diagnostic carries the taint path ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative)) | `security_error` | false |
 | `NIKA-SEC-008` | a `nika:fetch` whose RESOLVED URL path names a data-as-code class — matched case-insensitively on the final extension; the diagnostic names the class and both repairs ([10 §authority](./10-authority.md)) | `security_error` | false |
-| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty · a `nika:fetch` through a project connection that does not declare `reads_private: false`) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled), the untrusted content **reaches** an egress-capable task's effect surface (a realized flow · an `agent:` whose own whitelist admits ingress and egress, and that holds a private read of its own (`nika:read` · `nika:grep` · `nika:glob` · `nika:edit` in that whitelist, or a `source: file` entry of its `vision:`, whatever its path form), realizes that flow by itself: one loop reads the private files and the untrusted content into one context and can send both out, so it is its own source and its own sink), and no credited human gate dominates it: a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
+| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty · a `nika:fetch` through a project connection that does not declare `reads_private: false` · a call to a remote MCP server bound to such a connection, for a tool whose approval declares no role · a call to an `mcp:` tool whose approval declares a role that reads private data) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled · a call to an `mcp:` tool whose approval declares a role that sends data out), the untrusted content **reaches** an egress-capable task's effect surface (a realized flow · an `agent:` whose own whitelist admits ingress and egress, and that holds a private read of its own (`nika:read` · `nika:grep` · `nika:glob` · `nika:edit` in that whitelist, or a `source: file` entry of its `vision:`, whatever its path form), realizes that flow by itself: one loop reads the private files and the untrusted content into one context and can send both out, so it is its own source and its own sink), and no credited human gate dominates it: a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
 | `NIKA-SEC-010` | the approval-capability law is violated (NEP-0013 · the 6th invariant) — a rate-limited approval burst (`approval.rate_limited` · the N+1th distinct mint of a run, never a queue) · an approval whose resolved content hash differs from the shown hash (`approval.content_mismatch`) · a ticket replayed outside its run/step/hash scope (`approval.scope_mismatch`) · or the static heterogeneous-batch refusal (one prompt whose descendant closure unleashes two or more of `exec · write · net`) | `security_error` | false |
 | `NIKA-SEC-011` | preview-commit divergence — the commit digest recomputed at the sink over the exact bytes about to fire differs from the preview digest judged at resolution (one bit of rendered argv · a permuted context field · a mutated tool argument) · the step refuses fail-closed and the receipt carries `divergence: {preview, commit}` — judged = executed at the action scale (NEP-0015 · F-P6) | `security_error` | false |
 | `NIKA-SEC-012` | unordered shared mutations — two tasks incomparable in the DAG closure whose `nika:write`/`nika:edit`/`nika:remove_file` targets or `agent:` `images.save` targets (the save path and its `-2`, `-3`, `-4` siblings · [02 §Harness images](./02-verbs.md#harness-images--images-normative)) collide (a literal path in lexical normal form · a whole bare `const`/`inputs` reference with a string const value or string input default, keyed by that string's lexical normal form · otherwise that reference's own immutable binding identity, distinct from file names) with no precedence path (`with:` · `group` fold · `after:` other than `unwind`) to serialize them, or a `for_each` fan mutating one known path · parallelism is safe exactly where the mutations are provably disjoint (NEP-0014 law 1 · F-P15) | `security_error` | false |
@@ -6769,13 +6952,13 @@ these from this file alone.
 | `NIKA-SEC-016` | the effect-safe retry law — a declared `retry:` (`max_attempts > 1`) on a `nika:fetch` whose method replays side effects (`POST` · `PUT` · `DELETE` · `PATCH`) with no `idempotency-key` header: the failure may be ambiguous (the server may have committed before the socket dropped or the error was emitted), so the engine types the keyless call's failures non-transient and the declared retry is refused statically (an `on_codes:` retry would blind-replay regardless of `transient`) · pair an `idempotency-key` header (the receiver dedups the replay) or drop the `retry:` — GET/HEAD retry free ([§the effect-safe retry law](#the-effect-safe-retry-law-normative--issue-1371) · issue #1371) | `security_error` | false |
 | `NIKA-SEC-017` | a connection request leaves its connection — through its path (the resolved URL's origin differs from the base URL's, or its path does not keep the base path segment by segment · at check for a literal `path`, before the request otherwise · or a value a template inserts into `path` that is `.` or `..`) or through a redirect to another origin (refused before any contact, whatever else the new URL carries; the diagnostic never names the host · [stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
 | `NIKA-SEC-018` | a connection fetch sets a header the transport keeps for itself or the operator set — the connection's presentation header, a header the connection's `headers:` sets, `Host`, `Forwarded`, `X-Forwarded` or `X-Forwarded-*`, a client-address header (`X-Real-IP`, `True-Client-IP`, `X-Client-IP`, `CF-Connecting-IP`, `Fastly-Client-IP`, `X-Cluster-Client-IP`), `Via`, a target or method override (`X-Original-URL`, `X-Rewrite-URL`, `X-Original-Host`, `X-Host`, `X-HTTP-Method-Override`, `X-HTTP-Method`, `X-Method-Override`), `Accept-Encoding` or a hop-by-hop header, header names compared case-insensitively with `_` read as `-` · at check, and again by the transport for a header a template renders ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
-| `NIKA-SEC-019` | the response of a connection whose `on_echo:` is `fail` carries its credential — the diagnostic names the connection and the forms found, never the value ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)) | `security_error` | false |
+| `NIKA-SEC-019` | the response of a connection whose `on_echo:` is `fail` carries its credential: a connection fetch's response, or a tool result or the text of a tool error or of a protocol error that a remote MCP server bound to the connection sends on a call · or, whatever `on_echo:` says, a string such a server gives the engine to pin or to hand to a model carries it (a string of a tool's pinned fields, `name`, `title`, `description`, `inputSchema`, `outputSchema` or `annotations`, object keys included, or of the `instructions` or `serverInfo` of its `initialize` result), refused when the operator approves the server and on every connect, nothing pinned from it — the diagnostic names the connection and the forms found, never the value ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch) · [02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) | `security_error` | false |
 | `NIKA-AUTH-006` | an absent `permits:` block — DeclaredPermits is empty, so every effect the body requires is refused before any token; the diagnostic carries the inferred block, ready to paste ([10 §authority](./10-authority.md)) | `security_error` | false |
 | `NIKA-AUTH-007` | an interpolation reaches a permit BOUND (a host · glob · program · env name inside `permits:`) — a bound must be a literal, or the boundary is self-serve ([10 §authority](./10-authority.md)) | `security_error` | false |
 | `NIKA-AUTH-008` | an untrusted value reaches a permitted verb's ARGUMENT and its canonical resolved form escapes the step's permit — the diagnostic carries the taint path ([10 §authority](./10-authority.md)) | `security_error` | false |
 | `NIKA-AUTH-009` | an `env:` entry naming one of the engine's dangerous variables — an inert dead grant, flagged rather than silently passed ([01 §permits](./01-envelope.md)) | `security_error` | false |
 | `NIKA-AUTH-011` | a `lift:` entry whose named law would not have fired on this task — a trapdoor that lifts nothing is refused, never a silent no-op, because a lift's whole value is being countable and reviewable ([10 §the authored doors](./10-authority.md)) | `validation_error` | false |
-| `NIKA-AUTH-012` | a connection fetch whose `permits.net.http` has no entry equal to the connection's base host after the WHATWG host normalisation — the bare `*` entry does not count, and with no `permits:` block at all `NIKA-AUTH-006` refuses first · or a workflow that reaches a connection's credential store itself: a `secrets:` entry naming the store of any of the project's connections, a `permits.env` name equal to a connection's `env` key (the root workflow and its children), or a `permits.fs.read`/`permits.fs.write` grant that covers a connection's `file` credential (a `~/` or `$HOME/` grant judged with the operator's home, paths compared case-insensitively, the credential's canonical path and its macOS `/private` alias both judged), or a task that starts a stdio MCP server (`mcp:<server>/<tool>`, or an `agent:` tool entry under `mcp:`) while the project declares a `file` credential, bound or not, or an `exec:` whose jail prefix is `/proc`, an ancestor of it or a folder under it while a connection reads the environment, at check by spelling and by file identity for a file read at compose time (a `{ file: }`, a skill), and at run by file identity against the union of the stores of every `nika.yaml` above each root the run uses, on every surface that runs or rehearses a workflow (a declared `file` secret, its open handle included, a builtin read or write, a credential store copied into a rehearsal, an `exec:` whose jail would bind a credential file or, while a connection reads the environment, `/proc`, a stdio MCP server started beside a `file` credential, a process environment at any `environ` path under `/proc/` while a connection reads the environment), or an `agent:` seated on a harness in a run that binds a connection whose credential is a `file` ([10 §connections](./10-authority.md#connections-carry-private-data-normative)) | `security_error` | false |
+| `NIKA-AUTH-012` | a connection fetch, or a call to a remote MCP server bound to a connection ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)), whose `permits.net.http` has no entry equal to the connection's base host after the WHATWG host normalisation — the bare `*` entry does not count, and with no `permits:` block at all `NIKA-AUTH-006` refuses first · or a workflow that reaches a connection's credential store itself: a `secrets:` entry naming the store of any of the project's connections, a `permits.env` name equal to a connection's `env` key (the root workflow and its children), or a `permits.fs.read`/`permits.fs.write` grant that covers a connection's `file` credential (a `~/` or `$HOME/` grant judged with the operator's home, paths compared case-insensitively, the credential's canonical path and its macOS `/private` alias both judged), or a task that starts a stdio MCP server (`mcp:<server>/<tool>`, or an `agent:` tool entry under `mcp:`) while the project declares a `file` credential, bound or not, or an `exec:` whose jail prefix is `/proc`, an ancestor of it or a folder under it while a connection reads the environment, at check by spelling and by file identity for a file read at compose time (a `{ file: }`, a skill), and at run by file identity against the union of the stores of every `nika.yaml` above each root the run uses, on every surface that runs or rehearses a workflow (a declared `file` secret, its open handle included, a builtin read or write, a credential store copied into a rehearsal, an `exec:` whose jail would bind a credential file or, while a connection reads the environment, `/proc`, a stdio MCP server started beside a `file` credential, a process environment at any `environ` path under `/proc/` while a connection reads the environment), or an `agent:` seated on a harness in a run that binds a connection whose credential is a `file` ([10 §connections](./10-authority.md#connections-carry-private-data-normative)) | `security_error` | false |
 | `NIKA-AUTH-010` | a `net.http` entry carrying a `*` anywhere but as the whole bare-`*` entry — hosts are exact names, and the bare `*` stays the explicit, visible escape ([01 §permits](./01-envelope.md)) | `security_error` | false |
 | `NIKA-DECIDE-001` | the decision bundle is malformed or violates its own laws (float weight · undeclared evidence key in rules · identity key feeding a technical dimension · missing contradictory fixture · monotonicity violated by the bundle's own fixtures · [11 §nika:decide](./11-decision.md#nikadecide--the-deterministic-kernel-as-a-builtin)) | `validation_error` | false |
 | `NIKA-DECIDE-002` | the evidence snapshot does not satisfy the bundle's evidence schema (type misfit · unauthorized source · integrity below the declared floor · undeclared key · [11 §evidence IR](./11-decision.md#evidence-ir-normative--g14)) | `validation_error` | false |
@@ -6881,7 +7064,7 @@ The `category` field is a closed enum at v1 ·
 
 ## Retry policy
 
-A task MAY declare a `retry:` block. Retries apply to **transient** errors only (`error.transient == true`). Retrying an effect is never the default: a keyless effect-capable `nika:fetch` call is non-transient on every failure and a declared `retry:` on it is refused (`NIKA-SEC-016`) — [§the effect-safe retry law](#the-effect-safe-retry-law-normative--issue-1371).
+A task MAY declare a `retry:` block. Retries apply to **transient** errors only (`error.transient == true`). Retrying an effect is never the default: a keyless effect-capable `nika:fetch` call is non-transient on every failure and a declared `retry:` on it is refused (`NIKA-SEC-016`) — [§the effect-safe retry law](#the-effect-safe-retry-law-normative--issue-1371). A call to a remote MCP server that fails after its request has left is non-transient as well (`NIKA-MCP-002` · [02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)).
 
 > **`retry:` and `on_error:` are two STAGES, not two answers (normative ·
 > the reason they stay two fields).** They look like one decision — « what
@@ -8953,7 +9136,7 @@ never a parallel list):
 | Effect category | Carried by | Granted by |
 |---|---|---|
 | `fs` (read · write) | `nika:read` · `nika:grep` · `nika:write` · `nika:edit` · `nika:remove_file` (write · no read) · file-writing media builtins · the files whose content reaches a model provider or an agent application (an `infer:` or `agent:` `vision:` file · a `skills:` entry · a `{ file: }` project file · read) · an `agent:` `images.save` (write) | `permits.fs.read` / `permits.fs.write` (path globs) |
-| `net` | `nika:fetch` · `nika:notify` (webhook) · any URL-reaching builtin | `permits.net.http` (host allowlist · SSRF floor beneath) |
+| `net` | `nika:fetch` · `nika:notify` (webhook) · any URL-reaching builtin · an `mcp:` call to a remote MCP server ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) | `permits.net.http` (host allowlist · SSRF floor beneath) |
 | `exec` | the `exec:` verb | `permits.exec` (`false` · `true` · program allowlist) |
 | `tools` | the `invoke:` verb surface | `permits.tools` (id globs) |
 | `env` | the names a child process inherits — composed, never inherited (see [01 §permits](./01-envelope.md#permits--optional--the-declared-capability-boundary)) | `permits.env` (exact names · **never inferred**: a subprocess's environment reads are opaque) |
@@ -8995,7 +9178,14 @@ Two derived facts the engine computes and no author writes:
   only their `save:` is an effect, an `fs` write. The read's confinement is
   its boundary: a session id of one plain path component, no symbolic link
   followed, no subfolder entered, no file whose link count is not 1, and
-  only the files new to the turn.
+  only the files new to the turn. An `mcp:` call to a remote MCP server
+  ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative))
+  requires a `net` effect on the host of the URL the engine's MCP server
+  registry names for it, as a `nika:fetch` to that host does: an
+  `invoke:` of one of its tools requires it, and so does an `agent:`
+  whose whitelist may admit one, read with the
+  [02](./02-verbs.md#tool-whitelist--glob-semantics) matcher.
+  `nika check --infer-permits` prints it.
 - **The workflow's needed boundary** — the union of its tasks' required
   effects, as a `permits:` block (`nika check --infer-permits` prints
   it; the round-trip law holds: the inferred block re-checks clean).
@@ -9334,7 +9524,9 @@ A `nika:fetch` that names a project
 [connection](./01-envelope.md#the-projects-connections--connections-normative) sends a credential
 the workflow never holds. Three rules bind it, all judged by `nika check` and again by the run.
 
-**The binding is declared in the workflow.** A connection fetch requires a declared
+**The binding is declared in the workflow.** A connection fetch or a call to a remote MCP
+server bound to a connection
+([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) requires a declared
 `permits.net.http` with an entry **equal** to the connection's base host, both read by the WHATWG
 host parser the transport connects with (lowercase, IDNA to punycode, no trailing dot), or check
 refuses with `NIKA-AUTH-012`. The bare `*` entry does not count, since it would let any base host
@@ -9351,6 +9543,16 @@ So a task able to send out that the response reaches needs a human gate (`NIKA-S
 second fetch on the same connection included: one API can move private data into a public
 place. The project's operator disarms the private leg, and only that leg, with
 `reads_private: false` on a connection whose API serves public data.
+
+**A remote MCP server's call holds the same legs.** A call to a remote MCP server
+([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) is untrusted ingress and
+external egress, whatever role the operator declared for the tool when approving it: its result
+comes from the network, and its arguments leave the machine. On a server bound to a connection,
+a tool whose approval declares no role also counts on the private-data leg, as a connection
+fetch does, unless the connection says `reads_private: false`. This default fails safe: a role
+the operator declares for the tool
+([02 §MCP approval and pins](./02-verbs.md#mcp-approval-and-pins-normative)) decides that leg
+instead, so declaring it is how the operator narrows the leg.
 
 **The workflow never reaches the store.** The credential is the operator's: no workflow of the
 project reaches it through its own authority, whether it binds the connection or not, and a
@@ -9427,9 +9629,12 @@ the store's text is never held in a receipt.
   before the spawn, not a deny of one path inside the sandbox.
 - A run that would start a stdio MCP server while the project declares a `file` credential is
   refused at run start, before any server starts (`NIKA-AUTH-012`), for the reason check gives
-  above. The engine reaches only stdio MCP servers today, so every `mcp:` tool counts. A remote
-  (http) server, once the engine reaches one, runs in no local jail with the project bound, and
-  this rule will not apply to it.
+  above. A remote MCP server
+  ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) runs in no local jail
+  with the project bound, so neither this rule nor the check rule above counts it. Check and run
+  tell the two kinds apart from the engine's MCP server registry: an `agent:` tool entry or glob
+  that may admit a tool of a stdio server still counts, and a registry that cannot be read
+  counts every `mcp:` tool (fail-closed).
 - A harness seat reads files on its own and the engine confines nothing there: a run that binds
   a connection whose credential is a `file` and seats an `agent:` on a harness is refused
   (`NIKA-AUTH-012`), even when the seat and that credential are unrelated. An `env` credential

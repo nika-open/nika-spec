@@ -1717,7 +1717,7 @@ diagnostics:
     introduced_in: C0
     namespace: MCP
     plane: unclassified
-    condition: MCP server not configured / not reachable at call time
+    condition: 'MCP server not configured / not reachable at call time · for a remote server, also a refused handshake: a TLS failure, a 404 at initialize, a server that offers only the deprecated HTTP+SSE transport, an answer at a protocol revision other than 2025-11-25 (the error names the revision asked and the one answered), or a redirect at initialize · and a 401 or 403, at initialize or on a call, never transient (the error names the authorization the engine does not perform)'
     outcome_class: failure
     cause: tool_error
     retryable: false
@@ -1740,7 +1740,7 @@ diagnostics:
     introduced_in: C0
     namespace: MCP
     plane: unclassified
-    condition: MCP tool call failed (transport · tool-side error)
+    condition: 'MCP tool call failed (transport · tool-side error) · for a remote server, also a transport failure during a call: the stream closed before the response, a response past its bound, malformed SSE, more than 8 requests from the server, a 404 to a call that carried the session id (the next call opens a new session), or a redirect · a remote server''s call whose request has left is never transient: the call may have had its effect, and a stopped call is recorded as sent, its result unknown; a stdio server''s failure stays engine-assessed'
     outcome_class: failure
     cause: tool_error
     retryable: false
@@ -2078,10 +2078,13 @@ diagnostics:
     plane: check
     condition: 'lethal trifecta complete — the declared boundary grants private
       read (fs.read non-empty · a nika:fetch through a project connection that
-      does not declare reads_private: false) + untrusted ingress (a nika:fetch builtin invoked
+      does not declare reads_private: false · a call to a remote MCP server bound to such a
+      connection, for a tool whose approval declares no role · a call to an mcp: tool whose
+      approval declares a role that reads private data) + untrusted ingress (a nika:fetch builtin invoked
       · an mcp:* tool invoked · an agent: whose whitelist admits ingress) +
       external egress (net.http non-empty · an escaping fs.write glob · exec
-      enabled), the untrusted content REACHES an egress-capable task''s effect
+      enabled · a call to an mcp: tool whose approval declares a role that
+      sends data out), the untrusted content REACHES an egress-capable task''s effect
       surface (a realized flow · an agent: whose own whitelist admits ingress
       and egress and that holds a private read of its own, a read tool in that
       whitelist or a source: file entry of its vision: whatever its path form,
@@ -2291,14 +2294,14 @@ diagnostics:
     introduced_in: C2
     namespace: SEC
     plane: unclassified
-    condition: 'the response of a connection whose on_echo: is fail carries its credential — the diagnostic names the connection and the forms found, never the value'
+    condition: 'the response of a connection whose on_echo: is fail carries its credential: a connection fetch''s response, or a tool result or the text of a tool error or of a protocol error that a remote MCP server bound to the connection sends on a call · or, whatever on_echo: says, a string such a server gives the engine to pin or to hand to a model carries it (a string of a tool''s pinned fields, name, title, description, inputSchema, outputSchema or annotations, object keys included, or of the instructions or serverInfo of its initialize result), refused when the operator approves the server and on every connect, nothing pinned from it — the diagnostic names the connection and the forms found, never the value'
     outcome_class: failure
     cause: security_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
     span_required: false
-    teaching: 'rotate the credential and find why the server echoes it · on_echo: mask keeps the run going with the echo masked'
+    teaching: 'rotate the credential and find why the server echoes it · on_echo: mask keeps the run going with the echo masked in a response, a tool result or an error text · a tool definition or an initialize result that carries the credential is never pinned or shown to a model, whatever on_echo says'
     notes: 'project connections (engine ADR-157, accepted) · category: security_error · transient: false (a refusal, never retried)'
   - id: NIKA-TIMEOUT-001
     status: reserved
@@ -2586,7 +2589,7 @@ diagnostics:
     introduced_in: C2
     namespace: AUTH
     plane: check
-    condition: 'a connection fetch whose permits.net.http has no entry equal to the connection''s base host after the WHATWG host normalisation — the bare * entry does not count, and with no permits: block at all NIKA-AUTH-006 refuses first · or a workflow that reaches a connection''s credential store itself: a secrets: entry naming the store of any of the project''s connections, a permits.env name equal to a connection''s env key (the root workflow and its children), or a permits.fs.read/permits.fs.write grant that covers a connection''s file credential (a ~/ or $HOME/ grant judged with the operator''s home, paths compared case-insensitively, the credential''s canonical path and its macOS /private alias both judged), or a task that starts a stdio MCP server (mcp:<server>/<tool>, or an agent: tool entry under mcp:) while the project declares a file credential, bound or not, or an exec: whose jail prefix is /proc, an ancestor of it or a folder under it while a connection reads the environment, at check by spelling and by file identity for a file read at compose time (a { file: }, a skill), and at run by file identity against the union of the stores of every nika.yaml above each root the run uses, on every surface that runs or rehearses a workflow (a declared file secret, its open handle included, a builtin read or write, a credential store copied into a rehearsal, an exec: whose jail would bind a credential file or, while a connection reads the environment, /proc, a stdio MCP server started beside a file credential, a process environment at any environ path under /proc/ while a connection reads the environment), or an agent: seated on a harness in a run that binds a connection whose credential is a file'
+    condition: 'a connection fetch, or a call to a remote MCP server bound to a connection, whose permits.net.http has no entry equal to the connection''s base host after the WHATWG host normalisation — the bare * entry does not count, and with no permits: block at all NIKA-AUTH-006 refuses first · or a workflow that reaches a connection''s credential store itself: a secrets: entry naming the store of any of the project''s connections, a permits.env name equal to a connection''s env key (the root workflow and its children), or a permits.fs.read/permits.fs.write grant that covers a connection''s file credential (a ~/ or $HOME/ grant judged with the operator''s home, paths compared case-insensitively, the credential''s canonical path and its macOS /private alias both judged), or a task that starts a stdio MCP server (mcp:<server>/<tool>, or an agent: tool entry under mcp:) while the project declares a file credential, bound or not, or an exec: whose jail prefix is /proc, an ancestor of it or a folder under it while a connection reads the environment, at check by spelling and by file identity for a file read at compose time (a { file: }, a skill), and at run by file identity against the union of the stores of every nika.yaml above each root the run uses, on every surface that runs or rehearses a workflow (a declared file secret, its open handle included, a builtin read or write, a credential store copied into a rehearsal, an exec: whose jail would bind a credential file or, while a connection reads the environment, /proc, a stdio MCP server started beside a file credential, a process environment at any environ path under /proc/ while a connection reads the environment), or an agent: seated on a harness in a run that binds a connection whose credential is a file'
     outcome_class: failure
     cause: security_error
     retryable: false
@@ -2670,7 +2673,7 @@ diagnostics:
     introduced_in: C2
     namespace: MCP
     plane: run
-    condition: 'the pinned MCP tool''s description drifted from the lockfile (the rug-pull refusal · fail closed)'
+    condition: 'the live tool list of a pinned MCP server drifted from its pins — a pinned tool''s definition changed, a tool was added or removed, or the server''s identity (its command and arguments, or a remote server''s URL in normal form) changed (the rug-pull refusal · fail closed)'
     outcome_class: failure
     cause: security_error
     retryable: false
@@ -2678,7 +2681,7 @@ diagnostics:
     payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
     span_required: true
     teaching: 'the tool you pinned is not the tool answering — re-pin deliberately (the lockfile is the contract) or refuse the server · never update the lock by accident.'
-    notes: 'r3-registry (2026-07-30) · category: security_error · transient: false · minted engine-side first (nika-mcp/src/pin.rs) and hoisted to the SSOT · law_ids empty until the freeze batch.'
+    notes: 'r3-registry (2026-07-30) · category: security_error · transient: false (a refusal, never retried) · minted engine-side first (nika-mcp/src/pin.rs) and hoisted to the SSOT · normative in 05 since the approval and pin law (02 §MCP approval and pins) · law_ids empty until the freeze batch.'
   - id: NIKA-MCP-004
     status: reserved
     owner: spec
@@ -2711,6 +2714,38 @@ diagnostics:
     span_required: true
     teaching: 'the sandbox is doing its job — declare the boundary the server needs (permits) or run it outside the confined lane deliberately.'
     notes: 'r3-registry (2026-07-30) · category: process_error · transient: false · minted engine-side first (nika-mcp/src/pin.rs) and hoisted to the SSOT.'
+  - id: NIKA-MCP-006
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: MCP
+    plane: run
+    condition: 'a run named an MCP tool the operator never approved — its server is declared but was never approved, or the tool is outside the set it was approved with; refused before the server is started or reached (the approved-only law · fail closed)'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'a run never pins on first contact — read the server''s tools, then approve them deliberately (again, when the server now serves the tool).'
+    notes: 'remote MCP servers (2026-12-04) · category: security_error · transient: false (a refusal, never retried) · minted engine-side first (the pin law) and hoisted to the SSOT · normative in 05 (02 §MCP approval and pins), binding a remote server as it binds a stdio one · law_ids empty until the freeze batch.'
+  - id: NIKA-MCP-007
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: MCP
+    plane: check
+    condition: 'a remote MCP server''s registry entry is refused before any request — a URL that is not https (plain http only on an exact loopback host), whose host is an IP literal other than an exact loopback literal, or that carries userinfo, a query or a fragment · a connection the project does not declare, or one that declares no mcp presentation · a connection whose headers: set a header the MCP transport owns (Mcp-Session-Id, MCP-Protocol-Version, Accept, Content-Type) · a URL whose origin is not its connection''s · a catalog binding whose remote URLs do not include the URL'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'fix the server''s entry in the MCP server registry, or its connection in nika.yaml · an https URL on a domain name with no userinfo, query or fragment, on its connection''s origin when it names one · a connection with an mcp presentation that sets none of the transport''s own headers · a credential reaches a server only through a connection'
+    notes: 'remote MCP servers (02 §Remote MCP servers) · category: security_error · transient: false (a refusal, never retried)'
   - id: NIKA-REG-001
     status: reserved
     owner: spec
