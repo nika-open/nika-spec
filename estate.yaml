@@ -354,7 +354,7 @@ patterns:
 - glob: "schemas/**"
   class: authored
   match_count: 5
-  aggregate_sha256: 8b4e54775d44d25a66fd2dc45c4685f819bf59d1c6f40b2df653a2151019418d
+  aggregate_sha256: 1ffd1319af92af4897ba449de2241b05953c7fb8a4d95716e0647ea3a5cf8808
   evidence: "workflow.schema.json's own $comment: 'INTERIM hand-derived schema · prose spec is the single source of truth · regenerate + diff against engine nika-schema at GA' — authored today, generated at GA; law.schema.json + registries.schema.json are the sealed R2 design-pack contracts (consumed as-is, byte-identical per PROOFS.md §P0)"
 - glob: "scripts/**"
   class: authored
