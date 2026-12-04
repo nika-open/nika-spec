@@ -16,6 +16,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · one Unicode set for an MCP tool name (2026-12-04)
+
+- 02 §MCP approval and pins names the exact set a tool name may not
+  hold: an empty name, a control character (Cc), a `White_Space`
+  character, a format character (Cf) or a `Default_Ignorable_Code_Point`
+  (Unicode 16). Every engine refuses exactly this set, no more, with
+  `NIKA-MCP-002`.
+
 ### Added · remote MCP servers over Streamable HTTP (2026-12-04)
 
 - 02 says a server's tool list is read whole, page by page, before
