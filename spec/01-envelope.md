@@ -1189,8 +1189,9 @@ the project file's directory once links are followed. An unknown key, a missing 
 a refused value fails the project's check (`NIKA-PARSE-029`).
 
 **Where the `mcp` presentation goes.** It rides every request the engine sends to a remote MCP
-server that the engine's MCP server registry binds to the connection, and only to the
-connection's origin ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)).
+server that the engine's MCP server registry binds to the connection, with the connection's
+literal `headers:`, and only to the connection's origin
+([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)).
 
 **Operator keys.** `connections:`, and in it `reads_private` and `on_echo`, exist only in
 `nika.yaml`. A workflow carries none of them: the project's operator states what a key unlocks

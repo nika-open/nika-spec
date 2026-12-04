@@ -18,6 +18,13 @@ engine at its next `SPEC_PIN` bump.
 
 ### Added · remote MCP servers over Streamable HTTP (2026-12-04)
 
+- 02 gains §MCP approval and pins. A server is called only once its
+  operator has approved it. Approval pins the server's identity (the
+  command and arguments of a server the engine starts, or a remote
+  server's URL in normal form) and each tool's definition as listed.
+  A call outside the pins is `NIKA-MCP-006`; a changed identity or
+  definition, or a tool added or removed, is drift (`NIKA-MCP-003`). A
+  role the operator declares for a tool sets its trifecta legs.
 - 02 gains §Remote MCP servers. The engine's MCP server registry may name
   a server by a URL. The engine reaches it over the MCP Streamable HTTP
   transport only, at protocol revision `2025-11-25` only, and never
@@ -32,35 +39,43 @@ engine at its next `SPEC_PIN` bump.
   the connection's, and the connection must declare an `mcp`
   presentation and set none of the headers the MCP transport owns.
 - A server authenticates only through the connection its registry entry
-  names: the connection's `mcp` presentation rides every request, only
-  to the connection's origin. The engine performs no authorization flow,
-  so a `401` or `403` is `NIKA-MCP-001`. A tool result and an error
-  text are scanned for the credential and follow `on_echo`, as a
-  connection fetch's response does. A tool description that carries it
-  is refused with `NIKA-SEC-019` whatever `on_echo` says, at approval
-  and on every connect, and no pin is written from it.
+  names: the connection's `mcp` presentation and literal `headers:`
+  ride every request, only to the connection's origin. The engine
+  performs no authorization flow, so a `401` or `403`, at `initialize`
+  or on a call, is `NIKA-MCP-001` and never transient.
+- At approval and on every connect, every string the engine pins or
+  hands to a model is scanned for the credential: each tool's name,
+  title, description, input and output schemas and annotations, and the
+  `initialize` result's instructions and server info. A hit is refused
+  with `NIKA-SEC-019` whatever `on_echo` says, and nothing is pinned
+  from it. On a call, a tool result and an error text follow `on_echo`,
+  as a connection fetch's response does.
+- Every new session is a connect, so the pins are verified and the
+  definitions scanned before any call on it. A session id goes only to
+  the URL that issued it and is never kept between runs.
 - No redirect is followed. The engine answers a server's `ping`, answers
-  every other server request with `-32601`, and admits at most 8 per
-  call. A request that has left is never sent again: a transport failure
-  after it is `NIKA-MCP-002` and not transient. One request is in flight
-  per server session. The pins cover a remote server, and a pin's
-  identity is its URL only: the connection is the operator's local
-  grant. A credential that changes the tools a server serves is drift
-  (`NIKA-MCP-003`).
+  every other server request with `-32601`, admits at most 8 per call,
+  and ignores a server's notifications. A remote call whose request has
+  left is never sent again: a transport failure after it is
+  `NIKA-MCP-002` and not transient; a stdio server's failure class does
+  not change. One request is in flight per server session. A remote
+  server's pin identity is its URL only, in its WHATWG serialization:
+  the connection is the operator's local grant, and a credential that
+  changes the tools a server serves is drift.
 - 10 counts a remote server's call as a `net` effect, prints it under
   `--infer-permits`, and counts it as untrusted ingress and external
   egress for the lethal trifecta. On a server bound to a connection, a
   tool whose approval declares no role also counts as a private read,
   unless the connection says `reads_private: false`. The stdio rule
   beside a `file` credential no longer counts a remote server.
-- 01 says where a connection's `mcp` presentation goes.
-- 05 gains `NIKA-MCP-007` (`security_error`, not transient): a remote
-  server's registry entry refused before any request. `NIKA-MCP-001`,
-  `NIKA-MCP-002`, `NIKA-SEC-009`, `NIKA-SEC-019` and `NIKA-AUTH-012`
-  name the remote cases. The diagnostics registry also hoists
-  `NIKA-MCP-006`, the engine's refusal of a tool the operator never
-  approved, and its `NIKA-MCP-003` row names every drift: a definition
-  changed, a tool added or removed, or the server's identity changed.
+- 01 says where a connection's `mcp` presentation and literal headers
+  go.
+- 05 gains `NIKA-MCP-003` and `NIKA-MCP-006`, until now only in the
+  diagnostics registry, and `NIKA-MCP-007` (`security_error`, not
+  transient): a remote server's registry entry refused before any
+  request. `NIKA-MCP-001`, `NIKA-MCP-002`, `NIKA-SEC-009`,
+  `NIKA-SEC-019` and `NIKA-AUTH-012` name the remote cases, and
+  `NIKA-SEC-009` names the legs a declared role arms.
 - No conformance case is added: the reference oracle does not read a
   project MCP registry. The coverage matrix names the rules
   `DECLARED-UNQUALIFIED`; the reference engine 0.126.1 refuses every

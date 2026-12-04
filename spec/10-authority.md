@@ -442,8 +442,9 @@ external egress, whatever role the operator declared for the tool when approving
 comes from the network, and its arguments leave the machine. On a server bound to a connection,
 a tool whose approval declares no role also counts on the private-data leg, as a connection
 fetch does, unless the connection says `reads_private: false`. This default fails safe: a role
-the operator declares for the tool decides that leg instead, so declaring it is how the operator
-narrows the leg.
+the operator declares for the tool
+([02 §MCP approval and pins](./02-verbs.md#mcp-approval-and-pins-normative)) decides that leg
+instead, so declaring it is how the operator narrows the leg.
 
 **The workflow never reaches the store.** The credential is the operator's: no workflow of the
 project reaches it through its own authority, whether it binds the connection or not, and a
