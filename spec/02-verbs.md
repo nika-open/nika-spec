@@ -502,6 +502,25 @@ a changed identity, a changed definition, or a tool added or removed
 is drift, and the server is refused until its operator approves it
 again (`NIKA-MCP-003`).
 
+A server's tool list is read whole, page by page as the server
+offers it (`nextCursor`), before anything is pinned or compared. A
+list the engine cannot read whole is refused (`NIKA-MCP-002`), for a
+server the engine starts as for a remote one, and nothing is pinned
+from it and no call is made on that connect: a cursor the server
+repeats, more pages, more bytes or more tools than the engine reads,
+an entry that is not an object with a string `name`, or a name
+listed twice, on one page or across pages. The bounds are the
+engine's.
+
+A tool's name is shown to the operator and kept in the pins, so a
+name holding a control character (Unicode category Cc), a format
+character (category Cf) or a `White_Space` character, or longer than
+the engine's bound, is refused the same way (`NIKA-MCP-002`), for
+every server, and nothing is pinned. The engine's bound is at least
+128 characters, so a name MCP allows is never refused for its length.
+A server already approved that lists such a name fails to connect
+until it renames the tool.
+
 When approving a tool, the operator may declare its **role**: that it
 reads private data, that it sends data out of the machine, both, or
 neither. A declared role sets the tool's legs for the lethal trifecta
@@ -542,7 +561,9 @@ not change.
   follows
   ([01 §permits](./01-envelope.md#permits--optional--the-declared-capability-boundary)).
   The host is a domain name or an exact loopback host, never any other
-  IP literal. The URL never carries userinfo, a query or a fragment: a
+  IP literal and never a name under `.localhost` (it resolves to
+  loopback without being the exact loopback host). The URL never
+  carries userinfo, a query or a fragment: a
   credential reaches a server only through a connection.
 - **A connection, or none.** A registry entry may name a project
   [connection](./01-envelope.md#the-projects-connections--connections-normative)
