@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-run-access-profile-leading-hyphen
+run:
+  access:
+    via: antigravity
+    profile: "--help"
+tasks:
+  greet:
+    infer:
+      prompt: "hi"

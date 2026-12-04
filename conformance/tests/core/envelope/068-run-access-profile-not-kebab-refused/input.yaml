@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-run-access-profile-case
+run:
+  access:
+    via: antigravity
+    profile: Draw Agent
+tasks:
+  greet:
+    infer:
+      prompt: "hi"

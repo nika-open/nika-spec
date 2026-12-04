@@ -1,0 +1,29 @@
+{
+  "verdict": "clean",
+  "items": {
+    "think": [
+      {
+        "duration_ms": 2650,
+        "index": 0,
+        "item": "a",
+        "model_reported": "seat-model-one",
+        "model_reported_source": "session_config",
+        "status": "ok"
+      },
+      {
+        "code": "NIKA-INFER-001",
+        "duration_ms": 180,
+        "index": 1,
+        "item": "b",
+        "message": "for_each item [1] b: the seat's application exited before its session opened; no prompt was sent",
+        "status": "failed"
+      },
+      {
+        "index": 2,
+        "item": "c",
+        "status": "never_started"
+      }
+    ]
+  },
+  "note": "Synthetic variant of golden001: think fans out over a, b and c one at a time. a is ok and carries its time and its session's model. b failed before any prompt (its application exited before the session opened): it carries its own time but no model, since no session reported one. c never started and carries none of the fields: absent is never zero, so no row holds a 0, an empty string or a null in their place. stamp is cancelled behind think. No seat ran: the values are synthetic."
+}

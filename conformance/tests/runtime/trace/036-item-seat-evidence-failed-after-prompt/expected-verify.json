@@ -1,0 +1,26 @@
+{
+  "verdict": "clean",
+  "items": {
+    "think": [
+      {
+        "duration_ms": 2480,
+        "index": 0,
+        "item": "a",
+        "model_reported": "seat-model-one",
+        "model_reported_source": "session_config",
+        "status": "ok"
+      },
+      {
+        "code": "NIKA-AGENT-006",
+        "duration_ms": 5120,
+        "index": 1,
+        "item": "b",
+        "message": "for_each item [1] b: the seat's turn stopped at the output cap (stop reason `max_tokens`)",
+        "model_reported": "seat-model-one",
+        "model_reported_source": "session_config",
+        "status": "failed"
+      }
+    ]
+  },
+  "note": "Synthetic variant of golden001: think fans out over a and b one at a time. a is ok. b's seat turn stopped at the output cap after its prompt was sent (NIKA-AGENT-006): its row keeps its own time and the model its session reported beside its code and message, as a failed harness task terminal may. stamp is cancelled behind think. No seat ran: the values are synthetic."
+}

@@ -1,0 +1,37 @@
+{
+  "admission": {
+    "accepted": true
+  },
+  "workflow_state": "success",
+  "tasks": {
+    "summarize": {
+      "status": "success"
+    }
+  },
+  "receipt": {
+    "access_via": "antigravity",
+    "protocol": "acp",
+    "requested_model": "gemini/gemini-3-pro",
+    "requested_effort": "high",
+    "transmitted_model": "gemini/gemini-3-pro",
+    "transmitted_effort": "high",
+    "configured_model": "gemini/gemini-3-pro",
+    "configured_effort": "high",
+    "model_evidence": "configured",
+    "responding_model": null,
+    "requested_profile": null,
+    "transmitted_profile": null,
+    "configured_profile": null,
+    "profile_evidence": null
+  },
+  "observed": {
+    "acp_config_before_first_prompt": {
+      "model": "gemini/gemini-3-pro",
+      "effort": "high"
+    },
+    "acp_prompts": 1,
+    "api_inference_requests": 0,
+    "cli_invocations": 0
+  },
+  "note": "01 §run a named profile, the application's own · the application defines two profiles and the file names none: no profile travels at launch, the session runs the application's default and the run records no profile fact, so every profile field of the receipt is null. The model and the effort are applied and read back as in 003."
+}
