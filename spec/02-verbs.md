@@ -508,13 +508,18 @@ list the engine cannot read whole is refused (`NIKA-MCP-002`), for a
 server the engine starts as for a remote one, and nothing is pinned
 from it and no call is made on that connect: a cursor the server
 repeats, more pages, more bytes or more tools than the engine reads,
-or an entry that is not an object with a string `name`. The bounds
-are the engine's.
+an entry that is not an object with a string `name`, or a name
+listed twice, on one page or across pages. The bounds are the
+engine's.
 
 A tool's name is shown to the operator and kept in the pins, so a
-name holding a control character, a Unicode format character or
-whitespace, or longer than the engine's bound, is refused the same
-way (`NIKA-MCP-002`), for every server, and nothing is pinned.
+name holding a control character (Unicode category Cc), a format
+character (category Cf) or a `White_Space` character, or longer than
+the engine's bound, is refused the same way (`NIKA-MCP-002`), for
+every server, and nothing is pinned. The engine's bound is at least
+128 characters, so a name MCP allows is never refused for its length.
+A server already approved that lists such a name fails to connect
+until it renames the tool.
 
 When approving a tool, the operator may declare its **role**: that it
 reads private data, that it sends data out of the machine, both, or
@@ -668,9 +673,7 @@ not change.
 
 *(Residual, 2026-12-04 · `nika 0.126.1` — the reference engine refuses
 every registry entry that names a URL, when approving it and when
-calling it, so it reaches no remote server. From the next release,
-approval reaches a remote server with no connection, while a call still
-refuses every remote server. The law is the target.)*
+calling it, so it reaches no remote server. The law is the target.)*
 
 ### The cost of an MCP call (normative)
 
