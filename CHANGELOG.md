@@ -16,6 +16,56 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · remote MCP servers over Streamable HTTP (2026-12-04)
+
+- 02 gains §Remote MCP servers. The engine's MCP server registry may name
+  a server by a URL. The engine reaches it over the MCP Streamable HTTP
+  transport only, at protocol revision `2025-11-25` only, and never
+  probes for the deprecated HTTP+SSE transport. The URL is `https`, or
+  plain `http` on an exact loopback host. Its host is never another IP
+  literal, and it never carries userinfo, a query or a fragment.
+- A call to a remote server needs its tool grant and a `net` effect on
+  the server's host, judged against `permits.net.http` at check and at
+  every request, as for a `nika:fetch`. A server with no connection is
+  admitted by the bare `*`; a server bound to a connection needs the
+  exact entry for the connection's base host, its URL's origin must be
+  the connection's, and the connection must declare an `mcp`
+  presentation and set none of the headers the MCP transport owns.
+- A server authenticates only through the connection its registry entry
+  names: the connection's `mcp` presentation rides every request, only
+  to the connection's origin. The engine performs no authorization flow,
+  so a `401` or `403` is `NIKA-MCP-001`. A tool result and an error
+  text are scanned for the credential and follow `on_echo`, as a
+  connection fetch's response does. A tool description that carries it
+  is refused with `NIKA-SEC-019` whatever `on_echo` says, at approval
+  and on every connect, and no pin is written from it.
+- No redirect is followed. The engine answers a server's `ping`, answers
+  every other server request with `-32601`, and admits at most 8 per
+  call. A request that has left is never sent again: a transport failure
+  after it is `NIKA-MCP-002` and not transient. One request is in flight
+  per server session. The pins cover a remote server, and a pin's
+  identity is its URL only: the connection is the operator's local
+  grant. A credential that changes the tools a server serves is drift
+  (`NIKA-MCP-003`).
+- 10 counts a remote server's call as a `net` effect, prints it under
+  `--infer-permits`, and counts it as untrusted ingress and external
+  egress for the lethal trifecta. On a server bound to a connection, a
+  tool whose approval declares no role also counts as a private read,
+  unless the connection says `reads_private: false`. The stdio rule
+  beside a `file` credential no longer counts a remote server.
+- 01 says where a connection's `mcp` presentation goes.
+- 05 gains `NIKA-MCP-007` (`security_error`, not transient): a remote
+  server's registry entry refused before any request. `NIKA-MCP-001`,
+  `NIKA-MCP-002`, `NIKA-SEC-009`, `NIKA-SEC-019` and `NIKA-AUTH-012`
+  name the remote cases. The diagnostics registry also hoists
+  `NIKA-MCP-006`, the engine's refusal of a tool the operator never
+  approved, and its `NIKA-MCP-003` row names every drift: a definition
+  changed, a tool added or removed, or the server's identity changed.
+- No conformance case is added: the reference oracle does not read a
+  project MCP registry. The coverage matrix names the rules
+  `DECLARED-UNQUALIFIED`; the reference engine 0.126.1 refuses every
+  registry entry that names a URL.
+
 ### Added · `NIKA-AGENT-008`, an `agent:` loop's MCP call refused by a cost cap (2026-12-03)
 
 - 05 gains `NIKA-AGENT-008` (`budget_error`, not transient): a cost cap
