@@ -486,6 +486,7 @@ authority	NIKA-AUTH-012	check-reject	conformance/connections/fs-read-covers-cred
 authority	NIKA-AUTH-012	check-reject	conformance/connections/fs-write-covers-credential-refused.nika
 authority	NIKA-AUTH-012	check-reject	conformance/connections/unbound-connection-store-refused.nika
 authority	NIKA-AUTH-012	check-reject	conformance/connections/env-passthrough-of-credential-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/agent-glob-beside-file-credential-refused.nika
 stdlib	NIKA-SEC-018	check-reject	conformance/connections/operator-header-overridden-refused.nika
 stdlib	NIKA-SEC-018	check-reject	conformance/connections/real-ip-header-refused.nika
 authority	NIKA-SEC-015	check-reject	conformance/tests/core/order/003-agent-fetch-before-exec-violation

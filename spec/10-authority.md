@@ -458,10 +458,11 @@ child workflow is judged against its root project's connections. Check refuses w
 - a `permits.fs.read` or `permits.fs.write` grant that covers a connection's `file` credential
   (a write would swap the operator's credential for the author's);
 - a task that starts a stdio MCP server (an `invoke:` of `mcp:<server>/<tool>`, or an `agent:`
-  tool entry under `mcp:`, a glob included) while the project declares a `file` credential,
-  bound by the workflow or not: a stdio MCP server runs in a jail that binds the whole project
-  folder, read and write, and a `file` credential always sits in that folder. The finding sits
-  at the task, and its fix names `source: env`;
+  whose tool whitelist, read with the [02](./02-verbs.md#tool-whitelist--glob-semantics)
+  matcher, may admit an `mcp:` tool, `**` included) while the project declares a `file`
+  credential, bound by the workflow or not: a stdio MCP server runs in a jail that binds the
+  whole project folder, read and write, and a `file` credential always sits in that folder. The
+  finding sits at the task, and its fix names `source: env`;
 - while a connection reads its credential from the environment, an `exec:` whose jail prefix
   is `/proc`, an ancestor of `/proc` or a folder under it: the jail would bind the process
   environments.
@@ -524,9 +525,11 @@ the store's text is never held in a receipt.
   above. A remote MCP server
   ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) runs in no local jail
   with the project bound, so neither this rule nor the check rule above counts it. Check and run
-  tell the two kinds apart from the engine's MCP server registry: an `agent:` tool entry or glob
-  that may admit a tool of a stdio server still counts, and a registry that cannot be read
-  counts every `mcp:` tool (fail-closed).
+  tell the two kinds apart from the engine's MCP server registry and fail closed: a named server
+  counts unless the registry names it as a remote server, so an absent or unreadable registry
+  counts it, and an `agent:` whose whitelist may admit an `mcp:` tool through a glob over the
+  server name (`**`, `*:**`, `mcp:**`, `mcp:*/<tool>`) counts whatever the registry holds, since
+  the glob names no server.
 - A harness seat reads files on its own and the engine confines nothing there: a run that binds
   a connection whose credential is a `file` and seats an `agent:` on a harness is refused
   (`NIKA-AUTH-012`), even when the seat and that credential are unrelated. An `env` credential
@@ -540,7 +543,9 @@ the store's text is never held in a receipt.
 - One token cannot be both a connection's credential and an `env` passthrough or a declared
   secret: an operator who needs both uses two variables.
 - A project with a `file` credential runs no stdio MCP server, bound connection or not. The
-  remedy is a credential with `source: env`.
+  remedy is a credential with `source: env`. An `agent:` whitelist with a glob over the server
+  name (`**`, `mcp:*/<tool>`) is refused there whatever the registry holds; naming each remote
+  server it needs (`mcp:<server>/*`) clears that refusal without changing the credential.
 - While a connection reads the environment, every read of an `environ` path under `/proc/` is
   refused, whatever process it names, and no `exec:` jail may bind `/proc`, an ancestor of it
   (`/` included) or a folder under it.

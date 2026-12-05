@@ -16,6 +16,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · an agent glob that may admit an MCP tool counts beside a `file` credential (2026-12-05)
+
+- The check list of 10 §connections and the `NIKA-AUTH-012` row in 05 named
+  an `agent:` tool entry under `mcp:` among the ways to start a stdio MCP
+  server beside a `file` credential, while the paragraph of 10 that tells
+  stdio and remote servers apart already counted any glob that may admit a
+  stdio server's tool. Both now say the same: an `agent:` whose whitelist,
+  read with the 02 matcher, may admit an `mcp:` tool counts, `**` included.
+  That paragraph now also says how it fails closed: a named server counts
+  unless the registry names it as remote, and a glob over the server name
+  counts whatever the registry holds. Two workflows the old text let pass
+  beside a `file` credential are now refused at check and at run: one in a
+  project with no MCP server registry, and one whose agent holds a glob over
+  the server name (`mcp:*/search`) while the registry names only remote
+  servers. Naming each remote server clears the second. 02 says `**`
+  crosses the namespace colon. The diagnostics registry and `canon.yaml`
+  carry the 05 wording, and the case
+  `connections/agent-glob-beside-file-credential-refused` pins the refusal.
+
 ### Changed · the relations' laws hold over reference-free types (2026-12-05)
 
 - 09 §the relations says over which types the laws hold: reference-free
