@@ -1,0 +1,6 @@
+nika: core-mcp-tool-outside-grammar
+tasks:
+  find:
+    invoke: { tool: "mcp:files/search~v2", args: { query: "notes" } }
+permits:
+  tools: ["mcp:files/*"]

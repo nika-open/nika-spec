@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "d9b003cea9be6bda0554e1545d4959032466d413",
+  "revision": "7ad07d0e5a2a9e351e61da5cb236ee2f0f2ef234",
   "inputs": {
-    "schemas/workflow.schema.json": "f2f59ba0137730f3f6b9472928aac0c951b83d55fe7ae9cd8f5aab6603784be8",
+    "schemas/workflow.schema.json": "b79c0a0d3923e6cb250812a237d0c73e6f864c9dfe8e6bf3182db2b499f6bbca",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
     "templates/aggregate-by-key.nika": "a7a34d9415e3187ff32607d79272da49e790500f1998593730c5047dc8a111fd",
     "templates/api-upload-and-create.nika": "d78fe72bda643e088c9e992a33b32647d083f00c772c49babe7764efc353263b",
@@ -6612,8 +6612,8 @@
               },
               {
                 "type": "string",
-                "description": "`mcp:<server>/<tool>` external MCP tool · open (pattern · `/` separates path). · mcp: requires the slash (mcp:<server>/<tool> · server kebab-case · spec/02-verbs.md §tool reference grammar)",
-                "pattern": "^mcp:[a-z0-9][a-z0-9-]*/[A-Za-z0-9_/-]+$"
+                "description": "`mcp:<server>/<tool>` external MCP tool · open (pattern · `/` separates path). · mcp: requires the slash (mcp:<server>/<tool> · server kebab-case · tool `[A-Za-z0-9_.-]+`, the characters MCP recommends for a tool name, no `/` · spec/02-verbs.md §tool reference grammar)",
+                "pattern": "^mcp:[a-z0-9][a-z0-9-]*/[A-Za-z0-9_.-]+$"
               }
             ]
           },

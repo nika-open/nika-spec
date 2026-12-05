@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "a dotted tool name is a tool segment (02-verbs §tool reference grammar · [A-Za-z0-9_.-]+, the characters MCP recommends for a tool name) · the `.` is a character of the name `files.read`, never a separator, and the glob `mcp:files/files.*` admits it (02-verbs §tool whitelist glob semantics) · precondition, explicit: this fixture's project declares exactly one test server, `files`, in its adjacent .nika/mcp_servers.json (a static mock · network deny · its command is never run) · Check only: no transport is launched."
+}

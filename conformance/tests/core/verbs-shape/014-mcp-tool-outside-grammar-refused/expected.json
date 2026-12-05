@@ -1,0 +1,5 @@
+{
+  "valid": false,
+  "errors": [{"namespace": "NIKA-PARSE", "category": "validation_error"}],
+  "note": "a tool segment outside [A-Za-z0-9_.-]+ is a parse error (02-verbs §tool reference grammar), though a server may list such a name and its operator approve and pin it (02-verbs §MCP approval and pins · approval says no workflow can name it) · precondition, explicit: this fixture's project declares exactly one test server, `files`, in its adjacent .nika/mcp_servers.json (a static mock · network deny · its command is never run) · Check only: no transport is launched."
+}

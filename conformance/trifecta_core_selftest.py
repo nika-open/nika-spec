@@ -494,8 +494,9 @@ law("the matcher: the later negation wins, a later rule wins over it",
     and trifecta_core.whitelist_admits_id(["!nika:fetch", "nika:*"], "nika:fetch"))
 law("the matcher: `*` stops at `/` and `:`, `**` crosses both",
     not trifecta_core.whitelist_admits_id(["*"], "nika:read")
-    and not trifecta_core.whitelist_admits_id(["mcp:browser/*"], "mcp:browser/tab/open")
-    and trifecta_core.whitelist_admits_id(["mcp:browser/**"], "mcp:browser/tab/open")
+    and not trifecta_core.whitelist_admits_id(["mcp:*"], "mcp:browser/navigate")
+    and not trifecta_core.whitelist_admits_id(["nika:*"], "nika:connectome/recall")
+    and trifecta_core.whitelist_admits_id(["nika:**"], "nika:connectome/recall")
     and trifecta_core.whitelist_admits_id(["**a*b"], "a/ab"))
 law("an MCP tool may be admitted unless a later negation takes every one back",
     trifecta_core.whitelist_may_admit_mcp(["**"])
