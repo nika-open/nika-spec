@@ -1056,6 +1056,42 @@ class HarnessMediaLaws(TraceDoorCase):
         self.assertEqual(self.read(self.frames(self.folder_image(), count=1),
                                    self.claim(self.folder_image(), count=1)), [])
 
+    def drawn_image(self, storage="stored"):
+        value = self.image(storage)
+        value.update(source="engine_draw", tool_call_id="nika-draw-1", mime_type="image/png",
+                     reported_saved_path=None, file_verified=False, model="openai/gpt-image-2")
+        return value
+
+    def test_an_image_the_engine_drew_is_its_own_closed_receipt(self):
+        # 17 §Harness image observations: an image the engine drew through its own tool
+        # (02 §Harness images `draw:`) carries the id of its request record and its model.
+        for storage in ["stored", "failed", "unconfirmed"]:
+            with self.subTest(storage=storage):
+                image = self.drawn_image(storage)
+                self.assertTrue(runner.trace_media.image_valid(image))
+                wanted = self.claim(image)
+                runner.trace_media.validate_expected(wanted)
+                self.assertEqual(self.read(self.frames(image), wanted), [])
+        self.assertTrue(runner.trace_media.image_valid(
+            dict(self.drawn_image(), saved_path="./out/banner.png")))
+        self.assertFalse(runner.trace_media.image_valid(self.drawn_image("none")))
+        for key, value in [("tool_call_id", None), ("tool_call_id", "op"),
+                           ("tool_call_id", "nika-draw-0"), ("tool_call_id", "nika-draw-"),
+                           ("reported_saved_path", "/x.png"), ("file_verified", True),
+                           ("mime_type", None), ("mime_type", "image/svg+xml"),
+                           ("received_bytes", 0), ("model", None), ("model", "gpt-image-2"),
+                           ("model", "acme/gpt-image-2"), ("model", "openai/"),
+                           ("model", "openai/gpt image"), ("source", "engine")]:
+            with self.subTest(key=key, value=value):
+                bad = self.drawn_image()
+                bad[key] = value
+                self.assertFalse(runner.trace_media.image_valid(bad))
+        bad = self.drawn_image()
+        del bad["model"]
+        self.assertFalse(runner.trace_media.image_valid(bad))
+        self.assertFalse(runner.trace_media.image_valid(dict(self.image("stored"),
+                                                            model="openai/gpt-image-2")))
+
     def test_absent_or_mismatched_terminal_count_is_incomplete(self):
         for count in [None, 0, 2]:
             with self.subTest(count=count):
@@ -1272,6 +1308,105 @@ class HarnessMediaLaws(TraceDoorCase):
         self.assertEqual((tool["references_more"], tool["references_outside"]), (0, 2))
         self.assertEqual((tool["verbatim"], tool["matched_prefix_bytes"]), (False, 61))
         self.assertEqual(seen["antigravity.image_subagent"]["verbatim"], True)
+
+    def test_an_engine_draw_records_each_call_it_answers_and_observes_each_image_it_drew(self):
+        # 02 §Harness images `draw:` · 17 §Harness image requests and observations: each call
+        # of the engine's own tool writes one @3 nika.draw record, drawn or refused; each drawn
+        # image one engine_draw observation joined to its record; a call past `max:` and a call
+        # whose reference is no session path are refused with no image; a seat that refuses
+        # the server fails the task NIKA-INFER-001 before any session frame.
+        root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+        keys = {"schema", "source", "tool_call_id", "recognizer", "prompt_role", "prompt",
+                "prompt_bytes", "prompt_cut", "in_sent_prompt", "status", "verbatim",
+                "matched_prefix_bytes", "references", "references_more", "references_outside"}
+        seen = {}
+        for name in ("039-image-engine-draw", "040-image-engine-draw-past-max",
+                     "041-image-engine-draw-reference-outside",
+                     "042-image-engine-draw-mount-refused"):
+            with self.subTest(fixture=name):
+                events = [json.loads(line)
+                          for line in (root / name / "trace.ndjson").read_bytes().splitlines()]
+                think = [(event["kind"], {f["key"]: f["value"] for f in event["fields"]})
+                         for event in events
+                         if any(f == {"key": "task", "value": "think"} for f in event["fields"])]
+                inputs = json.loads((root / name / "provenance.json").read_text())["inputs"]
+                draw, sent = inputs["draw"], inputs["sent_prompts"]
+                self.assertEqual(set(draw), {"model", "max", "save"})
+                boot = {f["key"]: f["value"] for f in events[0]["fields"]}
+                self.assertIn("nika:image_generate", json.loads(boot["permits_json"])["tools"])
+                records, images, drawn = [], [], {}
+                for kind, values in think:
+                    if kind == "agent_image_request_observed":
+                        record = json.loads(values["harness_image_request"])
+                        self.assertEqual(set(record), keys)
+                        self.assertEqual(
+                            (record["schema"], record["source"], record["recognizer"],
+                             record["prompt_role"]),
+                            ("nika/harness-image-request-observation@3", "engine_served",
+                             "nika.draw", "tool_prompt"))
+                        self.assertEqual(record["tool_call_id"],
+                                         f"nika-draw-{len(records) + 1}")
+                        self.assertIn(record["status"], {"completed", "failed"})
+                        text = record["prompt"]
+                        self.assertFalse(record["prompt_cut"])
+                        self.assertEqual(record["prompt_bytes"], len(text.encode("utf-8")))
+                        self.assertEqual(
+                            (record["in_sent_prompt"], record["verbatim"],
+                             record["matched_prefix_bytes"]),
+                            (bool(text) and any(text in prompt for prompt in sent),
+                             request_verbatim(text, sent), request_matched_prefix(text, sent)))
+                        self.assertEqual(values["attempt"], 1)
+                        records.append(record)
+                    elif kind == "agent_image_observed":
+                        image = json.loads(values["harness_image"])
+                        self.assertTrue(runner.trace_media.image_valid(image))
+                        self.assertEqual((image["source"], image["model"]),
+                                         ("engine_draw", draw["model"]))
+                        # an image follows the record of the call that drew it
+                        self.assertEqual(image["tool_call_id"], records[-1]["tool_call_id"])
+                        self.assertEqual(records[-1]["status"], "completed")
+                        self.assertEqual(image.get("saved_path"), draw["save"])
+                        drawn[image["tool_call_id"]] = image
+                        images.append(image)
+                    self.assertNotEqual(kind, "agent_image_folder_read")
+                    self.assertNotEqual(kind, "permit_checked")
+                completed = [r for r in records if r["status"] == "completed"]
+                self.assertEqual([r["tool_call_id"] for r in completed], list(drawn))
+                self.assertLessEqual(len(completed), draw["max"])
+                for record in records[draw["max"]:]:
+                    self.assertEqual(record["status"], "failed")
+                for record in records:
+                    if record["references"] is not None:
+                        self.assertEqual(
+                            (record["references"], record["references_more"],
+                             record["references_outside"]),
+                            request_references(inputs["references"][record["tool_call_id"]],
+                                               inputs["session_directory"]))
+                    if record["references_outside"]:
+                        self.assertEqual(record["status"], "failed")
+                kind, terminal = think[-1]
+                self.assertEqual(terminal["harness_media_count"], len(images))
+                if kind == "task_completed":
+                    output = json.loads(terminal["output"])
+                    self.assertEqual([(e["index"], e["sha256"], e["path"])
+                                      for e in output["images"]],
+                                     [(n, i["received_sha256"], i.get("saved_path"))
+                                      for n, i in enumerate(images)])
+                seen[name] = ([k for k, _ in think], records)
+        self.assertEqual([r["status"] for r in seen["040-image-engine-draw-past-max"][1]],
+                         ["completed", "failed"])
+        outside = seen["041-image-engine-draw-reference-outside"][1]
+        self.assertEqual([(r["references"], r["references_outside"]) for r in outside],
+                         [([], 1)])
+        kinds, records = seen["042-image-engine-draw-mount-refused"]
+        self.assertEqual((kinds, records), (["task_scheduled", "task_started", "task_failed"], []))
+        lines = (root / "042-image-engine-draw-mount-refused" / "trace.ndjson").read_bytes()
+        failed = [{f["key"]: f["value"] for f in event["fields"]}
+                  for event in map(json.loads, lines.splitlines())
+                  if event["kind"] == "task_failed"]
+        self.assertEqual(len(failed), 1)
+        error = json.loads(failed[0]["outcome"])["payload"]["error"]
+        self.assertEqual((error["code"], error["transient"]), ("NIKA-INFER-001", False))
 
     def test_a_link_below_the_session_directory_counts_its_references_outside(self):
         # 17 §Session paths: a component a later `..` drops is read too, since the image tool

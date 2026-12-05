@@ -55,7 +55,8 @@
 #                 ranges (NIKA-BUILTIN-001)
 #   PERMITS-FIT   when a permits: block is present, the body must FIT it
 #                 (01 §permits · default-deny once present) · statically
-#                 checkable surface: invoke tools + agent whitelists vs
+#                 checkable surface: invoke tools + agent whitelists +
+#                 an agent's images.draw (nika:image_generate) vs
 #                 permits.tools globs · exec: presence/argv-program vs
 #                 permits.exec · static fetch hosts vs permits.net.http ·
 #                 literal / bare-const write, edit and remove paths vs
@@ -436,6 +437,10 @@ def _task_required_absent(t: dict, doc: dict) -> set[str]:
         # category question, as for exec.
         if _agent_images_save(ag) is not None:
             req.add("fs")
+        # 02 §Harness images · a draw: runs nika:image_generate for the
+        # agent: the tools effect of that builtin, whatever its model.
+        if _agent_images_draw(ag) is not None:
+            req.add("tools")
     # 02 §Project files · a lawful prompt file's text reaches the model: an fs read.
     if _static_file_paths(t):
         req.add("fs")
@@ -444,6 +449,17 @@ def _task_required_absent(t: dict, doc: dict) -> set[str]:
     if _vision_files(t):
         req.add("fs")
     return req
+
+
+def _agent_images_draw(agent: dict):
+    """The `images.draw` value of an agent body (02 §Harness images), or
+    None when the task declares no draw."""
+    images = agent.get("images")
+    return images.get("draw") if isinstance(images, dict) else None
+
+
+# 02 §Harness images · the builtin a draw: runs, whose id permits.tools admits.
+_DRAW_TOOL = "nika:image_generate"
 
 
 def _agent_images_save(agent: dict):
@@ -773,6 +789,8 @@ def _infer_permits_block(tasks: list, doc: dict) -> dict:
             for w in ag.get("tools") or []:
                 if isinstance(w, str) and not w.startswith("!"):
                     keep(tools, _static_str(w))
+            if _agent_images_draw(ag) is not None:
+                keep(tools, _DRAW_TOOL)
             for sk in _static_skill_paths(ag):
                 keep(reads, sk)
             # every path the save can write · the fit judges each of them
@@ -2292,6 +2310,13 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                                      "category": "security_error",
                                      "detail": f"task '{tid}' · agent whitelist '{w}' outside "
                                                "permits.tools (the agent cannot exceed the file)"})
+                # 02 §Harness images · a draw: runs nika:image_generate for the
+                # agent, so permits.tools admits that id or the task is refused.
+                if _agent_images_draw(ag) is not None and not tool_permitted(_DRAW_TOOL):
+                    errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
+                                 "category": "security_error",
+                                 "detail": f"task '{tid}' · images.draw runs {_DRAW_TOOL}, "
+                                           "outside permits.tools (02 §Harness images)"})
                 # 02 §Agent Skills · the skill read is inside permits.fs.read
                 # and judged BEFORE the file is opened (an ungranted path
                 # never leaks whether it exists).

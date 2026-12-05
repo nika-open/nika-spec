@@ -1,0 +1,16 @@
+{
+  "verdict": "clean",
+  "harness_media": {
+    "think": {
+      "observations": [],
+      "terminal_count": 0,
+      "complete": true,
+      "model": {
+        "model_reported": null,
+        "model_reported_source": null,
+        "model_served": null
+      }
+    }
+  },
+  "note": "Synthetic additive receipt fixture: a seat that refuses the engine's image tool server fails the task before the first prompt, with no session and no image. A clean chain does not attest the refusal or that no prompt was sent."
+}

@@ -16,6 +16,57 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · an image tool the engine serves a seat (2026-12-05)
+
+- 02 §Harness images adds `images: { draw: { model, max } }` on an
+  `agent:` task. A seat that brings no image tool of its own can draw
+  through the engine: on each attempt the engine serves the session one MCP
+  server with one tool, `draw_image { prompt, size?, references? }`, named
+  in `session/new` over stdio, or over HTTP when the seat advertised it,
+  and given through its own configuration to a seat that reads its servers
+  there. A seat that refuses the server fails the task `NIKA-INFER-001`
+  before the first prompt. Each call runs `nika:image_generate` once on the
+  declared model, `edit` mode when it names references. The engine answers
+  `allow_once` to a permission request about its own tool and changes no
+  other answer.
+- `model:` is a literal `<provider>/<model>` with a provider of
+  `nika:image_generate`; `max:` is 1 to 4, 1 when absent. Another key,
+  another provider, a templated model and a `max:` outside that range are
+  refused at parse. A call past `max:` on the attempt is refused to the
+  agent as a tool error, and nothing is drawn.
+- References are judged as session paths and against `permits.fs.read`,
+  each judged read writing its `permit_checked` frame, then read under the
+  limits of §Reference images. A refused reference refuses the call, and
+  the turn goes on.
+- A drawn image is delivered when the engine answers its call: `images`
+  keeps delivery order, before the images of the session folder, and the
+  bound of a `save:` counts them all. The engine writes no file but a
+  `save:`.
+- 10 adds `images.draw` to the `tools` effect, `nika:image_generate`:
+  `permits.tools` admits that id, or the task is refused at check
+  (`NIKA-AUTH-006` · `NIKA-SEC-004`). A drawn image is a metered call of
+  the builtin, which the run's ceiling counts; `check` estimates a draw as
+  `max:` images at the model's catalog price.
+- 17 adds the recognizer `nika.draw`, whose record is the engine's own and
+  whose text is the prompt the engine sent the image model. Its record
+  schema is `nika/harness-image-request-observation@3`, with `source:
+  engine_served` and the call id `nika-draw-<n>`; a `@1` or `@2` record
+  that names either is malformed. A drawn image has an observation with
+  `source: engine_draw` and the key `model`, and the reader of the
+  conformance runner accepts that receipt and no other shape of it.
+- 17 makes `@3` the record every producer writes; a reader still accepts
+  `@2` and `@1`. A `nika.draw` record is written when the engine answers
+  its call, drawn or refused, whether or not the seat reports a row, and
+  its `references` are `null` when the call names none.
+- The workflow schema adds `draw` under `images`. New static fixtures cover
+  a valid draw, the parse refusals, an absent `permits:` block, a
+  `permits.tools` that does not admit `nika:image_generate`, and a glob
+  that does. Synthetic trace journals `039` to `042` cover one drawn image,
+  a call past `max:`, a reference outside the session directory, and a
+  seat that refuses the server; no engine wrote them, and the coverage
+  matrix keeps the served tool's runtime contract declared and unqualified
+  until the access harness has a seat that calls a served tool.
+
 ### Changed · an MCP tool reference names a dotted tool (2026-12-05)
 
 - 02 §tool references widens the tool segment of an `mcp:` reference to
