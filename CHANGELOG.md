@@ -28,9 +28,12 @@ engine at its next `SPEC_PIN` bump.
   fails the task `NIKA-INFER-001` before the first prompt. Each call runs
   `nika:image_generate` once on the declared model, `edit` mode when it
   names references. The engine answers `allow_once` to a permission
-  request about its own tool, writing no `permit_checked` frame for it
-  (17: the row keeps `asked: true` and joins no decision), and changes no
-  other answer.
+  request about its own tool and writes that ask's decision as a
+  `permit_checked` frame (`plane: tool`, `gate: nika:image_generate`,
+  `decision: allow`, a `why` naming `images.draw`, with no path or
+  prompt), carrying the task's `attempt`, its `iteration` inside a
+  `for_each` item and the ask's `tool_call_id` when the ask named one; the
+  seat's row with `asked: true` joins it (17). It changes no other answer.
 - `model:` is a literal `<provider>/<model>` with a provider of
   `nika:image_generate`; `max:` is 1 to 4, 1 when absent. Another key,
   another provider, a templated model and a `max:` outside that range are
@@ -80,9 +83,10 @@ engine at its next `SPEC_PIN` bump.
 - The workflow schema adds `draw` under `images`. New static fixtures cover
   a valid draw, the parse refusals, a draw on `codex` and on
   `antigravity`, an absent `permits:` block, a `permits.tools` that does
-  not admit `nika:image_generate`, and a glob that does. Synthetic trace journals `039` to `042` cover one drawn image,
-  a call past `max:`, a reference outside the session directory, and a
-  seat that refuses the server; no engine wrote them, and the coverage
+  not admit `nika:image_generate`, and a glob that does. Synthetic trace journals `039` to `043` cover one drawn image,
+  a call past `max:`, a reference outside the session directory, a seat
+  that refuses the server, and a seat that asks about the tool, whose
+  asked row joins the engine's decision; no engine wrote them, and the coverage
   matrix keeps the served tool's runtime contract declared and unqualified
   until the access harness has a seat that calls a served tool.
 

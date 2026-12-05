@@ -523,11 +523,16 @@ both outside an item) and `tool_call_id`: two items whose harnesses name the
 same id are two calls, and an id longer than its bound still joins, both frames
 holding the same bounded, masked head. A decision no ask named an id for
 carries none. The join says only that the same call was asked about and
-reported; the decision stays the `permit_checked` frame's. An ask about the
-tool the engine serves a seat ([02 §Harness images](./02-verbs.md#harness-images--images-normative), `draw:`)
-is answered by the engine and writes no `permit_checked` frame: that tool's
-authority is judged at check, and the call's own record is its `nika.draw`
-record. Its row keeps `asked: true` and joins no decision.
+reported; the decision stays the `permit_checked` frame's. When the engine
+answers `allow_once` to an ask about the tool it serves a seat (`draw_image`,
+[02 §Harness images](./02-verbs.md#harness-images--images-normative) `draw:`),
+it writes that ask's decision as a `permit_checked` frame with `plane: tool`,
+`gate: nika:image_generate`, `decision: allow` and a `why` naming
+`images.draw`, the rule that serves the tool, never a path or a prompt. Like
+every decision of an agent task's harness session, it carries the task's
+`attempt`, inside a `for_each` item its `iteration`, and the ask's
+`tool_call_id` when the ask named one. The seat's row has `asked: true` and
+joins it by this join.
 
 No terminal count closes the rows: nothing in the journal can prove the seat
 reported every call, so a reader names the rows it folded and the count the

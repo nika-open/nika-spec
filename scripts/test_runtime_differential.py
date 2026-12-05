@@ -1314,7 +1314,9 @@ class HarnessMediaLaws(TraceDoorCase):
         # of the engine's own tool writes one @3 nika.draw record, drawn or refused; each drawn
         # image one engine_draw observation joined to its record; a call past `max:` and a call
         # whose reference is no session path are refused with no image; a seat that refuses
-        # the server fails the task NIKA-INFER-001 before any session frame.
+        # the server fails the task NIKA-INFER-001 before any session frame. 17 §Harness
+        # tool-call observations: a seat's ask about the engine's tool has its decision, the
+        # one permit_checked frame of the task, and the seat's asked row joins it.
         root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
         keys = {"schema", "source", "tool_call_id", "recognizer", "prompt_role", "prompt",
                 "prompt_bytes", "prompt_cut", "in_sent_prompt", "status", "verbatim",
@@ -1322,7 +1324,7 @@ class HarnessMediaLaws(TraceDoorCase):
         seen = {}
         for name in ("039-image-engine-draw", "040-image-engine-draw-past-max",
                      "041-image-engine-draw-reference-outside",
-                     "042-image-engine-draw-mount-refused"):
+                     "042-image-engine-draw-mount-refused", "043-image-engine-draw-asked"):
             with self.subTest(fixture=name):
                 events = [json.loads(line)
                           for line in (root / name / "trace.ndjson").read_bytes().splitlines()]
@@ -1334,7 +1336,7 @@ class HarnessMediaLaws(TraceDoorCase):
                 self.assertEqual(set(draw), {"model", "max", "save"})
                 boot = {f["key"]: f["value"] for f in events[0]["fields"]}
                 self.assertIn("nika:image_generate", json.loads(boot["permits_json"])["tools"])
-                records, images, drawn = [], [], {}
+                records, images, drawn, decisions, rows = [], [], {}, [], []
                 for kind, values in think:
                     if kind == "agent_image_request_observed":
                         record = json.loads(values["harness_image_request"])
@@ -1368,8 +1370,30 @@ class HarnessMediaLaws(TraceDoorCase):
                         self.assertEqual(image.get("saved_path"), draw["save"])
                         drawn[image["tool_call_id"]] = image
                         images.append(image)
+                    elif kind == "permit_checked":
+                        # the engine's answer to an ask about its own tool: its decision names
+                        # the rule that serves the tool, never a path or a prompt
+                        self.assertEqual(set(values), {"task", "plane", "gate", "decision", "why",
+                                                       "tool_call_id", "attempt"})
+                        self.assertEqual((values["plane"], values["gate"], values["decision"],
+                                          values["attempt"]),
+                                         ("tool", "nika:image_generate", "allow", 1))
+                        self.assertIn("images.draw", values["why"])
+                        self.assertNotIn("/", values["why"])
+                        self.assertFalse(any(line in values["why"] for prompt in sent
+                                             for line in prompt.splitlines() if line))
+                        decisions.append(values)
+                    elif kind == "agent_tool_call_observed":
+                        row = json.loads(values["harness_tool_call"])
+                        # a row joins the decisions written before it by attempt, item and id
+                        key = (values["attempt"], values.get("iteration"), row["tool_call_id"])
+                        joined = [d for d in decisions
+                                  if (d["attempt"], d.get("iteration"), d["tool_call_id"]) == key]
+                        self.assertEqual(len(joined), 1 if row["asked"] else 0)
+                        rows.append(row)
                     self.assertNotEqual(kind, "agent_image_folder_read")
-                    self.assertNotEqual(kind, "permit_checked")
+                # every decision is joined by one asked row, and every asked row has one
+                self.assertEqual(len(decisions), sum(1 for row in rows if row["asked"]))
                 completed = [r for r in records if r["status"] == "completed"]
                 self.assertEqual([r["tool_call_id"] for r in completed], list(drawn))
                 self.assertLessEqual(len(completed), draw["max"])
@@ -1407,6 +1431,22 @@ class HarnessMediaLaws(TraceDoorCase):
         self.assertEqual(len(failed), 1)
         error = json.loads(failed[0]["outcome"])["payload"]["error"]
         self.assertEqual((error["code"], error["transient"]), ("NIKA-INFER-001", False))
+        asked = root / "043-image-engine-draw-asked"
+        kinds, records = seen[asked.name]
+        self.assertEqual(kinds, ["task_scheduled", "task_started", "agent_session_opened",
+                                 "permit_checked", "agent_image_request_observed",
+                                 "agent_image_observed", "agent_tool_call_observed",
+                                 "task_completed"])
+        self.assertEqual([r["status"] for r in records], ["completed"])
+        claim = runner.trace_expectation(
+            (asked / "expected-verify.json").read_text())["harness_tool_calls"]
+        self.assertEqual(runner.trace_tool_calls.compare_journal(
+            (asked / "trace.ndjson").read_bytes(), claim, runner.strict_json, runner.json_equal),
+            [])
+        think = claim["think"]
+        self.assertEqual([row["call"]["asked"] for row in think["calls"]], [True])
+        self.assertEqual([(d["plane"], d["decision"], d["rows"]) for d in think["decisions"]],
+                         [("tool", "allow", [0])])
 
     def test_a_link_below_the_session_directory_counts_its_references_outside(self):
         # 17 §Session paths: a component a later `..` drops is read too, since the image tool
