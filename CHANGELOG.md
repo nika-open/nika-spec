@@ -28,6 +28,9 @@ engine at its next `SPEC_PIN` bump.
   `connections/child-binds-no-connection-refused` and
   `connections/child-connection-fetch-passes` pins it: the same fetch passes
   as a root and is refused as a child.
+- 10 no longer lists `*:**` among the globs over a server name: a namespace
+  part other than `nika:` or `mcp:` is refused at parse (02 §tool
+  references), so a workflow cannot carry it.
 
 ### Changed · an agent glob that may admit an MCP tool counts beside a `file` credential (2026-12-05)
 

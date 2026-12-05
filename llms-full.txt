@@ -9684,7 +9684,7 @@ the store's text is never held in a receipt.
   tell the two kinds apart from the engine's MCP server registry and fail closed: a named server
   counts unless the registry names it as a remote server, so an absent or unreadable registry
   counts it, and an `agent:` whose whitelist may admit an `mcp:` tool through a glob over the
-  server name (`**`, `*:**`, `mcp:**`, `mcp:*/<tool>`) counts whatever the registry holds, since
+  server name (`**`, `mcp:**`, `mcp:*/<tool>`) counts whatever the registry holds, since
   the glob names no server.
 - A harness seat reads files on its own and the engine confines nothing there: a run that binds
   a connection whose credential is a `file` and seats an `agent:` on a harness is refused
