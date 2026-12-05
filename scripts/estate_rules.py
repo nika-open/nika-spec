@@ -327,6 +327,11 @@ PATTERNS = [
         "evidence": "captured authorability eval outputs (2026-07-05 qwen35-9b partial) — dated evidence, not law",
     },
     {
+        "glob": ".agents/**",
+        "class": "authored",
+        "evidence": "agent definitions an example runs as its seat's profile, read by the agent application from the folder a run starts in (the repository root): .agents/agents/nika-draw.md for examples/antigravity-image.nika",
+    },
+    {
         "glob": "eval/**",
         "class": "authored",
         "evidence": "the eval harness humans wrote — run-eval.py · intents.yaml · authorability/{eval.yaml,generate.py,tasks.jsonl} · READMEs; results excepted above",

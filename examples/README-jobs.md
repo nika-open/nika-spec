@@ -24,6 +24,7 @@ multi-agent swarm without ever leaving validated ground.
 | [`social-repurpose`](social-repurpose.nika) | marketing / creators | one post → thread + LinkedIn + newsletter, in parallel | diamond DAG · `with:` aliasing |
 | [`og-images`](og-images.nika) | marketing / content | brief in → OG PNG + provenance manifest out, one task | `nika:image_generate` · dir-writing permit |
 | [`image-fx-batch`](image-fx-batch.nika) | creators / media | a folder of photos → deterministic art, byte-identical forever | `nika:glob` · jq-derived paths · `nika:image_fx` ops chain |
+| [`antigravity-image`](antigravity-image.nika) | creators / media | turn a visual brief into one image file in the project | `run.access` · ACP · agent `profile` · `images: { save: }` |
 | [`image-compose-sheet`](image-compose-sheet.nika) | creators / media | photos and their variants → one contact sheet, with no image program to install | `nika:image_fx` · `nika:image_compose` row + grid · `scale: fit` |
 | [`release-notes`](release-notes.nika) | engineering / devrel | git log → typed notes → a CHANGELOG copy edited in place | `exec` `recover:` · `nika:edit` · gated notify |
 | [`seo-content-brief`](seo-content-brief.nika) | SEO / content | a brief that beats the competitor's best page | chained fetch modes · `recover:` · CEL indexing |
@@ -133,7 +134,10 @@ rm -rf out                                                                    # 
   model (the pinned local `qwen3.5` qualifies). `launch-campaign-forge`
   does not rehearse at all: its Codex seat over ACP refuses
   `--model mock/echo` (NIKA-1801, exit 3), so `nika check` is its offline
-  proof
+  proof. Neither does `antigravity-image`, the one T1 with setup: its image
+  comes from a signed-in Antigravity seat's own image tool, its check keeps
+  the seat's `harness` hint (Nika has not measured Antigravity's modes), and
+  its envelope `model:` is the seat's cloud model, not a local one
 - every file is a conformance input · `python conformance/runner.py all`
   MUST stay green · one verb per task · snake_case ids · every
   `${{ tasks.X }}` reference at the `with:` boundary (the binding IS the edge)

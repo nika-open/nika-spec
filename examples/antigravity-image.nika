@@ -1,0 +1,117 @@
+# SPDX-License-Identifier: Apache-2.0
+# yaml-language-server: $schema=https://nika.sh/spec/v1/workflow.schema.json
+#
+# showcase · T1 starter · creators / media
+#
+# Turn a visual brief into one image file in ./out/, drawn by a signed-in
+# Antigravity seat over ACP. The engine takes the image from the session and
+# writes it: Nika never uses a path the agent reports.
+#
+# Demonstrates ·
+#   - `run.access` · the `antigravity` seat over `acp`, running the project's
+#     own agent profile `nika-draw` (01 §run · `access.profile`) at the
+#     seat's own effort value `low` (01 §run · native effort, never translated)
+#   - `images: { save: }` · the image the session drew, taken from the
+#     session's own folder and written under `permits.fs.write`
+#     (02 §Harness images)
+#
+# Needs · a REAL SEAT: the `agy` CLI signed in (`agy acp --login`), with
+#   image generation available; each draw uses the account's image quota.
+#   There is no offline rehearsal: the image comes from Antigravity's own
+#   image tool. An engine newer than 0.126.1 (agent profiles,
+#   nika-open/nika#2016, and Antigravity images, nika-open/nika#2027).
+#   And the profile's definition, read by Antigravity from the folder the
+#   run starts in: this repository ships it as .agents/agents/nika-draw.md.
+#   To run this file elsewhere, create that file there with this content:
+#
+#     ---
+#     name: nika-draw
+#     description: Draws one image with generate_image and reports in one sentence.
+#     tools: [generate_image]
+#     excludeDefaultComponents: true
+#     ---
+#     You draw images. For each request, call generate_image exactly once with
+#     a clear description that keeps every detail of the request, including
+#     its aspect ratio. Never add text to the image unless the request asks
+#     for it.
+#
+#     If generate_image reports a capacity, overload or 503 error, call it
+#     again, at most 3 calls in total. Stop at once on a quota or 429 error,
+#     or on any other error.
+#
+#     Your final reply is one short sentence: "Image generated." when an
+#     image was saved, or the generator's last error, verbatim.
+#
+#   Antigravity does not refuse a profile it cannot find (measured on
+#   1.5.23): it runs its default agent, with no error. `nika check` prints
+#   the `agent-profile` hint when the folder defines no agent of that name.
+#
+# Run · nika run examples/antigravity-image.nika
+
+nika: antigravity-image
+inputs:
+  prompt:
+    type: { string: { min_len: 1, max_len: 4000 } }
+    required: false
+    default: "A red paper boat on a calm turquoise sea, flat illustration"
+
+# The agent only hands the drawing to Antigravity's image tool: the quickest
+# of the three models measured on agy 1.5.24 (gemini-4-hydrogen, -carbon and
+# -neon, as `session/new` lists them).
+model: gemini/gemini-4-hydrogen
+
+run:
+  access:
+    via: antigravity
+    protocol: acp
+    fallback: none
+    profile: nika-draw
+  reasoning:
+    effort: low
+
+# A save names up to four files, the image and then `-2` to `-4`, and the
+# check judges all four (02 §Harness images · `save:`).
+permits:
+  fs:
+    write:
+      - "./out/antigravity-image.jpg"
+      - "./out/antigravity-image-2.jpg"
+      - "./out/antigravity-image-3.jpg"
+      - "./out/antigravity-image-4.jpg"
+
+tasks:
+  # Antigravity returned JPEG on every draw measured (agy 1.5.22 and 1.5.24),
+  # so the file is named `.jpg`. A delivery of another type is refused with
+  # nothing written, never converted (02 §Harness images · `NIKA-INFER-006`).
+  draw:
+    agent:
+      # The seat counts the cached context it reads as input tokens, so a
+      # draw turn reports far more input than its prompt holds: 200,000
+      # leaves room for it, the default agent's included.
+      max_tokens_total: 200000
+      prompt: |-
+        Generate exactly one image.
+
+        Image description: ${{ inputs.prompt }}
+
+        Put no text in the image unless the description asks for it. Do not
+        copy, move or open the file afterwards, and run no command.
+
+        Your final reply is one short sentence: "Image generated." when the
+        generator saved an image, or the generator's last error, verbatim.
+      images:
+        save: "./out/antigravity-image.jpg"
+
+outputs:
+  image:
+    value: ${{ tasks.draw.output.images[0].path }}
+    description: "The image file the engine wrote."
+  mime_type:
+    value: ${{ tasks.draw.output.images[0].mime_type }}
+    description: "The type read from the image's bytes."
+  width:
+    value: ${{ tasks.draw.output.images[0].width }}
+    description: "Width in pixels, from the image header."
+  height:
+    value: ${{ tasks.draw.output.images[0].height }}
+    description: "Height in pixels, from the image header."
