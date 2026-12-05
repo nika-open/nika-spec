@@ -23,17 +23,21 @@ engine at its next `SPEC_PIN` bump.
   `mcp:files/files.read` names the tool `files.read`. A `.` is a character
   of the tool's name, never a separator: the namespace and the server
   segment still hold none. A tool segment holds no `/`, and nothing
-  escapes one. A tool segment outside that set (`mcp:files/search~v2`)
-  stays a parse error. A workflow names an MCP tool by its MCP name, never
-  by the name a model sees: mapping it to a route's function-name rule is
-  the engine's business. The 02 glob rules say a `.` is an ordinary
-  character (`mcp:files/files.*` admits `files.read`), and the `mcp:`
-  pattern of the workflow schema takes the `.` and no longer admits a `/`
-  in the tool segment.
+  escapes one: an engine that accepted a `/` in the tool part now refuses
+  it (02 §Tool reference grammar (canonical)). A tool segment outside that
+  set (`mcp:files/search~v2`) stays a parse error. A workflow names an MCP
+  tool by its MCP name, never by the name a model sees: mapping it to a
+  route's function-name rule is the engine's business. The 02 glob rules
+  say a `.` is an ordinary character (`mcp:files/files.*` admits
+  `files.read`), and the `mcp:` pattern of the workflow schema takes the
+  `.` and no longer admits a `/` in the tool segment.
 - 02 §MCP approval and pins says that a name the tool list admits outside
   that set (`café`, `search~v2`) is not refused: it is approved and pinned
-  like any other, the server keeps its other tools, and approval says
-  plainly, naming the tool, that no workflow can name it.
+  like any other, and the server keeps its other tools. A workflow cannot
+  name such a tool, and the engine offers it to no agent; approval says so,
+  naming the tool. The 02 glob rules now show where `*` stopping at `/`
+  still matters: `mcp:*` matches no MCP tool, and `nika:*` does not match
+  `nika:connectome/recall`.
 - The cases `core/verbs-shape/013-mcp-dotted-tool-valid` and
   `core/verbs-shape/014-mcp-tool-outside-grammar-refused` pin the reference
   grammar, and the coverage matrix declares the tool-list case.

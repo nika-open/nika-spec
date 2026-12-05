@@ -3114,10 +3114,10 @@ A name the listing admits may still fall outside the tool segment of a
 reference ([§Tool reference grammar](#tool-reference-grammar-canonical)),
 such as `café` or `search~v2`. The listing does not refuse it, so a
 server that lists one such tool keeps its other tools: the tool is
-approved and pinned like any other, and approval says plainly, naming
-the tool, that no workflow can name it. A dotted name such as
-`files.read` is inside the tool segment, and a workflow calls it as
-`mcp:files/files.read`.
+approved and pinned like any other. A workflow cannot name such a tool,
+and the engine offers it to no agent; approval says so, naming the
+tool. A dotted name such as `files.read` is inside the tool segment,
+and a workflow calls it as `mcp:files/files.read`.
 
 When approving a tool, the operator may declare its **role**: that it
 reads private data, that it sends data out of the machine, both, or
@@ -3485,7 +3485,7 @@ tools:
 
 Match rules (canonical) ·
 
-- `*` matches any sequence of characters EXCEPT the path separator `/` (so `mcp:browser/*` matches `mcp:browser/navigate` but not `mcp:browser/tab/open`)
+- `*` matches any sequence of characters EXCEPT the path separator `/` (so `mcp:*` matches no MCP tool, since every `mcp:` id holds a `/`, and `nika:*` does not match `nika:connectome/recall`)
 - `.` is an ordinary character, never a separator (so `mcp:files/*` matches `mcp:files/files.read`, and `mcp:files/files.*` matches `mcp:files/files.read` but not `mcp:files/read`)
 - `**` matches any sequence, `/` and the namespace colon included (rare · use sparingly · a bare `**` matches every tool of every namespace)
 - The namespace colon is never crossed by `*` (so `nika:*` never matches an `mcp:` tool)
