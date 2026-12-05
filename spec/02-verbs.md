@@ -1341,17 +1341,19 @@ halftone:
     ([17 §Session paths](./17-trace.md#harness-image-requests-additive))
     and against `permits.fs.read`, then read under the limits of
     [§Reference images](#reference-images--vision-normative) (6 MiB each,
-    8 MiB together, PNG, JPEG, GIF or WebP, the type read from the bytes).
-    A reference that is no session path, lies outside `permits.fs.read`, or
-    is past a limit refuses the call: no file is read past that judgment
-    and nothing is drawn. Each read judged against `permits.fs.read` writes
+    8 MiB together), and must be PNG, JPEG or WebP, the type read from the
+    bytes: the `edit` mode of `nika:image_generate` takes no GIF. A
+    reference that is no session path, lies outside `permits.fs.read`, is
+    past a limit, or is of another type refuses the call before any
+    request: no file is read past that judgment and nothing is drawn. Each read judged against `permits.fs.read` writes
     its `permit_checked` frame.
   - *The bound.* A call past `max:` on the attempt, a repair turn
     included, is refused, and nothing is drawn. A refused call, and a call
     the provider fails, return a tool error, and the turn goes on: the
     agent may answer without that image. The text of a tool error states
     the rule alone (a reference that is no session path, one outside
-    `permits.fs.read`, one past a limit, a call past `max:`, a call the
+    `permits.fs.read`, one past a limit, one of a type the edit mode does
+    not take, a call past `max:`, a call the
     run's ceiling cannot admit, a provider that failed): it never holds a
     path the agent named or the engine resolved.
   - *Order and count.* A drawn image is delivered when the engine answers

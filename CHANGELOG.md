@@ -58,8 +58,9 @@ engine at its next `SPEC_PIN` bump.
   alone, never a path the agent named or the engine resolved.
 - References are judged as session paths and against `permits.fs.read`,
   each judged read writing its `permit_checked` frame, then read under the
-  limits of §Reference images. A refused reference refuses the call, and
-  the turn goes on.
+  size limits of §Reference images; a reference must be PNG, JPEG or WebP,
+  since the builtin's `edit` mode takes no GIF. A refused reference
+  refuses the call before any request, and the turn goes on.
 - A drawn image is delivered when the engine answers its call: `images`
   keeps delivery order with any image the seat sends, and the bound of a
   `save:` counts them all. The engine writes no file but a
