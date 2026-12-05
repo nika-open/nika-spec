@@ -1,0 +1,13 @@
+# Expected: NIKA-PARSE-029 at CHECK. The project file beside this workflow is refused: its connection's literal headers set `host`, a header the transport keeps (compared case-insensitively)
+# (spec 01 §connections).
+nika: conn-connections-kept-header
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search", mode: raw }

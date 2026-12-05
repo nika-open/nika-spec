@@ -650,6 +650,101 @@ class ItemProjectionLaws(TraceDoorCase):
                 self.assertEqual(self.judge_items(wanted, reply), "DIVERGE")
 
 
+class ItemEvidenceLaws(TraceDoorCase):
+    """17 §Per-item evidence: a row keeps its own iteration's evidence, and an absent
+    field is never zero. Fixtures 034 to 036 are synthetic; no engine claim."""
+
+    ROOT = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+    EVIDENCE = ("duration_ms", "model_reported", "model_reported_source")
+
+    def fixture_rows(self, name):
+        path = next(self.ROOT.glob(f"{name}-*/expected-verify.json"))
+        return runner.trace_expectation(path.read_text())["items"]["think"]
+
+    def judge_items(self, wanted, items):
+        return self.outcome({"verdict": "clean", "items": {"fan": wanted}},
+                            self.reply(0, ladder(self.trace)),
+                            self.reply(0, projection(self.trace, items)))
+
+    def test_the_door_compares_each_rows_own_evidence(self):
+        own, absent, failed = (self.fixture_rows(n) for n in ("034", "035", "036"))
+        self.assertEqual(self.judge_items(absent, absent), "AGREE")
+        for label, wanted, items in [
+            ("a zero for an iteration that never started", absent,
+             [*absent[:2], {**absent[2], "duration_ms": 0}]),
+            ("an empty model for an iteration no session reported", absent,
+             [absent[0], {**absent[1], "model_reported": "", "model_reported_source": "unspecified"},
+              absent[2]]),
+            ("a sibling's model copied onto a row", own,
+             [own[0], {**own[1], "model_reported": own[0]["model_reported"]}]),
+            ("the evidence of a failed row dropped", failed,
+             [failed[0], {k: v for k, v in failed[1].items() if k not in self.EVIDENCE}]),
+            ("the older row shape", own,
+             [{k: v for k, v in row.items() if k not in self.EVIDENCE} for row in own]),
+        ]:
+            with self.subTest(label=label):
+                self.assertEqual(self.judge_items(wanted, items), "DIVERGE")
+
+    def test_the_item_evidence_fixtures_hold_their_rows(self):
+        import hashlib
+        fixtures = sorted(self.ROOT.glob("0[0-9][0-9]-item-seat-evidence-*/expected-verify.json"))
+        self.assertEqual(len(fixtures), 3)
+        for path in fixtures:
+            with self.subTest(fixture=path.parent.name):
+                expected = runner.trace_expectation(path.read_text())
+                raw = path.with_name("trace.ndjson").read_bytes()
+                previous = hashlib.sha256(b"nika-trace-v1").hexdigest()
+                for line in raw.splitlines():
+                    self.assertEqual(json.loads(line)["chain"], previous)
+                    previous = hashlib.sha256(line).hexdigest()
+                provenance = json.loads(path.with_name("provenance.json").read_text())
+                self.assertEqual(provenance["trace_sha256"], hashlib.sha256(raw).hexdigest())
+                self.assertIn("NOT an engine-produced", provenance["construction"])
+                verify = provenance["derived_by"]["verify"]
+                self.assertEqual((verify["argv"][1:3], verify["exit"]), (["trace", "verify"], 0))
+                self.assertEqual(verify["verdict"], expected["verdict"])
+                terminals = [
+                    {f["key"]: f["value"] for f in event["fields"]}
+                    for event in map(json.loads, raw.splitlines())
+                    if event["kind"] in ("task_completed", "task_failed")
+                    and {"key": "task", "value": "think"} in event["fields"]]
+                self.assertEqual(len(terminals), 1)
+                terminal = terminals[0]
+                # The claim is the journal's own table, and the terminal folds no item's model.
+                rows = json.loads(terminal["items"])
+                self.assertEqual(rows, expected["items"]["think"])
+                self.assertFalse({"model_reported", "model_reported_source"} & set(terminal))
+                # A seat's terminal carries no numeric meter (02 bars them on subscription
+                # inference), so none rides beside the rows either.
+                self.assertFalse({"tokens", "cost_unpriced"} & set(terminal))
+                for row in rows:
+                    held = {key: row[key] for key in self.EVIDENCE if key in row}
+                    # Absent is never zero: a row that never started holds none of the
+                    # fields, and no row holds a placeholder for a fact it lacks.
+                    if row["status"] == "never_started":
+                        self.assertEqual(held, {})
+                    # An abandoned iteration measured no time of its own.
+                    if row["status"] == "cancelled":
+                        self.assertNotIn("duration_ms", row)
+                    self.assertEqual("model_reported" in row, "model_reported_source" in row)
+                    if "model_reported" in row:
+                        self.assertIsInstance(row["model_reported"], str)
+                        self.assertTrue(row["model_reported"])
+                        # The terminal's vocabulary, as the harness_media reader holds it.
+                        self.assertIn(row["model_reported_source"], runner.trace_media.SOURCE)
+                    if "duration_ms" in row:
+                        self.assertIs(type(row["duration_ms"]), int)
+                        self.assertGreaterEqual(row["duration_ms"], 0)
+        own, absent, failed = (self.fixture_rows(n) for n in ("034", "035", "036"))
+        self.assertTrue(all(set(self.EVIDENCE) <= set(row) for row in own))
+        self.assertNotEqual(own[0]["model_reported"], own[1]["model_reported"])
+        self.assertEqual([sorted(set(self.EVIDENCE) & set(row)) for row in absent],
+                         [sorted(self.EVIDENCE), ["duration_ms"], []])
+        self.assertEqual([row["status"] for row in absent], ["ok", "failed", "never_started"])
+        self.assertEqual(failed[1]["status"], "failed")
+        self.assertTrue(set(self.EVIDENCE) | {"code", "message"} <= set(failed[1]))
+
+
 class SecondaryAssertionLaws(TraceDoorCase):
     """Independent assertions keep their own failures; none hides another."""
 
@@ -901,6 +996,66 @@ class HarnessMediaLaws(TraceDoorCase):
             bad[key] = value
             self.assertFalse(runner.trace_media.image_valid(bad))
 
+    def folder_image(self, storage="stored"):
+        value = self.image(storage)
+        value.update(source="seat_session_folder", tool_call_id=None, mime_type="image/jpeg",
+                     reported_saved_path=None, file_verified=True, seat="antigravity",
+                     folder_entry="boat_1784808566588.jpg", file_mtime_ms=1784808566588,
+                     request_tool_call_id="brief-1")
+        if value["blob"] is not None:
+            value["blob"]["mime_type"] = "image/jpeg"
+        return value
+
+    def test_a_saved_image_names_the_path_it_was_written_at(self):
+        for source in [self.image("stored"), self.folder_image()]:
+            with self.subTest(source=source["source"]):
+                for declared in ["/abs/out/boat.jpg", "~/out/boat.jpg", "./out/boat-2.jpg"]:
+                    self.assertTrue(runner.trace_media.image_valid(dict(source, saved_path=declared)))
+                image = dict(source, saved_path="out/boat.jpg")
+                self.assertTrue(runner.trace_media.image_valid(image))
+                wanted = self.claim(image)
+                runner.trace_media.validate_expected(wanted)
+                self.assertEqual(self.read(self.frames(image), wanted), [])
+                for path in ["", "out/a\x00b.jpg", None, 3, ["out/boat.jpg"]]:
+                    self.assertFalse(runner.trace_media.image_valid(dict(image, saved_path=path)))
+        self.assertFalse(runner.trace_media.image_valid(dict(self.image(), saved_path="out/a.png")))
+
+    def test_a_session_folder_image_is_its_own_closed_receipt(self):
+        for storage in ["stored", "failed", "unconfirmed"]:
+            with self.subTest(storage=storage):
+                image = self.folder_image(storage)
+                self.assertTrue(runner.trace_media.image_valid(image))
+                wanted = self.claim(image)
+                runner.trace_media.validate_expected(wanted)
+                self.assertEqual(self.read(self.frames(image), wanted), [])
+        self.assertTrue(runner.trace_media.image_valid(
+            dict(self.folder_image(), request_tool_call_id=None)))
+        self.assertFalse(runner.trace_media.image_valid(self.folder_image("none")))
+        for key, value in [("tool_call_id", "op"), ("reported_saved_path", "/x.jpg"),
+                           ("file_verified", False), ("seat", "codex"), ("seat", None),
+                           ("seat", ["antigravity"]), ("mime_type", ["image/jpeg"]),
+                           ("mime_type", "image/gif"), ("mime_type", None),
+                           ("received_bytes", 0), ("received_bytes", 6 * 1024 * 1024 + 1),
+                           ("folder_entry", ""), ("folder_entry", "."), ("folder_entry", ".."),
+                           ("folder_entry", "sub/boat.jpg"), ("folder_entry", "a\x00b"),
+                           ("folder_entry", "x" * 766), ("file_mtime_ms", -1),
+                           ("file_mtime_ms", True), ("file_mtime_ms", 2 ** 64),
+                           ("request_tool_call_id", 7), ("request_tool_call_id", ""),
+                           ("request_tool_call_id", "x" * 769), ("source", "seat_folder")]:
+            with self.subTest(key=key, value=value):
+                bad = self.folder_image()
+                bad[key] = value
+                self.assertFalse(runner.trace_media.image_valid(bad))
+        for key in ["seat", "folder_entry", "file_mtime_ms", "request_tool_call_id"]:
+            bad = self.folder_image()
+            del bad[key]
+            self.assertFalse(runner.trace_media.image_valid(bad))
+            self.assertFalse(runner.trace_media.image_valid(dict(self.image("stored"),
+                                                                **{key: self.folder_image()[key]})))
+        self.assertEqual(self.folder_image()["received_bytes"], 3)
+        self.assertEqual(self.read(self.frames(self.folder_image(), count=1),
+                                   self.claim(self.folder_image(), count=1)), [])
+
     def test_absent_or_mismatched_terminal_count_is_incomplete(self):
         for count in [None, 0, 2]:
             with self.subTest(count=count):
@@ -981,8 +1136,8 @@ class HarnessMediaLaws(TraceDoorCase):
     def test_media_fixtures_have_exact_receipt_expectations_and_valid_link_bytes(self):
         import hashlib
         root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
-        fixtures = sorted(root.glob("0[12]*-image-*/expected-verify.json"))
-        self.assertTrue(fixtures)
+        fixtures = sorted(root.glob("0[0-9][0-9]-image-*/expected-verify.json"))
+        self.assertGreaterEqual(len(fixtures), 9)
         for path in fixtures:
             with self.subTest(fixture=path.parent.name):
                 expected = runner.trace_expectation(path.read_text())
@@ -996,6 +1151,290 @@ class HarnessMediaLaws(TraceDoorCase):
                 provenance = json.loads(path.with_name("provenance.json").read_text())
                 self.assertEqual(provenance["trace_sha256"], hashlib.sha256(raw).hexdigest())
                 self.assertIn("NOT an engine-produced", provenance["construction"])
+
+    def test_the_session_folder_fixture_carries_the_frames_17_requires(self):
+        # 17 §Harness image folder reads, §Harness image requests, §Harness sessions: the
+        # folder image of an agent task follows its session frame and its folder read, and
+        # its request id joins a record written right after that call's row.
+        import hashlib
+        root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+        fixture = root / "033-image-session-folder"
+        events = [json.loads(line) for line in (fixture / "trace.ndjson").read_bytes().splitlines()]
+        think = [(index, event["kind"], {f["key"]: f["value"] for f in event["fields"]})
+                 for index, event in enumerate(events)
+                 if any(f == {"key": "task", "value": "think"} for f in event["fields"])]
+        kinds = [kind for _, kind, _ in think]
+        self.assertEqual(kinds, ["task_scheduled", "task_started", "agent_session_opened",
+                                 "agent_tool_call_observed", "agent_image_request_observed",
+                                 "agent_image_folder_read", "agent_image_observed",
+                                 "task_completed"])
+        fields = {kind: values for _, kind, values in think}
+        self.assertTrue(fields["task_started"]["note"].startswith("agent · "))
+        self.assertTrue(all(fields[kind]["attempt"] == 1 for kind in kinds[2:7]))
+        session = json.loads(fields["agent_session_opened"]["harness_session"])
+        self.assertEqual(set(session), {"schema", "session_id"})
+        self.assertEqual(session["schema"], "nika/harness-session@1")
+        self.assertRegex(session["session_id"], r"^[A-Za-z0-9._-]{1,128}$")
+        row = json.loads(fields["agent_tool_call_observed"]["harness_tool_call"])
+        claim = {"think": {"calls": [{"attempt": 1, "iteration": None, "call": row}],
+                           "not_recorded": None, "decisions": []}}
+        raw = (fixture / "trace.ndjson").read_bytes()
+        self.assertEqual(runner.trace_tool_calls.compare_journal(
+            raw, claim, runner.strict_json, runner.json_equal), [])
+        request = json.loads(fields["agent_image_request_observed"]["harness_image_request"])
+        self.assertEqual(set(request), {"schema", "source", "tool_call_id", "recognizer",
+                                        "prompt_role", "prompt", "prompt_bytes", "prompt_cut",
+                                        "in_sent_prompt", "status"})
+        self.assertEqual((request["recognizer"], request["prompt_role"]),
+                         ("antigravity.image_subagent", "subagent_brief"))
+        self.assertEqual(request["prompt_bytes"], len(request["prompt"].encode("utf-8")))
+        self.assertEqual((request["tool_call_id"], request["status"]),
+                         (row["tool_call_id"], row["status"]))
+        folder = json.loads(fields["agent_image_folder_read"]["harness_image_folder"])
+        self.assertEqual(set(folder), {"schema", "seat", "state", "listed", "new_entries",
+                                       "stale", "images", "not_examined", "skipped",
+                                       "skipped_more"})
+        self.assertEqual((folder["schema"], folder["seat"], folder["state"]),
+                         ("nika/harness-image-folder@1", "antigravity", "read"))
+        self.assertEqual(folder["images"] + folder["not_examined"] + len(folder["skipped"])
+                         + folder["skipped_more"], folder["new_entries"])
+        self.assertGreaterEqual(folder["listed"], folder["new_entries"] + folder["stale"])
+        image = json.loads(fields["agent_image_observed"]["harness_image"])
+        self.assertEqual(image["request_tool_call_id"], request["tool_call_id"])
+        self.assertEqual(folder["images"], fields["task_completed"]["harness_media_count"])
+        # The receipt digests complete image bytes: a JPEG from its start marker to its end
+        # marker, with a frame header (02 §Harness images).
+        provenance = json.loads((fixture / "provenance.json").read_text())
+        data = bytes.fromhex(provenance["image_bytes"]["hex"])
+        self.assertEqual((image["received_bytes"], image["received_sha256"]),
+                         (len(data), hashlib.sha256(data).hexdigest()))
+        self.assertEqual((data[:2], data[-2:]), (b"\xff\xd8", b"\xff\xd9"))
+        self.assertIn(b"\xff\xc0", data)
+        self.assertEqual(image["mime_type"], "image/jpeg")
+        self.assertTrue(image["saved_path"].endswith(".jpg"))
+
+    def test_the_second_request_record_says_reported_references_apart_from_unreported(self):
+        # 17 §Harness image requests: an @2 record holds fifteen keys; its references are
+        # session paths, at most 16, or null with both counts when its recognizer reads none;
+        # every judgement is recomputed from the inputs the fixture's provenance records.
+        root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+        keys = {"schema", "source", "tool_call_id", "recognizer", "prompt_role", "prompt",
+                "prompt_bytes", "prompt_cut", "in_sent_prompt", "status", "verbatim",
+                "matched_prefix_bytes", "references", "references_more", "references_outside"}
+        roles = {"codex.image_generation": "revised_prompt",
+                 "antigravity.image_subagent": "subagent_brief",
+                 "antigravity.generate_image": "tool_prompt"}
+        seen = {}
+        for name in ("037-image-request-references", "038-image-request-references-unreported"):
+            with self.subTest(fixture=name):
+                events = [json.loads(line)
+                          for line in (root / name / "trace.ndjson").read_bytes().splitlines()]
+                fields = {event["kind"]: {f["key"]: f["value"] for f in event["fields"]}
+                          for event in events}
+                row = json.loads(fields["agent_tool_call_observed"]["harness_tool_call"])
+                request = json.loads(
+                    fields["agent_image_request_observed"]["harness_image_request"])
+                image = json.loads(fields["agent_image_observed"]["harness_image"])
+                inputs = json.loads((root / name / "provenance.json").read_text())["inputs"]
+                self.assertEqual(set(request), keys)
+                self.assertEqual(request["schema"], "nika/harness-image-request-observation@2")
+                self.assertEqual(roles[request["recognizer"]], request["prompt_role"])
+                self.assertEqual((request["tool_call_id"], request["status"]),
+                                 (row["tool_call_id"], row["status"]))
+                self.assertEqual(image["request_tool_call_id"], request["tool_call_id"])
+                text, sent = request["prompt"], inputs["sent_prompts"]
+                self.assertFalse(request["prompt_cut"])
+                self.assertEqual(request["prompt_bytes"], len(text.encode("utf-8")))
+                self.assertEqual(
+                    (request["in_sent_prompt"], request["verbatim"],
+                     request["matched_prefix_bytes"]),
+                    (bool(text) and any(text in prompt for prompt in sent),
+                     request_verbatim(text, sent), request_matched_prefix(text, sent)))
+                self.assertLessEqual(request["matched_prefix_bytes"], request["prompt_bytes"])
+                judged = (request["references"], request["references_more"],
+                          request["references_outside"])
+                raw_input = inputs["raw_input"]
+                if request["recognizer"] == "antigravity.generate_image":
+                    self.assertEqual(row["title"], "Run generate_image")
+                    self.assertEqual(raw_input["Prompt"], text)
+                    self.assertEqual(row["raw_input_bytes"], len(json.dumps(
+                        raw_input, separators=(",", ":"), sort_keys=True,
+                        ensure_ascii=False).encode("utf-8")))
+                    self.assertEqual(judged, request_references(
+                        raw_input["ImagePaths"], inputs["session_directory"]))
+                else:
+                    self.assertIsNone(raw_input)
+                    self.assertEqual(judged, (None, None, None))
+                seen[request["recognizer"]] = request
+        tool = seen["antigravity.generate_image"]
+        self.assertEqual(tool["references"],
+                         ["style/boat.png", "refs/sea.png", "refs/waves/crest.png"])
+        self.assertEqual((tool["references_more"], tool["references_outside"]), (0, 2))
+        self.assertEqual((tool["verbatim"], tool["matched_prefix_bytes"]), (False, 61))
+        self.assertEqual(seen["antigravity.image_subagent"]["verbatim"], True)
+
+    def test_a_link_below_the_session_directory_counts_its_references_outside(self):
+        # 17 §Session paths: a component a later `..` drops is read too, since the image tool
+        # resolves through it, and a read that fails but for absence counts outside.
+        paths = ["/work/project/style/boat.png", "/work/project/style/../refs/sea.png",
+                 "/srv/shared/palette.png", "refs//waves/./crest.png",
+                 "/work/project/../project/rope.png", 7, "", "/work/project", "."]
+        absent = request_references(paths, "/work/project")
+        self.assertEqual(absent, (["style/boat.png", "refs/sea.png", "refs/waves/crest.png"],
+                                  0, 6))
+        linked = request_references(paths, "/work/project",
+                                    lambda path: "link" if path == "/work/project/style"
+                                    else "absent")
+        self.assertEqual(linked, (["refs/waves/crest.png"], 0, 8))
+        present = {"/work/project/refs": "dir", "/work/project/refs/a.png": "file",
+                   "/work/project/style": "dir"}
+        found = request_references(["refs/a.png", "/work/project/style/../refs/a.png"],
+                                   "/work/project", lambda path: present.get(path, "absent"))
+        self.assertEqual(found, (["refs/a.png", "refs/a.png"], 0, 0))
+        self.assertEqual(request_references(["/work/project/a.png"], "/work/./x/../project/"),
+                         (["a.png"], 0, 0))
+        refused = request_references(["refs/a.png"], "/work/project",
+                                     lambda path: "error" if path == "/work/project/refs"
+                                     else "absent")
+        self.assertEqual(refused, ([], 0, 1))
+        many = request_references([f"r/{n}.png" for n in range(18)] + ["x" * 513],
+                                  "/work/project")
+        self.assertEqual((len(many[0]), many[1], many[2]), (16, 3, 0))
+
+    def test_only_the_references_17_bounds_are_judged_and_the_counts_add_up(self):
+        # 17 §Session paths: the first 64 references, each string of at most 1,024 bytes as
+        # named, are judged; any other is counted in references_more, never outside, and no
+        # path of it is read.
+        reads = []
+
+        def lstat(path):
+            reads.append(path)
+            return "absent"
+
+        paths = [f"r/{n}.png" for n in range(63)] + ["/srv/x.png", "/srv/past.png",
+                                                     "r/past.png", 7]
+        got = request_references(paths, "/work/project", lstat)
+        self.assertEqual((len(got[0]), got[1], got[2]), (16, 47 + 3, 1))
+        self.assertEqual(len(got[0]) + got[1] + got[2], len(paths))
+        self.assertNotIn("/work/project/r/past.png", reads)
+        self.assertEqual(len(reads), 63 * 2)
+        reads.clear()
+        long_named = "a/../" * 205 + "b.png"
+        self.assertEqual(len(long_named.encode("utf-8")), 1030)
+        under = "a/../" * 203 + "b.png"
+        got = request_references([long_named, under], "/work/project", lstat)
+        self.assertEqual(got, (["b.png"], 1, 0))
+        self.assertEqual(len(reads), 203 + 1)
+        wide = "x/../" * 120 + "c" * 400 + ".png"
+        self.assertGreater(len(wide.encode("utf-8")), 512)
+        self.assertEqual(request_references([wide], "/work/project"), (["c" * 400 + ".png"], 0, 0))
+
+    def test_lines_and_bytes_judge_the_text_as_17_defines_them(self):
+        # 17 §Lines and bytes: a final line feed opens no line, a blank text is verbatim
+        # nowhere, and the matched prefix ends on a scalar boundary of the text.
+        self.assertTrue(request_verbatim("abc\n", ["abc\nmore"]))
+        self.assertTrue(request_verbatim("b  \r\nc", ["a\nb\nc\t\n"]))
+        self.assertFalse(request_verbatim("  ", ["  \nx"]))
+        self.assertFalse(request_verbatim("\n", ["\n\n"]))
+        self.assertFalse(request_verbatim("", [""]))
+        self.assertFalse(request_verbatim("b", ["ab"]))
+        self.assertEqual(request_matched_prefix("café", ["cafè"]), 3)
+        self.assertEqual(request_matched_prefix("b c", ["a b\nb d"]), 2)
+        self.assertEqual(request_matched_prefix("x", ["ax"]), 0)
+        # Neither judgement implies the other.
+        self.assertEqual((request_verbatim("abc\n", ["abc"]),
+                          request_matched_prefix("abc\n", ["abc"])), (True, 3))
+        self.assertEqual((request_verbatim("A small", ["A small boat"]),
+                          request_matched_prefix("A small", ["A small boat"])), (False, 7))
+
+def request_lines(text):
+    """17 §Lines and bytes: the lines of a text; a final line feed opens no further line."""
+    if text == "":
+        return []
+    parts = text.split("\n")
+    return parts[:-1] if text.endswith("\n") else parts
+
+
+def request_trimmed(text):
+    return [line.rstrip(" \t\r") for line in request_lines(text)]
+
+
+def request_verbatim(text, sent):
+    want = request_trimmed(text)
+    if not any(want):
+        return False
+    return any(have[i:i + len(want)] == want
+               for have in map(request_trimmed, sent)
+               for i in range(len(have) - len(want) + 1))
+
+
+def request_matched_prefix(text, sent):
+    data, best = text.encode("utf-8"), 0
+    for prompt in sent:
+        held = prompt.encode("utf-8")
+        for start in [0] + [i + 1 for i, byte in enumerate(held) if byte == 0x0A]:
+            common = 0
+            for a, b in zip(data, held[start:]):
+                if a != b:
+                    break
+                common += 1
+            while common < len(data) and data[common] & 0xC0 == 0x80:
+                common -= 1
+            best = max(best, common)
+    return best
+
+
+def request_session_path(reference, session, lstat):
+    """17 §Session paths: the session path a reference is, or None when it counts outside."""
+    if not isinstance(reference, str):
+        return None
+    base = []
+    for part in session.split("/"):
+        if part == "..":
+            base = base[:-1]
+        elif part not in ("", "."):
+            base.append(part)
+    so_far = [] if reference.startswith("/") else list(base)
+
+    def inside(parts):
+        return len(parts) > len(base) and parts[:len(base)] == base
+
+    for part in reference.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if so_far:
+                so_far.pop()
+            if so_far[:len(base)] != base:
+                return None
+            continue
+        so_far.append(part)
+        if inside(so_far) and lstat("/" + "/".join(so_far)) in ("link", "error"):
+            return None
+    return "/".join(so_far[len(base):]) if inside(so_far) else None
+
+
+REQUEST_JUDGED = 64
+REQUEST_NAMED_BYTES = 1024
+
+
+def request_references(paths, session, lstat=lambda path: "absent"):
+    """The references, references_more and references_outside a list of paths gives: only the
+    first 64, each string of at most 1,024 bytes as named, are judged (17 §Session paths)."""
+    listed, more, outside = [], 0, 0
+    for index, path in enumerate(paths):
+        if index >= REQUEST_JUDGED or (isinstance(path, str)
+                                       and len(path.encode("utf-8")) > REQUEST_NAMED_BYTES):
+            more += 1
+            continue
+        kept = request_session_path(path, session, lstat)
+        if kept is None:
+            outside += 1
+        elif len(kept.encode("utf-8")) <= 512 and len(listed) < 16:
+            listed.append(kept)
+        else:
+            more += 1
+    return listed, more, outside
 
 
 class HarnessToolCallLaws(TraceDoorCase):

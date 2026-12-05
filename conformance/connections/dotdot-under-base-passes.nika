@@ -1,0 +1,14 @@
+# Expected: check-pass (static only). `/reports/../search` resolves to /v1/search, still under the
+# base path /v1: a `..` that stays under the base is no refusal (stdlib §nika:fetch · Connections).
+# The run would call the network, so it is never attempted.
+nika: conn-dotdot-under-base-passes
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/reports/../search", mode: raw }

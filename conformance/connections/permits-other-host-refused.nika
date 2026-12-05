@@ -1,0 +1,13 @@
+# Expected: NIKA-AUTH-012 at CHECK. The declared boundary names another host only: the binding of
+# the connection's credential to api.example.com is not declared (spec 10 §connections).
+nika: conn-permits-other-host-refused
+
+permits:
+  net: { http: ["example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search", mode: raw }

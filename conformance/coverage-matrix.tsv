@@ -187,6 +187,16 @@ envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/062-run-service
 envelope	(positive)	positive-check	conformance/tests/core/envelope/063-run-access-service-tier-alone-passes
 envelope	(positive)	positive-check	conformance/tests/core/envelope/064-run-access-service-tier-api-protocol-passes
 envelope	(positive)	positive-check	conformance/tests/core/envelope/065-run-access-service-tier-seeded-virtual-passes
+envelope	(positive)	positive-check	conformance/tests/core/envelope/066-run-access-profile-passes
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/067-run-access-profile-api-protocol-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/068-run-access-profile-not-kebab-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/069-run-access-profile-template-refused
+envelope	(positive)	positive-check	conformance/tests/core/envelope/070-run-access-profile-alone-passes
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/071-task-profile-key-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/072-run-profile-outside-access-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/073-run-access-profile-not-a-string-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/074-run-access-profile-trailing-newline-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/075-run-access-profile-leading-hyphen-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/023-agent-skill-missing-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/026-agent-skill-templated-path-refused
 verbs	NIKA-SEC-004	check-reject	conformance/tests/deep/029-skill-outside-fs-read-boundary-refused
@@ -219,6 +229,16 @@ envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/024-fi
 envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/025-file-acp-service-tier-legacy-session-refused
 envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/026-file-acp-standard-not-assumed-when-only-fast-is-offered
 envelope	NIKA-1800	admission-refuse	conformance/tests/runtime/access-harness/027-file-api-service-tier-refused-before-inference
+envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/028-file-acp-profile-applied-at-launch-recorded-as-requested
+envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/029-file-acp-profile-omitted-sends-none
+envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/030-file-acp-profile-reported-and-read-back
+envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/031-file-acp-profile-report-mismatch-refused-before-prompt
+envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/032-file-acp-profile-none-defined-refused-before-prompt
+envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/033-file-acp-profile-undefined-name-refused-before-prompt
+envelope	NIKA-1800	admission-refuse	conformance/tests/runtime/access-harness/034-file-acp-profile-route-offers-none-refused-before-inference
+envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/035-file-acp-profile-model-judged-after-profile
+envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/036-file-acp-profile-narrowed-effort-refused-before-prompt
+envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/037-file-acp-profile-omitted-protocol-selects-acp
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/hash/009-content-null-refused
 verbs	(positive)	positive-check	conformance/tests/stdlib/hash/010-empty-content-valid
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/hash/011-content-missing-refused
@@ -433,6 +453,42 @@ authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/053-infer-v
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/054-infer-vision-path-from-fetch-trifecta-refused
 authority	NIKA-AUTH-006	check-reject	conformance/tests/core/authority/055-agent-images-save-rendered-path-absent-permits-refused
 authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/056-agent-images-save-rendered-path-no-write-grant-refused
+authority	(positive)	positive-check	conformance/connections/response-feeds-infer.nika
+authority	(positive)	positive-check	conformance/connections/public-api-not-private.nika
+authority	(positive)	positive-check	conformance/connections/host-case-passes.nika
+authority	(positive)	positive-check	conformance/connections/host-idna-passes.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/permits-star-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/permits-other-host-refused.nika
+authority	NIKA-SEC-009	check-reject	conformance/connections/trifecta-ungated.nika
+authority	NIKA-SEC-009	check-reject	conformance/connections/api-listing-chain-refused.nika
+stdlib	(positive)	positive-check	conformance/connections/dotdot-under-base-passes.nika
+stdlib	(positive)	positive-check	conformance/connections/templated-path-passes.nika
+stdlib	NIKA-SEC-017	check-reject	conformance/connections/path-leaves-base-refused.nika
+stdlib	NIKA-SEC-017	check-reject	conformance/connections/path-sibling-prefix-refused.nika
+stdlib	NIKA-SEC-017	check-reject	conformance/connections/percent-dot-refused.nika
+stdlib	NIKA-SEC-017	run-fail	partial — the path half is covered at check above; the redirect half needs a live origin, owed to the engine runtime tests
+stdlib	NIKA-SEC-018	check-reject	conformance/connections/host-header-refused.nika
+stdlib	NIKA-SEC-018	check-reject	conformance/connections/presentation-header-refused.nika
+stdlib	NIKA-SEC-018	check-reject	conformance/connections/forwarded-header-refused.nika
+stdlib	NIKA-SEC-018	check-reject	conformance/connections/hop-by-hop-header-refused.nika
+stdlib	NIKA-SEC-019	run-fail	EMPTY — an echo needs a live response; owed to the engine runtime tests
+stdlib	NIKA-BUILTIN	check-reject	conformance/connections/unknown-connection-refused.nika
+stdlib	NIKA-BUILTIN	check-reject	conformance/connections/connection-with-url-refused.nika
+stdlib	NIKA-BUILTIN	check-reject	conformance/connections/traverse-refused.nika
+stdlib	NIKA-BUILTIN	check-reject	conformance/connections/path-template-without-slash-refused.nika
+envelope	NIKA-PARSE-029	check-reject	conformance/connections-kept-header/uses-connection.nika
+envelope	NIKA-PARSE-029	check-reject	conformance/connections-plain-http/uses-connection.nika
+envelope	NIKA-PARSE-029	check-reject	conformance/connections-ip-host/uses-connection.nika
+envelope	NIKA-PARSE-029	check-reject	conformance/connections-file-outside/uses-connection.nika
+envelope	NIKA-PARSE-014	check-reject	conformance/connections/secret-named-connection-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/secret-reads-connection-store-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/fs-read-covers-credential-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/fs-write-covers-credential-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/unbound-connection-store-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/env-passthrough-of-credential-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/agent-glob-beside-file-credential-refused.nika
+stdlib	NIKA-SEC-018	check-reject	conformance/connections/operator-header-overridden-refused.nika
+stdlib	NIKA-SEC-018	check-reject	conformance/connections/real-ip-header-refused.nika
 authority	NIKA-SEC-015	check-reject	conformance/tests/core/order/003-agent-fetch-before-exec-violation
 composition	NIKA-SEC-015	check-reject	conformance/tests/deep/composition/018-net-before-child-exec-refused/input.yaml
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/057-agent-holding-the-three-legs-refused
@@ -468,3 +524,30 @@ authority	NIKA-FILE-001	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Refe
 verbs	(agent-vision-evidence)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §Agent vision records: one agent_vision_sent frame per image sent, written once every entry is read and within the limits and the seat has advertised image prompts, none for a refused attempt, path relative to the project root or the file name alone, never the bytes; no runtime fixture yet)
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/verbs-shape/040-agent-vision-url-entry-with-path-refused
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/verbs-shape/041-agent-vision-empty-path-refused
+verbs	(harness-image-observation)	journal-evidence	conformance/tests/runtime/trace/033-image-session-folder
+verbs	NIKA-INFER-006	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Harness images: under images save, an image whose bytes are not the type its save path's extension names, a JPEG under .png for one, refused before any write and never converted; no runtime fixture yet)
+verbs	NIKA-AGENT-007	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Harness images: under images save on a route with a session folder, a session id that is not one plain path component fails when the session opens, before any prompt, and, after turns that ran, a folder read that took no image fails closed, its message naming why: a folder absent, linked, not a directory, unreadable or past 512 entries, or no new image; a turn that delivers a fifth image to a save, on any route, is refused before any write, never as a provider failure; a turn that did not run keeps its own code; no runtime fixture yet)
+verbs	NIKA-AGENT-007	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Harness images: the folder opened once as a handle and each entry relative to it, no link followed and no file whose link count is not 1, at most 6 MiB and one byte read per file, a file whose digest is an image the session delivered or the engine sent skipped; under images save, the read stops at the image that makes the delivery hold five and the fifth-image law refuses it with NIKA-AGENT-007 before any write; without save, the read stops once four images of the folder are kept and the entries left are counted as not examined, never opened; no runtime fixture yet)
+verbs	NIKA-AGENT-008	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §The cost of an MCP call: under a cost cap, an agent: loop call to an mcp: tool that reads unpriced is refused before its request and nothing is sent; the task fails NIKA-AGENT-008, the last assistant message preserved at error.details.partial_output, never fed back to the model as a tool error; the run invocation cannot set a cost cap; the reference engine diverges on nika 0.126.1)
+verbs	(harness-image-folder)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §Harness image folder reads: one agent_image_folder_read frame per attempt on a route with a session folder, written when the turns end or, for a refused session id, when the session opens, its state, counts, stale and not_examined counts and first 16 skipped entries that are not images of the task, no folder path, session id or home; no reader assertion or fixture yet)
+verbs	(harness-image-request)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §Harness image requests: one agent_image_request_observed record per recognized image call, beside its row, written as nika/harness-image-request-observation@2 with fifteen keys, a @1 record still read; the text bounded to 32768 bytes and masked, never folded or digested; in_sent_prompt, verbatim by whole lines with trailing whitespace aside, and matched_prefix_bytes from a line start on a scalar boundary, all judged on the whole text; for antigravity.generate_image, the references judged against the session directory lexically, every component below it read without following a link, a link or a failed read counting outside, at most 16 session paths of at most 512 bytes each masked and never cut, the rest counted; never in .output. conformance/tests/runtime/trace/037-image-request-references and conformance/tests/runtime/trace/038-image-request-references-unreported are synthetic, offline key and join checks only, with judgements recomputed from their recorded inputs; no engine wrote them)
+verbs	(harness-session)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §Harness sessions: one agent_session_opened frame per session an agent attempt opens, its id under the id rule, before the first prompt; no reader assertion or fixture yet)
+verbs	(mcp-cost)	spend-reading	DECLARED-UNQUALIFIED (engine-runtime; 02 §The cost of an MCP call: the cost_usd an mcp: tool reports about itself is never spend, in an invoke: task or an agent: loop, and stays data in the task output or the tool result the model reads; the run door stages no stdio MCP server and its receipt has no cost key, with or without a route world; the reference engine diverges on nika 0.126.1, where it also counts the cost_usd a nika:jq output carries)
+verbs	(mcp-cost)	cap-admission	DECLARED-UNQUALIFIED (engine-runtime; 02 §The cost of an MCP call: under a cost cap only the unpriced reading is refused, a literal invoke: before any task runs and an agent: loop call before its request with nothing sent, the task failing NIKA-AGENT-008, a budget_error never fed back to the model, while a local or declared free call is admitted; the run invocation cannot set a cost cap; the reference engine diverges on nika 0.126.1)
+verbs	NIKA-MCP-007	check-reject	DECLARED-UNQUALIFIED (engine-check; 02 §Remote MCP servers: a remote server's registry entry is refused before any request when its URL is plain http off an exact loopback host, has an IP literal host other than an exact loopback, or carries userinfo, a query or a fragment, when it names a connection the project does not declare or one with no mcp presentation, when that connection's headers: set a header the MCP transport owns, when its URL's origin is not its connection's, or when its catalog binding's remote URLs do not include it; the reference oracle reads no project MCP registry, so no case runs here; the reference engine 0.126.1 refuses every registry entry that names a URL)
+verbs	NIKA-MCP-007	check-reject	DECLARED-UNQUALIFIED (engine-check; 02 §Remote MCP servers: a remote server whose host is a name under .localhost is refused before any request)
+authority	NIKA-SEC-004	check-reject	DECLARED-UNQUALIFIED (engine-check; 02 §Remote MCP servers and 10 §required effects: an mcp: call to a remote server, an invoke: or an agent: whose whitelist may admit one of its tools, requires a net effect on the server's host, judged against permits.net.http at check and at every request, the bare * admitting a server with no connection; --infer-permits prints it; the reference oracle reads no project MCP registry; the reference engine 0.126.1 refuses every registry entry that names a URL)
+authority	NIKA-AUTH-012	check-reject	DECLARED-UNQUALIFIED (engine-check; 10 §connections: a call to a remote MCP server bound to a connection needs a permits.net.http entry equal to the connection's base host, the bare * not counting; the reference oracle reads no project MCP registry; the reference engine 0.126.1 refuses every registry entry that names a URL)
+authority	NIKA-SEC-009	check-reject	DECLARED-UNQUALIFIED (engine-check; 10 §connections: a remote server's call is untrusted ingress and external egress whatever role its approval declares, and on a server bound to a connection a tool whose approval declares no role counts as a private read unless the connection says reads_private: false; the reference oracle reads no project MCP registry; the reference engine 0.126.1 refuses every registry entry that names a URL)
+verbs	NIKA-MCP-001	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Remote MCP servers: a refused handshake, a TLS failure, a 404 at initialize, a server that offers only the HTTP+SSE transport, an answer at another protocol revision naming the one asked and the one answered, a redirect at initialize, and a 401 or 403 at initialize or on a call, never transient and naming the authorization the engine does not perform; needs a live server, owed to the engine runtime tests)
+verbs	NIKA-MCP-002	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Remote MCP servers: a transport failure after the request left, the stream closed before the response, a response past its bound, malformed SSE, more than 8 server requests or a redirect on a call, is not transient and never sent again, and a stopped call is recorded as sent with its result unknown; needs a live server, owed to the engine runtime tests)
+verbs	NIKA-MCP-002	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §MCP approval and pins: a tool list the engine cannot read whole, a repeated cursor, more pages, bytes or tools than it reads, an entry without a string name, a name listed twice, or a tool name that is empty or holds a Cc, White_Space, Cf or Default_Ignorable_Code_Point character or is past the bound, for every server, nothing pinned)
+stdlib	NIKA-SEC-019	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Remote MCP servers: the echo scan of a connection fetch covers what a remote server bound to the connection sends; on a call, a tool result with its keys and a tool or protocol error text follow on_echo; at approval and on every connect, each tool's name, title, description, inputSchema with its property descriptions, outputSchema and annotations, and the initialize result's instructions and serverInfo, are refused whatever on_echo says, with nothing pinned and no call on that session; needs a live server, owed to the engine runtime tests)
+verbs	(remote-mcp-session)	transport-behavior	DECLARED-UNQUALIFIED (engine-runtime; 02 §Remote MCP servers: Streamable HTTP at revision 2025-11-25 only, no client capability, a server ping answered and every other server request answered -32601, server notifications ignored and never delivered to a workflow, a model or a pin, no GET stream, no stream resumption, no redirect followed, one request in flight per server session, every new session a connect that verifies the pins and scans the definitions before any call, a session id sent only to the URL that issued it and never kept between runs, the connection's mcp presentation and literal headers on every request to its origin only; needs a live server, owed to the engine runtime tests)
+verbs	NIKA-MCP-003	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §MCP approval and pins and §Remote MCP servers: on a stdio or a remote server, every connect compares the server's identity and live tool list with the pins, a pinned field of a tool changed (name, title, description, inputSchema, outputSchema or annotations, never _meta or icons), a tool added or removed, or the identity changed, its command and arguments or a remote server's URL in normal form, the WHATWG serialization, so host letter case, a default port written out or an empty path written as / is not drift; a credential that changes the tools a remote server serves is drift; the server is refused until approved again; needs a live server, owed to the engine runtime tests; the reference engine 0.126.1 pins a stdio tool's name, description and inputSchema only and 0.126.1 refuses every registry entry that names a URL)
+verbs	NIKA-MCP-006	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §MCP approval and pins: a call to a tool of a stdio or a remote server that was never approved, or to a tool outside its pins, is refused before the server is started or reached, nothing being pinned on first contact; no runtime fixture yet; the reference engine 0.126.1 refuses every registry entry that names a URL)
+authority	NIKA-SEC-009	check-reject	DECLARED-UNQUALIFIED (engine-check; 02 §MCP approval and pins: on a stdio or a remote server, a call to an mcp: tool whose approval declares a role that reads private data arms the private-data leg, a role that sends data out arms the external-egress leg, and a declared role the engine cannot read counts as both, failing closed; on a remote server a declared role decides only the private-data leg; the reference oracle reads no pins, so no case runs here)
+dag	(item-seat-evidence)	trace-projection	conformance/tests/runtime/trace/034-item-seat-evidence-own-rows
+dag	(item-seat-evidence)	trace-projection	conformance/tests/runtime/trace/035-item-seat-evidence-absent
+dag	(item-seat-evidence)	trace-projection	conformance/tests/runtime/trace/036-item-seat-evidence-failed-after-prompt
+dag	(item-seat-evidence)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §Per-item evidence: an item row of a for_each terminal carries its own duration_ms, model_reported and model_reported_source only when its iteration has them, a never_started row none, a cancelled row never duration_ms (no fixture shows a cancelled row); 034 to 036 are synthetic and prove the reader only; no engine writes the fields yet, the real seat fan-out journal is owed with the reference engine change)

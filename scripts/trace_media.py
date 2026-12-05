@@ -13,6 +13,13 @@ SOURCE = {"session_config", "confirmed_selection", "accepted_request", "unspecif
 IMAGE_KEYS = {"schema", "source", "tool_call_id", "mime_type", "received_bytes", "blob",
               "storage", "storage_failure", "received_sha256", "reported_saved_path",
               "file_verified", "permission_evidence"}
+# An image the engine took from the seat's session folder (17 §Harness image observations).
+FOLDER_KEYS = {"seat", "folder_entry", "file_mtime_ms", "request_tool_call_id"}
+FOLDER_SEATS = {"antigravity"}
+FOLDER_TYPES = {"image/png", "image/jpeg", "image/webp"}
+FOLDER_MAX_BYTES = 6 * 1024 * 1024
+# The id rule bounds a name or an id as received; masking can triple it.
+ENTRY_MAX, ID_MAX = 3 * 255, 3 * 256
 MODEL_KEYS = {"model_reported", "model_reported_source", "model_served"}
 
 
@@ -24,14 +31,47 @@ def nullable_text(value):
     return value is None or isinstance(value, str)
 
 
+def bounded_text(value, limit):
+    return isinstance(value, str) and 0 < len(value.encode("utf-8")) <= limit
+
+
+def saved_path_valid(path):
+    """The path the engine wrote, as its save names it; the reader never opens it."""
+    return isinstance(path, str) and bool(path) and "\x00" not in path
+
+
+def folder_valid(image):
+    """The session-folder receipt: no call carried the bytes, and the engine read the file."""
+    entry = image["folder_entry"]
+    request = image["request_tool_call_id"]
+    return isinstance(image["seat"], str) and image["seat"] in FOLDER_SEATS \
+        and image["tool_call_id"] is None \
+        and image["reported_saved_path"] is None and image["file_verified"] is True \
+        and isinstance(image["mime_type"], str) and image["mime_type"] in FOLDER_TYPES \
+        and image["storage"] != "none" \
+        and integer(image["received_bytes"], 1) and image["received_bytes"] <= FOLDER_MAX_BYTES \
+        and bounded_text(entry, ENTRY_MAX) and entry not in {".", ".."} \
+        and "/" not in entry and "\x00" not in entry \
+        and integer(image["file_mtime_ms"]) and image["file_mtime_ms"] < 2 ** 64 \
+        and (request is None or bounded_text(request, ID_MAX))
+
+
 def image_valid(image):
     """A well-typed receipt; a bare savedPath or missing blob cannot mean stored."""
-    if not isinstance(image, dict) or set(image) != IMAGE_KEYS:
+    if not isinstance(image, dict):
+        return False
+    keys = set(image) - {"saved_path"}
+    if "saved_path" in image and (not saved_path_valid(image["saved_path"])
+                                  or image.get("storage") == "none"):
+        return False
+    if image.get("source") == "seat_session_folder":
+        if keys != IMAGE_KEYS | FOLDER_KEYS or not folder_valid(image):
+            return False
+    elif keys != IMAGE_KEYS or image["source"] != "harness_reported" \
+            or image["file_verified"] is not False or not isinstance(image["tool_call_id"], str):
         return False
     if image["schema"] != "nika/harness-image-observation@1" \
-            or image["source"] != "harness_reported" or image["file_verified"] is not False \
-            or image["permission_evidence"] != "separate permit_checked frames" \
-            or not isinstance(image["tool_call_id"], str):
+            or image["permission_evidence"] != "separate permit_checked frames":
         return False
     for key in ("mime_type", "storage_failure", "reported_saved_path"):
         if not nullable_text(image[key]):

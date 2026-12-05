@@ -1,0 +1,14 @@
+# Expected: check-pass (static only). The connection `intl` is declared as https://bücher.example;
+# the permit entry is its punycode form, equal after the WHATWG host normalisation, so it binds
+# the credential (spec 10 §connections). The run would call the network, so it is never attempted.
+nika: conn-host-idna-passes
+
+permits:
+  net: { http: ["xn--bcher-kva.example"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  books:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: intl, path: "/catalog", mode: raw }

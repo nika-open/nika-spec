@@ -1,0 +1,17 @@
+# Expected: NIKA-SEC-018 at CHECK. A connection fetch may not set Host: the transport keeps it,
+# with the forwarding and hop-by-hop headers (stdlib §nika:fetch · Connections · headers).
+nika: conn-host-header-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args:
+        connection: api
+        path: "/search"
+        headers: { Host: "elsewhere.example.net" }
+        mode: raw

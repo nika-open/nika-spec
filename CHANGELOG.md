@@ -16,6 +16,397 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · an agent glob that may admit an MCP tool counts beside a `file` credential (2026-12-05)
+
+- The check list of 10 §connections and the `NIKA-AUTH-012` row in 05 named
+  an `agent:` tool entry under `mcp:` among the ways to start a stdio MCP
+  server beside a `file` credential, while the paragraph of 10 that tells
+  stdio and remote servers apart already counted any glob that may admit a
+  stdio server's tool. Both now say the same: an `agent:` whose whitelist,
+  read with the 02 matcher, may admit an `mcp:` tool counts, `**` included.
+  That paragraph now also says how it fails closed: a named server counts
+  unless the registry names it as remote, and a glob over the server name
+  counts whatever the registry holds. Two workflows the old text let pass
+  beside a `file` credential are now refused at check and at run: one in a
+  project with no MCP server registry, and one whose agent holds a glob over
+  the server name (`mcp:*/search`) while the registry names only remote
+  servers. Naming each remote server clears the second. 02 says `**`
+  crosses the namespace colon. The diagnostics registry and `canon.yaml`
+  carry the 05 wording, and the case
+  `connections/agent-glob-beside-file-credential-refused` pins the refusal.
+
+### Changed · the relations' laws hold over reference-free types (2026-12-05)
+
+- 09 §the relations says over which types the laws hold: reference-free
+  types, built from the types a file can write and the internal `Unknown`
+  and `Never`. A file writes no reference, since the name environment is
+  empty. An IR that still carries references is held to the laws only on
+  the form it reaches by resolving each of them; a reference that resolves
+  to `Unknown`, to nothing or through a cycle breaks them. The `PascalName`
+  grammar row and the `returns:` line say a name is refused, the reference
+  model builds no name set from a `types:` block, and the type core's
+  selftest pins the refusal, a `types:` block included. No verdict
+  changes.
+
+### Changed · a bound on the references judged (2026-12-05)
+
+- 17 §Session paths judges the first 64 references a call names, each
+  string of at most 1,024 bytes as named; any other is not read and
+  counts in `references_more`, so the three counts add up to the
+  references named.
+
+### Changed · a second image request record, with references (2026-12-05)
+
+- 17 §Harness image requests adds the `antigravity.generate_image`
+  recognizer, measured on Antigravity 1.5.24: in a session opened with
+  an agent profile, the seat's agent calls its image tool itself, in a
+  call titled `Run generate_image`, and the record keeps the raw input's
+  `Prompt` with the role `tool_prompt`.
+- A producer writes `nika/harness-image-request-observation@2`, with
+  five more keys; a reader still accepts `@1`. `verbatim` says whether
+  the text is whole lines of a prompt the engine sent, trailing
+  whitespace aside, and `matched_prefix_bytes` how far it matches from a
+  line's start, on a scalar boundary (§Lines and bytes). `references`
+  lists the reference images the call names in the session's working
+  directory, as session paths, at most 16; `references_more` and
+  `references_outside` count the others. A reference is judged lexically,
+  and every component below the session directory, one a later `..`
+  drops included, is read without following a link: a link or a failed
+  read counts it outside (§Session paths). The three are `null` when the
+  recognizer reads no references, so a reader tells "not reported" from
+  "none".
+- Fixtures 037 and 038 hold one record of each form, synthetic; the
+  offline test recomputes their judgements from the inputs their
+  provenance records.
+
+### Changed · one Unicode set for an MCP tool name (2026-12-04)
+
+- 02 §MCP approval and pins names the exact set a tool name may not
+  hold: an empty name, a control character (Cc), a `White_Space`
+  character, a format character (Cf) or a `Default_Ignorable_Code_Point`,
+  each property at Unicode 16.0. An engine refuses a name for its
+  characters or its length on exactly this set, no more, with
+  `NIKA-MCP-002`; the length counts code points.
+
+### Added · remote MCP servers over Streamable HTTP (2026-12-04)
+
+- 02 says a server's tool list is read whole, page by page, before
+  anything is pinned or compared; a list the engine cannot read whole
+  (a repeated cursor, more pages, bytes or tools than it reads, an
+  entry that is not an object with a string `name`, or a name listed
+  twice) and a tool name holding a character the name rule refuses
+  or past the engine's bound (at least 128 code points) are
+  `NIKA-MCP-002`, for every server, and nothing is pinned from them.
+  An approved server that lists such a name now fails to connect; the
+  server must rename the tool. A remote server's host is never a name
+  under `.localhost` (`NIKA-MCP-007`).
+- 02 gains §MCP approval and pins. A server is called only once its
+  operator has approved it. Approval pins the server's identity (the
+  command and arguments of a server the engine starts, or a remote
+  server's URL in normal form) and each tool's `name`, `title`,
+  `description`, `inputSchema`, `outputSchema` and `annotations`, never
+  its `_meta` or `icons`. A call outside the pins is `NIKA-MCP-006`; a
+  changed identity or pinned field, or a tool added or removed, is
+  drift (`NIKA-MCP-003`). A role the operator declares for a tool sets
+  its trifecta legs, and a role the engine cannot read counts as both;
+  on a remote server a role decides only the private-data leg.
+- 02 gains §Remote MCP servers. The engine's MCP server registry may name
+  a server by a URL. The engine reaches it over the MCP Streamable HTTP
+  transport only, at protocol revision `2025-11-25` only, and never
+  probes for the deprecated HTTP+SSE transport. The URL is `https`, or
+  plain `http` on an exact loopback host. Its host is never another IP
+  literal, and it never carries userinfo, a query or a fragment.
+- A call to a remote server needs its tool grant and a `net` effect on
+  the server's host, judged against `permits.net.http` at check and at
+  every request, as for a `nika:fetch`. A server with no connection is
+  admitted by the bare `*`; a server bound to a connection needs the
+  exact entry for the connection's base host, its URL's origin must be
+  the connection's, and the connection must declare an `mcp`
+  presentation and set none of the headers the MCP transport owns.
+- A server authenticates only through the connection its registry entry
+  names: the connection's `mcp` presentation and literal `headers:`
+  ride every request, only to the connection's origin. The engine
+  performs no authorization flow, so a `401` or `403`, at `initialize`
+  or on a call, is `NIKA-MCP-001` and never transient.
+- At approval and on every connect, every string the engine pins or
+  hands to a model is scanned for the credential: every string of each
+  tool's pinned fields, object keys included, and the `initialize`
+  result's instructions and server info. A hit is refused
+  with `NIKA-SEC-019` whatever `on_echo` says, and nothing is pinned
+  from it. On a call, a tool result and an error text follow `on_echo`,
+  as a connection fetch's response does.
+- Every new session is a connect, so the pins are verified and the
+  definitions scanned before any call on it. A call that gets a `404`
+  with the session id is `NIKA-MCP-002`, not transient. A session id
+  goes only to the URL that issued it and is never kept between runs.
+- No redirect is followed. The engine answers a server's `ping`, answers
+  every other server request with `-32601`, admits at most 8 per call,
+  and ignores a server's notifications. A remote call whose request has
+  left is never sent again: a transport failure after it is
+  `NIKA-MCP-002` and not transient; a stdio server's failure class does
+  not change. One request is in flight per server session. A remote
+  server's pin identity is its URL only, in its WHATWG serialization:
+  the connection is the operator's local grant, and a credential that
+  changes the tools a server serves is drift.
+- 10 counts a remote server's call as a `net` effect, prints it under
+  `--infer-permits`, and counts it as untrusted ingress and external
+  egress for the lethal trifecta. On a server bound to a connection, a
+  tool whose approval declares no role also counts as a private read,
+  unless the connection says `reads_private: false`. The stdio rule
+  beside a `file` credential no longer counts a remote server.
+- 01 says where a connection's `mcp` presentation and literal headers
+  go.
+- 05 gains `NIKA-MCP-003` and `NIKA-MCP-006`, until now only in the
+  diagnostics registry, and `NIKA-MCP-007` (`security_error`, not
+  transient): a remote server's registry entry refused before any
+  request. `NIKA-MCP-001`, `NIKA-MCP-002`, `NIKA-SEC-009`,
+  `NIKA-SEC-019` and `NIKA-AUTH-012` name the remote cases, and
+  `NIKA-SEC-009` names the legs a declared role arms.
+- No conformance case is added: the reference oracle does not read a
+  project MCP registry. The coverage matrix names the rules
+  `DECLARED-UNQUALIFIED`; the reference engine 0.126.1 refuses every
+  registry entry that names a URL.
+
+### Added · `NIKA-AGENT-008`, an `agent:` loop's MCP call refused by a cost cap (2026-12-03)
+
+- 05 gains `NIKA-AGENT-008` (`budget_error`, not transient): a cost cap
+  refused an unpriced `mcp:` call before its request, and the last
+  assistant message is preserved at `error.details.partial_output`.
+- 02 §The cost of an MCP call names it in the `agent:` half of the cap
+  rule. Until now that rule said only "a `budget_error`, as an `agent:`
+  loop whose budget runs out does", and no existing code fit: the
+  loop's own budget codes name its turns (`NIKA-AGENT-001`) and its
+  tokens (`NIKA-AGENT-002`), not a cost, and the run's cap code
+  (`NIKA-RUN-1704`, 13) cancels the tasks that have not started and
+  never fails one that is running. A literal `invoke:` still refuses
+  the run before any task with the engine's budget refusal.
+- 02's termination outcomes and the second exception of its tool-error
+  rule name the code.
+
+### Added · each `for_each` item keeps its own seat evidence (2026-12-03)
+
+- An item row of a `for_each` terminal (17 §Per-item evidence, and 03 where
+  it lists the row's fields) MAY carry what its own iteration recorded:
+  `duration_ms`, the task-level field taken over that iteration alone, and `model_reported` with
+  `model_reported_source`, the session model its harness reported. Each has
+  the meaning and the shape of the task-level field of the same name, which
+  the row cites and never restates. Until now a fan-out on a seat kept none
+  of this per item: the terminal held the task's time alone and no model, so
+  what one iteration used was lost.
+- Absent is never zero. A row carries a field only when its iteration has
+  the fact, and never a placeholder for it. A `never_started` row carries
+  none of the fields, and a `cancelled` row never carries `duration_ms`
+  (its iteration measured no time of its own); an iteration that failed before any prompt keeps its
+  time and has no model; one whose seat turn failed after its prompt was
+  sent keeps the model its harness reported. A reader never reads an absent
+  field as zero time, zero spend or a seat that reported no model.
+- The task terminal is unchanged. Its `duration_ms` stays the task's own,
+  never the sum of the rows, and it folds no item's model into its own.
+  Paged `task_items` rows carry the fields alike. An older reader keeps them
+  as uninterpreted row data, as the published 0.126.1 projection does.
+- 17's paragraph on the `model_reported` of a harness task terminal gets its
+  own heading, §Harness session model, with its text unchanged, so a row can
+  cite it.
+- Not in this change: the item's usage split, its `tokens` and its
+  `access_selection`. The spec defines none of them on the task terminal:
+  the split's fields and `tokens` are the reference engine's frame fields,
+  and the `nika/access-selection@1` record is named only by the
+  access-harness runner contract. A row has no task-level shape to reuse for
+  them, so each joins the row once 17 defines it on the terminal.
+- Corpus: trace fixtures `runtime/trace/034-item-seat-evidence-own-rows`,
+  `035-item-seat-evidence-absent` and
+  `036-item-seat-evidence-failed-after-prompt`, synthetic variants of
+  golden001 judged by their `items` assertion and by
+  `scripts/test_runtime_differential.py`. No engine writes the fields yet:
+  the coverage matrix names the producer's proof `DECLARED-UNQUALIFIED`,
+  owed with the reference engine's change
+  ([nika-open/nika#2017](https://github.com/nika-open/nika/issues/2017)).
+
+### Changed · what an MCP call costs (2026-12-03)
+
+- 02 gains §The cost of an MCP call. It reads `mcp:` calls only, the one an
+  `invoke:` task makes and each one an `agent:` loop makes; what an `exec:`
+  or a builtin's own network call costs is not read there. A price binds to
+  the server the call resolves to, the catalog entry the engine's MCP
+  registry binds it to, never to the alias in `mcp:<server>/<tool>`. Each
+  call takes the first of four readings that applies, in this order:
+  **local** (the engine runs the server in a jail it enforces with no
+  network grant: `unpriced`, the operator's compute, never « free », and its
+  task's journal frame names `cost_unpriced: local_tool`), **priced** (a
+  non-zero price per call, with its source and date: the price for each
+  request sent, a retried one included), **declared free** (a sourced price
+  of zero: a proven zero) or **unpriced** (any other call, never zero). A
+  server that can reach the network is never local.
+- Under a cost cap, only the unpriced reading is refused, with the engine's
+  budget refusal, as for an unpriced `infer:`. A literal `invoke:` of such
+  a tool refuses the run before any task runs; such a call an `agent:`
+  loop makes is refused before its request is sent and fails the task
+  with a `budget_error`, never fed back to the model (02's tool-error rule
+  and 05's `budget_error` name it beside the existing cases). A
+  local call and a declared free call are admitted, a local one counting
+  unpriced as a local model does. 07 names this one admission rule beside
+  the reading it holds normative.
+- What an MCP tool reports about its own cost is the server's word, not a
+  price: an engine never counts it as spend, in a run's total, in an
+  `agent:` loop's spend or against a cost cap. An `invoke:` task's output
+  carries it unchanged, and in an `agent:` loop the tool result reaches the
+  model unchanged.
+- The stdlib's invoke-cost metering paragraph now says which builtins
+  meter: those whose own output has `cost_usd` ride a `cost_basis`, the
+  provider's exact report (`provider_reported`) or the engine's dated
+  rates, as `nika:image_generate` and `nika:tts_generate` do. A `null`
+  `cost_usd` from such a call to a paid provider enters the ledger as
+  unpriced, never as zero. A `cost_usd` any other tool returns is data,
+  whatever `cost_basis` rides beside it, a figure `nika:jq` or
+  `nika:json_merge_patch` passes on from its input included. 07's
+  `unpriced` row names « an `mcp:` tool it calls » beside its model.
+- The coverage matrix gains two `DECLARED-UNQUALIFIED` rows, the MCP
+  self-report and the cap admission. The runtime run door can neither
+  stage an MCP server nor set a cost cap, and its receipt has no cost
+  key with or without a route world, so no runtime case carries them
+  yet.
+
+### Added · an agent application's own profile for the access route (2026-12-03)
+
+- `run.access` gains `profile` ([01 §run](./spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)):
+  the name of a profile the selected agent application defines in its own
+  configuration (an Antigravity custom agent, or a Claude Code agent or a
+  Codex profile where the route binds one), run for the session in place of
+  the application's default. The name is ASCII kebab-case and a literal,
+  like `via`. The engine never writes, edits or synthesizes the definition:
+  the file names it, the application defines it.
+- A profile is configuration, never a grant: the run's `permits:` and each
+  task's `tools:` bound its session exactly as they bound the application's
+  default ([12 §Five categories](./spec/12-gateway.md#five-categories-never-confused-normative)).
+  The engine checklist in 01 lists the profile among the values honored
+  exactly and never substituted.
+- Only an agent application reached over `acp` runs a named profile:
+  `profile` beside `protocol: api` is refused statically (`NIKA-PARSE` ·
+  `validation_error`), and with `protocol` omitted it selects `acp`. The
+  schema's guard for that pair carries `type: object`, so a scalar
+  `access:` is still refused once.
+- A route that offers no named profiles, or an application that does not
+  define the name, is refused before inference with a diagnostic naming
+  the field. The name is never ignored and never replaced by the
+  application's default. The model, the effort and the tier are judged
+  against what the session offers once the profile is applied. The name is
+  applied the way the route offers it, before the first prompt. Where the
+  session reports the profile it runs, the report is read back and a
+  mismatch is refused; where it does not, the record says the profile was
+  requested, never confirmed. A run that names no profile records none.
+- An engine that predates the key refuses it as an unknown `run.access` key
+  in both parse modes. It never ignores it.
+- Fixtures: `core/envelope/066` to `075`. `039`'s note names the widened key
+  set, and a name with a leading hyphen is refused, so it never reads as an
+  option of the command that receives it.
+- Runtime fixtures: `runtime/access-harness/028` to `037`. A profile applied
+  at launch is recorded as requested, and an omitted one sends nothing and
+  records nothing. A reported profile is read back, and a report naming
+  another one is refused before the first prompt. An application that
+  defines no profile, or not that one, opens no session, so the task fails
+  with zero prompts. A route that offers no profile refuses it at admission,
+  and the model and the effort are judged against the profile's offer, not
+  the default's. With `protocol` omitted, a profile reaches the application
+  over `acp`, never through its direct CLI, even when that CLI is signed in.
+- The access adapter and its scripted peer execute those fixtures for the
+  reference engine's `antigravity` route, which applies a profile as a
+  launch option of its ACP server (`agy acp --agent <name>`, measured on
+  Antigravity 1.5.23, whose session reports no profile). A route world lists
+  the profiles the application defines, `observed` reports the profile the
+  peer's process was launched with, and the receipt keeps four profile facts
+  apart ([access-harness contract](./conformance/tests/runtime/access-harness/README.md)).
+  No route of the binding table reports its profile, so `030` and `031` are
+  judged by the contract test alone; a profile applied through a session
+  method and resume under a changed profile have no fixture yet.
+  LAW-CONF-0501 declares them as debt, together with a gap this feature
+  shares with the service tier: a refusal on the session plane asserts its
+  code and zero prompts, but not a diagnostic naming the field.
+
+### Added · a seat's session folder, the type a save names, and the evidence of image requests (2026-12-03)
+
+- A seat whose application writes a session's images in a folder named by
+  the session's id now gives those images to `agent:` `images:` (02
+  §Harness images). Today one route has such a folder: `antigravity`, at
+  `.gemini/antigravity-cli/brain/<session id>/` under the home the
+  application's process runs with. On the reference engine that is the
+  user's own home, beside the user's own sessions, so the read's
+  confinement is the only boundary between them. The engine reads the
+  folder under one rule: after turns that ran (each answered `end_turn`,
+  and none the route reads as not run) and before the session closes; the
+  folder opened as a handle for each listing and each entry relative to
+  it, no symbolic link followed below the home, no subfolder entered and no
+  file whose link count is not 1; a file with no image signature in its
+  first 12 bytes skipped unread past them; only files new to the turn by name and by modification time, to
+  the whole second; complete PNG, JPEG or WebP bytes of at most 6 MiB, at
+  most 6 MiB and one byte read per file, never converted. A file whose
+  digest is that of an image the session delivered on the attempt, or of
+  an image the engine sent on the session (a `vision:` reference), is
+  skipped. The session id is judged when the session opens, as one plain
+  path component: under `save:`, any other id fails `NIKA-AGENT-007` before
+  any prompt, so no turn is spent; without `save:`, the turn runs and the
+  folder is not read. Under `save:`, the read stops at the image that makes
+  the delivery hold five, and the fifth-image law refuses the delivery with
+  `NIKA-AGENT-007`; without `save:`, the read stops once it has kept four
+  images of the folder and counts the entries left as not examined, never
+  opening them.
+  No other folder is opened, and a folder that sessions share (where the
+  `codex` application saves its images) never is. The folder is the
+  session's output, not a read of the task: no `fs.read` grant admits it
+  and no `permit_checked` frame is written for it, and its confinement is
+  its boundary (10). After turns that ran, a read that is refused, or
+  finds no folder, gives no image: under `save:` the task fails
+  `NIKA-AGENT-007`, its message naming why, and 05 and the registry widen
+  that code to say so. A turn that did not run keeps its own code, which
+  wins over `NIKA-AGENT-007`.
+- `.output.images[].mime_type` is the type read from the bytes, never the
+  type the application declared or a file name's extension. Under `save:`,
+  the path's extension names a type (`.png`, `.jpg` or `.jpeg`, `.gif`,
+  `.webp`), and an image of another type refuses the delivery with
+  `NIKA-INFER-006` before any write: a JPEG under `.png` is refused, never
+  converted. 05 and the registry widen `NIKA-INFER-006` to this refusal.
+- **Behaviour change:** under `save:`, an image whose bytes do not match the
+  type the saved path's extension names is now refused, on every route,
+  where it was written as received until now. A seat that writes PNG saved
+  under `.jpg` is refused too.
+- **Behaviour change:** under `save:`, a turn that delivers a fifth image now
+  fails `NIKA-AGENT-007`, which 05 and the registry widen to say the save
+  cannot write what was delivered: no image, or more images than it admits.
+  02 named no code for this refusal, and the reference engine reported it as
+  `NIKA-INFER-001`, a provider failure. This matters to `on_codes:` filters:
+  a `retry:` whose `on_codes` lists `NIKA-INFER-001` no longer replays a
+  turn that would deliver five images again, and an `on_error:` whose
+  `on_codes` lists it no longer catches the refusal.
+- `.output.images[].path` and the `saved_path` of an image's observation are
+  the `save:` path as the workflow declares it after rendering, with its
+  `-n` for image n, which need not be relative to the project: a host path
+  can appear in both. 02 and 17 called them project-relative. The trace
+  masks every run secret in `saved_path`.
+- 17 gains three additive kinds. `agent_image_folder_read`, one per attempt
+  on a route with a session folder, says what the read found: its state,
+  the counts of new, stale and not examined entries and of images, and the
+  first 16 entries it examined that are not images of the task, with no
+  folder path, session id or home. `agent_image_request_observed` keeps the
+  text a seat reported for a call that made an image (the `revisedPrompt`
+  of the `codex` image call, the brief of the `antigravity` image
+  subagent), bounded to 32,768 bytes and masked, never folded, cut for
+  display or digested, with `in_sent_prompt` saying whether it appears as
+  is in a prompt the engine sent; 17 states what its masking cannot find.
+  That text stays in the trace and never enters `.output`.
+  `agent_session_opened` records the id of each session an `agent:` attempt
+  opens. The image observation of a folder image has the source
+  `seat_session_folder` and four keys of its own: `seat`, `folder_entry`,
+  `file_mtime_ms` and `request_tool_call_id`.
+- No seat reports the exact prompt its image model received, or the
+  reference images it used: a request record is the seat's report, never
+  proof of either. The `codex` recognizer is read from its adapter's source,
+  pending a measurement, and 17 marks it so.
+- The trace reader of `harness_media` admits the folder receipt and the
+  `saved_path` a saved image carries, which it refused until now. Trace
+  fixture `runtime/trace/033-image-session-folder` is a synthetic `agent:`
+  task whose folder image, a complete JPEG, is saved after the session
+  frame, the image call's row and request record, and the folder read. The
+  three new kinds have coverage rows and no reader assertion yet.
+
 ### Added · an agent on a seat looks at reference images (2026-12-03)
 
 - `agent:` gains `vision:` (02 §Reference images): images the agent
@@ -76,6 +467,68 @@ engine at its next `SPEC_PIN` bump.
   `068`.
 - Not measured: whether each application uses the images it receives, and
   the largest image its adapter takes.
+
+### Added · project connections keep an API credential in the transport (2026-12-02)
+
+- 01 gains [the project's connections](./spec/01-envelope.md#the-projects-connections--connections-normative):
+  a `nika.yaml` declares an API by a literal `https` base URL, the store its
+  credential is read from, and how each transport presents it. The operator
+  keys `reads_private` and `on_echo` exist only there.
+- [stdlib `nika:fetch`](./stdlib/builtins-v0.1.md#nikafetch) gains `connection`
+  and `path`: the engine resolves the path in four steps, adds the credential
+  itself, per hop, to the connection's origin only, refuses a redirect to
+  another origin, and scans the response for the credential before the
+  workflow sees it.
+- 10 gains [connections carry private data](./spec/10-authority.md#connections-carry-private-data-normative):
+  a connection fetch needs a `permits.net.http` entry equal to the base host,
+  check reports each binding, and the fetch arms the lethal trifecta's
+  private-data leg unless the operator declares `reads_private: false`. The
+  credential is never a workflow value, so no `egress:` sanction is owed for it.
+- 05 allocates `NIKA-PARSE-029`, `NIKA-SEC-017` to `NIKA-SEC-019` and
+  `NIKA-AUTH-012`; the fetch arguments refuse with `NIKA-BUILTIN-FETCH-002`, and
+  an unresolved credential fails with the existing `NIKA-VAR-001`.
+- The credential stays the operator's: a secret name under the `connection:`
+  prefix is refused (`NIKA-PARSE-014`); a workflow that declares a secret
+  with a bound connection's store, or an `fs.read` that covers a connection's
+  credential file, is refused (`NIKA-AUTH-012`); an author header never
+  overrides a connection's own header, and the kept list gains `X-Forwarded`,
+  `X-Real-IP` and `True-Client-IP`, with `_` read as `-` (`NIKA-SEC-018`). A
+  base URL names a domain, and a `file` credential stays under the project
+  directory (`NIKA-PARSE-029`). A value inserted into `path` is one encoded
+  segment, and `.` or `..` is refused (`NIKA-SEC-017`); a redirect off the
+  origin is `NIKA-SEC-017` whatever its URL carries, and a host that holds a
+  secret is not named.
+- The store rule covers every connection of the project, a child judged
+  against its root, and `permits.fs.write`; the run judges by file identity
+  (a declared `file` secret, a builtin read or write, a process environment
+  while a connection reads the environment), and refuses a harness seat beside
+  a `file` credential (`NIKA-AUTH-012`). A connection is bound only for the
+  tasks check listed; a `file` credential is judged again before it is read.
+  A redirect error never names the host; the kept headers gain the other
+  client-address headers, `Via` and the target and method overrides; the echo
+  scan decodes double percent, both percent and JSON compositions and HTML
+  references.
+- `conformance/connections/` and four refused-project folders carry the static
+  cases; the redirect, echo and path-value cases are owed to an engine's
+  run-time tests.
+- Check also refuses a `permits.env` name equal to a connection's `env` key,
+  a stdio MCP server in a project that declares a `file` credential, and,
+  while a connection reads the environment, an `exec:` whose jail prefix is
+  `/proc`, an ancestor of it or a folder under it; it judges `~/` and
+  `$HOME/` grants with the operator's home, compares paths without regard to
+  case, and judges a file read at compose time by file identity. On every
+  surface that runs or rehearses a workflow, the run withholds the union of
+  the stores of every `nika.yaml` above each root it uses, keeps withheld
+  `env` keys out of every passthrough, refuses an `exec:` whose jail would
+  bind a credential file and a stdio MCP server beside a `file` credential,
+  withholds every `environ` path under `/proc/`, compares an opened file's
+  identity again, and never copies a credential store into a rehearsal
+  (`NIKA-AUTH-012`). The kept headers gain `X-HTTP-Method`,
+  `X-Method-Override`, `X-Original-Host`, `X-Host` and `Accept-Encoding`
+  (`NIKA-SEC-018`). The echo scan covers object keys, failure text, a hex
+  credential in lower and upper case, and forms wrapped across lines, and
+  states its limits and its memory. 10 states what the store rule costs and
+  what a harness seat can still reach.
 
 ### Fixed · agents and child calls under the order law and the trifecta (2026-12-03)
 

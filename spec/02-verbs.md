@@ -479,6 +479,262 @@ query_db:
 
 The MCP server `postgres` must be configured in the engine's MCP server registry.
 
+### MCP approval and pins (normative)
+
+A server the registry names is called only once its operator has
+approved it. Approval reads the server's tool list and writes its
+**pins**, committed with the project:
+
+- per server, its identity: the command and arguments of a server the
+  engine starts, or the URL of a remote server in its normal form
+  ([§Remote MCP servers](#remote-mcp-servers-normative));
+- per tool, its definition as the server lists it, in exactly these
+  fields: `name`, `title`, `description`, `inputSchema`,
+  `outputSchema` and `annotations`. A tool's `_meta` and `icons` are
+  not pinned: `_meta` may vary from one listing to the next and would
+  read as drift, and icons are for display only.
+
+Nothing is pinned on first contact. A call to a tool of a server that
+was never approved, or to a tool outside its pins, is refused before
+the server is started or reached (`NIKA-MCP-006`). Every connect
+compares the server's identity and its live tool list with the pins:
+a changed identity, a changed definition, or a tool added or removed
+is drift, and the server is refused until its operator approves it
+again (`NIKA-MCP-003`).
+
+A server's tool list is read whole, page by page as the server
+offers it (`nextCursor`), before anything is pinned or compared. A
+list the engine cannot read whole is refused (`NIKA-MCP-002`), for a
+server the engine starts as for a remote one, and nothing is pinned
+from it and no call is made on that connect: a cursor the server
+repeats, more pages, more bytes or more tools than the engine reads,
+an entry that is not an object with a string `name`, or a name
+listed twice, on one page or across pages. The bounds are the
+engine's.
+
+A tool's name is shown to the operator and kept in the pins. A name
+is a string of Unicode scalar values; anything else is not a string
+`name`. An empty name, a name holding a control character (general
+category Cc), a `White_Space` character, a format character (general
+category Cf) or a `Default_Ignorable_Code_Point`, each property taken
+at Unicode 16.0, or a name longer than the engine's bound, is refused
+the same way (`NIKA-MCP-002`), for every server, and nothing is
+pinned. An engine refuses a name for its characters or its length on
+exactly this set, no more; a name listed twice and a name that echoes
+a credential are other refusals. The bound counts code points
+(Unicode scalar values) and is at least 128, so a name MCP allows is
+never refused for its length.
+A server already approved that lists such a name fails to connect
+until it renames the tool.
+
+When approving a tool, the operator may declare its **role**: that it
+reads private data, that it sends data out of the machine, both, or
+neither. A declared role sets the tool's legs for the lethal trifecta
+(`NIKA-SEC-009`, [05](./05-errors.md)): a role that reads private data
+arms the private-data leg, and a role that sends data out arms the
+external-egress leg. A declared role the engine cannot read counts as
+both legs, failing closed. With no role declared, a tool arms neither
+leg of its own, except on a remote server. On a remote server a
+declared role decides only the private-data leg, since a remote call
+is always external egress and untrusted ingress
+([10 §connections](./10-authority.md#connections-carry-private-data-normative)).
+Every `mcp:` tool stays untrusted ingress, whatever its role.
+
+*(Residual, 2026-12-04 · `nika 0.126.1` — the reference engine pins a
+stdio tool's `name`, `description` and `inputSchema` only, so a change
+in any other pinned field is not drift there.)*
+
+### Remote MCP servers (normative)
+
+The engine's MCP server registry may name a server by a URL instead of a
+command the engine starts. The engine reaches such a **remote server**
+over the network. The rules below bind every `mcp:` call to one: an
+`invoke:` of one of its tools, and each call an `agent:` loop makes to
+one through its whitelist. The tool reference grammar, `permits.tools`
+and [§the cost of an MCP call](#the-cost-of-an-mcp-call-normative) do
+not change.
+
+- **The transport.** A remote server is reached over the MCP Streamable
+  HTTP transport only, at protocol revision `2025-11-25` only. A server
+  that answers `initialize` with any other revision is refused with
+  `NIKA-MCP-001`, which names the revision asked and the revision
+  answered. The deprecated HTTP+SSE transport is never spoken and never
+  probed for: a server that offers only it fails `initialize` with
+  `NIKA-MCP-001`.
+- **The URL.** The URL is `https`. Plain `http` is admitted only on an
+  exact loopback host (`localhost`, a `127.x.y.z` literal or `::1`),
+  reached under the exact-loopback declassification a `nika:fetch`
+  follows
+  ([01 §permits](./01-envelope.md#permits--optional--the-declared-capability-boundary)).
+  The host is a domain name or an exact loopback host, never any other
+  IP literal and never a name under `.localhost` (it resolves to
+  loopback without being the exact loopback host). The URL never
+  carries userinfo, a query or a fragment: a
+  credential reaches a server only through a connection.
+- **A connection, or none.** A registry entry may name a project
+  [connection](./01-envelope.md#the-projects-connections--connections-normative)
+  that authenticates the server. With none, the server is reached with
+  no credential. With one, the project file of the workflow that makes
+  the call declares that connection, the connection declares an `mcp`
+  presentation, its `headers:` set none of the headers the MCP
+  transport owns (`Mcp-Session-Id`, `MCP-Protocol-Version`, `Accept`,
+  `Content-Type`, names compared case-insensitively with `_` read as
+  `-`), and the URL's origin (scheme, host and port, the host read by
+  the WHATWG host parser) equals the origin of the connection's base
+  URL. The URL's path need not keep the base path.
+- **A refused entry.** An entry is refused before any request, with
+  `NIKA-MCP-007`, when its URL breaks the rules above, when it names a
+  connection the project does not declare or one that declares no
+  `mcp` presentation, when that connection's `headers:` set a header
+  the MCP transport owns, when its URL's origin is not its
+  connection's, or when it binds a catalog entry for its price
+  ([§the cost of an MCP call](#the-cost-of-an-mcp-call-normative)) whose
+  remote URLs do not include its URL: a paid server never reads as a
+  free one.
+- **Authority.** A call to a remote server needs the tool grant in
+  `permits.tools`, as every `mcp:` call does, and a `net` effect on the
+  server's host. That effect is judged against `permits.net.http` by
+  `nika check` and again at every request, by the law a `nika:fetch` to
+  that host follows: a host outside the boundary is `NIKA-SEC-004`, the
+  bare `*` admits a server with no connection, and the SSRF floor
+  applies beneath, as for a fetch. A server bound to a connection
+  needs an entry equal to the connection's base host, and the bare `*`
+  does not count (`NIKA-AUTH-012`,
+  [10 §connections](./10-authority.md#connections-carry-private-data-normative)).
+  `nika check --infer-permits` prints the effect ([10](./10-authority.md)).
+- **The credential.** A server authenticates only through the connection
+  its registry entry names. The connection's `mcp` presentation and its
+  literal `headers:` ride every request the engine sends to the server,
+  and only to the connection's origin. A workflow value never
+  authenticates a server. A credential that does not resolve fails the
+  call before any request, with `NIKA-VAR-001`, and the engine masks
+  the credential wherever it would appear, as for a connection fetch
+  ([stdlib §`nika:fetch`](../stdlib/builtins-v0.1.md#nikafetch)). The
+  engine performs no authorization flow: a `401` or `403` answer, at
+  `initialize` or on a call, is `NIKA-MCP-001` and is never transient.
+  The error names the authorization the server asked for and the engine
+  does not perform, and the engine follows no URL that answer names.
+- **The echo scan.** What a server bound to a connection sends is
+  scanned for the credential with the echo scan of a connection fetch.
+  - When the operator approves the server, and on every connect, the
+    scan covers every string the engine pins or hands to a model: every
+    string of each tool's pinned fields (`name`, `title`,
+    `description`, `inputSchema`, `outputSchema` and `annotations`),
+    object keys included, and the `instructions` and `serverInfo` of
+    the `initialize` result. A hit is refused with `NIKA-SEC-019`
+    whatever `on_echo` says, nothing is pinned from it, and no call is
+    made on that session: the pins are committed with the project, and
+    a model would read the credential.
+  - On a call, the scan covers the tool result, its structured content
+    with its keys, and the text of a tool error or of a protocol error.
+    A hit follows `on_echo`: it is masked, or it fails the call under
+    `on_echo: fail` (`NIKA-SEC-019`), as for a connection fetch.
+- **No redirect.** The engine follows no redirect: a `3xx` answer is
+  `NIKA-MCP-001` at `initialize` and `NIKA-MCP-002` on a call.
+- **What a server asks.** The engine declares no client capability. It
+  answers a `ping` a server sends, and answers every other server
+  request with the JSON-RPC error `-32601` (method not found): sampling,
+  elicitation and roots are never served. A call admits at most 8
+  server requests; past that it fails with `NIKA-MCP-002`. A
+  notification a server sends (progress, logging) is ignored: it never
+  reaches a workflow, a model or a pin. The engine opens no GET stream
+  and never resumes a broken stream.
+- **A request that has left is never sent again.** Once a call's
+  request has left, the engine never retries the call on its own: the
+  call may have had its effect. A transport failure after the request
+  was sent (the stream closed before the response, a response past its
+  bound, malformed SSE, too many server requests, a `404` to a call
+  that carried the session id, a redirect on the call) is
+  `NIKA-MCP-002` and is not transient, and the record of a
+  stopped call says the request was sent and its result is unknown.
+  Only a failure before any byte of the request was sent may be
+  transient, under the [retry policy](./05-errors.md#retry-policy).
+  This rule binds a remote server; the failure class of a server the
+  engine starts stays the engine's to assess.
+- **Sessions.** Every new session with a remote server is a connect:
+  the first `initialize`, and a new `initialize` after the session
+  expires, after a `404` to a request that carried the session id, or
+  after a reconnect. A call whose request got a `404` that way fails
+  with `NIKA-MCP-002`, not transient, and is not sent again: the next
+  call opens a new session, which is a connect. On every connect the
+  engine verifies the pins and scans the definitions, as above, before
+  any call on that session. An `Mcp-Session-Id` is sent only to the
+  URL that issued it, never to another registry entry on the same
+  origin, and is never kept from one run to the next. When a session
+  expires is the engine's choice.
+- **One request at a time per server.** A server's session has one
+  request in flight at a time, in a deterministic order. Calls to
+  different servers may run in parallel.
+- **Pins.** A remote server is approved and pinned under
+  [§MCP approval and pins](#mcp-approval-and-pins-normative). Its
+  identity is its URL only, compared in its normal form, the WHATWG
+  URL serialization: a host's letter case, a default port written out,
+  or an empty path written as `/` is not drift, and any other change of
+  URL needs a new approval. The connection an entry names is the
+  operator's local grant, not identity, as a stdio server's network
+  setting is not. Every connect verifies the live tool list against the
+  pins: a credential that changes the tools a server serves is drift
+  (`NIKA-MCP-003`), and a call to a tool outside the pins is refused
+  (`NIKA-MCP-006`).
+
+*(Residual, 2026-12-04 · `nika 0.126.1` — the reference engine refuses
+every registry entry that names a URL, when approving it and when
+calling it, so it reaches no remote server. The law is the target.)*
+
+### The cost of an MCP call (normative)
+
+This section reads `mcp:` calls only: the call an `invoke:` task makes,
+and each call an `agent:` loop makes through its tool whitelist. What an
+`exec:` or a builtin's own network call costs is not read here.
+
+What an MCP call costs is read from a sourced price, never from the call
+itself. A price binds to the identity of the server the call resolves to,
+the catalog entry the engine's MCP registry binds that server to, never
+to the alias a workflow writes in `mcp:<server>/<tool>`: that segment is
+the operator's registry name. Each `mcp:` call takes exactly one of four
+readings. An engine judges them in this order, and the first that applies
+is the call's reading:
+
+| Reading | When | What a spend surface says |
+|---|---|---|
+| **local** | the engine runs the server in a jail it enforces with no network grant | `unpriced`: the operator's compute, never « free », even with a sourced price of zero · the task's journal frame names `cost_unpriced: local_tool`, as the keyless voice of `nika:tts_generate` names `local_model` |
+| **priced** | the engine's price data holds a non-zero price per call for the tool, with its source and the date it was read | the price for each request sent, a retried one included · before the run, a floor (`≥`) |
+| **declared free** | the engine's price data holds, with its source and date, a price of zero for the tool | zero, with its source and date: a proven zero |
+| **unpriced** | any other call, a call to a remote server included | `unpriced`, never zero |
+
+A server that can reach the network is never local.
+
+The figure an MCP tool reports about itself (a `cost_usd` in its
+`structuredContent`, or any other part of its result) is the server's
+word, not a price. An engine MUST NOT count it as spend, in a run's cost
+total, in an `agent:` loop's spend or against a cost cap. It stays data:
+an `invoke:` task's output carries it unchanged, and in an `agent:` loop
+the tool result reaches the model unchanged.
+
+An engine that enforces a cost cap MUST refuse a call that reads
+**unpriced**, and only that reading, with the engine's budget refusal, as
+for an unpriced `infer:`:
+
+- a literal `invoke:` of a tool that reads unpriced refuses the run
+  before any task runs;
+- a call an `agent:` loop makes that reads unpriced is refused before
+  its request is sent, and nothing is sent. The refusal fails the task
+  with `NIKA-AGENT-008`, a `budget_error` (`failure` · `verb_error`), as
+  an `agent:` loop whose budget runs out does, the last assistant message
+  preserved at `error.details.partial_output`: a cost cap is never fed
+  back to the model as a tool error.
+
+A **local** call and a **declared free** call are admitted under a cap,
+and a local call counts unpriced, as a local model does. The price data
+is engine data, not language surface, as every rate is
+([07 §the spend-honesty law](./07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)).
+*(Measured residual, 2026-12-03 · `nika 0.126.1` — the reference engine
+gives no MCP call a reading: it prices none and names no local tool. It
+counts the top-level `cost_usd` of any tool's output as spend, an MCP
+tool's or a data builtin's alike, in an `invoke:` task and in an `agent:`
+loop, and it admits an `unpriced` MCP call under `--max-cost-usd`. The
+law is the target.)*
+
 ### Fields
 
 | Field | Required | Type | Notes |
@@ -551,7 +807,7 @@ research:
 | `max_tokens_total` | no | integer | Cumulative token budget · default engine-configurable |
 | `temperature` | no | number 0-2 | Sampling temperature |
 | `schema` | no | object, or `{ file: <path> }` | raw JSON Schema, inline or kept in a project file ([§Project files](#project-files---file--normative)) · validates the agent's **final message** as structured output (same contract as `infer.schema:` · the out-of-core hatch — the typed door is `returns:` · [09](./09-types.md)) · `.output` becomes the matching object |
-| `images` | no | object | `{ save?: <path> }` · makes the images an agent application delivered during its turn a value of the task, and with `save:` writes them in the project ([§Harness images](#harness-images--images-normative)) · a task that runs on a seat (`run.access.protocol: acp`) only · `.output` becomes `{ message, images }` |
+| `images` | no | object | `{ save?: <path> }` · makes the images an agent application delivered during its turn (on the session, or in its session folder) a value of the task, and with `save:` writes them in the project ([§Harness images](#harness-images--images-normative)) · a task that runs on a seat (`run.access.protocol: acp`) only · `.output` becomes `{ message, images }` |
 | `vision` | no | array | Reference images sent with the first prompt · each `{ source: file, path: <path> }`, a read inside `permits.fs.read` whose path names one file · 1 to 8 entries, each of that closed shape · a task that runs on a seat (`run.access.protocol: acp`) only · `source: url` is admitted by the shape and refused on every route (`NIKA-INFER-006`) ([§Reference images](#reference-images--vision-normative)) |
 
 ### Loop semantics
@@ -612,13 +868,16 @@ Do not confuse this loop intrinsic with parent→child composition
   recover the partial explicitly via `on_error:` if it is acceptable).
 - Case 3 (`max_tokens_total` exhausted) → same shape · `NIKA-AGENT-002`.
 - A final response (case 1) that the provider cut at the turn's output cap (`max_tokens`) is not a completion → same shape · `NIKA-AGENT-006` · the cut message at `error.details.partial_output` (the rule of `NIKA-INFER-005`).
+- A cost cap that refuses an unpriced `mcp:` call the loop makes → same shape · `NIKA-AGENT-008` · nothing is sent ([§the cost of an MCP call](#the-cost-of-an-mcp-call-normative)).
 
 **Tool-call errors inside the loop are fed back, not fatal** · a failing tool
 call returns its typed error to the MODEL as the tool result (the standard
 agentic convention: the model sees the failure and adapts) · the loop
-continues against its budgets. The ONE exception · a `security_error`
-(whitelist violation `NIKA-SEC-002` · blocklist) **fails the task
-immediately**: security boundaries are not negotiation material for a model.
+continues against its budgets. Two exceptions **fail the task
+immediately** · a `security_error` (whitelist violation `NIKA-SEC-002` ·
+blocklist): security boundaries are not negotiation material for a model;
+and a cost cap's refusal of an unpriced `mcp:` call (`NIKA-AGENT-008` ·
+`budget_error` · [§the cost of an MCP call](#the-cost-of-an-mcp-call-normative)).
 
 ### Tool whitelist · glob semantics
 
@@ -635,7 +894,7 @@ tools:
 Match rules (canonical) ·
 
 - `*` matches any sequence of characters EXCEPT the path separator `/` (so `mcp:browser/*` matches `mcp:browser/navigate` but not `mcp:browser/tab/open`)
-- `**` matches any sequence including `/` (rare · use sparingly)
+- `**` matches any sequence, `/` and the namespace colon included (rare · use sparingly · a bare `**` matches every tool of every namespace)
 - The namespace colon is never crossed by `*` (so `nika:*` never matches an `mcp:` tool)
 - Order matters · later rules override earlier rules
 - Negation via `!` prefix · `tools: ["mcp:browser/*", "!mcp:browser/navigate"]`
@@ -870,23 +1129,130 @@ halftone:
 - **The value.** With `images:` set, `.output` is the object
   `{ message, images }`. `message` holds what `.output` holds without
   `images:` (the final message, or the object matching `schema:`). `images`
-  lists the images in the order the session delivered them, each
+  lists the images in the order the session delivered them, then those of
+  its session folder (below), each
   `{ index, path, sha256, size_bytes, mime_type, width, height }`: `index`
-  counts from 0, `path` is the project-relative path the engine wrote (`null`
-  without `save:`), `sha256` digests the bytes received, and `width` and
-  `height` come from the image header.
+  counts from 0, `path` is the path the engine wrote, the `save:` path as the
+  workflow declares it after rendering, with its `-n` for image *n* (`null`
+  without `save:`), and `sha256` digests the bytes received. A host path can
+  appear in `path`, and in the trace's `saved_path`: a save declared as an
+  absolute or `~` path is kept as declared. The trace masks every run secret
+  in `saved_path`. `mime_type` is the type read from those bytes
+  (`image/png` · `image/jpeg` · `image/gif` · `image/webp`), never the type
+  the application declared with them or the extension of a file's name, and
+  `null` for bytes of none of these types. `width` and `height` come from
+  the image header, and are `null` when it cannot be read.
 - **This session's bytes only.** An entry is an image whose bytes the engine
-  received on this task's own session, during this attempt. An update
+  received on this task's own session, during this attempt, or an image it
+  took from that session's own folder under the rule below. An update
   addressed to another session is never this task's. A path the application
   reports (where it says it saved a copy, a folder of generated images that
   other sessions share) is a claim: the engine never opens it, never lists it
   as a value and never saves from it.
+- **A session folder.** Some applications send no image bytes on the
+  session: they write the images a session makes in a folder of their own,
+  named by the session's id. The engine's route registry names such a folder
+  for a route only when it holds the files of one session. Today one route
+  has one: `antigravity`, whose folder is
+  `.gemini/antigravity-cli/brain/<session id>/` under the application's
+  home, the home directory its process runs with (its `HOME`). On the
+  reference engine that is the user's own home, so the folder lies beside
+  the user's own sessions with the application, and the confinement below
+  is the only boundary between them. For a task that declares `images:` on
+  that route, the engine takes the images of each attempt from that folder,
+  under this rule and no other ·
+  - *When.* After the attempt's last turn has ended (a repair turn
+    included) and before the session is closed, and only when its turns
+    ran. A turn ran when its prompt was answered with the stop reason
+    `end_turn` and the route does not read that answer as a turn the
+    application could not run: on the `antigravity` route, an `end_turn`
+    that reports no `usage` counts is such a turn (its server answers that
+    way when it could not run the turn, for a missing licence or a
+    provider's quota, say). A turn answered with another stop reason
+    (`max_tokens`, `max_turn_requests`, `refusal`, `cancelled`, or a word
+    the engine does not know), a turn that failed, and a turn the task's
+    `timeout:` stopped did not run either. Such a turn fails the task with
+    its own code (the reference engine: `NIKA-AGENT-006` for `max_tokens`,
+    `NIKA-INFER-001` for the other stop reasons and for a turn the route
+    reads as not run), and that code wins: `NIKA-AGENT-007` is never the
+    code of a turn that did not run. Under `save:` it is the code of turns
+    that ran and left no image to save, of a delivery of more images than
+    the save admits, and of a session id refused when the session opens
+    (below).
+  - *Which folder.* The id the application gives when the session opens is
+    judged then, before the first prompt, as one path component: 1 to 128
+    bytes of ASCII letters, digits, `.`, `_` and `-`, and neither `.` nor
+    `..`. Under `save:`, an id of any other form fails the task
+    `NIKA-AGENT-007` before any prompt, so no turn is spent; without
+    `save:`, the turn runs and the folder is not read. No component of the
+    folder's path below that home is a symbolic link, and the folder is a
+    directory; otherwise the read is refused. A `.gemini` folder kept as a
+    symbolic link (as a dotfiles manager may keep it) refuses every read
+    this way: it fails closed. A folder that lists more than 512 entries
+    refuses the read.
+  - *Which files.* Just before the first prompt the engine lists the folder
+    and notes the time; an absent folder lists as empty. Once the last turn
+    has ended it lists the folder again. An entry is new when its name was
+    not in the first listing and its modification time is not earlier than
+    the noted time, both truncated to whole seconds. Both tests hold, since
+    a file renamed into the folder keeps its time: an entry new by name only
+    is stale, counted and never opened. Only the folder's own entries are
+    read: a subfolder is never entered, a symbolic link is never followed,
+    and an entry that is not a regular file, or a file whose link count is
+    not 1, is skipped.
+  - *How it reads.* For each listing, the one before the first prompt and
+    the one after the turns, the engine opens the folder as a handle,
+    following no symbolic link on any component of its path below the home,
+    and lists it through that handle. It opens each entry it examines
+    relative to the second handle, without following a link and without
+    blocking, and judges on the opened file that it is a regular file, its
+    link count and its size. It reads the first 12 bytes, and a file whose
+    bytes start with no PNG, JPEG or WebP signature is skipped, unread past
+    them. Otherwise it reads at most 6 MiB and one byte of it, and keeps
+    exactly the bytes it judged.
+  - *Which bytes.* A file is an image when its bytes are a complete PNG
+    (from `IHDR` to `IEND`), JPEG (from its start marker to its end marker,
+    with a frame header) or WebP (whose RIFF size field plus 8 is the file's
+    length), of at most 6 MiB. Any other file is skipped and is no image of
+    the task. The bytes are taken as read, never converted.
+  - *Images the session already has.* A file whose SHA-256 equals that of an
+    image the session delivered on this attempt is skipped as delivered, so
+    a release that also sends the same bytes on the session gives each
+    image once. A file whose SHA-256 equals that of an image the engine sent on
+    this session (a `vision:` reference) is skipped as sent: a reference the
+    application keeps in its folder is never returned as its output. Neither
+    is an image of the task.
+  - *How many, in which order.* The new entries are examined in the order of
+    their modification times, then of their names, and the folder's images
+    come in that order, after any image whose bytes the session delivered.
+    Under `save:`, the read stops at the image that makes the delivery hold
+    five, and the fifth-image law below refuses the delivery with
+    `NIKA-AGENT-007` before any file is written. Without `save:`, the read
+    stops once it has kept four images: the new entries left are counted as
+    not examined and never opened, so a turn's work is never lost for an
+    extra image.
+  - *Fail closed.* A refused read, or a folder absent after the turn (an
+    application version that moved it, say), gives no image, and the trace
+    says why ([17 §Harness image folder reads](./17-trace.md#harness-image-folder-reads-additive)).
+    Under `save:`, a task whose turns ran and was left with no image fails
+    `NIKA-AGENT-007`, its message naming why; without `save:`, `images` is
+    empty.
+  - *The session's output, not a read of the task.* No `permits.fs.read`
+    grant admits or refuses the folder, and reading it writes no
+    `permit_checked` frame: the confinement above is its boundary. A `save:`
+    writes these images under `permits.fs.write`, as it writes any other.
+
+  No other folder of an application is ever opened. A folder that sessions
+  share never is: where the `codex` application saves its images, for one.
 - **`save:`** · a path, `${{ }}` allowed. The engine writes the first image's
   received bytes at that path, and image *n* (2 ≤ *n* ≤ 4) at the path with
   `-n` inserted before its extension (`banner.png`, then `banner-2.png`): a
   save names at most four files, and a turn that delivers a fifth image (an
   image whose bytes arrived · a reported path is not one) fails the task
-  before any file is written. Every path is judged against
+  `NIKA-AGENT-007` before any file is written. A fifth image is a mismatch
+  with the save, not a failure of the provider: a `retry:` whose `on_codes`
+  names a provider code does not replay a turn that would deliver five
+  again. Every path is judged against
   `permits.fs.write` before any byte is written to it (`NIKA-AUTH-006` under
   an absent block, `NIKA-SEC-004` outside a declared one). At check: all four
   for a literal path or a whole bare `const` reference to a declared string,
@@ -901,17 +1267,44 @@ halftone:
   sibling can follow an image already written. For the
   same-path law ([10](./10-authority.md#the-effect-vocabulary-normative--closed))
   the save mutates all four paths. A write replaces an existing file
-  atomically. A task whose session delivered no image bytes fails
-  `NIKA-AGENT-007`: the declared file is never left unwritten behind a
-  success.
+  atomically. A task whose turns ran and left no image (no bytes on its
+  session, and none from its session folder) fails `NIKA-AGENT-007`: the
+  declared file is never left unwritten behind a success.
+- **The type a save names.** The extension of the `save:` path names a type:
+  `.png` PNG, `.jpg` and `.jpeg` JPEG, `.gif` GIF and `.webp` WebP, whatever
+  the letter case. Before the first write, the type read from each image's
+  bytes is judged against it: an image of another type, or of none of these,
+  refuses the delivery with `NIKA-INFER-006`, and nothing is written. The
+  fifth-image law is judged first: a delivery that holds a fifth image fails
+  `NIKA-AGENT-007` whatever the types of its images. A JPEG
+  under a `.png` path is refused, for one: name the file `.jpg`. A path with
+  another extension, or none, names no type. The bytes are never converted.
 - **A seat's field.** On a route without a seat (the engine's own loop over an
   API or local model) `images:` is refused before the first request, and
   `check` says so for the route it resolves: that loop's images are its tools'
   outputs (`nika:image_generate`).
 - **Evidence.** Every received image keeps its trace observation
-  ([17 §Harness image observations](./17-trace.md#harness-image-observations-additive));
-  a saved one also records there the project-relative `saved_path`, so a run's
-  artifact list carries the file with the digest of the bytes received.
+  ([17 §Harness image observations](./17-trace.md#harness-image-observations-additive)),
+  and an image from a session folder has one with a source of its own; a
+  saved one also records there its `saved_path`, the path it was written at,
+  its run secrets masked, so a run's artifact list carries the file with the
+  digest of the bytes received. On a route with a session folder, each
+  attempt writes one `agent_image_folder_read` frame that says what the
+  read found ([17 §Harness image folder reads](./17-trace.md#harness-image-folder-reads-additive)).
+  Each session an attempt opens writes its id in one `agent_session_opened`
+  frame ([17 §Harness sessions](./17-trace.md#harness-sessions-additive)).
+- **The prompt an image tool received.** An application's image tool may
+  rewrite the prompt it is given, and no seat reports today the exact
+  prompt its image model received, or the reference images it used. When a
+  seat reports a call that made an image, with a text the engine recognizes,
+  the trace keeps that text, masked and bounded, and says whether it appears
+  as is in a prompt the engine sent, and whether as whole lines of it. When
+  the seat reports the reference images the call names, the trace keeps
+  those in the session's working directory, relative to it, and counts the
+  others
+  ([17 §Harness image requests](./17-trace.md#harness-image-requests-additive)).
+  The text stays in the trace. It never enters `.output`, where a later
+  task's prompt would receive it.
 
 ### Conformance
 
@@ -923,7 +1316,7 @@ The engine MUST ·
 - Return the final model response as task output
 - Resolve `skills:` at compose time · judge every path against the declared `permits.fs.read` boundary BEFORE opening it (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one) · inject the `## Skills` section in source order exactly as specified above · fail statically (`NIKA-AGENT-003`/`NIKA-AGENT-004`) on a missing or invalid skill file — never start a run with a half-composed context
 - Under `vision:` · refuse at parse an empty list, more than 8 entries, an entry without `source:`, a `source: file` entry without `path:` or with `url:`, a `source: url` entry without `url:` or with `path:`, an empty `path:` or `url:`, and any other key (`NIKA-PARSE`) · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`), reading a path as one file with no glob expansion · fail a symbolic link between the project root and the file (`NIKA-FILE-001`), as for a project file, before the read · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-006`), before the session opens, the limits counted per task and, under `for_each`, per item · read and judge the files again on each attempt · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read, and one `agent_vision_sent` frame per image sent once every entry is read and within the limits and the seat has advertised image prompts (none for a refused attempt) · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · count a `source: file` entry, whatever its path form, as the agent's own private read, so that an agent whose `tools:` admit ingress and egress and that holds one is refused `NIKA-SEC-009` unless a credited gate clears it ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-006` before the first request, at check when the file declares the route (`run.access.protocol`) · refuse a seat that does not advertise image prompts at `initialize` with `NIKA-INFER-001` before the first prompt, as any session that does not advertise what the file asks ([01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative))
-- Under `images:` · make the images received on the task's own session, and only those, the `images` list of `.output` · never open a path the application reports · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when none was received · fail a turn that delivers a fifth image to a save before any write · refuse `images:` on a route without a seat before the first request
+- Under `images:` · make the images received on the task's own session and those taken from its session folder, and only those, the `images` list of `.output` · never open a path the application reports · take images from a route's session folder only under §Harness images' rule (the route's own per-session folder under the application's home, after turns that ran (each answered `end_turn`, and none the route reads as not run) and before the session closes, a session id of one plain component judged when the session opens, the folder opened once as a handle and each entry relative to it, no symbolic link followed, no subfolder entered and no file whose link count is not 1, files new to the turn by name and by time to the whole second, complete PNG, JPEG or WebP of at most 6 MiB judged on the opened file and read to at most 6 MiB and one byte, bytes unconverted, skipping a file whose digest is that of an image the session delivered on the attempt or the engine sent on the session) and open no other folder · keep the code of a turn that did not run, never `NIKA-AGENT-007` · under `save:`, fail an id of another form `NIKA-AGENT-007` before any prompt, and stop the read at the image that makes the delivery hold five, the fifth-image law refusing it; without `save:`, stop the read once four images of the folder are kept and count the entries left as not examined, never opening them · write one `agent_image_folder_read` frame per attempt on such a route, and give no image from a read that is refused or finds no folder · read each image's type from its bytes · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when turns that ran left none · mask every run secret in a `saved_path` · fail a turn that delivers a fifth image to a save `NIKA-AGENT-007` before any write · refuse, with `NIKA-INFER-006` and before any write, a delivery whose bytes are not the type its `save:` extension names · keep the text of a recognized image request in the trace only, never in `.output` · write one `agent_session_opened` frame per session an attempt opens · refuse `images:` on a route without a seat before the first request
 
 ---
 

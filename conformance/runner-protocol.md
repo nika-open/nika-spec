@@ -193,7 +193,8 @@ vocabularies are described in [§17](../spec/17-trace.md).
 exact frozen bytes as the prologue reader does. It is a closed, nonempty
 map of task ids to ordered observations, terminal count, completeness and
 model-report fields; the [trace fixture contract](tests/runtime/trace/README.md#harness-image-receipt-assertions)
-defines each member. A missing blob cannot prove a stored receipt, an absent
+defines each member, the receipt of an image taken from a seat's session
+folder included. A missing blob cannot prove a stored receipt, an absent
 terminal count cannot close observed frames, and a selected model is not an
 attested served model. Invalid expectations refuse before any command.
 The native verifier must still return its admitted verdict on the same
