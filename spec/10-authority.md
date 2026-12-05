@@ -458,7 +458,8 @@ child workflow is judged against its root project's connections. Check refuses w
 - a `permits.fs.read` or `permits.fs.write` grant that covers a connection's `file` credential
   (a write would swap the operator's credential for the author's);
 - a task that starts a stdio MCP server (an `invoke:` of `mcp:<server>/<tool>`, or an `agent:`
-  tool entry under `mcp:`, a glob included) while the project declares a `file` credential,
+  tool entry that may admit an `mcp:` tool: one under `mcp:`, and a glob such as `**` or
+  `*:**` that admits every namespace) while the project declares a `file` credential,
   bound by the workflow or not: a stdio MCP server runs in a jail that binds the whole project
   folder, read and write, and a `file` credential always sits in that folder. The finding sits
   at the task, and its fix names `source: env`;

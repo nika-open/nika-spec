@@ -16,6 +16,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · an agent glob that may admit an MCP tool counts beside a `file` credential (2026-12-05)
+
+- 10 §connections and the `NIKA-AUTH-012` row in 05 said the rule that keeps
+  a stdio MCP server away from a `file` credential counts an `agent:` tool
+  entry under `mcp:`. It now counts every entry that may admit an `mcp:`
+  tool, a glob such as `**` or `*:**` included, as the run-side paragraph of
+  10 already said. A workflow whose agent holds such a glob in a project
+  with a `file` credential is now refused at check. The case
+  `connections/agent-glob-beside-file-credential-refused` pins it.
+
 ### Changed · the relations' laws hold over reference-free types (2026-12-05)
 
 - 09 §the relations says over which types the laws hold: reference-free
