@@ -562,9 +562,10 @@ does not know the kind ignores it and still checks the chain.
 ### Harness image requests (additive)
 
 `agent_image_request_observed` is diagnostic Agent-class evidence: the text a
-seat reported for a call that made an image. It is the seat's own report,
-never proof of the prompt the image model received, or of the reference
-images it used: no seat reports those today. The text never enters `.output`
+seat reported for a call that made an image, and the reference images the
+call names when its seat reports them. It is the seat's own report, never
+proof of the prompt the image model received, or of the reference images it
+used. The text never enters `.output`
 ([02 §Harness images](./02-verbs.md#harness-images--images-normative)).
 
 **Which calls.** A recognizer, bound to its route and closed per minor, says
@@ -576,8 +577,15 @@ other call keeps its row alone, and a row never holds a raw input
 |---|---|---|---|
 | `codex.image_generation` | on the `codex` route, the call titled `Image generation` (read from the adapter's source, pending a measurement) | `revised_prompt` | the prompt as the image service rewrote it, which the call's end reports as `revisedPrompt` |
 | `antigravity.image_subagent` | on the `antigravity` route, the call whose raw input names `TypeName: "image-generator"` | `subagent_brief` | the brief the seat's agent gave its image subagent, the raw input's `Prompt` |
+| `antigravity.generate_image` | on the `antigravity` route, the call titled `Run generate_image` | `tool_prompt` | the prompt the seat's agent gave its image tool, the raw input's `Prompt` |
 
-The `antigravity` reading was measured on its 1.5.22 release.
+The `antigravity.image_subagent` reading was measured on Antigravity's 1.5.22
+release. The `antigravity.generate_image` reading was measured on its 1.5.24
+release, in a session opened with an agent profile, where the seat's agent
+calls its image tool itself. Of the three, only `antigravity.generate_image`
+reads reference images: the paths its raw input lists as `ImagePaths`. The
+last raw input or output a call reports decides its text and its
+references.
 
 **When a record is written.** Right after its call's row: when the call
 reaches a final status, or when the turn that left it open ends. A call with
@@ -586,20 +594,48 @@ reading the session) has no record.
 
 **The record.** Each frame carries `task`, `attempt`, optional `iteration`,
 and `harness_image_request`: one compact JSON object, serialized as JSON text,
-with exactly these keys, in any order.
+with exactly these keys, in any order. A producer writes
+`nika/harness-image-request-observation@2` and all fifteen keys. A reader also
+accepts `nika/harness-image-request-observation@1`, which holds the first ten
+keys alone; it reads the last five as unknown, never as `false` or zero.
 
 | Key | Meaning |
 |---|---|
-| `schema` | `nika/harness-image-request-observation@1` |
+| `schema` | `nika/harness-image-request-observation@2` (`@1`: an earlier producer's) |
 | `source` | `harness_reported` |
 | `tool_call_id` | the call's id, under the receive bound and the id rule of [§Harness tool-call observations](#harness-tool-call-observations-additive): its row's |
 | `recognizer` | the recognizer above |
-| `prompt_role` | `revised_prompt` · `subagent_brief`, the recognizer's |
+| `prompt_role` | `revised_prompt` · `subagent_brief` · `tool_prompt`, the recognizer's |
 | `prompt` | the text, bounded and masked (below); empty when the call reported none |
 | `prompt_bytes` | the size of the text as the harness sent it, in bytes; `null` when it reported none |
 | `prompt_cut` | `true` when the receive bound left bytes of the text out |
 | `in_sent_prompt` | `true` when the whole text, as the harness sent it, appears byte for byte as one contiguous part of a prompt the engine sent on this session; `false` otherwise, and when the call reported none |
 | `status` | the call's last status, its row's |
+| `verbatim` | `true` when the text appears unchanged, line-aligned, in what the engine sent: each of its lines, its trailing whitespace removed, equals in order the lines of a run of whole consecutive lines of one prompt the engine sent on this session, each with its trailing whitespace removed; `false` otherwise, and when the call reported none or an empty text. It never says that the text was the image prompt a workflow meant |
+| `matched_prefix_bytes` | the size in bytes of the longest prefix of the text, as the harness sent it, that one prompt the engine sent on this session holds byte for byte from the start of one of its lines (the prompt's start, or the byte after a line feed); `null` when the call reported none |
+| `references` | the reference images the call names that lie in the project, each as its project path (below), at most 16, in the order the call names them; `[]` when it names none there; `null` when its recognizer reads no references, or its raw input holds no `ImagePaths` list |
+| `references_more` | how many reference images in the project `references` leaves out: those past its 16th, and those whose project path is longer than 512 bytes; `null` when `references` is |
+| `references_outside` | how many reference images the call names that are not project paths (below); `null` when `references` is |
+
+Seven keys are judged on the whole text, as the harness sent it, before the
+bounds and the masking below: `prompt_bytes`, `in_sent_prompt`, `verbatim` and
+`matched_prefix_bytes` on the text; the last three on the references. A line
+of a text or of a prompt ends at a line feed (U+000A) or at the text's end,
+and trailing whitespace is any run of spaces, tabs and carriage returns that
+ends it. A reader holds `matched_prefix_bytes` to at most `prompt_bytes`.
+
+**Project paths (normative).** The project is the directory the engine named
+as the session's working directory when it opened the session. A reference is
+a string; any other value counts outside. A relative reference is read from
+the project. Its path is taken lexically: `.` components are dropped, and a
+`..` component drops the component before it. The reference is a project
+path when that path lies strictly inside the project, no `..` left it, and
+no component of it below the project is a symbolic link on the machine when
+the record is written (a component that does not exist is no link). The
+engine reads whether a component is a link and nothing else: it never opens,
+reads or follows a reference. A project path is written relative to the
+project, its components joined by `/`, with no leading `./`. Every other
+reference, the project itself included, counts outside and is never written.
 
 **Bounds and masking (normative).** In this order:
 
@@ -612,14 +648,18 @@ with exactly these keys, in any order.
    head of such a secret. Hits that overlap or touch are merged, and each
    merged range becomes `***` (three U+002A).
 
+Each project path in `references` is masked by the same rule, without the
+tail rule of the bound: a path is never cut, and a longer one is left out
+(`references_more`).
+
 The text is never folded, so its line breaks stay. It has no display cut and
 no digest: a digest of a text that held a secret would let a guess of the
-secret be checked. `in_sent_prompt` is judged before both steps, on the whole
-text; it says whether the text passed as is, never how it differs. A byte of
-the text grows to at most 6 bytes in the record's JSON text (`***` for a
-short hit, an escaped control character), so a record holds under 200,000
-bytes; a reader treats a `harness_image_request` longer than 262,144 bytes
-(256 KiB) as malformed.
+secret be checked. `in_sent_prompt` and `verbatim` say whether the text passed
+as is, and `matched_prefix_bytes` how far it did from a line's start, never
+what differs. A byte of the text or of a path grows to at most 6 bytes in the
+record's JSON text (`***` for a short hit, an escaped control character), so
+a record holds under 250,000 bytes; a reader treats a `harness_image_request`
+longer than 262,144 bytes (256 KiB) as malformed.
 
 The receive bound precedes the masking: it can keep the head of a secret
 shorter than 4 bytes before its `…`, and that head stays in view. Also outside
@@ -628,7 +668,8 @@ URL-encoded, one character changed, a carriage return or an indentation inside
 it), a secret split across two calls, and a credential the run does not hold
 as a secret (the seat's own sign-in, the environment it inherits, the contents
 of a file its own tools read). It is the one kind that keeps text of a call's
-raw input or output, up to 32,768 bytes per call. `prompt_bytes` gives the
+raw input or output, up to 32,768 bytes per call, and the project paths of
+up to 16 reference images. `prompt_bytes` gives the
 size of the text as the harness sent it, so a text masked whole still shows
 its length.
 

@@ -1213,6 +1213,55 @@ class HarnessMediaLaws(TraceDoorCase):
         self.assertEqual(image["mime_type"], "image/jpeg")
         self.assertTrue(image["saved_path"].endswith(".jpg"))
 
+    def test_the_second_request_record_says_reported_references_apart_from_unreported(self):
+        # 17 §Harness image requests: an @2 record holds fifteen keys; its references are
+        # project paths, at most 16, or null with both counts when its recognizer reads none;
+        # verbatim and matched_prefix_bytes stand beside in_sent_prompt, never above the size.
+        root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+        keys = {"schema", "source", "tool_call_id", "recognizer", "prompt_role", "prompt",
+                "prompt_bytes", "prompt_cut", "in_sent_prompt", "status", "verbatim",
+                "matched_prefix_bytes", "references", "references_more", "references_outside"}
+        roles = {"codex.image_generation": "revised_prompt",
+                 "antigravity.image_subagent": "subagent_brief",
+                 "antigravity.generate_image": "tool_prompt"}
+        seen = {}
+        for name in ("037-image-request-references", "038-image-request-references-unreported"):
+            with self.subTest(fixture=name):
+                events = [json.loads(line)
+                          for line in (root / name / "trace.ndjson").read_bytes().splitlines()]
+                fields = {event["kind"]: {f["key"]: f["value"] for f in event["fields"]}
+                          for event in events}
+                row = json.loads(fields["agent_tool_call_observed"]["harness_tool_call"])
+                request = json.loads(
+                    fields["agent_image_request_observed"]["harness_image_request"])
+                image = json.loads(fields["agent_image_observed"]["harness_image"])
+                self.assertEqual(set(request), keys)
+                self.assertEqual(request["schema"], "nika/harness-image-request-observation@2")
+                self.assertEqual(roles[request["recognizer"]], request["prompt_role"])
+                self.assertEqual((request["tool_call_id"], request["status"]),
+                                 (row["tool_call_id"], row["status"]))
+                self.assertEqual(image["request_tool_call_id"], request["tool_call_id"])
+                self.assertEqual(request["prompt_bytes"], len(request["prompt"].encode("utf-8")))
+                self.assertIsInstance(request["verbatim"], bool)
+                self.assertIsInstance(request["matched_prefix_bytes"], int)
+                self.assertLessEqual(request["matched_prefix_bytes"], request["prompt_bytes"])
+                counts = (request["references_more"], request["references_outside"])
+                if request["references"] is None:
+                    self.assertEqual(counts, (None, None))
+                else:
+                    self.assertLessEqual(len(request["references"]), 16)
+                    for path in request["references"]:
+                        parts = path.split("/")
+                        self.assertTrue(path and not path.startswith("/"), path)
+                        self.assertFalse({"", ".", ".."} & set(parts), path)
+                        self.assertLessEqual(len(path.encode("utf-8")), 512)
+                    self.assertTrue(all(isinstance(n, int) and n >= 0 for n in counts))
+                if request["recognizer"] == "antigravity.generate_image":
+                    self.assertEqual(row["title"], "Run generate_image")
+                seen[request["recognizer"]] = request["references"]
+        self.assertEqual(seen["antigravity.generate_image"], ["style/boat.png", "refs/sea.png"])
+        self.assertIsNone(seen["antigravity.image_subagent"])
+
 
 class HarnessToolCallLaws(TraceDoorCase):
     """The seat's own tool-call rows: doubled verifier, no seat, adapter or path access."""
