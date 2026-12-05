@@ -456,6 +456,7 @@ authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/056-agent-i
 authority	(positive)	positive-check	conformance/connections/response-feeds-infer.nika
 authority	(positive)	positive-check	conformance/connections/public-api-not-private.nika
 authority	(positive)	positive-check	conformance/connections/host-case-passes.nika
+authority	(positive)	positive-check	conformance/connections/child-connection-fetch-passes.nika
 authority	(positive)	positive-check	conformance/connections/host-idna-passes.nika
 authority	NIKA-AUTH-012	check-reject	conformance/connections/permits-star-refused.nika
 authority	NIKA-AUTH-012	check-reject	conformance/connections/permits-other-host-refused.nika
@@ -487,6 +488,7 @@ authority	NIKA-AUTH-012	check-reject	conformance/connections/fs-write-covers-cre
 authority	NIKA-AUTH-012	check-reject	conformance/connections/unbound-connection-store-refused.nika
 authority	NIKA-AUTH-012	check-reject	conformance/connections/env-passthrough-of-credential-refused.nika
 authority	NIKA-AUTH-012	check-reject	conformance/connections/agent-glob-beside-file-credential-refused.nika
+authority	NIKA-AUTH-012	check-reject	conformance/connections/child-binds-no-connection-refused.nika
 stdlib	NIKA-SEC-018	check-reject	conformance/connections/operator-header-overridden-refused.nika
 stdlib	NIKA-SEC-018	check-reject	conformance/connections/real-ip-header-refused.nika
 authority	NIKA-SEC-015	check-reject	conformance/tests/core/order/003-agent-fetch-before-exec-violation
