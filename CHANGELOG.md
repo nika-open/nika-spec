@@ -16,6 +16,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · a second image request record, with references (2026-12-05)
+
+- 17 §Harness image requests adds the `antigravity.generate_image`
+  recognizer, measured on Antigravity 1.5.24: in a session opened with
+  an agent profile, the seat's agent calls its image tool itself, in a
+  call titled `Run generate_image`, and the record keeps the raw input's
+  `Prompt` with the role `tool_prompt`.
+- A producer writes `nika/harness-image-request-observation@2`, with
+  five more keys; a reader still accepts `@1`. `verbatim` says whether
+  the text is whole lines of a prompt the engine sent, trailing
+  whitespace aside, and `matched_prefix_bytes` how far it matches from a
+  line's start, on a scalar boundary (§Lines and bytes). `references`
+  lists the reference images the call names in the session's working
+  directory, as session paths, at most 16; `references_more` and
+  `references_outside` count the others. A reference is judged lexically,
+  and every component below the session directory, one a later `..`
+  drops included, is read without following a link: a link or a failed
+  read counts it outside (§Session paths). The three are `null` when the
+  recognizer reads no references, so a reader tells "not reported" from
+  "none".
+- Fixtures 037 and 038 hold one record of each form, synthetic; the
+  offline test recomputes their judgements from the inputs their
+  provenance records.
+
 ### Changed · one Unicode set for an MCP tool name (2026-12-04)
 
 - 02 §MCP approval and pins names the exact set a tool name may not

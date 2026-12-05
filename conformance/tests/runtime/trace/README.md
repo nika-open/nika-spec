@@ -160,10 +160,19 @@ The image fixtures declare synthetic additions and their source digest in
 Fixture `033` is an `agent:` task's image taken from its seat's session folder
 and saved, after the session frame, the image call's row and request record,
 and the folder read that 17 requires; the published 0.126.1 binary, which
-predates that source and those kinds, walked its chain once as `clean`. The
-kinds `agent_image_folder_read`, `agent_image_request_observed` and
-`agent_session_opened` (17) have no assertion here yet: no engine writes them,
-and the offline test of the fixture checks only their order, keys and join.
+predates that source and those kinds, walked its chain once as `clean`.
+Fixtures `037` and `038` are synthetic variants of `033` whose request record
+is `nika/harness-image-request-observation@2`: `037` from
+`antigravity.generate_image`, with references judged against a session
+directory, and `038` from `antigravity.image_subagent`, whose references are
+`null`. Their `provenance.json` records the inputs they were built from (the
+session directory, the prompts sent, the raw input), and the offline test
+recomputes each record's judgements from them; the published 0.126.1 binary
+walked each chain once as `clean`. The kinds `agent_image_folder_read`,
+`agent_image_request_observed` and `agent_session_opened` (17) have no
+assertion here yet: no engine writes them, and the offline tests check only
+their order, keys, join and, for `037` and `038`, the judgements their inputs
+give.
 Unknown keys, impossible complete claims and ill-typed expectations fail
 before any engine command; they are never silently ignored.
 
