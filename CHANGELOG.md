@@ -43,8 +43,8 @@ engine at its next `SPEC_PIN` bump.
   declares `run.access.via`, before the first prompt otherwise. 05 and the
   diagnostics registry widen `NIKA-INFER-006` to say so.
 - `check` prices a draw as an `invoke:` of `nika:image_generate`: `max:`
-  images at the model's per-image quote, in the estimate and in
-  `paid_ready`. At run each call is admitted under a hold against
+  images at the model's per-image quote, in the run's estimate. At run
+  each call is admitted under a hold against
   `--max-cost-usd` and settled at its metered cost; a call the remaining
   ceiling cannot admit is refused to the agent as a tool error, never
   drawn, and recorded. Under a ceiling, a draw whose model reads unpriced
