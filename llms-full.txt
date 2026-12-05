@@ -8881,7 +8881,7 @@ gradual type). There is no authorable `Any`: the permissive role is
 DIAGNOSTICS (refusals), never a type.
 
 The laws hold over reference-free types: every type a file can write,
-and the internal `Unknown` and `Never`. A file cannot write a reference:
+the internal `Unknown` and `Never`, and the types built from them. A file cannot write a reference:
 the name environment is empty since the `types:` block was retired, so
 `NIKA-TYPE-001` refuses every `PascalName` before a relation sees it. An
 implementation whose IR still carries references (a second evaluator's

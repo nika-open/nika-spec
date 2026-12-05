@@ -18,11 +18,16 @@ engine at its next `SPEC_PIN` bump.
 
 ### Changed · the relations' laws hold over reference-free types (2026-12-05)
 
-- 09 §the relations says over which types the laws hold: the types a file
-  can write, none of which is a reference since the name environment is
-  empty. An IR that still carries references owes the laws only where each
-  resolves to a known type. The type core's selftest pins that every
-  `PascalName` is refused. No verdict changes.
+- 09 §the relations says over which types the laws hold: reference-free
+  types, built from the types a file can write and the internal `Unknown`
+  and `Never`. A file writes no reference, since the name environment is
+  empty. An IR that still carries references is held to the laws only on
+  the form it reaches by resolving each of them; a reference that resolves
+  to `Unknown`, to nothing or through a cycle breaks them. The `PascalName`
+  grammar row and the `returns:` line say a name is refused, the reference
+  model builds no name set from a `types:` block, and the type core's
+  selftest pins the refusal, a `types:` block included. No verdict
+  changes.
 
 ### Changed · a bound on the references judged (2026-12-05)
 
