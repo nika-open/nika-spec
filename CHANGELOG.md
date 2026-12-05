@@ -31,9 +31,9 @@ engine at its next `SPEC_PIN` bump.
   project with no MCP server registry, and one whose agent holds a glob over
   the server name (`mcp:*/search`) while the registry names only remote
   servers. Naming each remote server clears the second. 02 says `**`
-  crosses the namespace colon. The diagnostics registry and `canon.yaml` carry the 05 wording, and
-  the case `connections/agent-glob-beside-file-credential-refused` pins the
-  refusal.
+  crosses the namespace colon. The diagnostics registry and `canon.yaml`
+  carry the 05 wording, and the case
+  `connections/agent-glob-beside-file-credential-refused` pins the refusal.
 
 ### Changed · the relations' laws hold over reference-free types (2026-12-05)
 
