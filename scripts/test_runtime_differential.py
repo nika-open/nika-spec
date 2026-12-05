@@ -1215,8 +1215,8 @@ class HarnessMediaLaws(TraceDoorCase):
 
     def test_the_second_request_record_says_reported_references_apart_from_unreported(self):
         # 17 §Harness image requests: an @2 record holds fifteen keys; its references are
-        # project paths, at most 16, or null with both counts when its recognizer reads none;
-        # verbatim and matched_prefix_bytes stand beside in_sent_prompt, never above the size.
+        # session paths, at most 16, or null with both counts when its recognizer reads none;
+        # every judgement is recomputed from the inputs the fixture's provenance records.
         root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
         keys = {"schema", "source", "tool_call_id", "recognizer", "prompt_role", "prompt",
                 "prompt_bytes", "prompt_cut", "in_sent_prompt", "status", "verbatim",
@@ -1235,32 +1235,152 @@ class HarnessMediaLaws(TraceDoorCase):
                 request = json.loads(
                     fields["agent_image_request_observed"]["harness_image_request"])
                 image = json.loads(fields["agent_image_observed"]["harness_image"])
+                inputs = json.loads((root / name / "provenance.json").read_text())["inputs"]
                 self.assertEqual(set(request), keys)
                 self.assertEqual(request["schema"], "nika/harness-image-request-observation@2")
                 self.assertEqual(roles[request["recognizer"]], request["prompt_role"])
                 self.assertEqual((request["tool_call_id"], request["status"]),
                                  (row["tool_call_id"], row["status"]))
                 self.assertEqual(image["request_tool_call_id"], request["tool_call_id"])
-                self.assertEqual(request["prompt_bytes"], len(request["prompt"].encode("utf-8")))
-                self.assertIsInstance(request["verbatim"], bool)
-                self.assertIsInstance(request["matched_prefix_bytes"], int)
+                text, sent = request["prompt"], inputs["sent_prompts"]
+                self.assertFalse(request["prompt_cut"])
+                self.assertEqual(request["prompt_bytes"], len(text.encode("utf-8")))
+                self.assertEqual(
+                    (request["in_sent_prompt"], request["verbatim"],
+                     request["matched_prefix_bytes"]),
+                    (bool(text) and any(text in prompt for prompt in sent),
+                     request_verbatim(text, sent), request_matched_prefix(text, sent)))
                 self.assertLessEqual(request["matched_prefix_bytes"], request["prompt_bytes"])
-                counts = (request["references_more"], request["references_outside"])
-                if request["references"] is None:
-                    self.assertEqual(counts, (None, None))
-                else:
-                    self.assertLessEqual(len(request["references"]), 16)
-                    for path in request["references"]:
-                        parts = path.split("/")
-                        self.assertTrue(path and not path.startswith("/"), path)
-                        self.assertFalse({"", ".", ".."} & set(parts), path)
-                        self.assertLessEqual(len(path.encode("utf-8")), 512)
-                    self.assertTrue(all(isinstance(n, int) and n >= 0 for n in counts))
+                judged = (request["references"], request["references_more"],
+                          request["references_outside"])
+                raw_input = inputs["raw_input"]
                 if request["recognizer"] == "antigravity.generate_image":
                     self.assertEqual(row["title"], "Run generate_image")
-                seen[request["recognizer"]] = request["references"]
-        self.assertEqual(seen["antigravity.generate_image"], ["style/boat.png", "refs/sea.png"])
-        self.assertIsNone(seen["antigravity.image_subagent"])
+                    self.assertEqual(raw_input["Prompt"], text)
+                    self.assertEqual(row["raw_input_bytes"], len(json.dumps(
+                        raw_input, separators=(",", ":"), sort_keys=True,
+                        ensure_ascii=False).encode("utf-8")))
+                    self.assertEqual(judged, request_references(
+                        raw_input["ImagePaths"], inputs["session_directory"]))
+                else:
+                    self.assertIsNone(raw_input)
+                    self.assertEqual(judged, (None, None, None))
+                seen[request["recognizer"]] = request
+        tool = seen["antigravity.generate_image"]
+        self.assertEqual(tool["references"],
+                         ["style/boat.png", "refs/sea.png", "refs/waves/crest.png"])
+        self.assertEqual((tool["references_more"], tool["references_outside"]), (0, 2))
+        self.assertEqual((tool["verbatim"], tool["matched_prefix_bytes"]), (False, 61))
+        self.assertEqual(seen["antigravity.image_subagent"]["verbatim"], True)
+
+    def test_a_link_below_the_session_directory_counts_its_references_outside(self):
+        # 17 §Session paths: a component a later `..` drops is read too, since the image tool
+        # resolves through it, and a read that fails but for absence counts outside.
+        paths = ["/work/project/style/boat.png", "/work/project/style/../refs/sea.png",
+                 "/srv/shared/palette.png", "refs//waves/./crest.png",
+                 "/work/project/../project/rope.png", 7, "", "/work/project", "."]
+        absent = request_references(paths, "/work/project")
+        self.assertEqual(absent, (["style/boat.png", "refs/sea.png", "refs/waves/crest.png"],
+                                  0, 6))
+        linked = request_references(paths, "/work/project",
+                                    lambda path: "link" if path == "/work/project/style"
+                                    else "absent")
+        self.assertEqual(linked, (["refs/waves/crest.png"], 0, 8))
+        refused = request_references(["refs/a.png"], "/work/project",
+                                     lambda path: "error" if path == "/work/project/refs"
+                                     else "absent")
+        self.assertEqual(refused, ([], 0, 1))
+        many = request_references([f"r/{n}.png" for n in range(18)] + ["x" * 513],
+                                  "/work/project")
+        self.assertEqual((len(many[0]), many[1], many[2]), (16, 3, 0))
+
+    def test_lines_and_bytes_judge_the_text_as_17_defines_them(self):
+        # 17 §Lines and bytes: a final line feed opens no line, a blank text is verbatim
+        # nowhere, and the matched prefix ends on a scalar boundary of the text.
+        self.assertTrue(request_verbatim("abc\n", ["abc\nmore"]))
+        self.assertTrue(request_verbatim("b  \r\nc", ["a\nb\nc\t\n"]))
+        self.assertFalse(request_verbatim("  ", ["  \nx"]))
+        self.assertFalse(request_verbatim("\n", ["\n\n"]))
+        self.assertFalse(request_verbatim("", [""]))
+        self.assertFalse(request_verbatim("b", ["ab"]))
+        self.assertEqual(request_matched_prefix("café", ["cafè"]), 3)
+        self.assertEqual(request_matched_prefix("b c", ["a b\nb d"]), 2)
+        self.assertEqual(request_matched_prefix("x", ["ax"]), 0)
+
+def request_lines(text):
+    """17 §Lines and bytes: the lines of a text; a final line feed opens no further line."""
+    if text == "":
+        return []
+    parts = text.split("\n")
+    return parts[:-1] if text.endswith("\n") else parts
+
+
+def request_trimmed(text):
+    return [line.rstrip(" \t\r") for line in request_lines(text)]
+
+
+def request_verbatim(text, sent):
+    want = request_trimmed(text)
+    if not any(want):
+        return False
+    return any(have[i:i + len(want)] == want
+               for have in map(request_trimmed, sent)
+               for i in range(len(have) - len(want) + 1))
+
+
+def request_matched_prefix(text, sent):
+    data, best = text.encode("utf-8"), 0
+    for prompt in sent:
+        held = prompt.encode("utf-8")
+        for start in [0] + [i + 1 for i, byte in enumerate(held) if byte == 0x0A]:
+            common = 0
+            for a, b in zip(data, held[start:]):
+                if a != b:
+                    break
+                common += 1
+            while common < len(data) and data[common] & 0xC0 == 0x80:
+                common -= 1
+            best = max(best, common)
+    return best
+
+
+def request_session_path(reference, session, lstat):
+    """17 §Session paths: the session path a reference is, or None when it counts outside."""
+    if not isinstance(reference, str):
+        return None
+    base = [part for part in session.split("/") if part not in ("", ".")]
+    so_far = [] if reference.startswith("/") else list(base)
+
+    def inside(parts):
+        return len(parts) > len(base) and parts[:len(base)] == base
+
+    for part in reference.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if so_far:
+                so_far.pop()
+            if so_far[:len(base)] != base:
+                return None
+            continue
+        so_far.append(part)
+        if inside(so_far) and lstat("/" + "/".join(so_far)) != "absent":
+            return None
+    return "/".join(so_far[len(base):]) if inside(so_far) else None
+
+
+def request_references(paths, session, lstat=lambda path: "absent"):
+    """The references, references_more and references_outside a list of paths gives."""
+    listed, more, outside = [], 0, 0
+    for path in paths:
+        kept = request_session_path(path, session, lstat)
+        if kept is None:
+            outside += 1
+        elif len(kept.encode("utf-8")) <= 512 and len(listed) < 16:
+            listed.append(kept)
+        else:
+            more += 1
+    return listed, more, outside
 
 
 class HarnessToolCallLaws(TraceDoorCase):

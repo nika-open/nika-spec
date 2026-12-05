@@ -4,9 +4,9 @@
   "base_spec_commit": "b2cbf6644861c4c76e4622753f1497ebebfc0bad",
   "source_trace_sha256": "6d98f60832b0e848b024c3d86b8960ee49a8515ca1ac23ece297ea15db4f0776",
   "mutations": [
-    "agent_tool_call_observed: the row of a call titled Run generate_image, id fixture-generate-image, its raw_input_bytes the compact size of a synthetic raw input of the shape Antigravity 1.5.24 reports (AspectRatio, ImageName, ImagePaths, Prompt)",
-    "agent_image_request_observed: a nika/harness-image-request-observation@2 record, recognizer antigravity.generate_image, role tool_prompt, the prompt the seat's agent gave its image tool, verbatim false and matched_prefix_bytes 0 (a rewrite), two project paths and one reference outside the project",
-    "agent_image_observed: request_tool_call_id names fixture-generate-image",
+    "agent_tool_call_observed: the row of a call titled Run generate_image, id fixture-generate-image, its raw_input_bytes the compact size (keys sorted) of inputs.raw_input, a synthetic raw input of the shape Antigravity 1.5.24 reports (AspectRatio, ImageName, ImagePaths, Prompt)",
+    "agent_image_request_observed: a nika/harness-image-request-observation@2 record, recognizer antigravity.generate_image, role tool_prompt, the prompt inputs.raw_input gives the tool; in_sent_prompt, verbatim and matched_prefix_bytes judged against inputs.sent_prompts, and the references against inputs.session_directory, by 17 §Lines and bytes and §Session paths, no path below the session directory present",
+    "agent_image_observed: request_tool_call_id names fixture-generate-image; the record keeps 033's key order",
     "recompute SHA-256 previous-line links"
   ],
   "kept_from_golden": "every other field and line of 033, its chain links aside, which keep golden001's hashes, tokens and unpriced mark",
@@ -19,7 +19,7 @@
   },
   "receipt_bytes": "received_bytes and received_sha256 are those of image_bytes; the session id, call id, brief, entry name and times are synthetic; no session folder, seat or file existed",
   "blob": "synthetic locator; NO blob bundled or storage performed; availability and decoding NOT asserted",
-  "trace_sha256": "20c037b42c909e7edd12ab46ca067fc247629e107474004791077e5b4316a0ff",
+  "trace_sha256": "cfacd682b2f3d0c8e890a73e83f4c0925676f131fae3acf48822922e1a69de85",
   "engine": {
     "version": "nika 0.126.1 (26662fda8)",
     "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
@@ -38,12 +38,31 @@
         "never"
       ],
       "exit": 0,
-      "stdout_sha256": "3e971462ea67f862cc3ad108dcac9c94083d7e1a92f717d7db3e9ef5d1386e45",
+      "stdout_sha256": "578c9b54c556aa93d6b17dd4d9b69b5a7035673b3859de66537b3924acc8eec6",
       "verdict": "clean",
       "events": 15,
       "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"
     }
   },
-  "native_verify": "RUN once: the chain verdict only; the receipt is judged by the reader of expected-verify.json, and no engine wrote it",
-  "durable_proof": "this record is one run of one build, no more; what re-proves it durably is the engine's conformance test, which re-verifies these bytes and runs this reader on every engine change once the engine's spec pin includes them"
+  "native_verify": "RUN once: the chain verdict only; the receipt is judged by the reader of expected-verify.json, the request record's judgements by the offline test that recomputes them from inputs, and no engine wrote it",
+  "durable_proof": "this record is one run of one build, no more; what re-proves it durably is the engine's conformance test, which re-verifies these bytes and runs this reader on every engine change once the engine's spec pin includes them",
+  "inputs": {
+    "session_directory": "/work/project",
+    "sent_prompts": [
+      "Draw one image.\nA small red paper boat on calm blue water, soft morning light.\nUse the attached images as the style reference.\n"
+    ],
+    "raw_input": {
+      "AspectRatio": "1:1",
+      "ImageName": "red-paper-boat",
+      "ImagePaths": [
+        "/work/project/style/boat.png",
+        "/work/project/style/../refs/sea.png",
+        "/srv/shared/palette.png",
+        "refs//waves/./crest.png",
+        "/work/project/../project/rope.png"
+      ],
+      "Prompt": "A small red paper boat on calm blue water, soft morning light, in the style of the reference images."
+    },
+    "below_session_directory": "absent: no path below the session directory existed, so no read found a link"
+  }
 }

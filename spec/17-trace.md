@@ -582,10 +582,15 @@ other call keeps its row alone, and a row never holds a raw input
 The `antigravity.image_subagent` reading was measured on Antigravity's 1.5.22
 release. The `antigravity.generate_image` reading was measured on its 1.5.24
 release, in a session opened with an agent profile, where the seat's agent
-calls its image tool itself. Of the three, only `antigravity.generate_image`
-reads reference images: the paths its raw input lists as `ImagePaths`. The
-last raw input or output a call reports decides its text and its
-references.
+calls its image tool itself. On the `antigravity` route the title is read
+first: a call titled `Run generate_image` is read by
+`antigravity.generate_image` whatever its raw input holds, and only another
+call can be read by `antigravity.image_subagent`. The title alone decides
+that match. Of the three, only `antigravity.generate_image` reads reference
+images: the paths its raw input lists as `ImagePaths`. The last raw input or
+output a call reports decides its text and its references.
+`antigravity.generate_image` and `tool_prompt` exist only in `@2`: a `@1`
+record that names either is malformed.
 
 **When a record is written.** Right after its call's row: when the call
 reaches a final status, or when the turn that left it open ends. A call with
@@ -597,7 +602,9 @@ and `harness_image_request`: one compact JSON object, serialized as JSON text,
 with exactly these keys, in any order. A producer writes
 `nika/harness-image-request-observation@2` and all fifteen keys. A reader also
 accepts `nika/harness-image-request-observation@1`, which holds the first ten
-keys alone; it reads the last five as unknown, never as `false` or zero.
+keys alone; it reads the last five as unknown, never as `false` or zero. No
+key is ever `null` but `prompt_bytes`, `matched_prefix_bytes`, `references`,
+`references_more` and `references_outside`, each where its row says.
 
 | Key | Meaning |
 |---|---|
@@ -611,31 +618,70 @@ keys alone; it reads the last five as unknown, never as `false` or zero.
 | `prompt_cut` | `true` when the receive bound left bytes of the text out |
 | `in_sent_prompt` | `true` when the whole text, as the harness sent it, appears byte for byte as one contiguous part of a prompt the engine sent on this session; `false` otherwise, and when the call reported none |
 | `status` | the call's last status, its row's |
-| `verbatim` | `true` when the text appears unchanged, line-aligned, in what the engine sent: each of its lines, its trailing whitespace removed, equals in order the lines of a run of whole consecutive lines of one prompt the engine sent on this session, each with its trailing whitespace removed; `false` otherwise, and when the call reported none or an empty text. It never says that the text was the image prompt a workflow meant |
-| `matched_prefix_bytes` | the size in bytes of the longest prefix of the text, as the harness sent it, that one prompt the engine sent on this session holds byte for byte from the start of one of its lines (the prompt's start, or the byte after a line feed); `null` when the call reported none |
-| `references` | the reference images the call names that lie in the project, each as its project path (below), at most 16, in the order the call names them; `[]` when it names none there; `null` when its recognizer reads no references, or its raw input holds no `ImagePaths` list |
-| `references_more` | how many reference images in the project `references` leaves out: those past its 16th, and those whose project path is longer than 512 bytes; `null` when `references` is |
-| `references_outside` | how many reference images the call names that are not project paths (below); `null` when `references` is |
+| `verbatim` | `true` when the text is verbatim in a prompt the engine sent on this session, whole lines of it (below); `false` otherwise, and when the call reported none. It never says that the text was the image prompt a workflow meant |
+| `matched_prefix_bytes` | the size in bytes of the longest prefix of the text that a prompt the engine sent on this session holds from the start of one of its lines (below); `0` when none does; `null` when the call reported none |
+| `references` | the reference images the call names that lie in the session directory, each as its session path (below), at most 16, in the order the call names them; `[]` when it names none there; `null` when its recognizer reads no references, or its raw input holds no `ImagePaths` list |
+| `references_more` | how many session paths `references` leaves out: those past its 16th, and those longer than 512 bytes as judged, before the mask; `null` when `references` is |
+| `references_outside` | how many reference images the call names that are not session paths (below); `null` when `references` is |
 
 Seven keys are judged on the whole text, as the harness sent it, before the
 bounds and the masking below: `prompt_bytes`, `in_sent_prompt`, `verbatim` and
-`matched_prefix_bytes` on the text; the last three on the references. A line
-of a text or of a prompt ends at a line feed (U+000A) or at the text's end,
-and trailing whitespace is any run of spaces, tabs and carriage returns that
-ends it. A reader holds `matched_prefix_bytes` to at most `prompt_bytes`.
+`matched_prefix_bytes` on the text; the last three on the references.
 
-**Project paths (normative).** The project is the directory the engine named
-as the session's working directory when it opened the session. A reference is
-a string; any other value counts outside. A relative reference is read from
-the project. Its path is taken lexically: `.` components are dropped, and a
-`..` component drops the component before it. The reference is a project
-path when that path lies strictly inside the project, no `..` left it, and
-no component of it below the project is a symbolic link on the machine when
-the record is written (a component that does not exist is no link). The
-engine reads whether a component is a link and nothing else: it never opens,
-reads or follows a reference. A project path is written relative to the
-project, its components joined by `/`, with no leading `./`. Every other
-reference, the project itself included, counts outside and is never written.
+**Lines and bytes (normative).** A prompt the engine sent is the text of one
+text content block it wrote in a `session/prompt` request on this session (the
+task's prompt, or a repair it sent after): each block is a prompt of its own,
+never joined to another. Bytes are those of the UTF-8 encoding of the text and
+of the prompt, as decoded from their JSON strings. A line ends at a line feed
+(U+000A) or at the end of the text or the prompt; a line feed that ends the
+text or the prompt opens no further line, so `a` followed by a line feed holds
+one line, and the empty text none. The trailing whitespace of a line is the
+run of spaces, tabs and carriage returns that ends it.
+
+- The text is *verbatim* in a prompt when at least one of its lines is not
+  empty once its trailing whitespace is removed, and its lines, each with its
+  trailing whitespace removed, equal in order a run of consecutive lines of
+  the prompt, each with its trailing whitespace removed. A text whose lines
+  are all empty or whitespace is verbatim nowhere.
+- A prefix of the text is held from a line's start when the prompt holds its
+  bytes from the prompt's first byte or from the byte after one of its line
+  feeds. The longest such prefix ends on a UTF-8 scalar boundary of the text:
+  `café` against `cafè` holds 3 bytes, not the 4 that their shared lead byte
+  would give.
+
+A reader holds `matched_prefix_bytes` to at most `prompt_bytes`.
+
+**Session paths (normative).** The session directory is the directory the
+engine named as the session's working directory (`cwd`) when it opened the
+session, as it named it. It need not be the project root of
+[02 §Project files](./02-verbs.md#project-files---file--normative): a
+reference is judged against the session directory alone, whose own path is
+taken lexically too, and neither it nor anything above it is read.
+
+- *Lexically.* A reference is a JSON string; any other value counts outside.
+  Its components are taken in order, from the filesystem root when it is
+  absolute and from the session directory when it is relative. An empty
+  component (from `//` or a trailing `/`) and a `.` component are dropped. A
+  `..` component drops the component before it, and the reference *leaves*
+  the session directory when the path so far, after a `..`, is neither the
+  session directory nor inside it.
+- *Links.* Each time a component is added and the path so far lies strictly
+  inside the session directory, the producer reads that path without
+  following a link (`lstat`, or `AT_SYMLINK_NOFOLLOW`), going down from the
+  session directory, components a later `..` drops included, since the image
+  tool resolves through them. A symbolic link, or a read that fails for any
+  reason but the path's absence (a permission refused, a component that is
+  not a directory, a loop), makes the reference count outside; an absent
+  path is no link.
+- *The result.* The reference is a session path when it never left the
+  session directory, no read made it count outside, and its final path lies
+  strictly inside the session directory. A session path is written relative
+  to the session directory, its components joined by `/`, with no leading
+  `./` and no trailing `/`. Every other reference, the session directory
+  itself included, counts outside and is never written.
+
+The producer reads nothing else of a reference: it never opens, reads or
+follows one.
 
 **Bounds and masking (normative).** In this order:
 
@@ -648,9 +694,10 @@ reference, the project itself included, counts outside and is never written.
    head of such a secret. Hits that overlap or touch are merged, and each
    merged range becomes `***` (three U+002A).
 
-Each project path in `references` is masked by the same rule, without the
-tail rule of the bound: a path is never cut, and a longer one is left out
-(`references_more`).
+Each session path in `references` is masked by the same rule, without the
+tail rule of the bound. The 512-byte bound applies to the path as judged,
+before the mask: a longer path is left out (`references_more`), and a masked
+path, never cut, may be longer.
 
 The text is never folded, so its line breaks stay. It has no display cut and
 no digest: a digest of a text that held a secret would let a guess of the
@@ -668,7 +715,7 @@ URL-encoded, one character changed, a carriage return or an indentation inside
 it), a secret split across two calls, and a credential the run does not hold
 as a secret (the seat's own sign-in, the environment it inherits, the contents
 of a file its own tools read). It is the one kind that keeps text of a call's
-raw input or output, up to 32,768 bytes per call, and the project paths of
+raw input or output, up to 32,768 bytes per call, and the session paths of
 up to 16 reference images. `prompt_bytes` gives the
 size of the text as the harness sent it, so a text masked whole still shows
 its length.

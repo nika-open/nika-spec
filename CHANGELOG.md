@@ -25,14 +25,20 @@ engine at its next `SPEC_PIN` bump.
   `Prompt` with the role `tool_prompt`.
 - A producer writes `nika/harness-image-request-observation@2`, with
   five more keys; a reader still accepts `@1`. `verbatim` says whether
-  the text appears unchanged, line-aligned, in a prompt the engine sent,
-  and `matched_prefix_bytes` how far it matches from a line's start.
-  `references` lists the reference images the call names in the
-  project, as project paths, at most 16; `references_more` and
-  `references_outside` count the others. The three are `null` when the
-  recognizer reads no references, so a reader tells "not reported"
-  from "none".
-- Fixtures 037 and 038 hold one record of each form.
+  the text is whole lines of a prompt the engine sent, trailing
+  whitespace aside, and `matched_prefix_bytes` how far it matches from a
+  line's start, on a scalar boundary (§Lines and bytes). `references`
+  lists the reference images the call names in the session's working
+  directory, as session paths, at most 16; `references_more` and
+  `references_outside` count the others. A reference is judged lexically,
+  and every component below the session directory, one a later `..`
+  drops included, is read without following a link: a link or a failed
+  read counts it outside (§Session paths). The three are `null` when the
+  recognizer reads no references, so a reader tells "not reported" from
+  "none".
+- Fixtures 037 and 038 hold one record of each form, synthetic; the
+  offline test recomputes their judgements from the inputs their
+  provenance records.
 
 ### Changed · one Unicode set for an MCP tool name (2026-12-04)
 
