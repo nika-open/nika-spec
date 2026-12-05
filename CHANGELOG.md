@@ -26,8 +26,12 @@ engine at its next `SPEC_PIN` bump.
   read with the 02 matcher, may admit an `mcp:` tool counts, `**` included.
   That paragraph now also says how it fails closed: a named server counts
   unless the registry names it as remote, and a glob over the server name
-  counts whatever the registry holds. 02 says `**` crosses the namespace
-  colon. The diagnostics registry and `canon.yaml` carry the 05 wording, and
+  counts whatever the registry holds. Two workflows the old text let pass
+  beside a `file` credential are now refused at check and at run: one in a
+  project with no MCP server registry, and one whose agent holds a glob over
+  the server name (`mcp:*/search`) while the registry names only remote
+  servers. Naming each remote server clears the second. 02 says `**`
+  crosses the namespace colon. The diagnostics registry and `canon.yaml` carry the 05 wording, and
   the case `connections/agent-glob-beside-file-credential-refused` pins the
   refusal.
 
