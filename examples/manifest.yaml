@@ -106,8 +106,8 @@ templates:
 showcase:
   - file: examples/antigravity-image.nika
     name: antigravity-image
-    constructs: [outputs, schema, typed_inputs]
-    sha256_16: ee9a53f341cf8538
+    constructs: [outputs, typed_inputs]
+    sha256_16: 3297e84249bd9992
   - file: examples/bookmark-triage.nika
     name: bookmark-triage
     constructs: [fail_fast, for_each, max_parallel, on_error, outputs, retry, with]

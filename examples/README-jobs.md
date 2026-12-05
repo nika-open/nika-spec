@@ -24,7 +24,7 @@ multi-agent swarm without ever leaving validated ground.
 | [`social-repurpose`](social-repurpose.nika) | marketing / creators | one post → thread + LinkedIn + newsletter, in parallel | diamond DAG · `with:` aliasing |
 | [`og-images`](og-images.nika) | marketing / content | brief in → OG PNG + provenance manifest out, one task | `nika:image_generate` · dir-writing permit |
 | [`image-fx-batch`](image-fx-batch.nika) | creators / media | a folder of photos → deterministic art, byte-identical forever | `nika:glob` · jq-derived paths · `nika:image_fx` ops chain |
-| [`antigravity-image`](antigravity-image.nika) | creators / media | turn a visual brief into one image and get its local path | `run.access` · ACP · typed agent output |
+| [`antigravity-image`](antigravity-image.nika) | creators / media | turn a visual brief into one image file in the project | `run.access` · ACP · agent `profile` · `images: { save: }` |
 | [`image-compose-sheet`](image-compose-sheet.nika) | creators / media | photos and their variants → one contact sheet, with no image program to install | `nika:image_fx` · `nika:image_compose` row + grid · `scale: fit` |
 | [`release-notes`](release-notes.nika) | engineering / devrel | git log → typed notes → a CHANGELOG copy edited in place | `exec` `recover:` · `nika:edit` · gated notify |
 | [`seo-content-brief`](seo-content-brief.nika) | SEO / content | a brief that beats the competitor's best page | chained fetch modes · `recover:` · CEL indexing |

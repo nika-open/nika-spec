@@ -3,38 +3,85 @@
 #
 # showcase · T1 starter · generate an image with Antigravity
 #
-# Generate one image through Antigravity ACP and return its file path.
+# Turn a visual brief into one image file in ./out/, drawn by a signed-in
+# Antigravity seat over ACP. The engine takes the image from the session and
+# writes it; the agent never reports a path.
 #
-# Needs · a Nika build that recognizes the antigravity seat and a signed-in
-# agy CLI with image generation available. The draw uses the account's quota.
-# The CLI writes the image to its own artifact directory and reports the path.
-# Nine live draws on agy 1.5.22 produced JPEGs, including briefs asking for PNG.
-# The schema checks the path's shape. Open the reported file to verify delivery.
+# Demonstrates ·
+#   - `run.access` · the `antigravity` seat over `acp`, running the project's
+#     own agent profile `draw` (01 §run · `access.profile`) at the seat's own
+#     effort value `low` (01 §run · native effort, never translated)
+#   - `images: { save: }` · the image the session drew, taken from the
+#     session's own folder and written under `permits.fs.write`
+#     (02 §Harness images)
 #
-# Run · nika run examples/antigravity-image.nika --var 'prompt=A lighthouse in fog' --output json
+# Needs · a REAL SEAT: the `agy` CLI signed in, with image generation
+#   available. Each draw uses the account's image quota. There is no offline
+#   rehearsal: the image comes from Antigravity's own image tool.
+#   The profile `draw` is .agents/agents/draw.md at this repository's root:
+#   run from that folder, where Antigravity reads its agent definitions.
+#   Antigravity 1.5.23 and 1.5.24 do not refuse a profile they cannot find:
+#   they run their default agent instead, with no error.
+#
+# Run · nika run examples/antigravity-image.nika --var 'prompt=A lighthouse in fog'
 
 nika: antigravity-image
 inputs:
   prompt: { type: { string: { min_len: 1, max_len: 4000 } }, required: true }
+
+# The agent only hands the drawing to Antigravity's image tool, so it runs on
+# the quickest model the seat lists (`session/new` on agy 1.5.24).
+model: gemini/gemini-4-hydrogen
+
 run:
-  access: { via: antigravity, protocol: acp, fallback: none }
-permits: {}
+  access:
+    via: antigravity
+    protocol: acp
+    fallback: none
+    profile: draw
+  reasoning:
+    effort: low
+
+# A save names up to four files, the image and then `-2` to `-4`, and the
+# check judges all four (02 §Harness images · `save:`).
+permits:
+  fs:
+    write:
+      - "./out/antigravity-image.jpg"
+      - "./out/antigravity-image-2.jpg"
+      - "./out/antigravity-image-3.jpg"
+      - "./out/antigravity-image-4.jpg"
+
 tasks:
+  # Antigravity returned JPEG on every draw measured (agy 1.5.22 and 1.5.24),
+  # so the file is named `.jpg`. A delivery of another type is refused with
+  # nothing written, never converted (02 §Harness images · `NIKA-INFER-006`).
   draw:
     agent:
-      max_tokens_total: 200000
+      max_tokens_total: 150000
       prompt: |-
-        Generate one image with your image tool, in its native format.
-        Brief: ${{ inputs.prompt }}
-        Return the exact absolute path to the new file from this turn in the image field.
-        If generation fails, report the failure. Never invent a path or reuse a previous file.
-      schema:
-        type: object
-        additionalProperties: false
-        required: [image]
-        properties:
-          image: { type: string, pattern: '^/[^\r\n]+\.(jpe?g|png|webp)$' }
+        Generate exactly one image.
+
+        Image description: ${{ inputs.prompt }}
+
+        Put no text in the image unless the description asks for it. Do not
+        copy, move or open the file afterwards, and run no command.
+
+        Your final reply is one short sentence: "Image generated." when the
+        generator saved an image, or the generator's last error, verbatim.
+      images:
+        save: "./out/antigravity-image.jpg"
+
 outputs:
   image:
-    value: ${{ tasks.draw.output.image }}
-    description: "Absolute image path reported by Antigravity."
+    value: ${{ tasks.draw.output.images[0].path }}
+    description: "The image file the engine wrote."
+  mime_type:
+    value: ${{ tasks.draw.output.images[0].mime_type }}
+    description: "The type read from the image's bytes."
+  width:
+    value: ${{ tasks.draw.output.images[0].width }}
+    description: "Width in pixels, from the image header."
+  height:
+    value: ${{ tasks.draw.output.images[0].height }}
+    description: "Height in pixels, from the image header."
