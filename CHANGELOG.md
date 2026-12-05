@@ -16,6 +16,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · an MCP tool reference names a dotted tool (2026-12-05)
+
+- 02 §tool references widens the tool segment of an `mcp:` reference to
+  the characters MCP recommends for a tool name, `A-Z a-z 0-9 _ - .`, so
+  `mcp:files/files.read` names the tool `files.read`. A `.` is a character
+  of the tool's name, never a separator: the namespace and the server
+  segment still hold none. A tool segment holds no `/`, and nothing
+  escapes one. A tool segment outside that set (`mcp:files/search~v2`)
+  stays a parse error. A workflow names an MCP tool by its MCP name, never
+  by the name a model sees: mapping it to a route's function-name rule is
+  the engine's business. The 02 glob rules say a `.` is an ordinary
+  character (`mcp:files/files.*` admits `files.read`), and the `mcp:`
+  pattern of the workflow schema takes the `.` and no longer admits a `/`
+  in the tool segment.
+- 02 §MCP approval and pins says that a name the tool list admits outside
+  that set (`café`, `search~v2`) is not refused: it is approved and pinned
+  like any other, the server keeps its other tools, and approval says
+  plainly, naming the tool, that no workflow can name it.
+- The cases `core/verbs-shape/013-mcp-dotted-tool-valid` and
+  `core/verbs-shape/014-mcp-tool-outside-grammar-refused` pin the reference
+  grammar, and the coverage matrix declares the tool-list case.
+
 ### Changed · a child workflow binds no connection (2026-12-05)
 
 - 10 §connections now says that only the root workflow binds a connection.
