@@ -40,8 +40,10 @@ engine at its next `SPEC_PIN` bump.
   refused at parse. The provider list is owned by the builtin's registry
   row (`canon/builtins.yaml`, a new `model_providers` field of a builtin
   row), and `scripts/canon-projectors.py` projects the schema's pattern
-  from it and checks it. A call past `max:` on the attempt is refused to
-  the agent as a tool error, and nothing is drawn.
+  from it and checks it. `max:` bounds the calls of the attempt whose
+  request is sent (a call refused before its request does not count); a
+  call past it is refused to the agent as a tool error, and nothing is
+  drawn.
 - `draw:` is refused with `NIKA-INFER-006` on a route whose application
   brings an image channel of its own, today `codex` (bytes on the
   session) and `antigravity` (a session folder): at check when the file

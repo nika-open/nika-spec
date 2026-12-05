@@ -1345,10 +1345,13 @@ halftone:
     bytes: the `edit` mode of `nika:image_generate` takes no GIF. A
     reference that is no session path, lies outside `permits.fs.read`, is
     past a limit, or is of another type refuses the call before any
-    request: no file is read past that judgment and nothing is drawn. Each read judged against `permits.fs.read` writes
-    its `permit_checked` frame.
-  - *The bound.* A call past `max:` on the attempt, a repair turn
-    included, is refused, and nothing is drawn. A refused call, and a call
+    request: no file is read past that judgment and nothing is drawn.
+    Each read judged against `permits.fs.read` writes its
+    `permit_checked` frame.
+  - *The bound.* `max:` bounds the calls of the attempt whose request is
+    sent, a repair turn included: a call the provider fails counts, a call
+    refused before its request does not. A call past `max:` is refused,
+    and nothing is drawn. A refused call, and a call
     the provider fails, return a tool error, and the turn goes on: the
     agent may answer without that image. The text of a tool error states
     the rule alone (a reference that is no session path, one outside
