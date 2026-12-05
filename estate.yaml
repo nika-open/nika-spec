@@ -89,7 +89,7 @@ files:
     - "schemas/registries.schema.json"
 - path: "canon/ssot.lock"
   class: generated
-  sha256: bb140829bf94bfad32ccd96f14144966a6c84a36ffb78923e77239f8a2dbd268
+  sha256: 2fd1625622d5ef8a414971e97da872a745339d2b2dd4a26b72117fe3e1b6c43e
   evidence: "single-line canonical JSON carrying generator identity ('ssot-compiler' 0.2.0-sandbox + its own source_sha256), the 27 leaf digests and law_count — no human writes a lock"
   derivation:
     tool: "python3 scripts/ssot-compiler.py (write mode · leaf digests only, digest-dag layer 1, own digest DETACHED per PAA-006)"
@@ -100,7 +100,7 @@ files:
     - "canon/laws-index.json (leaf-hashed)"
 - path: "canon/ssot.lock.sha256"
   class: generated
-  sha256: 484cd48959ad51e66850da44c707c3a2ac52de3373d7e984d565c7349049d40e
+  sha256: 76ba34b9dabe84817d5c89ea9b2b2766d17116abd291323be8671781a61aef29
   evidence: "the lock's own digest, DETACHED into a sidecar per PAA-006 (a file cannot contain its own hash) — written by the compiler alongside the lock"
   derivation:
     tool: "python3 scripts/ssot-compiler.py (write mode · the detached-sidecar emission)"
