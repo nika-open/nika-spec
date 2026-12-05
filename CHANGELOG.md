@@ -16,6 +16,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · a child workflow binds no connection (2026-12-05)
+
+- 10 §connections now says that only the root workflow binds a connection.
+  A child workflow that makes a connection fetch, or calls a remote MCP
+  server bound to a connection, is refused at check with `NIKA-AUTH-012`
+  whatever its own `permits:`, and the run refuses it before the child
+  starts. The finding sits at the child. A child that needs what an account
+  returns receives it from its parent. The `NIKA-AUTH-012` row in 05 and the
+  diagnostics registry say the same. The pair
+  `connections/child-binds-no-connection-refused` and
+  `connections/child-connection-fetch-passes` pins it: the same fetch passes
+  as a root and is refused as a child.
+
 ### Changed · an agent glob that may admit an MCP tool counts beside a `file` credential (2026-12-05)
 
 - The check list of 10 §connections and the `NIKA-AUTH-012` row in 05 named

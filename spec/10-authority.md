@@ -427,6 +427,14 @@ all, `NIKA-AUTH-006` refuses first. The workflow itself names where the key goes
 the workflow uses, with the credential's store and the project file that declares it, for
 example `secret api (env API_TOKEN, ./nika.yaml) → https://api.example.com (X-Api-Token)`.
 
+**A child binds no connection.** Only the root workflow binds one. A child workflow
+([14](./14-composition.md#the-form-normative)) that makes a connection fetch, or calls a remote
+MCP server bound to a connection, is refused at check with `NIKA-AUTH-012` whatever its own
+`permits:`, and the run refuses it before the child starts. The finding sits at the child and
+names the connection, and the server for an MCP call. A child that needs what an account
+returns receives it from its parent, through the parent's task output and the child's
+`inputs:`, so the root's gates still judge where it goes.
+
 **What the key unlocks is private.** A connection fetch arms the lethal trifecta's
 private-data leg, beside `permits.fs.read`: the data an account, a mailbox or a tracker returns
 is private even though the key never enters the flow. It is also untrusted ingress, like every
