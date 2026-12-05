@@ -84,6 +84,16 @@ engine at its next `SPEC_PIN` bump.
   matrix keeps the served tool's runtime contract declared and unqualified
   until the access harness has a seat that calls a served tool.
 
+### Changed · the `codex` image request recognizer is measured (2026-12-05)
+
+- 17 §Harness image requests: the `codex.image_generation` recognizer is
+  now measured on a live seat (codex-acp 1.13.1 with codex-cli 0.174.0),
+  no longer read from the adapter's source alone. One turn that generated
+  one image showed the call titled `Image generation` when it opens, and
+  its end reporting `rawOutput.revisedPrompt` with the image bytes both in
+  `rawOutput.result` and as an ACP image content block. The rule does not
+  change; 17 now cites the measured release.
+
 ### Changed · an MCP tool reference names a dotted tool (2026-12-05)
 
 - 02 §tool references widens the tool segment of an `mcp:` reference to
