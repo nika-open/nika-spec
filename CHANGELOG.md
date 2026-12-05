@@ -43,7 +43,9 @@ engine at its next `SPEC_PIN` bump.
   from it and checks it. `max:` bounds the calls of the attempt whose
   request is sent (a call refused before its request does not count); a
   call past it is refused to the agent as a tool error, and nothing is
-  drawn.
+  drawn. Once the attempt is being stopped, a new call is refused, a call
+  in flight is cut and counts, a paid one keeping its hold charged, and an
+  ask about the tool is refused with a `deny` decision like every ask.
 - `draw:` is refused with `NIKA-INFER-006` on a route whose application
   brings an image channel of its own, today `codex` (bytes on the
   session) and `antigravity` (a session folder): at check when the file
