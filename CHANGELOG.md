@@ -16,6 +16,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · a bound on the references judged (2026-12-05)
+
+- 17 §Session paths judges the first 64 references a call names, each string of at most 1,024 bytes as named; any other is not read and counts in `references_more`, so the three counts add up to the references named.
+
 ### Changed · a second image request record, with references (2026-12-05)
 
 - 17 §Harness image requests adds the `antigravity.generate_image`

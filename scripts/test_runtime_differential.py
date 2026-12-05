@@ -1301,6 +1301,34 @@ class HarnessMediaLaws(TraceDoorCase):
                                   "/work/project")
         self.assertEqual((len(many[0]), many[1], many[2]), (16, 3, 0))
 
+    def test_only_the_references_17_bounds_are_judged_and_the_counts_add_up(self):
+        # 17 §Session paths: the first 64 references, each string of at most 1,024 bytes as
+        # named, are judged; any other is counted in references_more, never outside, and no
+        # path of it is read.
+        reads = []
+
+        def lstat(path):
+            reads.append(path)
+            return "absent"
+
+        paths = [f"r/{n}.png" for n in range(63)] + ["/srv/x.png", "/srv/past.png",
+                                                     "r/past.png", 7]
+        got = request_references(paths, "/work/project", lstat)
+        self.assertEqual((len(got[0]), got[1], got[2]), (16, 47 + 3, 1))
+        self.assertEqual(len(got[0]) + got[1] + got[2], len(paths))
+        self.assertNotIn("/work/project/r/past.png", reads)
+        self.assertEqual(len(reads), 63 * 2)
+        reads.clear()
+        long_named = "a/../" * 205 + "b.png"
+        self.assertEqual(len(long_named.encode("utf-8")), 1030)
+        under = "a/../" * 203 + "b.png"
+        got = request_references([long_named, under], "/work/project", lstat)
+        self.assertEqual(got, (["b.png"], 1, 0))
+        self.assertEqual(len(reads), 203 + 1)
+        wide = "x/../" * 120 + "c" * 400 + ".png"
+        self.assertGreater(len(wide.encode("utf-8")), 512)
+        self.assertEqual(request_references([wide], "/work/project"), (["c" * 400 + ".png"], 0, 0))
+
     def test_lines_and_bytes_judge_the_text_as_17_defines_them(self):
         # 17 §Lines and bytes: a final line feed opens no line, a blank text is verbatim
         # nowhere, and the matched prefix ends on a scalar boundary of the text.
@@ -1386,10 +1414,19 @@ def request_session_path(reference, session, lstat):
     return "/".join(so_far[len(base):]) if inside(so_far) else None
 
 
+REQUEST_JUDGED = 64
+REQUEST_NAMED_BYTES = 1024
+
+
 def request_references(paths, session, lstat=lambda path: "absent"):
-    """The references, references_more and references_outside a list of paths gives."""
+    """The references, references_more and references_outside a list of paths gives: only the
+    first 64, each string of at most 1,024 bytes as named, are judged (17 §Session paths)."""
     listed, more, outside = [], 0, 0
-    for path in paths:
+    for index, path in enumerate(paths):
+        if index >= REQUEST_JUDGED or (isinstance(path, str)
+                                       and len(path.encode("utf-8")) > REQUEST_NAMED_BYTES):
+            more += 1
+            continue
         kept = request_session_path(path, session, lstat)
         if kept is None:
             outside += 1
