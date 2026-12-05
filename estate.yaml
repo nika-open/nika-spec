@@ -389,7 +389,7 @@ patterns:
 - glob: "*"
   class: authored
   match_count: 18
-  aggregate_sha256: e80f080f015e11020db8a6a50c4677cffe60a6f35df2e90ab0192f31fd488262
+  aggregate_sha256: 875574f32167e7dc0d1fb2e4736dea200f99a6cd0cd0414be196f58d6bdf05f3
   evidence: "root prose + config (README · QUICKSTART · GLOSSARY · CONTRIBUTING · CHANGELOG hand-kept per Keep a Changelog · SECURITY · CITATION.cff · CONFORMANT_IMPLEMENTATIONS · PROOFS.md the receipts ledger · LICENSE · REUSE.toml · ruff.toml · .gitignore · .pre-commit-hooks.yaml · .bestpractices.json) — no generation markers; VERSION · llms*.txt · canon.yaml · CODE_OF_CONDUCT.md excepted in files:"
   note: "README · QUICKSTART · GLOSSARY · CONTRIBUTING · CHANGELOG carry the canon-projected count markers — tool-maintained blocks inside authored prose"
 - glob: "**"
