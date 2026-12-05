@@ -11903,8 +11903,9 @@ bounds and the masking below: `prompt_bytes`, `in_sent_prompt`, `verbatim` and
 `matched_prefix_bytes` on the text; the last three on the references.
 
 **Lines and bytes (normative).** A prompt the engine sent is the text of one
-text content block it wrote in a `session/prompt` request on this session (the
-task's prompt, or a repair it sent after): each block is a prompt of its own,
+text content block it wrote in a `session/prompt` request on this session.
+Every such block counts, for instance the task's prompt or a repair it sent
+after, and each block is a prompt of its own,
 never joined to another. Bytes are those of the UTF-8 encoding of the text and
 of the prompt, as decoded from their JSON strings. A line ends at a line feed
 (U+000A) or at the end of the text or the prompt; a line feed that ends the
@@ -11923,7 +11924,10 @@ run of spaces, tabs and carriage returns that ends it.
   `café` against `cafè` holds 3 bytes, not the 4 that their shared lead byte
   would give.
 
-A reader holds `matched_prefix_bytes` to at most `prompt_bytes`.
+The two judgements do not imply each other. `abc` followed by a line feed,
+against the prompt `abc`, is verbatim and holds 3 of its 4 bytes; `A small`,
+against the prompt `A small boat`, holds all its bytes and is not verbatim. A
+reader holds `matched_prefix_bytes` to at most `prompt_bytes`.
 
 **Session paths (normative).** The session directory is the directory the
 engine named as the session's working directory (`cwd`) when it opened the
@@ -11941,12 +11945,14 @@ taken lexically too, and neither it nor anything above it is read.
   session directory nor inside it.
 - *Links.* Each time a component is added and the path so far lies strictly
   inside the session directory, the producer reads that path without
-  following a link (`lstat`, or `AT_SYMLINK_NOFOLLOW`), going down from the
-  session directory, components a later `..` drops included, since the image
-  tool resolves through them. A symbolic link, or a read that fails for any
-  reason but the path's absence (a permission refused, a component that is
-  not a directory, a loop), makes the reference count outside; an absent
-  path is no link.
+  following a link (`lstat`, or `AT_SYMLINK_NOFOLLOW`) on the machine, when
+  the record is written, going down from the session directory, components
+  a later `..` drops included, since the image tool resolves through them.
+  A symbolic link, or a read that fails for any reason but the path's
+  absence (a permission refused, a component that is not a directory, a
+  loop), makes the reference count outside, and no further component of it
+  is read. An absent path is no link, and a file or a directory that is no
+  link leaves the reference as it was.
 - *The result.* The reference is a session path when it never left the
   session directory, no read made it count outside, and its final path lies
   strictly inside the session directory. A session path is written relative

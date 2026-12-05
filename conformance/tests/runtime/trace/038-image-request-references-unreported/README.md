@@ -9,9 +9,12 @@ references, which a reader must not read as "none". A recognizer that reads refe
 finds none in the call would write `[]`, `0` and `0`.
 
 The brief is a whole line of the prompt the engine sent, which ends that line with two
-spaces: trailing whitespace aside, the lines are equal. So `in_sent_prompt` and `verbatim`
-are `true`, and `matched_prefix_bytes` equals `prompt_bytes` (`62`). The row is 033's, its raw
-input not recorded.
+spaces: trailing whitespace aside, the lines are equal, so `verbatim` is `true`. The prompt
+also holds the brief's bytes from that line's start, so `matched_prefix_bytes` equals
+`prompt_bytes` (`62`), and holds them as one contiguous part, so `in_sent_prompt` is `true`.
+The three are judged apart, and none implies another: a brief that ended with a line feed
+the prompt lacks would stay verbatim with one byte less held. The row is 033's, its raw input
+not recorded.
 
 This is an explicitly synthetic additive variant of 033, with the same limits: no seat,
 folder, file or model existed, and these bytes do not show that an engine writes them.

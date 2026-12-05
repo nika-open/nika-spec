@@ -1286,6 +1286,13 @@ class HarnessMediaLaws(TraceDoorCase):
                                     lambda path: "link" if path == "/work/project/style"
                                     else "absent")
         self.assertEqual(linked, (["refs/waves/crest.png"], 0, 8))
+        present = {"/work/project/refs": "dir", "/work/project/refs/a.png": "file",
+                   "/work/project/style": "dir"}
+        found = request_references(["refs/a.png", "/work/project/style/../refs/a.png"],
+                                   "/work/project", lambda path: present.get(path, "absent"))
+        self.assertEqual(found, (["refs/a.png", "refs/a.png"], 0, 0))
+        self.assertEqual(request_references(["/work/project/a.png"], "/work/./x/../project/"),
+                         (["a.png"], 0, 0))
         refused = request_references(["refs/a.png"], "/work/project",
                                      lambda path: "error" if path == "/work/project/refs"
                                      else "absent")
@@ -1306,6 +1313,11 @@ class HarnessMediaLaws(TraceDoorCase):
         self.assertEqual(request_matched_prefix("café", ["cafè"]), 3)
         self.assertEqual(request_matched_prefix("b c", ["a b\nb d"]), 2)
         self.assertEqual(request_matched_prefix("x", ["ax"]), 0)
+        # Neither judgement implies the other.
+        self.assertEqual((request_verbatim("abc\n", ["abc"]),
+                          request_matched_prefix("abc\n", ["abc"])), (True, 3))
+        self.assertEqual((request_verbatim("A small", ["A small boat"]),
+                          request_matched_prefix("A small", ["A small boat"])), (False, 7))
 
 def request_lines(text):
     """17 §Lines and bytes: the lines of a text; a final line feed opens no further line."""
@@ -1348,7 +1360,12 @@ def request_session_path(reference, session, lstat):
     """17 §Session paths: the session path a reference is, or None when it counts outside."""
     if not isinstance(reference, str):
         return None
-    base = [part for part in session.split("/") if part not in ("", ".")]
+    base = []
+    for part in session.split("/"):
+        if part == "..":
+            base = base[:-1]
+        elif part not in ("", "."):
+            base.append(part)
     so_far = [] if reference.startswith("/") else list(base)
 
     def inside(parts):
@@ -1364,7 +1381,7 @@ def request_session_path(reference, session, lstat):
                 return None
             continue
         so_far.append(part)
-        if inside(so_far) and lstat("/" + "/".join(so_far)) != "absent":
+        if inside(so_far) and lstat("/" + "/".join(so_far)) in ("link", "error"):
             return None
     return "/".join(so_far[len(base):]) if inside(so_far) else None
 
