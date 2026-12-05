@@ -134,7 +134,10 @@ rm -rf out                                                                    # 
   model (the pinned local `qwen3.5` qualifies). `launch-campaign-forge`
   does not rehearse at all: its Codex seat over ACP refuses
   `--model mock/echo` (NIKA-1801, exit 3), so `nika check` is its offline
-  proof
+  proof. Neither does `antigravity-image`, the one T1 with setup: its image
+  comes from a signed-in Antigravity seat's own image tool, its check keeps
+  the seat's `harness` hint (Nika has not measured Antigravity's modes), and
+  its envelope `model:` is the seat's cloud model, not a local one
 - every file is a conformance input · `python conformance/runner.py all`
   MUST stay green · one verb per task · snake_case ids · every
   `${{ tasks.X }}` reference at the `with:` boundary (the binding IS the edge)
