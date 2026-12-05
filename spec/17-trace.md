@@ -523,7 +523,11 @@ both outside an item) and `tool_call_id`: two items whose harnesses name the
 same id are two calls, and an id longer than its bound still joins, both frames
 holding the same bounded, masked head. A decision no ask named an id for
 carries none. The join says only that the same call was asked about and
-reported; the decision stays the `permit_checked` frame's.
+reported; the decision stays the `permit_checked` frame's. An ask about the
+tool the engine serves a seat ([02 §Harness images](./02-verbs.md#harness-images--images-normative), `draw:`)
+is answered by the engine and writes no `permit_checked` frame: that tool's
+authority is judged at check, and the call's own record is its `nika.draw`
+record. Its row keeps `asked: true` and joins no decision.
 
 No terminal count closes the rows: nothing in the journal can prove the seat
 reported every call, so a reader names the rows it folded and the count the

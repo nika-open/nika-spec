@@ -22,12 +22,14 @@ engine at its next `SPEC_PIN` bump.
   `agent:` task. A seat that brings no image tool of its own can draw
   through the engine: on each attempt the engine serves the session one MCP
   server with one tool, `draw_image { prompt, size?, references? }`, named
-  in `session/new` over stdio, or over HTTP when the seat advertised it,
-  and given through its own configuration to a seat that reads its servers
-  there. A seat that refuses the server fails the task `NIKA-INFER-001`
-  before the first prompt. Each call runs `nika:image_generate` once on the
-  declared model, `edit` mode when it names references. The engine answers
-  `allow_once` to a permission request about its own tool and changes no
+  in `session/new` as one loopback HTTP server reached with a bearer fresh
+  on each attempt, which no frame, event or diagnostic carries. A seat
+  that does not advertise `mcpCapabilities.http`, or refuses the server,
+  fails the task `NIKA-INFER-001` before the first prompt. Each call runs
+  `nika:image_generate` once on the declared model, `edit` mode when it
+  names references. The engine answers `allow_once` to a permission
+  request about its own tool, writing no `permit_checked` frame for it
+  (17: the row keeps `asked: true` and joins no decision), and changes no
   other answer.
 - `model:` is a literal `<provider>/<model>` with a provider of
   `nika:image_generate`; `max:` is 1 to 4, 1 when absent. Another key,
