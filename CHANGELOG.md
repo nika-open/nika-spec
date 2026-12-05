@@ -16,6 +16,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · the relations' laws hold over reference-free types (2026-12-05)
+
+- 09 §the relations says over which types the laws hold: the types a file
+  can write, none of which is a reference since the name environment is
+  empty. An IR that still carries references owes the laws only where each
+  resolves to a known type. The type core's selftest pins that every
+  `PascalName` is refused. No verdict changes.
+
 ### Changed · a bound on the references judged (2026-12-05)
 
 - 17 §Session paths judges the first 64 references a call names, each

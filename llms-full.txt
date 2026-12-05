@@ -8880,6 +8880,14 @@ gradual type). There is no authorable `Any`: the permissive role is
 `Unknown`'s, and a lattice top has no v1 use case. Contradictions are
 DIAGNOSTICS (refusals), never a type.
 
+The laws hold over the types a file can write, and none of them is a type
+reference: the name environment is empty since the `types:` block was
+retired, so `NIKA-TYPE-001` refuses every `PascalName` before a relation
+sees it. An implementation whose IR still carries references (a second
+evaluator's `ref`, an engine's `Ref`) owes the laws only where every
+reference resolves to a known type; a reference bound to `Unknown`, or to
+nothing, is outside them.
+
 `A ⊑ B` (« every A value is a B value ») is decidable and total ·
 
 - every type `⊑` itself (after normalization) ·

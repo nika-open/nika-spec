@@ -8,6 +8,13 @@ decides the three relations of 09 §the relations:
 - ``subtype``    · A ⊑ B  — a PARTIAL ORDER on known types (reflexive ·
   transitive · antisymmetric · ``Unknown`` comparable only to itself ·
   ``Never`` is bottom).
+
+The laws hold over the types a file can write, none of which is a
+reference: ``parse_type`` refuses every ``PascalName`` (NIKA-TYPE-001)
+with the empty name environment. The ``ref`` form and the ``named``
+argument stay for a caller's own environment, where the laws hold only if
+every reference resolves to a known type (09 §the relations): a reference
+bound to ``Unknown`` is not ⊑ itself.
 - ``consistent`` · A ~ B  — gradual consistency (reflexive · symmetric ·
   NOT transitive · ``Unknown ~ T`` · structural elsewhere).
 - ``assignable`` · A ⊑~ B — consistent subtyping (Siek-Taha): what every

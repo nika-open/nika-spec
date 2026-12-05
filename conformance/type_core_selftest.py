@@ -148,6 +148,8 @@ law("nested unions flatten",
 
 # ── withdrawn + reserved · the R6 group (spec 09 §reserved) ─────────────
 law("money is withdrawn (unknown type name)", refuses("money", "NIKA-TYPE-001"))
+law("no reference reaches a relation (empty name environment)",
+    all(refuses(name, "NIKA-TYPE-001") for name in ("Blob", "User", "Unknown", "Never")))
 law("result/secret withdrawn · artifact reserved-not-implemented",
     all(refuses(r, "NIKA-TYPE-001") for r in ("result", "artifact", "secret")))
 
