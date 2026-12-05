@@ -1,6 +1,6 @@
-# Expected: NIKA-AUTH-012 at CHECK, at the child. The child makes a connection fetch with its own
-# exact host grant, and passes as a root; a child binds no connection, whatever its permits
-# (spec 10 §connections · a child binds no connection).
+# Expected: NIKA-AUTH-012 at CHECK. The finding sits at the child, which makes a connection fetch
+# with its own exact host grant and passes as a root: a child binds no connection, whatever its
+# permits (spec 10 §connections · a child binds no connection).
 nika: conn-child-binds-no-connection-refused
 
 permits:

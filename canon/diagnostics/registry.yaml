@@ -2596,7 +2596,7 @@ diagnostics:
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
     span_required: true
-    teaching: 'add the base host itself to permits.net.http · the workflow names where its key goes'
+    teaching: 'add the base host itself to permits.net.http · the workflow names where its key goes · in a child workflow, call the connection from the root and pass the child the result'
     notes: 'project connections (engine ADR-157, accepted) · category: security_error · transient: false (a refusal, never retried)'
   - id: NIKA-VALUES-001
     status: reserved

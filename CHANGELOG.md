@@ -21,10 +21,12 @@ engine at its next `SPEC_PIN` bump.
 - 10 §connections now says that only the root workflow binds a connection.
   A child workflow that makes a connection fetch, or calls a remote MCP
   server bound to a connection, is refused at check with `NIKA-AUTH-012`
-  whatever its own `permits:`, and the run refuses it before the child
-  starts. The finding sits at the child. A child that needs what an account
-  returns receives it from its parent. The `NIKA-AUTH-012` row in 05 and the
-  diagnostics registry say the same. The pair
+  whatever its own `permits:`, and the run refuses it at admission, before
+  any task runs. The finding sits at the child and names the connection. A
+  child that needs what an account returns receives it from its parent, in
+  the call's `args:`. The `NIKA-AUTH-012` row in 05 and the diagnostics
+  registry say the same, and the registry's repair hint names the child
+  case. The pair
   `connections/child-binds-no-connection-refused` and
   `connections/child-connection-fetch-passes` pins it: the same fetch passes
   as a root and is refused as a child.
