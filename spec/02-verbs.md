@@ -894,7 +894,7 @@ tools:
 Match rules (canonical) ·
 
 - `*` matches any sequence of characters EXCEPT the path separator `/` (so `mcp:browser/*` matches `mcp:browser/navigate` but not `mcp:browser/tab/open`)
-- `**` matches any sequence including `/` (rare · use sparingly)
+- `**` matches any sequence, `/` and the namespace colon included (rare · use sparingly · a bare `**` matches every tool of every namespace)
 - The namespace colon is never crossed by `*` (so `nika:*` never matches an `mcp:` tool)
 - Order matters · later rules override earlier rules
 - Negation via `!` prefix · `tools: ["mcp:browser/*", "!mcp:browser/navigate"]`

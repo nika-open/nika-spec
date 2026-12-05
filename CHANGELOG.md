@@ -18,13 +18,18 @@ engine at its next `SPEC_PIN` bump.
 
 ### Changed · an agent glob that may admit an MCP tool counts beside a `file` credential (2026-12-05)
 
-- 10 §connections and the `NIKA-AUTH-012` row in 05 said the rule that keeps
-  a stdio MCP server away from a `file` credential counts an `agent:` tool
-  entry under `mcp:`. It now counts every entry that may admit an `mcp:`
-  tool, a glob such as `**` or `*:**` included, as the run-side paragraph of
-  10 already said. A workflow whose agent holds such a glob in a project
-  with a `file` credential is now refused at check. The case
-  `connections/agent-glob-beside-file-credential-refused` pins it.
+- The check list of 10 §connections and the `NIKA-AUTH-012` row in 05 named
+  an `agent:` tool entry under `mcp:` among the ways to start a stdio MCP
+  server beside a `file` credential, while the paragraph of 10 that tells
+  stdio and remote servers apart already counted any glob that may admit a
+  stdio server's tool. Both now say the same: an `agent:` whose whitelist,
+  read with the 02 matcher, may admit an `mcp:` tool counts, `**` included.
+  That paragraph now also says how it fails closed: a named server counts
+  unless the registry names it as remote, and a glob over the server name
+  counts whatever the registry holds. 02 says `**` crosses the namespace
+  colon. The diagnostics registry and `canon.yaml` carry the 05 wording, and
+  the case `connections/agent-glob-beside-file-credential-refused` pins the
+  refusal.
 
 ### Changed · the relations' laws hold over reference-free types (2026-12-05)
 
