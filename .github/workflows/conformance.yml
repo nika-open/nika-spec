@@ -155,6 +155,7 @@ jobs:
       - name: Projection gates · in-repo canon markers + pack manifest + llms files
         run: |
           python scripts/canon-projectors.py --check
+          python scripts/tests/test_canon_projectors.py
           python scripts/showcase-projector.py --check
           python scripts/tests/test_showcase_projector.py
           python scripts/llms-projector.py --check

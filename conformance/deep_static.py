@@ -38,6 +38,12 @@
 #                 own loop) refuses the field, protocol: acp (a seat)
 #                 refuses a source: url entry · an undeclared protocol
 #                 resolves at launch and is judged at run
+#   AGENT-DRAW-ROUTE  an agent's images.draw on a declared route whose
+#                 application brings an image channel of its own (02-verbs
+#                 §Harness images · NIKA-INFER-006): run.access.via codex
+#                 (image bytes on the session) or antigravity (a session
+#                 folder) · one image path per seat · an undeclared route
+#                 resolves at launch and is judged at run
 #   AGENT-SKILLS  agent.skills: paths resolve at compose time
 #                 (02-verbs §Agent Skills · check≡run) · a missing /
 #                 unreadable / templated / glob path is NIKA-AGENT-003 ·
@@ -1520,6 +1526,40 @@ def run_entropy_clock_errors(doc: dict, tasks: list) -> list[dict]:
     return errs
 
 
+# 02 §Harness images · the routes whose application brings an image channel of
+# its own, as the reference engine's route registry names them today: image
+# bytes on the session (codex) and a session folder (antigravity).
+_NATIVE_IMAGE_ROUTES = {"codex": "image bytes on the session",
+                        "antigravity": "a session folder"}
+
+
+def agent_draw_route_errors(doc: dict, tasks: list) -> list[dict]:
+    """02 §Harness images · `draw:` serves a seat that brings no image channel
+    of its own. On a route whose application brings one, a draw would open a
+    second image path beside it, so the task is refused: at check when the
+    file declares run.access.via, before the first prompt otherwise (judged at
+    run, never here). The route cannot carry the request as written
+    (NIKA-INFER-006, never transient)."""
+    run = doc.get("run")
+    access = run.get("access") if isinstance(run, dict) else None
+    via = access.get("via") if isinstance(access, dict) else None
+    channel = _NATIVE_IMAGE_ROUTES.get(via) if isinstance(via, str) else None
+    if channel is None:
+        return []
+    errs: list[dict] = []
+    for tid, t in tasks:
+        agent = t.get("agent")
+        if isinstance(agent, dict) and _agent_images_draw(agent) is not None:
+            errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' declares images.draw on the {via} route, "
+                                   f"whose application brings {channel} of its own · one "
+                                   "image path per seat · drop draw: and keep images: to "
+                                   "take that channel's images, or run the task on a seat "
+                                   "with no image channel (02 §Harness images)"})
+    return errs
+
+
 def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
     """02 §Reference images · an agent's vision: rides a seat only. The
     file shows the route only when it declares run.access.protocol (01
@@ -2005,6 +2045,10 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
     # AGENT-VISION-ROUTE · 02-verbs §Reference images · a declared
     # route that cannot carry an agent's vision: (NIKA-INFER-006)
     errs.extend(agent_vision_route_errors(doc, tasks))
+
+    # AGENT-DRAW-ROUTE · 02-verbs §Harness images · a declared route whose
+    # application brings an image channel of its own refuses draw: (NIKA-INFER-006)
+    errs.extend(agent_draw_route_errors(doc, tasks))
 
     # AGENT-SKILLS · 02-verbs §Agent Skills · check≡run
     # NIKA-AGENT-003 missing/unreadable/templated/glob · NIKA-AGENT-004 invalid

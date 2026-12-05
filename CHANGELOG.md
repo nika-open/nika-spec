@@ -32,21 +32,38 @@ engine at its next `SPEC_PIN` bump.
 - `model:` is a literal `<provider>/<model>` with a provider of
   `nika:image_generate`; `max:` is 1 to 4, 1 when absent. Another key,
   another provider, a templated model and a `max:` outside that range are
-  refused at parse. A call past `max:` on the attempt is refused to the
-  agent as a tool error, and nothing is drawn.
+  refused at parse. The provider list is owned by the builtin's registry
+  row (`canon/builtins.yaml`, a new `model_providers` field of a builtin
+  row), and `scripts/canon-projectors.py` projects the schema's pattern
+  from it and checks it. A call past `max:` on the attempt is refused to
+  the agent as a tool error, and nothing is drawn.
+- `draw:` is refused with `NIKA-INFER-006` on a route whose application
+  brings an image channel of its own, today `codex` (bytes on the
+  session) and `antigravity` (a session folder): at check when the file
+  declares `run.access.via`, before the first prompt otherwise. 05 and the
+  diagnostics registry widen `NIKA-INFER-006` to say so.
+- `check` prices a draw as an `invoke:` of `nika:image_generate`: `max:`
+  images at the model's per-image quote, in the estimate and in
+  `paid_ready`. At run each call is admitted under a hold against
+  `--max-cost-usd` and settled at its metered cost; a call the remaining
+  ceiling cannot admit is refused to the agent as a tool error, never
+  drawn, and recorded. Under a ceiling, a draw whose model reads unpriced
+  and is not `local` refuses the run before any task runs.
+- The text of every tool error the draw tool returns states the rule
+  alone, never a path the agent named or the engine resolved.
 - References are judged as session paths and against `permits.fs.read`,
   each judged read writing its `permit_checked` frame, then read under the
   limits of §Reference images. A refused reference refuses the call, and
   the turn goes on.
 - A drawn image is delivered when the engine answers its call: `images`
-  keeps delivery order, before the images of the session folder, and the
-  bound of a `save:` counts them all. The engine writes no file but a
+  keeps delivery order with any image the seat sends, and the bound of a
+  `save:` counts them all. The engine writes no file but a
   `save:`.
 - 10 adds `images.draw` to the `tools` effect, `nika:image_generate`:
   `permits.tools` admits that id, or the task is refused at check
   (`NIKA-AUTH-006` · `NIKA-SEC-004`). A drawn image is a metered call of
   the builtin, which the run's ceiling counts; `check` estimates a draw as
-  `max:` images at the model's catalog price.
+  `max:` images at the model's per-image quote.
 - 17 adds the recognizer `nika.draw`, whose record is the engine's own and
   whose text is the prompt the engine sent the image model. Its record
   schema is `nika/harness-image-request-observation@3`, with `source:
@@ -59,9 +76,9 @@ engine at its next `SPEC_PIN` bump.
   its call, drawn or refused, whether or not the seat reports a row, and
   its `references` are `null` when the call names none.
 - The workflow schema adds `draw` under `images`. New static fixtures cover
-  a valid draw, the parse refusals, an absent `permits:` block, a
-  `permits.tools` that does not admit `nika:image_generate`, and a glob
-  that does. Synthetic trace journals `039` to `042` cover one drawn image,
+  a valid draw, the parse refusals, a draw on `codex` and on
+  `antigravity`, an absent `permits:` block, a `permits.tools` that does
+  not admit `nika:image_generate`, and a glob that does. Synthetic trace journals `039` to `042` cover one drawn image,
   a call past `max:`, a reference outside the session directory, and a
   seat that refuses the server; no engine wrote them, and the coverage
   matrix keeps the served tool's runtime contract declared and unqualified

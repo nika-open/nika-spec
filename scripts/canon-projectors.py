@@ -7,6 +7,9 @@
 # 2026-06-10 · multi-target):
 #
 #   TARGET 0 · this repo    <!-- canon:KEY -->N<!-- /canon --> markers in *.md
+#   TARGET 0b · this repo   schemas/workflow.schema.json · the images.draw model
+#                           pattern, from nika:image_generate's model_providers
+#                           (canon/builtins.yaml · its registry row owns the list)
 #   TARGET 1 · nika-docs   snippets/_canon.mdx       (Mintlify · import { CANON })
 #   TARGET 2 · nika.sh     src/canon.generated.ts    (website · import { CANON })
 #
@@ -35,6 +38,7 @@
 # Exit codes · 0 in-sync/written · 1 drift (--check) · 2 environment or
 # intra-canon error (counts != len(items) · unknown marker key · bad schema).
 
+import json
 import os
 import re
 import sys
@@ -428,6 +432,59 @@ def render_ts(f: dict) -> str:
     )
 
 
+SCHEMA_PATH = SPEC_ROOT / "schemas" / "workflow.schema.json"
+BUILTINS_PATH = SPEC_ROOT / "canon" / "builtins.yaml"
+DRAW_BUILTIN = "nika:image_generate"
+# The pointer of the one schema node this target owns (02 §Harness images · draw:).
+DRAW_MODEL_PATH = ("$defs", "agent", "properties", "images", "properties", "draw",
+                   "properties", "model", "pattern")
+
+
+def draw_model_pattern() -> str:
+    """The draw model pattern: a literal `<provider>/<name>` whose provider is one
+    nika:image_generate takes, as its registry row lists them, and no `${{ }}`."""
+    rows = (yaml.safe_load(BUILTINS_PATH.read_text()) or {}).get("builtins") or []
+    row = next((r for r in rows if isinstance(r, dict) and r.get("id") == DRAW_BUILTIN), None)
+    providers = row.get("model_providers") if row else None
+    if not isinstance(providers, list) or not providers \
+            or not all(isinstance(p, str) and re.fullmatch(r"[a-z][a-z0-9]*", p) for p in providers):
+        print(f"canon-projectors · {DRAW_BUILTIN} has no model_providers list in "
+              "canon/builtins.yaml", file=sys.stderr)
+        sys.exit(2)
+    return "^(" + "|".join(providers) + ")/[^\\s$]+$"
+
+
+def project_schema(write: bool) -> bool:
+    """TARGET 0b · rewrite (or check) the draw model pattern of the workflow schema.
+
+    The schema is authored JSON whose layout no dump reproduces, so the one value
+    is replaced in place, as its JSON string. Returns True when drift was found.
+    """
+    text = SCHEMA_PATH.read_text()
+    node = json.loads(text)
+    for key in DRAW_MODEL_PATH:
+        if not isinstance(node, dict) or key not in node:
+            print("canon-projectors · schemas/workflow.schema.json has no images.draw "
+                  "model pattern · restore the node before projecting", file=sys.stderr)
+            sys.exit(2)
+        node = node[key]
+    expected = draw_model_pattern()
+    if node == expected:
+        return False
+    old, new = json.dumps(node), json.dumps(expected)
+    if text.count(f'"pattern": {old}') != 1:
+        print("canon-projectors · the draw model pattern is not one unique value in "
+              "schemas/workflow.schema.json", file=sys.stderr)
+        sys.exit(2)
+    if write:
+        SCHEMA_PATH.write_text(text.replace(f'"pattern": {old}', f'"pattern": {new}'))
+        print(f"✓ reprojected schemas/workflow.schema.json · draw model {node!r} → {expected!r}")
+    else:
+        print(f"canon-projectors · DRIFT · schemas/workflow.schema.json · draw model "
+              f"{node!r} → {expected!r}", file=sys.stderr)
+    return True
+
+
 def main() -> int:
     mode = sys.argv[1] if len(sys.argv) > 1 else "--check"
     if mode not in ("--write", "--check"):
@@ -449,6 +506,10 @@ def main() -> int:
     drift = project_repo_markers(canon, write=(mode == "--write"))
     if not drift and mode == "--check":
         print("✓ repo markers in sync (TARGET 0)")
+    schema_drift = project_schema(write=(mode == "--write"))
+    if not schema_drift and mode == "--check":
+        print("✓ schema draw model pattern in sync (TARGET 0b)")
+    drift = drift or schema_drift
 
     if not targets:
         print("canon-projectors · no sibling targets found · external projection skipped")

@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# The codex application sends image bytes on the session: a draw would open a second image
+# path beside it. The file shows the route, so the refusal comes at check.
+nika: drawn-banner-on-codex
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  fs: { write: ["./out/**"] }
+  tools: ["nika:image_generate"]
+tasks:
+  banner:
+    agent:
+      prompt: "Draw a release banner"
+      images:
+        draw: { model: "openai/gpt-image-2" }
+        save: "./out/banner.png"

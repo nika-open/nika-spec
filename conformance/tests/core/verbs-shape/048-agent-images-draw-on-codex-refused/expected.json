@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-006",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Harness images · draw: · the codex route's application brings an image channel of its own (image bytes on the session) · one image path per seat · a run that declares run.access.via: codex is refused at check (NIKA-INFER-006, never transient), before the session opens."
+}
