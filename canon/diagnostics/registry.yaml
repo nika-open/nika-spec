@@ -2589,14 +2589,14 @@ diagnostics:
     introduced_in: C2
     namespace: AUTH
     plane: check
-    condition: 'a connection fetch, or a call to a remote MCP server bound to a connection, made by a child workflow, whatever its permits, or made by a root workflow whose permits.net.http has no entry equal to the connection''s base host after the WHATWG host normalisation — the bare * entry does not count, and with no permits: block at all NIKA-AUTH-006 refuses first · or a workflow that reaches a connection''s credential store itself: a secrets: entry naming the store of any of the project''s connections, a permits.env name equal to a connection''s env key (the root workflow and its children), or a permits.fs.read/permits.fs.write grant that covers a connection''s file credential (a ~/ or $HOME/ grant judged with the operator''s home, paths compared case-insensitively, the credential''s canonical path and its macOS /private alias both judged), or a task that starts a stdio MCP server (mcp:<server>/<tool>, or an agent: whose tool whitelist, read with the 02 matcher, may admit an mcp: tool, ** included) while the project declares a file credential, bound or not, or an exec: whose jail prefix is /proc, an ancestor of it or a folder under it while a connection reads the environment, at check by spelling and by file identity for a file read at compose time (a { file: }, a skill), and at run by file identity against the union of the stores of every nika.yaml above each root the run uses, on every surface that runs or rehearses a workflow (a declared file secret, its open handle included, a builtin read or write, a credential store copied into a rehearsal, an exec: whose jail would bind a credential file or, while a connection reads the environment, /proc, a stdio MCP server started beside a file credential, a process environment at any environ path under /proc/ while a connection reads the environment), or an agent: seated on a harness in a run that binds a connection whose credential is a file'
+    condition: 'a connection fetch, or a call to a remote MCP server bound to a connection, made by a child workflow, whatever its permits, or made by a root workflow whose permits.net.http has no entry equal to the connection''s base host after the WHATWG host normalisation — the bare * entry does not count, and with no permits: block at all NIKA-AUTH-006 refuses first · or a workflow that reaches a connection''s credential store itself: a secrets: entry naming the store of any of the project''s connections, a permits.env name equal to a connection''s env key (the root workflow and its children), or a permits.fs.read/permits.fs.write grant that covers a connection''s file credential (a ~/ or $HOME/ grant judged with the operator''s home, paths compared case-insensitively, the credential''s canonical path and its macOS /private alias both judged), or a task that starts a stdio MCP server (mcp:<server>/<tool>, or an agent: whose tool whitelist, read with the 02 matcher, may admit an mcp: tool, ** included) while the project declares a file credential, bound or not, or an exec: whose jail prefix is /proc, an ancestor of it or a folder under it while a connection reads the environment, at check by spelling and by file identity for a file read at compose time (a { file: }, a skill), and at run by file identity against the union of the stores of every nika.yaml above each root the run uses, on every surface that runs or rehearses a workflow (a declared file secret, its open handle included, a builtin read or write, a credential store copied into a rehearsal, an exec: whose jail would bind a credential file or, while a connection reads the environment, /proc, a stdio MCP server started beside a file credential, a process environment at any environ path under /proc/ while a connection reads the environment), or an agent: seated on a harness in a run that binds a connection whose credential is a file · or a permits.fs.write grant whose folder is the engine''s own folder in the operator''s home (~/.nika), holds it, or lies inside it, at check and again at run, where the folder a symbolic link at ~/.nika names counts as ~/.nika too, and while that link names its folder through a further link every write grant is refused'
     outcome_class: failure
     cause: security_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
     span_required: true
-    teaching: 'add the base host itself to permits.net.http · the workflow names where its key goes · in a child workflow, call the connection from the root and pass the child the result'
+    teaching: 'add the base host itself to permits.net.http · the workflow names where its key goes · in a child workflow, call the connection from the root and pass the child the result · a workflow never writes the engine''s own folder: grant a narrower folder'
     notes: 'project connections (engine ADR-157, accepted) · category: security_error · transient: false (a refusal, never retried)'
   - id: NIKA-VALUES-001
     status: reserved
@@ -2705,14 +2705,14 @@ diagnostics:
     introduced_in: C2
     namespace: MCP
     plane: run
-    condition: 'the OS sandbox refused the MCP server spawn (fail closed)'
+    condition: 'the OS sandbox refused the MCP server spawn (fail closed) · or a stdio MCP server whose project folder is the engine''s own folder in the operator''s home (~/.nika), holds it, or lies inside it, which is not started · while a symbolic link at ~/.nika names its folder through a further link, no stdio MCP server is started'
     outcome_class: failure
     cause: process_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/process_error.schema.json
     span_required: true
-    teaching: 'the sandbox is doing its job — declare the boundary the server needs (permits) or run it outside the confined lane deliberately.'
+    teaching: 'the sandbox is doing its job — declare the boundary the server needs (permits) or run it outside the confined lane deliberately · a stdio MCP server never starts from the engine''s own folder, from a folder inside it or from one that holds it: keep the project in a folder of its own.'
     notes: 'r3-registry (2026-07-30) · category: process_error · transient: false · minted engine-side first (nika-mcp/src/pin.rs) and hoisted to the SSOT.'
   - id: NIKA-MCP-006
     status: reserved
@@ -2721,14 +2721,14 @@ diagnostics:
     introduced_in: C2
     namespace: MCP
     plane: run
-    condition: 'a run named an MCP tool the operator never approved — its server is declared but was never approved, or the tool is outside the set it was approved with; refused before the server is started or reached (the approved-only law · fail closed)'
+    condition: 'a run named an MCP tool the operator never approved, or whose approval is no longer on record — its server is declared but was never approved, or the tool is outside the set it was approved with, or the record no longer matches: nika mcp approve <server> records, in the engine''s own folder in the operator''s home (one record per project root, owner-only), the server''s entries in .nika/mcp_servers.json and .nika/mcp_pins.json, the rest of both files, and each file as it left it, and a run calls a server''s tool only while all of these still match; a change to the server''s entry refuses that server, and any other change to either file, or to the file itself (replaced, linked elsewhere, given another hard link), refuses every server, as does a record folder that cannot be read; refused before any process starts or any request leaves, and the server''s tools are not offered (the approved-only law · fail closed)'
     outcome_class: failure
     cause: security_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
     span_required: true
-    teaching: 'a run never pins on first contact — read the server''s tools, then approve them deliberately (again, when the server now serves the tool).'
+    teaching: 'a run never pins on first contact — read the server''s tools, then approve them deliberately (again, when the server now serves the tool) · a project approved before the record existed approves each server once more.'
     notes: 'remote MCP servers (2026-12-04) · category: security_error · transient: false (a refusal, never retried) · minted engine-side first (the pin law) and hoisted to the SSOT · normative in 05 (02 §MCP approval and pins), binding a remote server as it binds a stdio one · law_ids empty until the freeze batch.'
   - id: NIKA-MCP-007
     status: reserved

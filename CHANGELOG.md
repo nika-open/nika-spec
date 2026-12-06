@@ -16,6 +16,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · the engine's own folder and the approval record (2026-12-06)
+
+- 10 gains [the engine's own folder](./spec/10-authority.md#the-engines-own-folder-normative):
+  no workflow writes `~/.nika`. A `permits.fs.write` grant whose folder is
+  `~/.nika`, holds it, or lies inside it is refused with `NIKA-AUTH-012`, at
+  check and again at run, where the folder a symbolic link at `~/.nika` names
+  counts as `~/.nika` too; while that link names its folder through a further
+  link, every write grant is refused. A stdio MCP server whose project folder
+  is `~/.nika`, holds it, or lies inside it is not started (`NIKA-MCP-005`),
+  and none is started while that link names its folder through a further
+  link.
+- 02 §MCP approval and pins: approval is also kept on record in that folder,
+  one record per project root that only its owner can read or write.
+  `nika mcp approve <server>` records the server's entries in `.nika/mcp_servers.json` and
+  `.nika/mcp_pins.json`, the rest of both files, and each file as it left it.
+  A run calls a server's tool only while all of these still match. A change
+  to the server's entry refuses that server; any other change to either
+  file, or to the file itself, refuses every server, and so does a record
+  folder that cannot be read (`NIKA-MCP-006`, before any process starts or
+  any request leaves). A project approved before the record existed approves
+  each server once more.
+- The `NIKA-AUTH-012` and `NIKA-MCP-006` rows in 05 say the same, as do
+  the diagnostics registry's rows for these two codes and for
+  `NIKA-MCP-005`, each with its repair hint; `canon.yaml` and the SSOT lock
+  are emitted from the registry. The coverage matrix declares the three
+  cases, which need an engine.
+
 ### Changed · the `codex` image request recognizer is measured (2026-12-05)
 
 - 17 §Harness image requests: the `codex.image_generation` recognizer is

@@ -571,6 +571,20 @@ taint would have protected. A `secrets.<name>` an author writes into the same fe
 `headers:` keeps every rule of
 [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification).
 
+## The engine's own folder (normative)
+
+The engine keeps its own records in a folder in the operator's home, `~/.nika`, the approval
+record of [02 §MCP approval and pins](./02-verbs.md#mcp-approval-and-pins-normative) among them.
+No workflow writes it.
+
+- A `permits.fs.write` grant whose folder is `~/.nika`, holds it, or lies inside it is refused
+  with `NIKA-AUTH-012`, at check and again at run. At run, the folder that a symbolic link at
+  `~/.nika` names counts as `~/.nika` too. While that link names its folder through a further
+  link, every write grant is refused. The remedy is a narrower grant.
+- A stdio MCP server whose project folder is `~/.nika`, holds it, or lies inside it is not
+  started (`NIKA-MCP-005`). While a symbolic link at `~/.nika` names its folder through a further
+  link, no stdio MCP server is started.
+
 ## The permit-parameterization taint (normative)
 
 The fit above proves `Required ⊆ Declared` on **categories**; it says
