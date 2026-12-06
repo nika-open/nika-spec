@@ -353,7 +353,13 @@ read; `mime_type`, the type read from the bytes (`image/png` ·
 `image/jpeg` · `image/gif` · `image/webp`); and `received_bytes` and
 `received_sha256`, the size and the digest of the bytes the image model's
 provider returned. One key is its own: `model`, the declared
-`<provider>/<model>` that drew it.
+`<provider>/<model>` that drew it. Its observation is
+`nika/harness-image-observation@2`, the only version whose `source` may be
+`engine_draw` and that holds `model`; every other observation stays
+`nika/harness-image-observation@1`, and a `@1` observation that names
+`engine_draw` or holds `model` is malformed. A draw's metered spend is not
+on its observation: it joins the task's spend on the task's terminal
+frame.
 
 A task terminal (completed, failed or skipped) carries `harness_media_count`,
 closing the image sequence of that observation leg; it carries no aggregate of
@@ -619,7 +625,9 @@ output a call reports decides its text and its references.
 later: a `@1` record that names either is malformed. `nika.draw` reads the
 call's `references` argument as its references, judged as below; its
 record exists only in `@3`, the only schema whose `source` may be
-`engine_served`: a `@1` or `@2` record that names either is malformed.
+`engine_served` and that holds `request_sent`: a `@1` or `@2` record that
+names either is malformed, and so is a `@3` record of another recognizer
+or source.
 
 **When a record is written.** Right after its call's row: when the call
 reaches a final status, or when the turn that left it open ends. A call with
@@ -630,18 +638,19 @@ row for that call.
 
 **The record.** Each frame carries `task`, `attempt`, optional `iteration`,
 and `harness_image_request`: one compact JSON object, serialized as JSON text,
-with exactly these keys, in any order. A producer writes
-`nika/harness-image-request-observation@3` and all fifteen keys; `@3` holds
-the keys of `@2` and admits `nika.draw` and `engine_served`. A reader also
-accepts `@2`, and `nika/harness-image-request-observation@1`, which holds
-the first ten keys alone; it reads the last five as unknown, never as
-`false` or zero. No
+with exactly these keys, in any order. A producer writes a record a harness
+reported as `nika/harness-image-request-observation@2` with the fifteen keys
+of the table but `request_sent`, and a `nika.draw` record as `@3`, the keys
+of `@2` and `request_sent`, sixteen. A reader accepts all three, and
+`nika/harness-image-request-observation@1`, which holds the first ten keys
+alone; it reads the five keys `@1` lacks as unknown, never as `false` or
+zero. No
 key is ever `null` but `prompt_bytes`, `matched_prefix_bytes`, `references`,
 `references_more` and `references_outside`, each where its row says.
 
 | Key | Meaning |
 |---|---|
-| `schema` | `nika/harness-image-request-observation@3` (`@2`, `@1`: an earlier producer's) |
+| `schema` | `nika/harness-image-request-observation@2` for a record a harness reported (`@1`: an earlier producer's); `@3` for `nika.draw` |
 | `source` | `harness_reported`; `engine_served` for `nika.draw` |
 | `tool_call_id` | the call's id, under the receive bound and the id rule of [§Harness tool-call observations](#harness-tool-call-observations-additive): its row's. For `nika.draw`, the id the engine gives the call it serves: `nika-draw-<n>`, *n* counting the attempt's calls of its tool from 1 |
 | `recognizer` | the recognizer above |
@@ -651,6 +660,7 @@ key is ever `null` but `prompt_bytes`, `matched_prefix_bytes`, `references`,
 | `prompt_cut` | `true` when the receive bound left bytes of the text out |
 | `in_sent_prompt` | `true` when the whole text, as the harness sent it, appears byte for byte as one contiguous part of a prompt the engine sent on this session; `false` otherwise, and when the call reported none |
 | `status` | the call's last status, its row's. For `nika.draw`: `completed` when the image was drawn, `failed` when the call was refused or the provider failed |
+| `request_sent` | `nika.draw` only (`@3`): `true` when the call's request was sent to the image model, the call then counting against `max:` (drawn, failed by the provider, or cut by the attempt's stop); `false` when the call was refused before its request |
 | `verbatim` | `true` when the text is verbatim in a prompt the engine sent on this session, whole lines of it (below); `false` otherwise, and when the call reported none. It never says that the text was the image prompt a workflow meant |
 | `matched_prefix_bytes` | the size in bytes of the longest prefix of the text that a prompt the engine sent on this session holds from the start of one of its lines (below); `0` when none does; `null` when the call reported none |
 | `references` | the judged reference images the call names that lie in the session directory, each as its session path (below), at most 16, in the order the call names them; `[]` when it names none there; `null` when its recognizer reads no references, or its raw input holds no `ImagePaths` list (for `nika.draw`: the call names no `references` argument) |
@@ -728,7 +738,11 @@ taken lexically too, and neither it nor anything above it is read.
   the number of references the call names.
 
 The producer reads nothing else of a reference: it never opens, reads or
-follows one.
+follows one. A `nika.draw` call is not this producer's reading: the
+engine reads the references of a call it serves under
+[02 §Harness images](./02-verbs.md#harness-images--images-normative), each
+read judged against `permits.fs.read` and written as its `permit_checked`
+frame.
 
 **Bounds and masking (normative).** In this order:
 

@@ -20,8 +20,8 @@ spec.loader.exec_module(projectors)
 
 
 def registry_providers() -> list[str]:
-    rows = yaml.safe_load((ROOT / "canon/builtins.yaml").read_text())["builtins"]
-    return next(r for r in rows if r["id"] == "nika:image_generate")["model_providers"]
+    lists = yaml.safe_load((ROOT / "canon/model-providers.yaml").read_text())["model_providers"]
+    return lists["nika:image_generate"]
 
 
 def schema_pattern(path: Path) -> str:
@@ -65,12 +65,9 @@ class DrawModelPatternTests(unittest.TestCase):
 
     def test_a_row_without_the_list_refuses_to_project(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp) / "builtins.yaml"
-            rows = yaml.safe_load((ROOT / "canon/builtins.yaml").read_text())
-            for row in rows["builtins"]:
-                row.pop("model_providers", None)
-            path.write_text(yaml.safe_dump(rows))
-            with patch.object(projectors, "BUILTINS_PATH", path), \
+            path = Path(tmp) / "model-providers.yaml"
+            path.write_text(yaml.safe_dump({"model_providers": {"nika:other": ["mock"]}}))
+            with patch.object(projectors, "PROVIDERS_PATH", path), \
                     contextlib.redirect_stderr(io.StringIO()), \
                     self.assertRaises(SystemExit) as stop:
                 projectors.draw_model_pattern()

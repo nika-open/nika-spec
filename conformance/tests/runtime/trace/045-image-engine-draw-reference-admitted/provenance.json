@@ -1,0 +1,71 @@
+{
+  "construction": "synthetic additive journal variant; NOT an engine-produced seat run",
+  "base_fixture": "conformance/tests/runtime/trace/033-image-session-folder",
+  "base_spec_commit": "e020459b44dd731b4105a5fe6502a562eb6daff3",
+  "source_trace_sha256": "6d98f60832b0e848b024c3d86b8960ee49a8515ca1ac23ece297ea15db4f0776",
+  "mutations": [
+    "workflow_started: permits_json grants tools nika:image_generate",
+    "think: task_started names the claude-code seat; 033's row, request record, folder read and folder image removed",
+    "agent_session_opened: a synthetic session id",
+    "agent_image_request_observed: a nika/harness-image-request-observation@3 record with request_sent with request_sent, recognizer nika.draw, source engine_served, call nika-draw-1, status completed, no references argument; in_sent_prompt, verbatim and matched_prefix_bytes judged against inputs.sent_prompts",
+    "agent_image_observed: a nika/harness-image-observation@2, source engine_draw, the call's id, model mock/mock-image-1, the PNG of image_bytes, saved at ./out/banner.png",
+    "task_completed: one image in .output.images, harness_media_count 1",
+    "workflow_completed: unpriced_calls 2 (the turn and the draw)",
+    "workflow_started: permits_json fs.read [\"./refs/**\"]",
+    "permit_checked: the read's decision on the reference, plane fs, decision allow",
+    "recompute SHA-256 previous-line links"
+  ],
+  "kept_from_golden": "every other field and line of 033 outside its think task, its chain links aside, with golden001's hashes and the think terminal's token count and unpriced mark",
+  "image_bytes": {
+    "hex": "89504e470d0a1a0a0000000d49484452000000010000000108000000003a7e9b550000000a4944415478da6368000000820081da45083b0000000049454e44ae426082",
+    "size": 67,
+    "sha256": "e124007e0371a272f11e7fbc2414aff5a1095f3a46ad29771ea1bf3f8a5b07ca",
+    "form": "a complete PNG, 1 by 1, one 8-bit grey sample: signature, IHDR, one zlib IDAT, IEND, each chunk with its CRC",
+    "decoded_by": "Pillow and macOS sips read it as a 1 by 1 PNG, one grey sample of 128"
+  },
+  "receipt_bytes": "received_bytes and received_sha256 are those of image_bytes; the session ids, call ids, prompts and paths are synthetic; no seat, MCP server, provider or file existed",
+  "blob": "synthetic locator; NO blob bundled or storage performed; availability and decoding NOT asserted",
+  "trace_sha256": "8fc9479e3f9767811992d6f1b8ccff24f6c6b8d7623e5776c2c068525d0530ae",
+  "engine": {
+    "version": "nika 0.126.1 (26662fda8)",
+    "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
+    "released": true,
+    "build": "the published 0.126.1 release binary, run directly (not through a channel wrapper); it predates the @3 request record and the engine_draw source and walks them as opaque frames"
+  },
+  "derived_by": {
+    "verify": {
+      "argv": [
+        "nika",
+        "trace",
+        "verify",
+        "trace.ndjson",
+        "--json",
+        "--color",
+        "never"
+      ],
+      "exit": 0,
+      "stdout_sha256": "f09b4bf9398f515fdd44ed47f7144d1bfa7d07e27f16b0b359c04a9d1021f7ec",
+      "verdict": "clean",
+      "events": 14,
+      "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"
+    }
+  },
+  "native_verify": "RUN once: the chain verdict only; the receipts are judged by the reader of expected-verify.json, the request records by the offline test that recomputes their judgements from inputs, and no engine wrote them",
+  "durable_proof": "this record is one run of one build, no more; what re-proves it durably is the engine's conformance test, which re-verifies these bytes and runs this reader on every engine change once the engine's spec pin includes them",
+  "inputs": {
+    "session_directory": "/work/project",
+    "sent_prompts": [
+      "Draw one image with the draw_image tool.\nA small red paper boat on calm blue water, soft morning light.\n"
+    ],
+    "draw": {
+      "model": "mock/mock-image-1",
+      "max": 1,
+      "save": "./out/banner.png"
+    },
+    "references": {
+      "nika-draw-1": [
+        "refs/palette.png"
+      ]
+    }
+  }
+}

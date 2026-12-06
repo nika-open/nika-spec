@@ -8,7 +8,7 @@
 #
 #   TARGET 0 · this repo    <!-- canon:KEY -->N<!-- /canon --> markers in *.md
 #   TARGET 0b · this repo   schemas/workflow.schema.json · the images.draw model
-#                           pattern, from nika:image_generate's model_providers
+#                           pattern, from canon/model-providers.yaml
 #                           (canon/builtins.yaml · its registry row owns the list)
 #   TARGET 1 · nika-docs   snippets/_canon.mdx       (Mintlify · import { CANON })
 #   TARGET 2 · nika.sh     src/canon.generated.ts    (website · import { CANON })
@@ -433,7 +433,7 @@ def render_ts(f: dict) -> str:
 
 
 SCHEMA_PATH = SPEC_ROOT / "schemas" / "workflow.schema.json"
-BUILTINS_PATH = SPEC_ROOT / "canon" / "builtins.yaml"
+PROVIDERS_PATH = SPEC_ROOT / "canon" / "model-providers.yaml"
 DRAW_BUILTIN = "nika:image_generate"
 # The pointer of the one schema node this target owns (02 §Harness images · draw:).
 DRAW_MODEL_PATH = ("$defs", "agent", "properties", "images", "properties", "draw",
@@ -442,14 +442,13 @@ DRAW_MODEL_PATH = ("$defs", "agent", "properties", "images", "properties", "draw
 
 def draw_model_pattern() -> str:
     """The draw model pattern: a literal `<provider>/<name>` whose provider is one
-    nika:image_generate takes, as its registry row lists them, and no `${{ }}`."""
-    rows = (yaml.safe_load(BUILTINS_PATH.read_text()) or {}).get("builtins") or []
-    row = next((r for r in rows if isinstance(r, dict) and r.get("id") == DRAW_BUILTIN), None)
-    providers = row.get("model_providers") if row else None
+    nika:image_generate takes, as canon/model-providers.yaml lists them, and no `${{ }}`."""
+    lists = (yaml.safe_load(PROVIDERS_PATH.read_text()) or {}).get("model_providers") or {}
+    providers = lists.get(DRAW_BUILTIN) if isinstance(lists, dict) else None
     if not isinstance(providers, list) or not providers \
             or not all(isinstance(p, str) and re.fullmatch(r"[a-z][a-z0-9]*", p) for p in providers):
         print(f"canon-projectors · {DRAW_BUILTIN} has no model_providers list in "
-              "canon/builtins.yaml", file=sys.stderr)
+              "canon/model-providers.yaml", file=sys.stderr)
         sys.exit(2)
     return "^(" + "|".join(providers) + ")/[^\\s$]+$"
 

@@ -8,9 +8,9 @@
     "think: task_started names the claude-code seat; 033's row, request record, folder read and folder image removed",
     "agent_session_opened: a synthetic session id",
     "permit_checked: the ask's decision, plane tool, gate nika:image_generate, decision allow, why naming images.draw, tool_call_id toolu_draw_1, attempt 1, no iteration outside an item",
-    "agent_image_request_observed: a nika/harness-image-request-observation@3 record, recognizer nika.draw, source engine_served, call nika-draw-1, status completed, no references argument; in_sent_prompt, verbatim and matched_prefix_bytes judged against inputs.sent_prompts",
-    "agent_image_observed: source engine_draw, the call's id, model mock/mock-image-1, the PNG of image_bytes, saved at ./out/banner.png",
-    "agent_tool_call_observed: the seat's row for its call, id toolu_draw_1, kind other, title mcp__nika__draw_image, status completed, asked true, raw_input_bytes the compact sorted size of inputs.seat_raw_input, no raw output, written when the task settles",
+    "agent_image_request_observed: a nika/harness-image-request-observation@3 record with request_sent, recognizer nika.draw, source engine_served, call nika-draw-1, status completed, no references argument; in_sent_prompt, verbatim and matched_prefix_bytes judged against inputs.sent_prompts",
+    "agent_image_observed: a nika/harness-image-observation@2, source engine_draw, the call's id, model mock/mock-image-1, the PNG of image_bytes, saved at ./out/banner.png",
+    "agent_tool_call_observed: the seat's row for its call, id toolu_draw_1, kind other, title mcp__nika_draw_5f0c2a9e7b1d4386__draw_image, status completed, asked true, raw_input_bytes the compact sorted size of inputs.seat_raw_input, no raw output, written when the task settles",
     "task_completed: one image in .output.images, harness_media_count 1",
     "workflow_completed: unpriced_calls 2 (the turn and the draw)",
     "recompute SHA-256 previous-line links"
@@ -25,7 +25,7 @@
   },
   "receipt_bytes": "received_bytes and received_sha256 are those of image_bytes; the session ids, call ids, prompts and paths are synthetic; no seat, MCP server, provider or file existed",
   "blob": "synthetic locator; NO blob bundled or storage performed; availability and decoding NOT asserted",
-  "trace_sha256": "4e41ca61676ac4a524ca9b639ebe4e8f1746de69555b2ce1d84e4d5e19c9eb36",
+  "trace_sha256": "609608a0d296707faaf8babcd261e570add9468f4054c5a09b4c6ad0245fb7f8",
   "engine": {
     "version": "nika 0.126.1 (26662fda8)",
     "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
@@ -44,7 +44,7 @@
         "never"
       ],
       "exit": 0,
-      "stdout_sha256": "be21529488efde458c2ba6aa38aa9d798c38403348d36c02458c171cb9257084",
+      "stdout_sha256": "6272b0d4dd9d48469888364699b6dc263c853e5fc4c8962cfae1df9324769ab6",
       "verdict": "clean",
       "events": 15,
       "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"

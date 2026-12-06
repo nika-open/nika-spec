@@ -16,7 +16,7 @@ a `nika/harness-image-request-observation@3` with recognizer `nika.draw`, source
 `engine_served`, id `nika-draw-1` and status `completed`; the image's observation, source
 `engine_draw`, whose `tool_call_id` is the record's and whose `model` is the declared one; the
 seat's row, a `nika/harness-tool-call-observation@1` with id `toolu_draw_1`, kind `other`,
-title `mcp__nika__draw_image`, status `completed` and `asked: true`, written when the task
+title `mcp__nika_draw_5f0c2a9e7b1d4386__draw_image` (the attempt's server name, `nika_draw_` and 16 hexadecimal digits), status `completed` and `asked: true`, written when the task
 settles; and the task terminal with `harness_media_count: 1`.
 
 The row joins the decision by `task`, `attempt`, `iteration` (absent on both) and

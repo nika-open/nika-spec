@@ -7,8 +7,8 @@
     "workflow_started: permits_json grants tools nika:image_generate",
     "think: task_started names the claude-code seat; 033's row, request record, folder read and folder image removed",
     "agent_session_opened: a synthetic session id",
-    "agent_image_request_observed: a nika/harness-image-request-observation@3 record, recognizer nika.draw, source engine_served, call nika-draw-1, status completed, no references argument; in_sent_prompt, verbatim and matched_prefix_bytes judged against inputs.sent_prompts",
-    "agent_image_observed: source engine_draw, the call's id, model mock/mock-image-1, the PNG of image_bytes, saved at ./out/banner.png",
+    "agent_image_request_observed: a nika/harness-image-request-observation@3 record with request_sent, recognizer nika.draw, source engine_served, call nika-draw-1, status completed, no references argument; in_sent_prompt, verbatim and matched_prefix_bytes judged against inputs.sent_prompts",
+    "agent_image_observed: a nika/harness-image-observation@2, source engine_draw, the call's id, model mock/mock-image-1, the PNG of image_bytes, saved at ./out/banner.png",
     "task_completed: one image in .output.images, harness_media_count 1",
     "workflow_completed: unpriced_calls 2 (the turn and the draw)",
     "recompute SHA-256 previous-line links"
@@ -23,7 +23,7 @@
   },
   "receipt_bytes": "received_bytes and received_sha256 are those of image_bytes; the session ids, call ids, prompts and paths are synthetic; no seat, MCP server, provider or file existed",
   "blob": "synthetic locator; NO blob bundled or storage performed; availability and decoding NOT asserted",
-  "trace_sha256": "fb740d43dda4d15fc89dd3e9adea5cd2aaf1838f5006cf50d05fbaf42668723c",
+  "trace_sha256": "8a6fb56c4b98647c235826a643d991ac3942de0f87a87c60c6430bb67ffb515a",
   "engine": {
     "version": "nika 0.126.1 (26662fda8)",
     "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
@@ -42,7 +42,7 @@
         "never"
       ],
       "exit": 0,
-      "stdout_sha256": "44028f26de4c173950e7ce54d86379b329e49c086e404ef7ffd280686cc29016",
+      "stdout_sha256": "544d3e0fd3fb60f8e11a0356827b0dfe3b68e65134e4eb2e8194d8ee5a8d5d11",
       "verdict": "clean",
       "events": 13,
       "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"

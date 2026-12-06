@@ -1532,10 +1532,9 @@ def run_entropy_clock_errors(doc: dict, tasks: list) -> list[dict]:
 _NATIVE_IMAGE_ROUTES = {"codex": "image bytes on the session",
                         "antigravity": "a session folder"}
 
-# 02 §Harness images · the seat routes the reference engine's route registry
-# names today, and the one it serves its image tool on.
-_SEAT_ROUTES = ("gemini-cli", "qwen-code", "kimi-code", "opencode", "codex",
-                "copilot", "grok-build", "antigravity", "claude-code")
+# 02 §Harness images · the one seat route `draw:` is served on. This is no route
+# list (01 §run.access fixes none): it names the route `draw:` admits, and every
+# other declared `via` refuses `draw:` alone.
 _DRAW_SEAT = "claude-code"
 
 
@@ -1545,13 +1544,15 @@ def agent_draw_route_errors(doc: dict, tasks: list) -> list[dict]:
     brings an image channel of its own, where a draw would open a second
     image path beside it: at check when the file declares run.access.via,
     before the first prompt otherwise (judged at run, never here). A declared
-    `protocol: api` seats no agent, a refusal of its own. The route cannot
-    carry the request as written (NIKA-INFER-006, never transient)."""
+    `protocol: api` seats no agent, a refusal of its own. Any other declared
+    `via` refuses `draw:`, whatever the route names: this judges `draw:` and
+    no other field, and keeps no list of routes. The route cannot carry the
+    request as written (NIKA-INFER-006, never transient)."""
     run = doc.get("run")
     access = run.get("access") if isinstance(run, dict) else None
     via = access.get("via") if isinstance(access, dict) else None
     protocol = access.get("protocol") if isinstance(access, dict) else None
-    if via not in _SEAT_ROUTES or via == _DRAW_SEAT or protocol == "api":
+    if not isinstance(via, str) or not via or via == _DRAW_SEAT or protocol == "api":
         return []
     channel = _NATIVE_IMAGE_ROUTES.get(via)
     why = (f"whose application brings {channel} of its own · one image path per seat"

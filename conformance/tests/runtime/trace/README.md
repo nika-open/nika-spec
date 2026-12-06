@@ -168,18 +168,23 @@ directory, and `038` from `antigravity.image_subagent`, whose references are
 `null`. Their `provenance.json` records the inputs they were built from (the
 session directory, the prompts sent, the raw input), and the offline test
 recomputes each record's judgements from them; the published 0.126.1 binary
-walked each chain once as `clean`. Fixtures `039` to `042` are synthetic
+walked each chain once as `clean`. Fixtures `039` to `045` are synthetic
 variants of `033` for an image the engine drew through its own tool
 (02 §Harness images `draw:`): `039` one drawn image, its `nika.draw` record
-(`@3`, source `engine_served`) and its `engine_draw` observation; `040` a
-call past `max:`, recorded `failed` with no image; `041` a call whose one
-reference lies outside the session directory, refused before any read; and
-`042` a seat that refuses the engine's tool server, so the task fails
-`NIKA-INFER-001` with no session frame. Their `provenance.json` records the
-inputs (the session directory, the prompts sent, the declared draw and each
-call's references); the offline test checks the order, the joins, the bound
-and the judgements those inputs give, and the published 0.126.1 binary
-walked each chain once as `clean`. The kinds `agent_image_folder_read`,
+(`@3`, source `engine_served`, `request_sent: true`) and its `engine_draw`
+observation (`@2`); `040` a call past `max:`, recorded `failed` with
+`request_sent: false` and no image; `041` a call whose one reference lies
+outside the session directory, refused before any read; `042` a seat that
+refuses the engine's tool server, so the task fails `NIKA-INFER-001` with no
+session frame; `043` a seat that asks about the tool, the engine's `allow`
+decision joined by the seat's asked row, titled with the attempt's server
+name; `044` a reference outside `permits.fs.read`, a `deny` read frame and
+the task failed `NIKA-SEC-004`; and `045` an admitted reference, an `allow`
+read frame and the image drawn in edit mode. Their `provenance.json`
+records the inputs (the session directory, the prompts sent, the declared
+draw and each call's references); the offline test checks the order, the
+joins, the bound and the judgements those inputs give, and the published
+0.126.1 binary walked each chain once as `clean`. The kinds `agent_image_folder_read`,
 `agent_image_request_observed` and `agent_session_opened` (17) have no
 assertion here yet: no engine writes them, and the offline tests check only
 their order, keys, join and, for `037` and `038`, the judgements their inputs

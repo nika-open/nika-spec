@@ -7,7 +7,7 @@
           "attempt": 1,
           "iteration": null,
           "image": {
-            "schema": "nika/harness-image-observation@1",
+            "schema": "nika/harness-image-observation@2",
             "source": "engine_draw",
             "tool_call_id": "nika-draw-1",
             "mime_type": "image/png",

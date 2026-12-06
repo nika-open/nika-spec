@@ -1058,7 +1058,8 @@ class HarnessMediaLaws(TraceDoorCase):
 
     def drawn_image(self, storage="stored"):
         value = self.image(storage)
-        value.update(source="engine_draw", tool_call_id="nika-draw-1", mime_type="image/png",
+        value.update(schema="nika/harness-image-observation@2", source="engine_draw",
+                     tool_call_id="nika-draw-1", mime_type="image/png",
                      reported_saved_path=None, file_verified=False, model="openai/gpt-image-2")
         return value
 
@@ -1081,7 +1082,9 @@ class HarnessMediaLaws(TraceDoorCase):
                            ("mime_type", None), ("mime_type", "image/svg+xml"),
                            ("received_bytes", 0), ("model", None), ("model", "gpt-image-2"),
                            ("model", "acme/gpt-image-2"), ("model", "openai/"),
-                           ("model", "openai/gpt image"), ("source", "engine")]:
+                           ("model", "openai/gpt image"), ("model", "openai/gpt$x"),
+                           ("source", "engine"),
+                           ("schema", "nika/harness-image-observation@1")]:
             with self.subTest(key=key, value=value):
                 bad = self.drawn_image()
                 bad[key] = value
@@ -1320,11 +1323,14 @@ class HarnessMediaLaws(TraceDoorCase):
         root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
         keys = {"schema", "source", "tool_call_id", "recognizer", "prompt_role", "prompt",
                 "prompt_bytes", "prompt_cut", "in_sent_prompt", "status", "verbatim",
-                "matched_prefix_bytes", "references", "references_more", "references_outside"}
-        seen = {}
+                "matched_prefix_bytes", "references", "references_more", "references_outside",
+                "request_sent"}
+        seen, reads_of = {}, {}
         for name in ("039-image-engine-draw", "040-image-engine-draw-past-max",
                      "041-image-engine-draw-reference-outside",
-                     "042-image-engine-draw-mount-refused", "043-image-engine-draw-asked"):
+                     "042-image-engine-draw-mount-refused", "043-image-engine-draw-asked",
+                     "044-image-engine-draw-reference-denied",
+                     "045-image-engine-draw-reference-admitted"):
             with self.subTest(fixture=name):
                 events = [json.loads(line)
                           for line in (root / name / "trace.ndjson").read_bytes().splitlines()]
@@ -1336,11 +1342,15 @@ class HarnessMediaLaws(TraceDoorCase):
                 self.assertEqual(set(draw), {"model", "max", "save"})
                 boot = {f["key"]: f["value"] for f in events[0]["fields"]}
                 self.assertIn("nika:image_generate", json.loads(boot["permits_json"])["tools"])
-                records, images, drawn, decisions, rows = [], [], {}, [], []
+                records, images, drawn, decisions, rows, reads = [], [], {}, [], [], []
                 for kind, values in think:
                     if kind == "agent_image_request_observed":
                         record = json.loads(values["harness_image_request"])
                         self.assertEqual(set(record), keys)
+                        self.assertTrue(runner.trace_media.request_valid(record))
+                        # a drawn call's request was sent; a refused one says whether it was
+                        if record["status"] == "completed":
+                            self.assertTrue(record["request_sent"])
                         self.assertEqual(
                             (record["schema"], record["source"], record["recognizer"],
                              record["prompt_role"]),
@@ -1370,6 +1380,13 @@ class HarnessMediaLaws(TraceDoorCase):
                         self.assertEqual(image.get("saved_path"), draw["save"])
                         drawn[image["tool_call_id"]] = image
                         images.append(image)
+                    elif kind == "permit_checked" and values["plane"] == "fs":
+                        # a reference read judged against permits.fs.read, before its record
+                        self.assertEqual(set(values), {"task", "plane", "gate", "decision", "why",
+                                                       "attempt"})
+                        self.assertTrue(values["gate"].startswith("fs.read "))
+                        self.assertIn(values["decision"], {"allow", "deny"})
+                        reads.append(values)
                     elif kind == "permit_checked":
                         # the engine's answer to an ask about its own tool: its decision names
                         # the rule that serves the tool, never a path or a prompt
@@ -1397,8 +1414,11 @@ class HarnessMediaLaws(TraceDoorCase):
                 completed = [r for r in records if r["status"] == "completed"]
                 self.assertEqual([r["tool_call_id"] for r in completed], list(drawn))
                 self.assertLessEqual(len(completed), draw["max"])
-                for record in records[draw["max"]:]:
-                    self.assertEqual(record["status"], "failed")
+                # max: bounds the calls whose request was sent, as their records say
+                self.assertLessEqual(sum(1 for r in records if r["request_sent"]), draw["max"])
+                if any(read["decision"] == "deny" for read in reads):
+                    self.assertEqual([(r["status"], r["request_sent"]) for r in records[-1:]],
+                                     [("failed", False)])
                 for record in records:
                     if record["references"] is not None:
                         self.assertEqual(
@@ -1417,8 +1437,10 @@ class HarnessMediaLaws(TraceDoorCase):
                                      [(n, i["received_sha256"], i.get("saved_path"))
                                       for n, i in enumerate(images)])
                 seen[name] = ([k for k, _ in think], records)
-        self.assertEqual([r["status"] for r in seen["040-image-engine-draw-past-max"][1]],
-                         ["completed", "failed"])
+                reads_of[name] = reads
+        self.assertEqual([(r["status"], r["request_sent"])
+                          for r in seen["040-image-engine-draw-past-max"][1]],
+                         [("completed", True), ("failed", False)])
         outside = seen["041-image-engine-draw-reference-outside"][1]
         self.assertEqual([(r["references"], r["references_outside"]) for r in outside],
                          [([], 1)])
@@ -1447,6 +1469,66 @@ class HarnessMediaLaws(TraceDoorCase):
         self.assertEqual([row["call"]["asked"] for row in think["calls"]], [True])
         self.assertEqual([(d["plane"], d["decision"], d["rows"]) for d in think["decisions"]],
                          [("tool", "allow", [0])])
+        # 044: a reference outside permits.fs.read is a security boundary: its read's deny frame,
+        # the call's record (no request sent), then the task fails NIKA-SEC-004
+        denied = "044-image-engine-draw-reference-denied"
+        kinds, records = seen[denied]
+        self.assertEqual(kinds, ["task_scheduled", "task_started", "agent_session_opened",
+                                 "permit_checked", "agent_image_request_observed", "task_failed"])
+        self.assertEqual([r["decision"] for r in reads_of[denied]], ["deny"])
+        self.assertEqual([(r["status"], r["request_sent"], r["references"]) for r in records],
+                         [("failed", False, ["other/palette.png"])])
+        lines = (root / denied / "trace.ndjson").read_bytes()
+        failed = [{f["key"]: f["value"] for f in event["fields"]}
+                  for event in map(json.loads, lines.splitlines())
+                  if event["kind"] == "task_failed"]
+        error = json.loads(failed[0]["outcome"])["payload"]["error"]
+        self.assertEqual((error["code"], error["transient"]), ("NIKA-SEC-004", False))
+        # 045: an admitted reference: its read's allow frame before the record, the image drawn
+        admitted = "045-image-engine-draw-reference-admitted"
+        kinds, records = seen[admitted]
+        self.assertEqual(kinds, ["task_scheduled", "task_started", "agent_session_opened",
+                                 "permit_checked", "agent_image_request_observed",
+                                 "agent_image_observed", "task_completed"])
+        self.assertEqual([r["decision"] for r in reads_of[admitted]], ["allow"])
+        self.assertEqual([(r["status"], r["request_sent"], r["references"]) for r in records],
+                         [("completed", True, ["refs/palette.png"])])
+
+    def test_an_image_request_record_carries_its_version_s_keys_and_sources(self):
+        # 17 §Harness image requests: a record a harness reported is @2 (or an earlier @1); a
+        # nika.draw record is @3 alone, with request_sent; any other pairing is malformed.
+        base = {"source": "harness_reported", "tool_call_id": "c", "recognizer":
+                "codex.image_generation", "prompt_role": "revised_prompt", "prompt": "",
+                "prompt_bytes": None, "prompt_cut": False, "in_sent_prompt": False,
+                "status": "completed", "verbatim": False, "matched_prefix_bytes": None,
+                "references": None, "references_more": None, "references_outside": None}
+        two = {**base, "schema": "nika/harness-image-request-observation@2"}
+        drawn = {**base, "schema": "nika/harness-image-request-observation@3",
+                 "source": "engine_served", "recognizer": "nika.draw",
+                 "prompt_role": "tool_prompt", "tool_call_id": "nika-draw-1",
+                 "request_sent": True}
+        valid = runner.trace_media.request_valid
+        self.assertTrue(valid(two))
+        self.assertTrue(valid(drawn))
+        self.assertFalse(valid({**two, "source": "engine_served"}))
+        self.assertFalse(valid({**two, "recognizer": "nika.draw"}))
+        self.assertFalse(valid({**drawn, "schema": "nika/harness-image-request-observation@2"}))
+        self.assertFalse(valid({**drawn, "source": "harness_reported"}))
+        self.assertFalse(valid({k: v for k, v in drawn.items() if k != "request_sent"}))
+        self.assertFalse(valid({**drawn, "request_sent": "yes"}))
+        self.assertFalse(valid({**two, "request_sent": True}))
+
+    def test_an_engine_draw_observation_is_its_own_version(self):
+        # 17 §Harness image observations: an image the engine drew is the @2 observation, the
+        # only one that names engine_draw and holds model; a @1 one naming either is malformed.
+        root = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+        expected = json.loads((root / "039-image-engine-draw" / "expected-verify.json")
+                              .read_text())
+        image = expected["harness_media"]["think"]["observations"][0]["image"]
+        self.assertTrue(runner.trace_media.image_valid(image))
+        self.assertFalse(runner.trace_media.image_valid(
+            {**image, "schema": "nika/harness-image-observation@1"}))
+        self.assertFalse(runner.trace_media.image_valid({**image, "model": "mock/m$x"}))
 
     def test_a_link_below_the_session_directory_counts_its_references_outside(self):
         # 17 §Session paths: a component a later `..` drops is read too, since the image tool
