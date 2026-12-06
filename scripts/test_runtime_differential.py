@@ -7,6 +7,7 @@ import importlib.util
 import io
 import json
 import pathlib
+import re
 import subprocess
 import sys
 import tempfile
@@ -2025,6 +2026,8 @@ class AccessDispatchLaws(unittest.TestCase):
 # provider list. Prints the fixtures judged and the providers, as JSON.
 BARE_READER = r"""
 import importlib.util, json, pathlib, sys
+# Refused outright, even where a path holds it.
+sys.modules["yaml"] = None
 scripts = pathlib.Path(sys.argv[1])
 sys.path.insert(0, str(scripts))
 spec = importlib.util.spec_from_file_location("reader", scripts / "runtime-differential.py")
@@ -2061,13 +2064,26 @@ class ReaderOnBarePython(unittest.TestCase):
         self.assertEqual(seen["diffs"], [])
         drawn = [name for name in seen["judged"] if "image-engine-draw" in name]
         self.assertGreaterEqual(len(drawn), 7, seen["judged"])
+        self.assertEqual(seen["providers"], self.canon_providers())
 
-    def test_the_draw_providers_are_the_canon_list(self):
+    @staticmethod
+    def canon_providers():
         import yaml
         root = pathlib.Path(__file__).resolve().parents[1]
         listed = yaml.safe_load((root / "canon/model-providers.yaml").read_text())
-        self.assertEqual(sorted(runner.trace_media.draw_providers()),
-                         sorted(listed["model_providers"]["nika:image_generate"]))
+        return sorted(listed["model_providers"]["nika:image_generate"])
+
+    def test_the_draw_providers_are_the_canon_list(self):
+        self.assertEqual(sorted(runner.trace_media.draw_providers()), self.canon_providers())
+
+    def test_a_draw_pattern_of_another_shape_names_its_schema_node(self):
+        node = "schemas/workflow.schema.json#/" + "/".join(runner.trace_media.DRAW_MODEL_PATH)
+        for pattern in (None, 7, "", "^(openai|)/.+$", "^[a-z]+/.+$", "openai/.+"):
+            with self.subTest(pattern=pattern):
+                with self.assertRaisesRegex(ValueError, "^" + re.escape(node) + " "):
+                    runner.trace_media.providers_from_pattern(pattern)
+        self.assertEqual(runner.trace_media.providers_from_pattern("^(local|openai)/[^\\s$]+$"),
+                         frozenset({"local", "openai"}))
 
 
 class TraceFrameIds(unittest.TestCase):
