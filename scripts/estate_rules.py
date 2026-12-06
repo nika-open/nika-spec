@@ -61,6 +61,11 @@ FILES = [
         "note": "hybrid by design: the 15 ledger sections (canon/EXCEPTIONS.md · SSOT-1 §18) stay AUTHORED and are carried verbatim through the regeneration — editing those sections is legal, editing an imported section is rc=5",
     },
     {
+        "path": "canon/model-providers.yaml",
+        "class": "authored",
+        "evidence": "the providers each media builtin takes, kept out of the sealed registry documents (schemas/registries.schema.json is byte-identical to the design pack) and so outside canon/ssot.lock, which leaf-hashes the law files and the registry documents only; humans edit it, and two readers consume it: scripts/canon-projectors.py projects the workflow schema's images.draw model pattern from it (its --check fails CI on drift) and scripts/trace_media.py judges a drawn image's model against it",
+    },
+    {
         "path": "canon/ssot.lock",
         "class": "generated",
         "evidence": "single-line canonical JSON carrying generator identity ('ssot-compiler' 0.2.0-sandbox + its own source_sha256), the 27 leaf digests and law_count — no human writes a lock",

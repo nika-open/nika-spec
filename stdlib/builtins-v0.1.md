@@ -875,7 +875,9 @@ writes no file and no manifest, and gives its references as the bytes the
 engine already read, never as paths (`edit` mode when it has some). Its
 value holds each image's bytes as base64 text beside its `mime_type`,
 `size_bytes` and `sha256`, and no `path`, `filename`, `output_dir` or
-`manifest_path`; `cost_usd` and its `cost_basis` read as above. A call
+`manifest_path`; `cost_usd` and its `cost_basis` read as above. That
+value is the engine's alone: its base64 text never reaches a trace frame
+(02 §Harness images). A call
 that carries that argument and is not the engine's own (a workflow's
 `invoke:`, a model's tool call) is refused as a call with invalid
 arguments (`NIKA-BUILTIN-IMAGE_GENERATE-001`), before any request.

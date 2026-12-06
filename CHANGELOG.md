@@ -52,10 +52,13 @@ engine at its next `SPEC_PIN` bump.
   refused before its request does not count), and each `nika.draw` record
   says which it was (`request_sent`). A call past `max:` is refused to the
   agent as a tool error, and nothing is drawn. Once the attempt is being
-  stopped, a new call is refused, a call in flight is cut and counts, and
-  an ask about the tool is refused with a `deny` decision like every ask.
+  stopped, a new call is refused, a call in flight is cut (its record
+  `failed` with `request_sent: true`) and counts, and an ask about the
+  tool is refused with a `deny` decision like every ask. The builtin's
+  base64 value never reaches a trace frame.
 - `draw:` is served on the `claude-code` seat alone, and refused with
-  `NIKA-INFER-006` on any other declared route, among them those whose
+  `NIKA-INFER-006` on any other declared route, whatever it names, among
+  them those whose
   application brings an image channel of its own, today `codex` (bytes on
   the session) and `antigravity` (a session folder): at check when the
   file declares `run.access.via`, before the first prompt otherwise. 05
@@ -66,8 +69,9 @@ engine at its next `SPEC_PIN` bump.
   estimate. Under a cost cap, a call that reads unpriced or whose quote
   the cap cannot admit is refused before its request and fails the task
   `NIKA-AGENT-008`, as an `agent:` loop's refusal does, never a tool
-  error; 07 names draw calls in its one admission rule, and how a cap
-  counts calls in flight stays engine data. Under a ceiling, a draw whose
+  error; 05 and the diagnostics registry widen `NIKA-AGENT-008` to say
+  so, 07 names draw calls in its one admission rule, and how a cap counts
+  calls in flight stays engine data. Under a ceiling, a draw whose
   model reads unpriced and is not `local` refuses the run before any task
   runs.
 - References are judged in the call's order, each as a session path,
@@ -78,7 +82,9 @@ engine at its next `SPEC_PIN` bump.
   fails `NIKA-SEC-004` at once. Any other refused reference refuses the
   call before any request, and the turn goes on. A reference the agent
   picks is a private read: with ingress and egress in its `tools:`, a
-  drawing agent holds the three legs of `NIKA-SEC-009` by itself.
+  drawing agent holds the three legs of `NIKA-SEC-009` by itself (a MUST
+  clause, the reference evaluator's `agent_private_read`, and the
+  check-reject fixture `authority/072`).
 - The text of every tool error the draw tool returns states the rule
   alone, never a path the agent named or the engine resolved.
 - A drawn image is delivered when the engine answers its call: `images`
@@ -103,7 +109,8 @@ engine at its next `SPEC_PIN` bump.
 - The workflow schema adds `draw` under `images`. New static fixtures cover
   a valid draw, the parse refusals, a draw on `codex`, on `antigravity` and
   on `gemini-cli` (050), an absent `permits:` block, a `permits.tools` that
-  does not admit `nika:image_generate`, and a glob that does. Synthetic
+  does not admit `nika:image_generate`, a glob that does, and a drawing
+  agent that may fetch (`NIKA-SEC-009`, 072). Synthetic
   trace journals `039` to `045` cover one drawn image, a call past `max:`,
   a reference outside the session directory, a seat that refuses the
   server, a seat that asks about the tool, whose asked row joins the

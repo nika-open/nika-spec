@@ -609,7 +609,7 @@ other call keeps its row alone, and a row never holds a raw input
 | `codex.image_generation` | on the `codex` route, the call titled `Image generation` (measured on codex-acp 1.13.1 with codex-cli 0.174.0) | `revised_prompt` | the prompt as the image service rewrote it, which the call's end reports as `revisedPrompt` |
 | `antigravity.image_subagent` | on the `antigravity` route, the call whose raw input names `TypeName: "image-generator"` | `subagent_brief` | the brief the seat's agent gave its image subagent, the raw input's `Prompt` |
 | `antigravity.generate_image` | on the `antigravity` route, the call titled `Run generate_image` | `tool_prompt` | the prompt the seat's agent gave its image tool, the raw input's `Prompt` |
-| `nika.draw` | on any seat route whose task declares `images.draw:` ([02 §Harness images](./02-verbs.md#harness-images--images-normative)), a call of the engine's own tool `draw_image` | `tool_prompt` | the call's `prompt`, as the engine sent it to the image model |
+| `nika.draw` | on the `claude-code` seat route, for a task that declares `images.draw:` ([02 §Harness images](./02-verbs.md#harness-images--images-normative)), a call of the engine's own tool `draw_image` | `tool_prompt` | the call's `prompt`, as the engine sent it to the image model |
 
 The `antigravity.image_subagent` reading was measured on Antigravity's 1.5.22
 release. The `antigravity.generate_image` reading was measured on its 1.5.24
@@ -641,10 +641,10 @@ and `harness_image_request`: one compact JSON object, serialized as JSON text,
 with exactly these keys, in any order. A producer writes a record a harness
 reported as `nika/harness-image-request-observation@2` with the fifteen keys
 of the table but `request_sent`, and a `nika.draw` record as `@3`, the keys
-of `@2` and `request_sent`, sixteen. A reader accepts all three, and
-`nika/harness-image-request-observation@1`, which holds the first ten keys
-alone; it reads the five keys `@1` lacks as unknown, never as `false` or
-zero. No
+of `@2` and `request_sent`, sixteen. A reader accepts `@3` and `@2`, and
+also `nika/harness-image-request-observation@1`, an earlier producer's,
+which holds the first ten keys alone; it reads the five keys `@1` lacks as
+unknown, never as `false` or zero. No
 key is ever `null` but `prompt_bytes`, `matched_prefix_bytes`, `references`,
 `references_more` and `references_outside`, each where its row says.
 

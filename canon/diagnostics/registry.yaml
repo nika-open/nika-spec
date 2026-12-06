@@ -1507,7 +1507,7 @@ diagnostics:
     introduced_in: C2
     namespace: INFER
     plane: unclassified
-    condition: 'the chosen route cannot carry the request as written: an agent task''s vision: on the engine''s own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images), or, under images save, an image whose bytes are not the type its save path''s extension names, or an images draw on any seat route but claude-code (02 §Harness images)'
+    condition: 'the chosen route cannot carry the request as written: an agent task''s vision: on the engine''s own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images), or, under images save, an image whose bytes are not the type its save path''s extension names, or an images draw on any declared route but claude-code (02 §Harness images)'
     outcome_class: failure
     cause: validation_error
     retryable: false
@@ -1701,7 +1701,7 @@ diagnostics:
     introduced_in: C2
     namespace: AGENT
     plane: run
-    condition: 'a cost cap refused an unpriced mcp: call an agent: loop made, before its request; the last assistant message is preserved at error.details.partial_output'
+    condition: 'a cost cap refused, before its request, an unpriced mcp: call an agent: loop made, or a call of the image tool the engine serves a seat (images draw) that reads unpriced or whose quote the cap cannot admit; the last assistant message is preserved at error.details.partial_output'
     outcome_class: failure
     cause: budget_error
     retryable: false

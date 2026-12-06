@@ -186,9 +186,9 @@ draw and each call's references); the offline test checks the order, the
 joins, the bound and the judgements those inputs give, and the published
 0.126.1 binary walked each chain once as `clean`. The kinds `agent_image_folder_read`,
 `agent_image_request_observed` and `agent_session_opened` (17) have no
-assertion here yet: no engine writes them, and the offline tests check only
-their order, keys, join and, for `037` and `038`, the judgements their inputs
-give.
+assertion family in `expected-verify.json` yet: these journals are
+synthetic, and the offline tests check their order, keys, versions, join and
+the judgements their inputs give.
 Unknown keys, impossible complete claims and ill-typed expectations fail
 before any engine command; they are never silently ignored.
 

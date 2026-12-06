@@ -4,15 +4,14 @@
   "base_spec_commit": "e020459b44dd731b4105a5fe6502a562eb6daff3",
   "source_trace_sha256": "6d98f60832b0e848b024c3d86b8960ee49a8515ca1ac23ece297ea15db4f0776",
   "mutations": [
-    "workflow_started: permits_json grants tools nika:image_generate",
+    "workflow_started: permits_json grants tools nika:image_generate and fs.read [\"./refs/**\"]",
     "think: task_started names the claude-code seat; 033's row, request record, folder read and folder image removed",
     "agent_session_opened: a synthetic session id",
-    "agent_image_request_observed: a nika/harness-image-request-observation@3 record with request_sent with request_sent, recognizer nika.draw, source engine_served, call nika-draw-1, status completed, no references argument; in_sent_prompt, verbatim and matched_prefix_bytes judged against inputs.sent_prompts",
+    "permit_checked: the reference read's decision, plane fs, gate fs.read /work/project/refs/palette.png, decision allow, attempt 1",
+    "agent_image_request_observed: a nika/harness-image-request-observation@3 record with request_sent true, recognizer nika.draw, source engine_served, call nika-draw-1, status completed, references [\"refs/palette.png\"] with none outside; in_sent_prompt, verbatim and matched_prefix_bytes judged against inputs.sent_prompts",
     "agent_image_observed: a nika/harness-image-observation@2, source engine_draw, the call's id, model mock/mock-image-1, the PNG of image_bytes, saved at ./out/banner.png",
     "task_completed: one image in .output.images, harness_media_count 1",
     "workflow_completed: unpriced_calls 2 (the turn and the draw)",
-    "workflow_started: permits_json fs.read [\"./refs/**\"]",
-    "permit_checked: the read's decision on the reference, plane fs, decision allow",
     "recompute SHA-256 previous-line links"
   ],
   "kept_from_golden": "every other field and line of 033 outside its think task, its chain links aside, with golden001's hashes and the think terminal's token count and unpriced mark",
