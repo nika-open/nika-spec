@@ -1320,9 +1320,8 @@ halftone:
   - *The seat it serves.* `draw:` is served on the `claude-code` seat
     alone. On any other route it is refused with `NIKA-INFER-006`, a
     request the route cannot carry as written: at check when the file
-    declares the route (`run.access.via`, whatever it names, unless its
-    `protocol: api` already refuses `images:`), and before the first prompt
-    otherwise. Among those routes, the engine's route registry names the
+    declares the route (`run.access.via`, whatever it names and whatever its
+    `protocol:`), and before the first prompt otherwise. Among those routes, the engine's route registry names the
     ones whose application brings an image channel of its own: today
     `codex` (image bytes on the session) and `antigravity` (its session
     folder, above). A seat keeps one image path, so what a task can spend
