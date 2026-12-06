@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-006",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md \u00a7Harness images \u00b7 draw: \u00b7 the engine serves its image tool on the claude-code seat alone \u00b7 a run that declares run.access.via: gemini-cli is refused at check (NIKA-INFER-006, never transient), before the session opens."
+}

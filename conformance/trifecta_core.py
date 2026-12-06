@@ -274,10 +274,20 @@ def vision_names_file(action) -> bool:
         isinstance(e, dict) and e.get("source") == "file" for e in vision)
 
 
+def draws_images(action) -> bool:
+    """An agent declares `images.draw` (02 §Harness images): each reference a
+    draw call names is a file the agent picks, which the engine reads and
+    sends to the image model, so the draw is a private read of the agent's
+    own, as a `source: file` entry of `vision:` is."""
+    images = action.get("images") if isinstance(action, dict) else None
+    return isinstance(images, dict) and isinstance(images.get("draw"), dict)
+
+
 def agent_private_read(task: dict) -> str | None:
     """Where an `agent:` gets a private read of its own: "whitelist" (a
     `PRIVATE_READ_BUILTINS` tool it admits), "vision" (a `source: file`
-    entry in its `vision:`, whatever its path form), or None. The tools an
+    entry in its `vision:`, whatever its path form), "draw" (an
+    `images.draw`, whose references the agent picks), or None. The tools an
     application on a seat brings of its own (a shell, a web search) are not
     read here: the ruling on them is owed (spec 10)."""
     action = task.get("agent") if isinstance(task, dict) else None
@@ -286,6 +296,8 @@ def agent_private_read(task: dict) -> str | None:
         return "whitelist"
     if vision_names_file(action):
         return "vision"
+    if draws_images(action):
+        return "draw"
     return None
 
 
@@ -727,14 +739,21 @@ def trifecta_errors(doc) -> list[dict]:
         src = eff_origin[i]
         itself = ""
         if src == tid and verbs[i] == "agent":
-            itself = (f" · `{tid}` is an `agent:` whose own whitelist admits "
-                      f"ingress, a private read and egress: it is its own "
-                      f"source and its own sink"
-                      if agent_private_read(order[i][1]) == "whitelist" else
-                      f" · `{tid}` is an `agent:` whose own whitelist admits "
-                      f"ingress and egress, and whose `vision:` holds a "
-                      f"`source: file` entry, whatever its path form (a "
-                      f"private read): it is its own source and its own sink")
+            own = agent_private_read(order[i][1])
+            if own == "whitelist":
+                itself = (f" · `{tid}` is an `agent:` whose own whitelist admits "
+                          f"ingress, a private read and egress: it is its own "
+                          f"source and its own sink")
+            elif own == "draw":
+                itself = (f" · `{tid}` is an `agent:` whose own whitelist admits "
+                          f"ingress and egress, and which declares "
+                          f"`images.draw`, whose references the agent picks (a "
+                          f"private read): it is its own source and its own sink")
+            else:
+                itself = (f" · `{tid}` is an `agent:` whose own whitelist admits "
+                          f"ingress and egress, and whose `vision:` holds a "
+                          f"`source: file` entry, whatever its path form (a "
+                          f"private read): it is its own source and its own sink")
         errs.append({
             "code": "NIKA-SEC-009", "namespace": "NIKA-SEC",
             "category": "security_error", "task": tid, "source": src,

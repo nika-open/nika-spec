@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: drawn-banner
+inputs:
+  image_model: { type: string, default: "gpt-image-2" }
+run:
+  access:
+    via: claude-code
+    protocol: acp
+permits:
+  tools: ["nika:image_generate"]
+tasks:
+  banner:
+    agent:
+      prompt: "Draw a release banner"
+      images:
+        draw: { model: "openai/${{inputs.image_model}}" }

@@ -38,6 +38,12 @@
 #                 own loop) refuses the field, protocol: acp (a seat)
 #                 refuses a source: url entry · an undeclared protocol
 #                 resolves at launch and is judged at run
+#   AGENT-DRAW-ROUTE  an agent's images.draw on a declared seat route but
+#                 claude-code (02-verbs §Harness images · NIKA-INFER-006):
+#                 the engine serves its image tool there alone, and codex
+#                 (image bytes on the session) and antigravity (a session
+#                 folder) bring an image channel of their own · an
+#                 undeclared route resolves at launch and is judged at run
 #   AGENT-SKILLS  agent.skills: paths resolve at compose time
 #                 (02-verbs §Agent Skills · check≡run) · a missing /
 #                 unreadable / templated / glob path is NIKA-AGENT-003 ·
@@ -55,7 +61,8 @@
 #                 ranges (NIKA-BUILTIN-001)
 #   PERMITS-FIT   when a permits: block is present, the body must FIT it
 #                 (01 §permits · default-deny once present) · statically
-#                 checkable surface: invoke tools + agent whitelists vs
+#                 checkable surface: invoke tools + agent whitelists +
+#                 an agent's images.draw (nika:image_generate) vs
 #                 permits.tools globs · exec: presence/argv-program vs
 #                 permits.exec · static fetch hosts vs permits.net.http ·
 #                 literal / bare-const write, edit and remove paths vs
@@ -436,6 +443,10 @@ def _task_required_absent(t: dict, doc: dict) -> set[str]:
         # category question, as for exec.
         if _agent_images_save(ag) is not None:
             req.add("fs")
+        # 02 §Harness images · a draw: runs nika:image_generate for the
+        # agent: the tools effect of that builtin, whatever its model.
+        if _agent_images_draw(ag) is not None:
+            req.add("tools")
     # 02 §Project files · a lawful prompt file's text reaches the model: an fs read.
     if _static_file_paths(t):
         req.add("fs")
@@ -444,6 +455,17 @@ def _task_required_absent(t: dict, doc: dict) -> set[str]:
     if _vision_files(t):
         req.add("fs")
     return req
+
+
+def _agent_images_draw(agent: dict):
+    """The `images.draw` value of an agent body (02 §Harness images), or
+    None when the task declares no draw."""
+    images = agent.get("images")
+    return images.get("draw") if isinstance(images, dict) else None
+
+
+# 02 §Harness images · the builtin a draw: runs, whose id permits.tools admits.
+_DRAW_TOOL = "nika:image_generate"
 
 
 def _agent_images_save(agent: dict):
@@ -773,6 +795,8 @@ def _infer_permits_block(tasks: list, doc: dict) -> dict:
             for w in ag.get("tools") or []:
                 if isinstance(w, str) and not w.startswith("!"):
                     keep(tools, _static_str(w))
+            if _agent_images_draw(ag) is not None:
+                keep(tools, _DRAW_TOOL)
             for sk in _static_skill_paths(ag):
                 keep(reads, sk)
             # every path the save can write · the fit judges each of them
@@ -1502,6 +1526,48 @@ def run_entropy_clock_errors(doc: dict, tasks: list) -> list[dict]:
     return errs
 
 
+# 02 §Harness images · the routes whose application brings an image channel of
+# its own, as the reference engine's route registry names them today: image
+# bytes on the session (codex) and a session folder (antigravity).
+_NATIVE_IMAGE_ROUTES = {"codex": "image bytes on the session",
+                        "antigravity": "a session folder"}
+
+# 02 §Harness images · the one seat route `draw:` is served on. This is no route
+# list (01 §run.access fixes none): it names the route `draw:` admits, and every
+# other declared `via` refuses `draw:` alone.
+_DRAW_SEAT = "claude-code"
+
+
+def agent_draw_route_errors(doc: dict, tasks: list) -> list[dict]:
+    """02 §Harness images · `draw:` is served on the claude-code seat alone. On
+    any other seat route the task is refused, first on one whose application
+    brings an image channel of its own, where a draw would open a second
+    image path beside it: at check when the file declares run.access.via,
+    before the first prompt otherwise (judged at run, never here). Any
+    declared `via` but claude-code refuses `draw:`, whatever the route names
+    and whatever its protocol: this judges `draw:` and no other field, and
+    keeps no list of routes. The route cannot carry the
+    request as written (NIKA-INFER-006, never transient)."""
+    run = doc.get("run")
+    access = run.get("access") if isinstance(run, dict) else None
+    via = access.get("via") if isinstance(access, dict) else None
+    if not isinstance(via, str) or not via or via == _DRAW_SEAT:
+        return []
+    channel = _NATIVE_IMAGE_ROUTES.get(via)
+    why = (f"whose application brings {channel} of its own · one image path per seat"
+           if channel else "where the engine serves no image tool")
+    errs: list[dict] = []
+    for tid, t in tasks:
+        agent = t.get("agent")
+        if isinstance(agent, dict) and _agent_images_draw(agent) is not None:
+            errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' declares images.draw on the {via} route, "
+                                   f"{why} · run the task on the {_DRAW_SEAT} seat, or "
+                                   "drop draw: (02 §Harness images)"})
+    return errs
+
+
 def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
     """02 §Reference images · an agent's vision: rides a seat only. The
     file shows the route only when it declares run.access.protocol (01
@@ -1988,6 +2054,10 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
     # route that cannot carry an agent's vision: (NIKA-INFER-006)
     errs.extend(agent_vision_route_errors(doc, tasks))
 
+    # AGENT-DRAW-ROUTE · 02-verbs §Harness images · a declared route whose
+    # application brings an image channel of its own refuses draw: (NIKA-INFER-006)
+    errs.extend(agent_draw_route_errors(doc, tasks))
+
     # AGENT-SKILLS · 02-verbs §Agent Skills · check≡run
     # NIKA-AGENT-003 missing/unreadable/templated/glob · NIKA-AGENT-004 invalid
     errs.extend(agent_skills_errors(doc, tasks, base_dir=base_dir))
@@ -2292,6 +2362,13 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                                      "category": "security_error",
                                      "detail": f"task '{tid}' · agent whitelist '{w}' outside "
                                                "permits.tools (the agent cannot exceed the file)"})
+                # 02 §Harness images · a draw: runs nika:image_generate for the
+                # agent, so permits.tools admits that id or the task is refused.
+                if _agent_images_draw(ag) is not None and not tool_permitted(_DRAW_TOOL):
+                    errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
+                                 "category": "security_error",
+                                 "detail": f"task '{tid}' · images.draw runs {_DRAW_TOOL}, "
+                                           "outside permits.tools (02 §Harness images)"})
                 # 02 §Agent Skills · the skill read is inside permits.fs.read
                 # and judged BEFORE the file is opened (an ungranted path
                 # never leaks whether it exists).

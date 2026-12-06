@@ -21,6 +21,12 @@ FOLDER_MAX_BYTES = 6 * 1024 * 1024
 # The id rule bounds a name or an id as received; masking can triple it.
 ENTRY_MAX, ID_MAX = 3 * 255, 3 * 256
 MODEL_KEYS = {"model_reported", "model_reported_source", "model_served"}
+# An image the engine drew through its own tool (02 §Harness images `draw:` · 17 §Harness image
+# observations): the id its request record gives the call, and the model that drew it.
+DRAW_KEYS = {"model"}
+DRAW_ID = re.compile(r"nika-draw-[1-9][0-9]*")
+DRAW_PROVIDERS = None  # read once from the registry row that owns the list (draw_providers)
+DRAW_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 
 
 def integer(value, minimum=0):
@@ -56,6 +62,61 @@ def folder_valid(image):
         and (request is None or bounded_text(request, ID_MAX))
 
 
+def draw_providers():
+    """The providers nika:image_generate takes, from canon/model-providers.yaml: the one list
+    the schema's draw model pattern is projected from (scripts/canon-projectors.py)."""
+    global DRAW_PROVIDERS
+    if DRAW_PROVIDERS is None:
+        import pathlib
+        import yaml
+        lists = yaml.safe_load((pathlib.Path(__file__).resolve().parents[1]
+                                / "canon/model-providers.yaml").read_text())["model_providers"]
+        DRAW_PROVIDERS = frozenset(lists["nika:image_generate"])
+    return DRAW_PROVIDERS
+
+
+def draw_valid(image):
+    """The receipt of an image the engine drew: its bytes came from the image model's provider,
+    no file was read and no path reported, and its id is the one its request record gives."""
+    model = image["model"]
+    provider, _, name = model.partition("/") if isinstance(model, str) else ("", "", "")
+    return isinstance(image["tool_call_id"], str) and DRAW_ID.fullmatch(image["tool_call_id"]) \
+        and image["reported_saved_path"] is None and image["file_verified"] is False \
+        and isinstance(image["mime_type"], str) and image["mime_type"] in DRAW_TYPES \
+        and image["storage"] != "none" and integer(image["received_bytes"], 1) \
+        and provider in draw_providers() and bool(name) \
+        and not any(c.isspace() or c == "$" for c in name)
+
+
+REQUEST_V1_KEYS = frozenset({"schema", "source", "tool_call_id", "recognizer", "prompt_role",
+                             "prompt", "prompt_bytes", "prompt_cut", "in_sent_prompt", "status"})
+REQUEST_V2_KEYS = REQUEST_V1_KEYS | {"verbatim", "matched_prefix_bytes", "references",
+                                     "references_more", "references_outside"}
+REQUEST_V3_KEYS = REQUEST_V2_KEYS | {"request_sent"}
+
+
+def request_valid(record):
+    """17 §Harness image requests: the keys and sources each version admits. A record a harness
+    reported is @2 (or an earlier @1, without the five later keys); a nika.draw record is @3
+    alone, source engine_served, with a boolean request_sent; any other pairing is malformed."""
+    if not isinstance(record, dict):
+        return False
+    schema = record.get("schema")
+    served = record.get("source") == "engine_served" or record.get("recognizer") == "nika.draw"
+    if schema == "nika/harness-image-request-observation@3":
+        return set(record) == REQUEST_V3_KEYS and record["source"] == "engine_served" \
+            and record["recognizer"] == "nika.draw" and type(record["request_sent"]) is bool
+    if schema == "nika/harness-image-request-observation@2":
+        return set(record) == REQUEST_V2_KEYS and not served \
+            and record["source"] == "harness_reported"
+    if schema == "nika/harness-image-request-observation@1":
+        return set(record) == REQUEST_V1_KEYS and not served \
+            and record["source"] == "harness_reported" \
+            and record["recognizer"] != "antigravity.generate_image" \
+            and record["prompt_role"] != "tool_prompt"
+    return False
+
+
 def image_valid(image):
     """A well-typed receipt; a bare savedPath or missing blob cannot mean stored."""
     if not isinstance(image, dict):
@@ -67,10 +128,17 @@ def image_valid(image):
     if image.get("source") == "seat_session_folder":
         if keys != IMAGE_KEYS | FOLDER_KEYS or not folder_valid(image):
             return False
+    elif image.get("source") == "engine_draw":
+        if keys != IMAGE_KEYS | DRAW_KEYS or not draw_valid(image):
+            return False
     elif keys != IMAGE_KEYS or image["source"] != "harness_reported" \
             or image["file_verified"] is not False or not isinstance(image["tool_call_id"], str):
         return False
-    if image["schema"] != "nika/harness-image-observation@1" \
+    # 17 §Harness image observations: an image the engine drew is the one `@2` observation, the
+    # only version that names `engine_draw` and holds `model`; every other one stays `@1`.
+    schema = ("nika/harness-image-observation@2" if image.get("source") == "engine_draw"
+              else "nika/harness-image-observation@1")
+    if image["schema"] != schema \
             or image["permission_evidence"] != "separate permit_checked frames":
         return False
     for key in ("mime_type", "storage_failure", "reported_saved_path"):
