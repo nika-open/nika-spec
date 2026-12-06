@@ -16,6 +16,59 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · standing consent, the one exception to fresh consent (2026-12-06)
+
+- [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
+  said that a decided approval ticket is single-use for its run and that
+  nothing substitutes for fresh consent. It now names one exception: a
+  person may let an affirmative decision stand for later runs of the
+  unchanged workflow, as a standing consent record. A later run mints its
+  own ticket and takes its decision from the record. No ticket crosses a
+  run, and every refusal of clause (2) reads as before.
+- The exception holds under eleven clauses, for confirm-mode gates only:
+  a separate act of a person, kept from an affirmative decision a person
+  took at that gate (never one taken from a record, a `default:`, an
+  agent's answer or input typed before the offer), after a card showing
+  the step, the level, the expiry, the ceiling and what is not covered;
+  the step, the content hash and a world hash, any difference re-prompting,
+  the workflow bound by at least its semantic hash, each model's endpoint
+  included, the files `permits.fs.read` can reach inventoried, and a read
+  that differs once the gate has passed refused; a list of what the record
+  does not cover, secret values included, the granting run's own written
+  files the only ones left out of the inventory; an expiry, 31 days by
+  default, never removed nor set past 31 days from *writes outside the
+  project* up; a `permits:` block and one of five ordered effect levels,
+  the highest the block reaches, each mapped; a finite cost ceiling per
+  run, the lowest one where several records apply; one copy with the
+  project and one with the operator, valid only where they agree in every
+  field; gates the lethal-trifecta law requires; two event kinds as the
+  attestation, `approval_decided` with its source named `standing` and
+  `consent_reused`, and a receipt that says nobody was asked; revocation
+  from the next gate that would read the record, carried by the operator's
+  copy; and a fresh run the operator starts directly as the only place a
+  record applies, never a resumed leg or a run started on someone else's
+  request. A gate passed on a record counts among the five approvals of a
+  run. The chapter also says what the exception does not claim, the reach
+  of its two copies included. Chapter 17's kind vocabulary is unchanged: it
+  gains both kinds when a reference engine emits them.
+- An engine may offer standing consent and is not required to. Without a
+  record the law is unchanged, save one field: every `approval_decided`
+  names its decision's `source` in the list of clause (4). No diagnostic
+  code is added.
+- The reference engine does not implement standing consent. The law is
+  specified ahead of it.
+- Corpus: ten declared cases, `runtime/approval/008` to `017`, under a
+  fifth observation door (`expected-consent.json` · `standing-consent-v1`):
+  reuse on an unchanged world; a re-prompt with no gated effect after a
+  change of the workflow's meaning, of `permits:`, of the resolved model,
+  of an input or of a read file, on an expired record, on a project copy
+  without the operator's copy and on a revoked record; and an explicit
+  refusal that decides over a record that applies. They are
+  `DECLARED-UNQUALIFIED`: the runner validates each contract and reports
+  `UNSUPPORTED` before any engine command, as it does for approval
+  sessions, and no case counts as an agreement until a command adapter
+  observes it.
+
 ### Fixed · the draw provider pattern is read strictly (2026-12-06)
 
 - `scripts/trace_media.py` raises a `ValueError` naming the schema node
