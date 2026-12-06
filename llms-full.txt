@@ -16340,7 +16340,19 @@ A conformant registry MUST serve, at stable paths:
 - **`index.json`** — every entry with its pin, digest, cert summary and
   advisory ids, in one fetch. This is the resolution surface for tools
   and agents; it is a *convenience projection* — a client MUST verify
-  against the entry + bytes, never against the index alone.
+  against the entry + bytes, never against the index alone. The index
+  names its shape with an integer `index_schema`. A client MUST refuse an
+  index whose `index_schema` it does not read (`NIKA-REG-005`: for that
+  client it is not a well-formed index), and MUST NOT read an unknown
+  shape as a known one.
+- **One shape per path** — a registry that changes the index shape MUST
+  keep serving, at `index.json`, a shape that the released clients it
+  supports read, and MAY serve a newer shape at another stable path. The
+  reference serves schema 1 at `index.json` and schema 2 at
+  `index.v2.json`. They differ only in the cert summary: schema 2 writes
+  `null` for a capability the analysis could not decide; schema 1 has no
+  way to say "unknown", so an entry whose summary would carry one has no
+  summary there (`cert_summary: null`).
 - **`llms.txt`** — the consume/verify path in agent-readable markdown
   (llmstxt.org form), including the warning that LLM-suggested names
   MUST be resolved against the index before any install (slopsquatting).
