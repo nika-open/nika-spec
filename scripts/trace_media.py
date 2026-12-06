@@ -25,7 +25,7 @@ MODEL_KEYS = {"model_reported", "model_reported_source", "model_served"}
 # observations): the id its request record gives the call, and the model that drew it.
 DRAW_KEYS = {"model"}
 DRAW_ID = re.compile(r"nika-draw-[1-9][0-9]*")
-DRAW_PROVIDERS = None  # read once from the registry row that owns the list (draw_providers)
+DRAW_PROVIDERS = None  # read once from the schema's draw model pattern (draw_providers)
 DRAW_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 
 
