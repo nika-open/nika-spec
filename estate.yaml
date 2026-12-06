@@ -349,7 +349,7 @@ patterns:
 - glob: "reference/**"
   class: authored
   match_count: 7
-  aggregate_sha256: 76a1932b79d5c8ad6ae5be94373ffb8707ef5ac4e02610a953d9f4cbda1303eb
+  aggregate_sha256: 551ee1be9df00949c61945a983f92f8111e91a7df5cabe0900fef77e59529084
   evidence: "the executable reference semantics (semantics.py — the model that DEFINES gate-matrix outcomes · values_core.py · differential.py · generate.py · selftest.py) — hand-written Python, ruff-gated"
 - glob: "schemas/**"
   class: authored
