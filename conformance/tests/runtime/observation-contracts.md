@@ -119,12 +119,15 @@ These cases bind an engine that does grant records.
 (`same`, `other`), `answer` (`none`, `denied`), integer `now_ms`/`expires_ms`,
 never equal, and `effect_path` (`out/approved.txt`). `expires_ms` is the
 record's expiry and `now_ms` the start of the tested leg, both on one
-clock: the injected clock where the implementation offers one; otherwise
-the adapter grants the record with the shortest expiry its grant surface
-accepts and starts the tested leg once that expiry has passed, the one
-use of the wall clock these cases admit, waiting no longer than the
-expiry plus one second. The expiry instant itself is not pinned. All stores and locations name adapter-created fixture identities; they
-never resolve to the operator's actual directories.
+clock: the injected clock where the implementation offers one. Without
+one, a case whose `now_ms` lies before `expires_ms` grants the record with
+the default expiry and starts the tested leg at once, and a case whose
+`now_ms` lies past `expires_ms` grants it with the shortest expiry the grant
+surface accepts and starts the tested leg once that expiry has passed: the
+one use of the wall clock these cases admit, waiting no longer than the
+expiry plus one second. The expiry instant itself is not pinned. All stores
+and locations name adapter-created fixture identities; they never resolve to
+the operator's actual directories.
 
 `tested` is the world of the tested leg and has exactly `workflow`
 (`input.nika`, `changed.nika`), `model` (`mock/echo`, `mock/text`), `subject`

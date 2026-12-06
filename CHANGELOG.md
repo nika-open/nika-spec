@@ -52,7 +52,9 @@ engine at its next `SPEC_PIN` bump.
   of its two copies included. Chapter 17's kind vocabulary is unchanged: it
   gains both kinds when a reference engine emits them.
 - An engine may offer standing consent and is not required to. Without a
-  record the law is unchanged, and no diagnostic code is added.
+  record the law is unchanged, save one field: every `approval_decided`
+  names its decision's `source` in the list of clause (4). No diagnostic
+  code is added.
 - The reference engine does not implement standing consent. The law is
   specified ahead of it.
 - Corpus: ten declared cases, `runtime/approval/008` to `017`, under a

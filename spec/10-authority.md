@@ -310,8 +310,9 @@ it. An engine MUST NOT create a record by default, from a policy, from
 a `default:` on the gate, or at the request of an agent. The decision a
 record keeps MUST be an affirmative decision a person took at that
 gate: never one taken from a record (source `standing`), from a
-`default:`, from an answer an agent supplied, nor from input typed
-before the offer appeared. Before the person says yes to the record,
+`default:`, nor from an answer an agent supplied. The yes to the record
+itself MUST be typed after the offer appeared, never taken from input
+typed before it. Before the person says yes to the record,
 the engine MUST show a **card**: the step and what it showed, the
 effect level (e), the expiry (d), the cost ceiling (f) and the list
 (c) of what the record does not cover; where the level is *sends out*
@@ -333,8 +334,8 @@ difference. A child workflow resolved only while the run runs cannot
 be bound: the record does not apply. Any difference in the step or in
 either hash means the record does not apply and the gate re-prompts.
 Once a gate has passed on a record, a file the run reads that the
-inventory does not hold, or whose bytes differ from it, is refused and
-the run stops there: a difference found after the gate never
+inventory does not hold, or whose bytes differ from it, other than a
+path (c) names, is refused and the run stops there: a difference found after the gate never
 re-prompts
 · (c) **what it cannot bind, said in the record** — content fetched
 from the network · what an MCP tool returns · the programs an `exec:`
@@ -356,9 +357,9 @@ MUST NOT receive a record. The record names the **effect level** it
 lets through, one of five in ascending order: *reads only* · *writes
 inside the project* · *writes outside the project* · *sends out* ·
 *launches programs*. The level is computed from the `permits:` block
-alone, and the record MUST state the highest one the block reaches,
-never a lower one: *launches programs* for any `exec:` grant and any
-`agent:` task on a seat (an application that brings tools of its own);
+and the tasks it governs, and the record MUST state the highest one
+they reach, never a lower one: *launches programs* for any `exec:`
+grant and any `agent:` task on a seat (an application that brings tools of its own);
 *sends out* for any network grant, any `mcp:` tool grant (a glob
 included, because the record cannot bound what a tool server does with
 what it receives), a `tools:` entry `*`, and any built-in tool that
@@ -398,7 +399,8 @@ decision from a fresh one
 · (j) **revocable** — at any time; never retroactive: a revocation
 rewrites no receipt. It holds from the next gate that would read the
 record, in a run already started included; a decision already taken
-stands, as (5) says. The operator's copy carries the revocation:
+in that run stands, and the effects it already let through are not
+undone. The operator's copy carries the revocation:
 restoring the project's copy restores nothing
 · (k) **where it applies** — only in a fresh run the operator starts
 directly: a command run, or a beat the operator armed. Never in a
