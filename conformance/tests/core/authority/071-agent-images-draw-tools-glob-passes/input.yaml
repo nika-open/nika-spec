@@ -5,7 +5,7 @@ run:
     via: claude-code
     protocol: acp
 permits:
-  tools: ["nika:image_*"]
+  tools: ["nika:*"]
 tasks:
   banner:
     agent:

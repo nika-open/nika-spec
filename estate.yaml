@@ -272,7 +272,7 @@ patterns:
 - glob: "conformance/tests/**"
   class: authored
   match_count: 1637
-  aggregate_sha256: 95444337f8d57dfa8f653beafe635f8a9b7d9dffa269b29e70cf783d613270f9
+  aggregate_sha256: 79cfccefcaae9b598417902733c763f1a4c4b41c90311d24c7da57b2429b5cfb
   evidence: "the executable law — the 5-tier fixture corpus (core · deep 001-022 · lints · runtime · stdlib): input + expected pairs written at spec-authoring time, consumed by conformance/runner.py; no generation markers"
 - glob: "conformance/.nika/**"
   class: testimonial
