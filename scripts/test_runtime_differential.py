@@ -8,6 +8,7 @@ import io
 import json
 import pathlib
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -2017,6 +2018,78 @@ class AccessDispatchLaws(unittest.TestCase):
                 with self.assertRaises(runner.UnsupportedFixture):
                     runner.judge_run("output-double", fixture)
                 plain.assert_not_called()
+
+
+# Run on a python with no site-packages (-S) and no PYTHON* variables (-E): the reader and every
+# module it loads, the media and tool-call judges over each trace fixture's claims, and the draw
+# provider list. Prints the fixtures judged and the providers, as JSON.
+BARE_READER = r"""
+import importlib.util, json, pathlib, sys
+scripts = pathlib.Path(sys.argv[1])
+sys.path.insert(0, str(scripts))
+spec = importlib.util.spec_from_file_location("reader", scripts / "runtime-differential.py")
+reader = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(reader)
+judged, diffs = [], []
+trace = scripts.parent / "conformance/tests/runtime/trace"
+for fixture in sorted(path for path in trace.iterdir() if path.is_dir()):
+    expected = json.loads((fixture / "expected-verify.json").read_text())
+    journal = (fixture / "trace.ndjson").read_bytes()
+    for key, judge in (("harness_media", reader.trace_media),
+                       ("harness_tool_calls", reader.trace_tool_calls)):
+        if key in expected:
+            judge.validate_expected(expected[key])
+            found = judge.compare_journal(journal, expected[key], reader.strict_json,
+                                          reader.json_equal)
+            diffs += [f"{fixture.name}: {diff}" for diff in found]
+            judged.append(f"{fixture.name}:{key}")
+print(json.dumps({"judged": judged, "diffs": diffs,
+                  "providers": sorted(reader.trace_media.draw_providers())}))
+"""
+
+
+class ReaderOnBarePython(unittest.TestCase):
+    """An engine's trace conformance test runs this reader with the python3 it finds, which may
+    hold no package: the reader and its trace judges need the standard library alone."""
+
+    def test_the_trace_judges_need_no_installed_package(self):
+        scripts = pathlib.Path(__file__).resolve().parent
+        done = subprocess.run([sys.executable, "-E", "-S", "-c", BARE_READER, str(scripts)],
+                              capture_output=True, text=True, check=False)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        seen = json.loads(done.stdout)
+        self.assertEqual(seen["diffs"], [])
+        drawn = [name for name in seen["judged"] if "image-engine-draw" in name]
+        self.assertGreaterEqual(len(drawn), 7, seen["judged"])
+
+    def test_the_draw_providers_are_the_canon_list(self):
+        import yaml
+        root = pathlib.Path(__file__).resolve().parents[1]
+        listed = yaml.safe_load((root / "canon/model-providers.yaml").read_text())
+        self.assertEqual(sorted(runner.trace_media.draw_providers()),
+                         sorted(listed["model_providers"]["nika:image_generate"]))
+
+
+class TraceFrameIds(unittest.TestCase):
+    """A trace fixture's frames carry an id of the UUID text form (8-4-4-4-12 hexadecimal
+    digits): a reader that keys frames by id drops a frame whose id has another shape."""
+
+    def test_every_trace_fixture_frame_id_is_a_uuid(self):
+        import re
+        uuid = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+        trace = pathlib.Path(__file__).resolve().parents[1] / "conformance/tests/runtime/trace"
+        malformed = []
+        for journal in sorted(trace.glob("*/trace.ndjson")):
+            for number, line in enumerate(journal.read_bytes().splitlines(), 1):
+                try:
+                    event = json.loads(line)
+                except ValueError:
+                    continue
+                frame = event.get("id") if isinstance(event, dict) else None
+                value = frame.get("uuid") if isinstance(frame, dict) else None
+                if not (isinstance(value, str) and uuid.fullmatch(value)):
+                    malformed.append(f"{journal.parent.name}:{number}")
+        self.assertEqual(malformed, [])
 
 
 def load_tests(loader, tests, pattern):
