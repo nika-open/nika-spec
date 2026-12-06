@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The agent may fetch pages and send them out, and declares a draw whose references it picks:
+# one loop holds a file it reads and untrusted pages in one context and can send both out.
+nika: agent-images-draw-with-fetch
+run:
+  access:
+    via: claude-code
+    protocol: acp
+permits:
+  tools: ["nika:fetch", "nika:image_generate"]
+  net: { http: ["example.com"] }
+  fs: { read: ["./refs/**"] }
+tasks:
+  banner:
+    agent:
+      prompt: "Draw a banner in the style of ./refs/style.png and check the supplier page it names."
+      tools: ["nika:fetch"]
+      images:
+        draw: { model: "mock/mock-image-1" }

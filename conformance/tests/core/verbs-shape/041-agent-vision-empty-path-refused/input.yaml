@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# A source: file entry whose path is empty names no file: refused at parse.
+nika: agent-vision-empty-path
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  look:
+    agent:
+      prompt: "Describe the attached plan."
+      vision:
+        - source: file
+          path: ""

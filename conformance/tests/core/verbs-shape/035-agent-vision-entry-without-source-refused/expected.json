@@ -1,0 +1,11 @@
+{
+  "tier": "t0",
+  "valid": false,
+  "errors": [
+    {
+      "namespace": "NIKA-PARSE",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · an entry must name its source: (file or url) · an entry without one is refused at parse, before any path is judged."
+}

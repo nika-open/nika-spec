@@ -1,0 +1,13 @@
+# Expected: NIKA-PARSE-029 at CHECK. The project file beside this workflow is refused: its file
+# credential's path has a `..` segment and leaves the project directory (spec 01 §connections).
+nika: conn-connections-file-outside
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search", mode: raw }

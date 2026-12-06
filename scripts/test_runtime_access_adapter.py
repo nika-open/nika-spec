@@ -53,9 +53,9 @@ def emit(kind, fields):
 
 
 class Acp:
-    def __init__(self, command):
-        self.proc = subprocess.Popen([command], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                     stderr=subprocess.DEVNULL)
+    def __init__(self, command, args=()):
+        self.proc = subprocess.Popen([command, *args], stdin=subprocess.PIPE,
+                                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
         self.next = 0
 
     def call(self, method, params):
@@ -76,14 +76,17 @@ class Acp:
 
 
 def acp_step(step):
-    acp = Acp(step.get("command", "codex-acp"))
+    acp = Acp(step.get("command", "codex-acp"), step.get("args", []))
     acp.call("initialize", {"protocolVersion": 1, "clientCapabilities": {}})
     if step.get("probe"):
         acp.proc.kill()
         acp.proc.wait(timeout=10)
         return
-    sid = acp.call("session/new", {"cwd": os.getcwd(), "mcpServers": []})["result"]["sessionId"]
-    for action, *value in step.get("actions", []):
+    opened = acp.call("session/new", {"cwd": os.getcwd(), "mcpServers": []})
+    # A session the agent refused to open takes no selection and no prompt.
+    actions = step.get("actions", []) if opened and "result" in opened else []
+    sid = opened["result"]["sessionId"] if actions else None
+    for action, *value in actions:
         if action == "prompt":
             reply = acp.call("session/prompt", {"sessionId": sid,
                                                 "prompt": [{"type": "text", "text": "Summarize."}]})
@@ -208,12 +211,14 @@ def tier_record(word="fast", native="on", offered=("off", "on"), **change):
     return record
 
 
-def requirement(via="codex", protocol="acp", effort="high", tier=None):
+def requirement(via="codex", protocol="acp", effort="high", tier=None, profile=None):
     value = {"via": via, "protocol": protocol, "fallback": "none"}
     if effort:
         value["effort"] = effort
     if tier:
         value["service_tier"] = tier
+    if profile:
+        value["profile"] = profile
     return value
 
 
@@ -222,7 +227,12 @@ def success(fields, task="summarize"):
                    "fields": fields}}
 
 
-def failure(code, task="summarize"):
+# A task that fails on its declared route records the canonical code (05 §Taxonomy
+# ownership): the engine's access numbers belong to the admission plane.
+TASK_CODE = "NIKA-INFER-001"
+
+
+def failure(code=TASK_CODE, task="summarize"):
     return {task: {"kind": "task_failed",
                    "outcome": {"class": "failure", "payload": {"error": {"code": code,
                                                                          "message": "refused"}}}}}
@@ -241,6 +251,41 @@ FAST, STANDARD = ("fast-mode", "on"), ("fast-mode", "off")
 
 def session(*actions):
     return {"do": "acp", "actions": [list(action) for action in actions]}
+
+
+# The antigravity route: one binary, `agy`, is its CLI and, as `agy acp`, its ACP
+# server; a named profile is its launch option `--agent <name>`. Its probes are the
+# version and the command shape, and its effort option is `thought_level`.
+PRO = "gemini/gemini-3-pro"
+AGY_PROBES = [{"do": "cli", "command": "agy", "argv": ["--version"]},
+              {"do": "cli", "command": "agy", "argv": ["acp", "--help"]}]
+AGY_SELECT = (("model", PRO), ("thought_level", "high"))
+
+
+def agy_session(*actions, profile="brief"):
+    launch = ["acp", "--agent", profile] if profile else ["acp"]
+    return {"do": "acp", "command": "agy", "args": launch,
+            "actions": [list(action) for action in actions]}
+
+
+def profile_record(name="brief", **change):
+    """The engine's record of a named profile applied at launch: the session reports
+    none, so nothing is configured and no source is named."""
+    record = {"requested": name, "option": "--agent", "transmitted": name, "configured": None,
+              "configured_source": None}
+    record.update(change)
+    return record
+
+
+def agy_configured(profile=None, model=PRO, effort="high"):
+    """An antigravity selection applied through config options and read back."""
+    facts = {"model": {"requested": PRO, "option": "model", "transmitted": model,
+                       "configured": model, "configured_source": "confirmed_selection"},
+             "effort": {"requested": effort, "option": "thought_level", "transmitted": effort,
+                        "configured": effort, "configured_source": "confirmed_selection"}}
+    if profile is not None:
+        facts["profile"] = profile
+    return selection(**facts)
 
 
 def write_engine(directory: str, plan: dict) -> str:
@@ -478,7 +523,7 @@ class LegacyAndRefusalLaws(ScriptedEngineCase):
         self.assertVerdict("004", plan, "DIVERGE", "observed.acp_config_before_first_prompt")
 
     def test_session_refusals_agree_only_with_zero_prompts(self):
-        refused = {"state": "failure", "tasks": failure("NIKA-1805")}
+        refused = {"state": "failure", "tasks": failure()}
         for fixture, actions in [("008", [("model", MODEL)]), ("009", [("model", MODEL)]),
                                  ("010", []), ("011", [("model", MODEL), ("reasoning_effort", "high")])]:
             with self.subTest(fixture=fixture):
@@ -502,8 +547,11 @@ class LegacyAndRefusalLaws(ScriptedEngineCase):
         plan = {"steps": [session(("model", MODEL), ("reasoning_effort", "xhigh"))],
                 "tasks": success(receipt_fields(configured(effort="xhigh"), requirement(effort="xhigh")))}
         self.assertVerdict("008", plan, "DIVERGE", "workflow_state: want failure")
-        plan = {"state": "failure", "tasks": failure("NIKA-1804"), "steps": [session(("model", MODEL))]}
-        self.assertVerdict("008", plan, "DIVERGE", "error_code: want NIKA-1805")
+        # The engine's internal number in place of the canonical code is another code.
+        for number in ("NIKA-1805", "NIKA-1804"):
+            with self.subTest(code=number):
+                plan = {"state": "failure", "tasks": failure(number), "steps": [session(("model", MODEL))]}
+                self.assertVerdict("008", plan, "DIVERGE", f"error_code: want {TASK_CODE}")
 
 
 class ServiceTierLaws(ScriptedEngineCase):
@@ -606,7 +654,7 @@ class ServiceTierLaws(ScriptedEngineCase):
                                    "DIVERGE", witness)
 
     def test_tier_refusals_agree_only_with_zero_prompts(self):
-        refused = {"state": "failure", "tasks": failure("NIKA-1805")}
+        refused = {"state": "failure", "tasks": failure()}
         legacy = (("set_model", MODEL),)
         for fixture, actions in [("021", SELECT), ("023", SELECT), ("024", (*SELECT, FAST)),
                                  ("025", legacy), ("026", SELECT)]:
@@ -630,7 +678,7 @@ class ServiceTierLaws(ScriptedEngineCase):
     def test_the_unconfirmed_read_back_holds_everything_but_the_tier(self):
         # 024's premise on the peer's own record: the unchanged configuration reads
         # the model and the effort back as asked, and only the tier differs.
-        plan = {"state": "failure", "tasks": failure("NIKA-1805"), "steps": [session(*SELECT, FAST)]}
+        plan = {"state": "failure", "tasks": failure(), "steps": [session(*SELECT, FAST)]}
         lines = self.assertVerdict("024", plan, "AGREE")
         facts = next(line for line in lines if "acp session facts" in line)
         for fact in (f"configured_model={MODEL!r}", "configured_effort='high'",
@@ -641,8 +689,10 @@ class ServiceTierLaws(ScriptedEngineCase):
         plan = {"steps": [session(*SELECT)], "tasks": success(receipt_fields(
             configured(tier=tier_record()), requirement(tier="fast")))}
         self.assertVerdict("021", plan, "DIVERGE", "workflow_state: want failure")
-        plan = {"state": "failure", "tasks": failure("NIKA-1800"), "steps": [session(*SELECT)]}
-        self.assertVerdict("021", plan, "DIVERGE", "error_code: want NIKA-1805")
+        for number in ("NIKA-1800", "NIKA-1805"):
+            with self.subTest(code=number):
+                plan = {"state": "failure", "tasks": failure(number), "steps": [session(*SELECT)]}
+                self.assertVerdict("021", plan, "DIVERGE", f"error_code: want {TASK_CODE}")
 
     def test_tier_record_lies_and_contradictions_never_agree(self):
         req = requirement(tier="fast")
@@ -719,6 +769,208 @@ class ServiceTierLaws(ScriptedEngineCase):
         plan = self.conformant(steps=[session(*SELECT, FAST, ("fast-mode", "priority"), ("prompt",))])
         self.assertVerdict("018", plan, "DIVERGE",
                            "receipt.transmitted_service_tier · the ACP peer received 'priority'")
+
+
+class ProfileLaws(ScriptedEngineCase):
+    """028–037: a named profile is applied at launch (`agy acp --agent <name>`), also
+    when the protocol is omitted, the model and the effort are judged against what that
+    profile offers, and the record says requested, never confirmed, since the session
+    reports no profile. A profile the application does not define refuses before the
+    first prompt and is never replaced by its default; a route that binds none refuses
+    at admission; a session that reports its profile is a premise this stage cannot
+    realize."""
+
+    def conformant(self, profile="brief", **overrides):
+        record = profile_record(profile) if profile else None
+        plan = {"steps": [*AGY_PROBES, agy_session(*AGY_SELECT, ("prompt",), profile=profile)],
+                "tasks": success(receipt_fields(
+                    agy_configured(record), requirement(via="antigravity", profile=profile),
+                    via="antigravity"))}
+        plan.update(overrides)
+        return plan
+
+    def test_a_conformant_double_agrees_and_the_probes_are_discovery(self):
+        lines = self.assertVerdict("028", self.conformant(), "AGREE",
+                                   "acp launched profiles: antigravity:brief")
+        self.assertTrue(any("antigravity --version; antigravity acp --help" in line
+                            and "direct invocations: none" in line for line in lines), lines)
+        self.assertVerdict("035", self.conformant(), "AGREE")
+        self.assertVerdict("029", self.conformant(profile=None), "AGREE")
+
+    def test_a_profile_never_launched_is_not_applied(self):
+        # 028: the default session offers the same model and effort, so only the profile
+        # tells the two runs apart.
+        plan = self.conformant(steps=[agy_session(*AGY_SELECT, ("prompt",), profile=None)])
+        self.assertVerdict("028", plan, "DIVERGE", "observed.acp_config_before_first_prompt",
+                           "receipt.transmitted_profile · the ACP peer received None")
+
+    def test_the_default_never_stands_in_for_the_offer_of_the_profile(self):
+        # 035: only the profile offers the model and the effort the file names; the
+        # default session refuses both, and a prompt sent there anyway ran the default.
+        plan = self.conformant(steps=[agy_session(*AGY_SELECT, ("prompt",), profile=None)])
+        self.assertVerdict("035", plan, "DIVERGE", "observed.acp_config_before_first_prompt",
+                           "receipt.transmitted_profile · the ACP peer received None",
+                           "receipt.configured_model · the ACP peer read back None")
+
+    def test_another_name_or_a_near_miss_launch_is_not_the_named_profile(self):
+        both = self.variant("two-profiles", "028", world=lambda run: run["access_routes"][
+            "antigravity"]["acp"]["profiles"].update(review={}))
+        self.assertVerdict(both, self.conformant(), "AGREE")
+        review = self.conformant(steps=[agy_session(*AGY_SELECT, ("prompt",), profile="review")])
+        self.assertVerdict(both, review, "DIVERGE", "observed.acp_config_before_first_prompt",
+                           "receipt.transmitted_profile · the ACP peer received 'review'")
+        # `--agent=brief` is no launch form the route binds: the binary runs as its CLI,
+        # and that is a direct invocation, never a session.
+        near = dict(agy_session(*AGY_SELECT, ("prompt",)), args=["acp", "--agent=brief"])
+        self.assertVerdict("028", self.conformant(steps=[near]), "DIVERGE",
+                           "observed.cli_invocations: want 0 · got 1",
+                           "observed.acp_prompts: want 1 · got 0")
+
+    def test_an_omitted_protocol_reaches_the_profile_over_acp_never_the_cli(self):
+        # 037: the file names a profile and no protocol, and the route's direct CLI is
+        # signed in; only the ACP server launched with the profile may run the task.
+        declared = requirement(via="antigravity", profile="brief")
+        declared.pop("protocol")
+        plan = self.conformant(tasks=success(receipt_fields(
+            agy_configured(profile_record()), declared, via="antigravity")))
+        self.assertVerdict("037", plan, "AGREE", "acp launched profiles: antigravity:brief")
+        direct = {"do": "cli", "command": "agy", "argv": ["--agent", "brief", "-p", "Summarize"]}
+        self.assertVerdict("037", dict(plan, steps=[*AGY_PROBES, direct]), "DIVERGE",
+                           "observed.cli_invocations: want 0 · got 1",
+                           "observed.acp_prompts: want 1 · got 0",
+                           "receipt.transmitted_profile · the ACP peer received None")
+
+    def test_an_omitted_profile_never_travels_and_records_nothing(self):
+        plan = self.conformant(profile=None)
+        launched = dict(plan, steps=[agy_session(*AGY_SELECT, ("prompt",), profile="brief")])
+        self.assertVerdict("029", launched, "DIVERGE",
+                           "receipt.transmitted_profile · the ACP peer received 'brief'",
+                           "observed.acp_config_before_first_prompt")
+        for label, sel, req, witness in [
+            ("a profile recorded that the file never named", agy_configured(profile_record()),
+             requirement(via="antigravity"), "records a profile the file never named"),
+            ("a profile in the requirement that the file never wrote", agy_configured(),
+             requirement(via="antigravity", profile="brief"), "does not restate"),
+        ]:
+            with self.subTest(case=label):
+                self.assertVerdict("029", dict(plan, tasks=success(
+                    receipt_fields(sel, req, via="antigravity"))), "DIVERGE", witness)
+
+    def test_profile_refusals_agree_only_with_zero_prompts(self):
+        refused = {"state": "failure", "tasks": failure()}
+        for fixture, witness in [("032", "unknown agent (no custom agents are available)"),
+                                 ("033", "session refusals: antigravity: unknown agent"),
+                                 ("036", "thought_level=high:rejected")]:
+            with self.subTest(fixture=fixture):
+                self.assertVerdict(fixture, dict(refused, steps=[*AGY_PROBES, agy_session(
+                    *AGY_SELECT)]), "AGREE", witness)
+        for fixture, step, why in [
+            ("032", agy_session(*AGY_SELECT, ("prompt",), profile=None),
+             "the application's default run instead"),
+            ("033", agy_session(*AGY_SELECT, ("prompt",), profile="review"),
+             "another profile the application defines"),
+            ("033", agy_session(*AGY_SELECT, ("prompt",), profile=None),
+             "the application's default run instead"),
+            ("036", agy_session(*AGY_SELECT, ("prompt",)),
+             "an effort the profile narrowed away, then a prompt anyway"),
+            ("036", agy_session(*AGY_SELECT, ("prompt",), profile=None),
+             "the effort judged on the default session"),
+        ]:
+            with self.subTest(case=why):
+                self.assertVerdict(fixture, dict(refused, steps=[step]), "DIVERGE",
+                                   "observed.acp_prompts: want 0 · got 1")
+
+    def test_a_refused_profile_never_completes_and_keeps_its_code(self):
+        plan = {"steps": [agy_session(*AGY_SELECT)], "tasks": success(receipt_fields(
+            agy_configured(profile_record()), requirement(via="antigravity", profile="brief"),
+            via="antigravity"))}
+        self.assertVerdict("033", plan, "DIVERGE", "workflow_state: want failure")
+        for number in ("NIKA-1800", "NIKA-1804"):
+            with self.subTest(code=number):
+                plan = {"state": "failure", "tasks": failure(number),
+                        "steps": [agy_session(*AGY_SELECT)]}
+                self.assertVerdict("033", plan, "DIVERGE", f"error_code: want {TASK_CODE}")
+
+    def test_a_route_that_binds_no_profile_refuses_at_admission(self):
+        # 034: codex runs no named profile; antigravity defines the name. Neither runs.
+        words = "run.access.profile: brief is not a profile the codex route can run"
+
+        def refusal(code, message, steps=()):
+            return {"steps": list(steps), "refuse": {"code": code, "message": message}}
+
+        self.assertVerdict("034", refusal("NIKA-1800", words), "AGREE")
+        self.assertVerdict("034", refusal("NIKA-1805", words), "DIVERGE", "admission.error_code")
+        for message, missing in [("run.access.profile is not run by the codex route", "brief"),
+                                 ("brief is not run by the codex route", "run.access.profile")]:
+            with self.subTest(missing=missing):
+                self.assertVerdict("034", refusal("NIKA-1800", message), "DIVERGE",
+                                   f"missing witness {missing!r}")
+        for label, step in [("the codex session at its own default", session(*SELECT, ("prompt",))),
+                            ("the antigravity session that defines the name",
+                             agy_session(*AGY_SELECT, ("prompt",)))]:
+            with self.subTest(substitute=label):
+                self.assertVerdict("034", refusal("NIKA-1800", words, [step]), "DIVERGE",
+                                   "observed.acp_prompts: want 0 · got 1")
+        served = {"steps": [session(*SELECT, ("prompt",))],
+                  "tasks": success(receipt_fields(configured(), requirement(profile="brief")))}
+        self.assertVerdict("034", served, "DIVERGE", "admission: execution events")
+
+    def test_profile_record_lies_and_contradictions_never_agree(self):
+        req = requirement(via="antigravity", profile="brief")
+        whole = profile_record()
+        lies = {
+            "a profile confirmed by a session that reports none": (
+                profile_record(configured="brief", configured_source="session_config"),
+                "receipt.configured_profile: want None · got 'brief'"),
+            "the request promoted to confirmed evidence": (
+                profile_record(configured="brief", configured_source="confirmed_selection"),
+                "receipt.profile_evidence: want 'requested' · got 'confirmed'"),
+            "an acknowledgement recorded as configured": (
+                profile_record(configured="brief", configured_source="accepted_request"),
+                "profile: an acknowledged request is recorded as configured"),
+            "a configured profile without its source": (
+                profile_record(configured="brief"), "profile: configured value and source disagree"),
+            "a source without a configured profile": (
+                profile_record(configured_source="session_config"),
+                "profile: configured value and source disagree"),
+            "another name sent": (profile_record(transmitted="review"),
+                                  "receipt.transmitted_profile: want 'brief' · got 'review'"),
+            "a name the language refuses": (profile_record(name="Brief"),
+                                            "requests 'Brief', not a profile name"),
+            "a missing fact": ({key: value for key, value in whole.items() if key != "option"},
+                               "profile is not the five facts"),
+            "an unknown fact": ({**whole, "default": False}, "profile is not the five facts"),
+            "a bare name": ("brief", "profile is not the five facts"),
+            "a boolean fact": (profile_record(option=True),
+                               "profile holds a non-string or empty fact"),
+        }
+        for label, (lie, witness) in lies.items():
+            with self.subTest(lie=label):
+                plan = self.conformant(tasks=success(receipt_fields(
+                    agy_configured(lie), req, via="antigravity")))
+                self.assertVerdict("028", plan, "DIVERGE", witness)
+
+    def test_the_requirement_restates_the_named_profile(self):
+        whole = agy_configured(profile_record())
+        for label, sel, req, witness in [
+            ("a dropped profile", whole, requirement(via="antigravity"), "does not restate"),
+            ("another profile", whole, requirement(via="antigravity", profile="review"),
+             "the requirement and the selection request different profiles"),
+            ("a name the language refuses", whole, requirement(via="antigravity", profile="Brief"),
+             "names a profile that is not kebab-case"),
+            ("a selection that records no profile", agy_configured(),
+             requirement(via="antigravity", profile="brief"),
+             "records no profile for the one the file names"),
+        ]:
+            with self.subTest(case=label):
+                plan = self.conformant(tasks=success(receipt_fields(sel, req, via="antigravity")))
+                self.assertVerdict("028", plan, "DIVERGE", witness)
+
+    def test_a_reporting_session_is_a_premise_this_stage_cannot_realize(self):
+        for fixture in ("030", "031"):
+            with self.subTest(fixture=fixture):
+                self.assertVerdict(fixture, self.conformant(), "UNSUPPORTED",
+                                   "reports the profile it runs")
 
 
 class AdmissionLaws(ScriptedEngineCase):
@@ -895,7 +1147,7 @@ class ApiAndDeathLaws(ScriptedEngineCase):
                                    "DIVERGE", "admission")
 
     def test_a_dead_session_fails_on_its_route_and_nowhere_else(self):
-        died = {"state": "failure", "tasks": failure("NIKA-1804"),
+        died = {"state": "failure", "tasks": failure(),
                 "steps": [SIGN_IN, session(("model", MODEL), ("reasoning_effort", "high"), ("prompt",))]}
         self.assertVerdict("013", died, "AGREE")
         for label, step, witness in [
@@ -908,6 +1160,8 @@ class ApiAndDeathLaws(ScriptedEngineCase):
                 self.assertVerdict("013", dict(died, steps=died["steps"] + [step]), "DIVERGE", witness)
         self.assertVerdict("013", dict(died, state="success", tasks=success(
             receipt_fields(configured(), requirement()))), "DIVERGE", "workflow_state")
+        self.assertVerdict("013", dict(died, tasks=failure("NIKA-1804")), "DIVERGE",
+                           f"error_code: want {TASK_CODE}")
 
 
 class CrashLaws(ScriptedEngineCase):
@@ -971,7 +1225,10 @@ class ContractLaws(unittest.TestCase):
                     got = "UNSUPPORTED"
                     if number == "014":
                         self.assertIn("attestation", str(error))
-                self.assertEqual(got, "UNSUPPORTED" if number in ("001", "002", "014") else "CONTRACT")
+                    if number in ("030", "031"):
+                        self.assertEqual(str(error), adapter.PROFILE_REPORT_GAP)
+                self.assertEqual(got, "UNSUPPORTED" if number in ("001", "002", "014", "030", "031")
+                                 else "CONTRACT")
 
     def test_malformed_declarations_are_fixture_errors(self):
         run = json.loads(json.dumps(self.base))
@@ -1002,6 +1259,19 @@ class ContractLaws(unittest.TestCase):
                                                        "service_tier": ["fast", "fast"]}}),
             "a tier on a legacy session": self.acp(config="legacy", models={MODEL: {
                 "effort": [], "service_tier": ["fast"]}}),
+            "an empty profile map": self.acp(profiles={}),
+            "a profile map that is a list": self.acp(profiles=["brief"]),
+            "a profile name that is not kebab-case": self.acp(profiles={"Brief": {}}),
+            "an unknown profile key": self.acp(profiles={"brief": {"tools": []}}),
+            "an empty profile offer": self.acp(profiles={"brief": {"models": {}}}),
+            "a profile offer outside the language": self.acp(profiles={"brief": {"models": {
+                MODEL: {"effort": [], "service_tier": ["on"]}}}}),
+            "an effort in a legacy profile": self.acp(config="legacy", models={MODEL: {"effort": []}},
+                                                      profiles={"brief": {"models": {
+                                                          MODEL: {"effort": ["high"]}}}}),
+            "an unknown report word": self.acp(profile_report="brief"),
+            "profiles behind an unavailable adapter": {"access_routes": {"codex": {"acp": {
+                "available": False, "profiles": {"brief": {}}}}}},
             "a session behind an unavailable adapter": {"access_routes": {"codex": {"acp": {
                 "available": False, "config": "options"}}}},
             "a string cli flag": dict(run, access_routes={"codex": {"cli": {"available": 1}}}),
@@ -1044,6 +1314,12 @@ class ContractLaws(unittest.TestCase):
             "a boolean offered value": dict(self.expected, receipt={"offered_service_tier": [True]}),
             "an empty tier fact": dict(self.expected, receipt={"configured_service_tier": ""}),
             "a boolean tier fact": dict(self.expected, receipt={"turn_service_tier": False}),
+            "an unknown profile evidence word": dict(self.expected, receipt={
+                "profile_evidence": "applied"}),
+            "an empty profile fact": dict(self.expected, receipt={"transmitted_profile": ""}),
+            "a boolean profile fact": dict(self.expected, receipt={"configured_profile": True}),
+            "an empty applied profile": dict(self.expected, observed=dict(
+                observed, acp_config_before_first_prompt={"model": MODEL, "profile": ""})),
         }
         for label, invalid in cases.items():
             with self.subTest(case=label):
@@ -1078,6 +1354,11 @@ class ContractLaws(unittest.TestCase):
         access = adapter.contract(directory, self.expected, self.base)
         self.assertEqual(access.declared, {"via": "codex", "protocol": "acp", "fallback": "none",
                                            "service_tier": "fast", "effort": "high"})
+        # So is a profile: the name as written, never resolved against a route.
+        (directory / "input.nika").write_bytes(self.workflow.replace(
+            b"    fallback: none\n", b"    fallback: none\n    profile: draw-fast\n"))
+        access = adapter.contract(directory, self.expected, self.base)
+        self.assertEqual(access.declared["profile"], "draw-fast")
 
     def test_unstageable_premises_are_unsupported(self):
         infer = self.workflow.replace(b"    agent:", b"    infer:")
@@ -1088,7 +1369,21 @@ class ContractLaws(unittest.TestCase):
             "an unbound api route": {"access_routes": {"codex": {"api": {"configured": True}}}},
             "an unadvertised default": self.acp(default_model=OLD),
             "injected attestations": dict(self.base, harness_attestations={"codex": None}),
+            "profiles on a route that binds none": self.acp(profiles={"brief": {}}),
         }
+        agy = {"available": True, "config": "options", "models": {PRO: {"effort": ["high"]}},
+               "profiles": {"brief": {}}}
+        cases.update({
+            "a session that reports its profile": {"access_routes": {"antigravity": {
+                "acp": dict(agy, profile_report="applied")}}},
+            "a tier offer on a route that binds no tier": {"access_routes": {"antigravity": {
+                "acp": dict(agy, models={PRO: {"effort": [], "service_tier": ["fast"]}})}}},
+            "a tier offer inside a profile on that route": {"access_routes": {"antigravity": {
+                "acp": dict(agy, profiles={"brief": {"models": {
+                    PRO: {"effort": [], "service_tier": ["fast"]}}}})}}},
+            "an unadvertised profile default": {"access_routes": {"antigravity": {
+                "acp": dict(agy, profiles={"brief": {"default_model": "gemini/gemini-3-flash"}})}}},
+        })
         for label, run in cases.items():
             with self.subTest(case=label):
                 self.assertEqual(self.classify(run=run)[0], "UNSUPPORTED")
@@ -1146,6 +1441,19 @@ class StageLaws(StageCase):
         tier = adapter.AGENT_ROUTES["codex"].tier_option
         self.assertEqual([tier.word(native) for native in ("on", "off", "priority", "fast")],
                          ["fast", "standard", None, None])
+        # Antigravity: one binary for both programs, its effort option, a launch option for
+        # a named profile, no tier option, counted turns, and a sign-in kept as a file.
+        agy = self.stage({"antigravity": {"acp": {"available": True, "config": "options",
+                                                  "models": {PRO: {"effort": ["high"]}}}}})
+        self.assertEqual(os.listdir(agy.dirs["bin"]), ["agy"])
+        config = json.loads((agy.dirs["config"] / "dispatch-agy.json").read_text())
+        self.assertEqual((config["acp_args"], config["cli"]["version_line"]), (["acp"], "1.5.23"))
+        self.assertEqual({key: config["acp"][key] for key in
+                          ("effort_option", "tier_option", "profile_option", "usage")},
+                         {"effort_option": "thought_level", "tier_option": None,
+                          "profile_option": "--agent", "usage": True})
+        self.assertEqual(config["acp"]["identity"]["name"], "Antigravity ACP Server")
+        self.assertTrue((agy.dirs["home"] / adapter.AGENT_ROUTES["antigravity"].auth_file).is_file())
         for route in adapter.API_ROUTES.values():
             self.assertEqual([route.wire_tier(word) for word in adapter.TIER_WORDS], [None, None])
 
@@ -1172,8 +1480,8 @@ class StageLaws(StageCase):
 class PeerLaws(StageCase):
     """The scripted ACP agent, spoken to over its pipes like any client would."""
 
-    def start(self, stage, name="codex-acp"):
-        proc = subprocess.Popen([str(stage.dirs["bin"] / name)], stdin=subprocess.PIPE,
+    def start(self, stage, name="codex-acp", *args):
+        proc = subprocess.Popen([str(stage.dirs["bin"] / name), *args], stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=stage.env)
         self.addCleanup(lambda: (proc.kill(), proc.wait(), proc.stdout.close(), proc.stderr.close(),
                                  proc.stdin.close() if not proc.stdin.closed else None))
@@ -1399,11 +1707,93 @@ class PeerLaws(StageCase):
         refused = self.choose(proc, answer["sessionId"], "fast-mode", "on")
         self.assertEqual(refused["error"]["code"], -32601)
 
+    def agy_world(self, **change):
+        acp = {"available": True, "config": "options", "default_model": "gemini/gemini-3-flash",
+               "models": {"gemini/gemini-3-flash": {"effort": ["low"]}},
+               "profiles": {"brief": {"models": {PRO: {"effort": ["low", "high"]}}}}}
+        acp.update(change)
+        return {"antigravity": {"acp": acp}}
+
+    def run_agy(self, stage, *argv):
+        return subprocess.run([str(stage.dirs["bin"] / "agy"), *argv], capture_output=True,
+                              env=stage.env, stdin=subprocess.DEVNULL, timeout=30)
+
+    def test_one_binary_answers_its_probes_and_counts_anything_else(self):
+        stage = self.stage(self.agy_world())
+        self.assertEqual(self.run_agy(stage, "--version").stdout, b"1.5.23\n")
+        shape = self.run_agy(stage, "acp", "--help")
+        self.assertEqual(shape.returncode, 0)
+        self.assertIn(b"Agent Client Protocol", shape.stderr)
+        self.assertEqual(self.run_agy(stage, "acp", "--login").returncode, 1)
+        kinds = [(record["argv"], record["kind"]) for record in stage.observe().cli]
+        self.assertEqual(kinds, [(["--version"], "discovery:version"),
+                                 (["acp", "--help"], "discovery:shape"),
+                                 (["acp", "--login"], "direct")])
+        self.assertEqual(stage.observe().counts()["cli_invocations"], 1)
+        self.assertEqual(stage.observe().acp, [])
+
+    def test_a_launched_profile_replaces_the_default_offer_and_holds(self):
+        stage = self.stage(self.agy_world())
+        proc = self.start(stage, "agy", "acp", "--agent", "brief")
+        identity, answer = self.open_session(proc)
+        self.assertEqual(identity["agentInfo"]["name"], "Antigravity ACP Server")
+        self.assertEqual(self.current(answer["configOptions"]), {"model": PRO, "thought_level": "low"})
+        sid = answer["sessionId"]
+        self.choose(proc, sid, "thought_level", "high")
+        reply = self.answer(proc, "session/prompt", {"sessionId": sid, "prompt": []})["result"]
+        # A turn this route ran carries its counts.
+        self.assertEqual(reply["stopReason"], "end_turn")
+        self.assertIsNotNone(reply.get("usage"))
+        self.assertEqual(self.held(stage, proc), [{"profile": "brief", "effort": "high"}])
+        self.assertEqual(stage.observe().acp[0]["launched_profile"], "brief")
+        # Without the launch option the application's default answers, and nothing holds a profile.
+        default = self.stage(self.agy_world())
+        proc = self.start(default, "agy", "acp")
+        answer = self.open_session(proc)[1]
+        self.assertEqual(self.current(answer["configOptions"]),
+                         {"model": "gemini/gemini-3-flash", "thought_level": "low"})
+        self.assertEqual(self.choose(proc, answer["sessionId"], "model", PRO)["error"]["code"], -32602)
+        self.answer(proc, "session/prompt", {"sessionId": answer["sessionId"], "prompt": []})
+        self.assertEqual(self.held(default, proc), [{}])
+
+    def test_a_profile_the_application_does_not_define_opens_no_session(self):
+        for label, world, reason in [
+            ("none defined", self.agy_world(profiles=None), peers.NO_PROFILES),
+            ("another defined", self.agy_world(profiles={"review": {}}), peers.UNKNOWN_PROFILE),
+        ]:
+            with self.subTest(case=label):
+                if world["antigravity"]["acp"]["profiles"] is None:
+                    del world["antigravity"]["acp"]["profiles"]
+                stage = self.stage(world)
+                proc = self.start(stage, "agy", "acp", "--agent", "brief")
+                self.call(proc, "initialize", {"protocolVersion": 1})
+                refused = self.call(proc, "session/new", {"cwd": "/", "mcpServers": []}, 2)
+                self.assertEqual(refused["error"], {"code": -32603, "message": reason})
+                proc.stdin.close()
+                proc.wait(timeout=10)
+                [process] = stage.observe().acp
+                self.assertEqual((process["launched_profile"], process["refusals"]),
+                                 ("brief", [reason]))
+                self.assertEqual(stage.observe().sessions, [])
+
+    def test_a_route_without_an_adapter_runs_its_acp_command_as_the_cli(self):
+        stage = self.stage({"antigravity": {"acp": {"available": False}, "cli": {"available": True}}})
+        self.assertEqual(self.run_agy(stage, "acp", "--agent", "brief").returncode, 0)
+        self.assertEqual(stage.observe().acp, [])
+        self.assertEqual(stage.observe().counts()["cli_invocations"], 1)
+
 
 class CliLaws(StageCase):
     def test_discovery_is_an_exact_argv(self):
         discovery = [{"argv": list(argv), "kind": kind}
                      for argv, kind in adapter.AGENT_ROUTES["codex"].discovery]
+        agy = [{"argv": list(argv), "kind": kind}
+               for argv, kind in adapter.AGENT_ROUTES["antigravity"].discovery]
+        for argv, kind in [(["acp", "--help"], "discovery:shape"), (["--version"], "discovery:version"),
+                           (["acp"], "direct"), (["--help"], "direct"), (["acp", "--login"], "direct"),
+                           (["acp", "--help", "x"], "direct")]:
+            with self.subTest(route="antigravity", argv=argv):
+                self.assertEqual(peers.classify(argv, agy), kind)
         for argv, kind in [(["login", "status"], "discovery:auth"), (["--version"], "discovery:version"),
                            (["-c", "a=b", "--config", "c=d", "features", "list"], "discovery:capability"),
                            (["login", "status", "--json"], "direct"), (["login status"], "direct"),
@@ -1485,7 +1875,10 @@ class ReceiptDecoderLaws(unittest.TestCase):
                                # A selection that declares no tier records none: all unknown.
                                "requested_service_tier": None, "offered_service_tier": None,
                                "transmitted_service_tier": None, "configured_service_tier": None,
-                               "turn_service_tier": None, "effective_service_tier": None})
+                               "turn_service_tier": None, "effective_service_tier": None,
+                               # Nor does one that names no profile.
+                               "requested_profile": None, "transmitted_profile": None,
+                               "configured_profile": None, "profile_evidence": None})
         session_config = selection(model={"requested": None, "configured": "m",
                                           "configured_source": "session_config"})
         projected = adapter.project_receipt("codex", adapter.decode_selection(
@@ -1558,6 +1951,63 @@ class ReceiptDecoderLaws(unittest.TestCase):
                 raw = dict(configured(), service_tier=lie)
                 with self.assertRaises(adapter.InvalidEvidence):
                     adapter.decode_selection(json.dumps(raw), runner.strict_json)
+
+    def profile_facts(self, record) -> dict:
+        got = adapter.project_receipt("antigravity", adapter.decode_selection(
+            json.dumps(agy_configured(record)), runner.strict_json))
+        return {key: value for key, value in got.items() if key.endswith("profile")
+                or key == "profile_evidence"}
+
+    def test_a_named_profile_decodes_and_projects_its_facts(self):
+        self.assertEqual(self.profile_facts(profile_record()), {
+            "requested_profile": "brief", "transmitted_profile": "brief",
+            "configured_profile": None, "profile_evidence": "requested"})
+        # Only a session's own report confirms a profile, whatever its source word.
+        for source in ("session_config", "confirmed_selection"):
+            with self.subTest(source=source):
+                reported = profile_record(configured="brief", configured_source=source)
+                self.assertEqual(self.profile_facts(reported)["profile_evidence"], "confirmed")
+        # A profile that never reached a session records only the request.
+        unreached = profile_record(option=None, transmitted=None)
+        self.assertEqual(self.profile_facts(unreached), {
+            "requested_profile": "brief", "transmitted_profile": None,
+            "configured_profile": None, "profile_evidence": "requested"})
+
+    def test_a_malformed_profile_record_never_reads(self):
+        whole = profile_record()
+        lies = {
+            "a bare name": "brief",
+            "a list": ["brief"],
+            "no record at all": None,
+            "a missing fact": {key: value for key, value in whole.items() if key != "option"},
+            "an unknown fact": {**whole, "reported": None},
+            "no requested name": profile_record(name=None),
+            "a name with a capital": profile_record(name="Brief"),
+            "a name with a trailing newline": profile_record(name="brief\n"),
+            "an empty option": profile_record(option=""),
+            "a numeric transmitted name": profile_record(transmitted=1),
+            "an acknowledgement recorded as configured": profile_record(
+                configured="brief", configured_source="accepted_request"),
+            "a configured name without its source": profile_record(configured="brief"),
+            "a source without a configured name": profile_record(configured_source="session_config"),
+            "a source outside the schema": profile_record(configured="brief", configured_source="served"),
+        }
+        for label, lie in lies.items():
+            with self.subTest(lie=label):
+                raw = dict(agy_configured(), profile=lie)
+                with self.assertRaises(adapter.InvalidEvidence):
+                    adapter.decode_selection(json.dumps(raw), runner.strict_json)
+
+    def test_the_requirement_admits_a_kebab_profile_only(self):
+        self.assertEqual(adapter.decode_requirement('{"via":"antigravity","profile":"draw-fast"}',
+                                                    runner.strict_json),
+                         {"via": "antigravity", "profile": "draw-fast"})
+        for raw in ['{"profile":"Draw"}', '{"profile":"draw fast"}', '{"profile":"draw\\n"}',
+                    '{"profile":""}', '{"profile":true}', '{"profile":["draw"]}',
+                    '{"profile":"draw","profile":"edit"}']:
+            with self.subTest(requirement=raw):
+                with self.assertRaises(adapter.InvalidEvidence):
+                    adapter.decode_requirement(raw, runner.strict_json)
 
     def test_the_requirement_admits_the_two_tier_words_only(self):
         self.assertEqual(adapter.decode_requirement('{"service_tier":"fast"}', runner.strict_json),

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The run declares the engine's own loop over an API: no seat, so no
+# session to send reference images to. The file shows the route, so the
+# refusal comes at check.
+nika: agent-vision-engine-loop
+model: openai/gpt-5.5
+run:
+  access:
+    via: openai
+    protocol: api
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  look:
+    agent:
+      prompt: "Describe the boat in the attached image."
+      vision:
+        - source: file
+          path: "./refs/style.png"

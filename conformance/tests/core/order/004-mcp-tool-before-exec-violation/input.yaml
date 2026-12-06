@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# An invoked MCP tool reaches whatever its server reaches, and its result is
+# content the workflow did not author: the shell that binds it runs on it.
+nika: mcp-tool-before-exec
+permits:
+  exec: ["echo"]
+  tools: ["mcp:search/query"]
+tasks:
+  search:
+    invoke: { tool: "mcp:search/query", args: { q: "nika release notes" } }
+  act:
+    with: { hits: "${{ tasks.search.output }}" }
+    exec: { command: ["echo", "${{ with.hits }}"] }

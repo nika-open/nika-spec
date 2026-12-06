@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# The same agent behind a blocking confirm: a person says yes before the
+# session opens, and the agent runs only on that yes.
+nika: agent-vision-file-with-fetch-gated
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  tools: ["nika:fetch", "nika:prompt"]
+  net: { http: ["example.com"] }
+  fs: { read: ["./refs/**"] }
+tasks:
+  ask:
+    invoke:
+      tool: "nika:prompt"
+      args: { mode: confirm, message: "Send ./refs/plan.png to an agent that can fetch pages?" }
+  look:
+    with: { go: "${{ tasks.ask.output }}" }
+    when: "${{ with.go == true }}"
+    agent:
+      prompt: "Describe the attached floor plan and check the supplier page it names."
+      tools: ["nika:fetch"]
+      vision:
+        - source: file
+          path: "./refs/plan.png"

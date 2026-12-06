@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-015",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §the unconditional laws · 05 NIKA-SEC-015 · agents take part as the tasks they stand for: an `agent:` whose whitelist admits `nika:fetch` is a net-effecting task, and `act` binds its answer (the path is the witness: browse → act). No private read is declared, so the trifecta does not cover this file."
+}

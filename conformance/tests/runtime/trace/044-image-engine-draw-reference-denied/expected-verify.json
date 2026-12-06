@@ -1,0 +1,16 @@
+{
+  "verdict": "clean",
+  "harness_media": {
+    "think": {
+      "observations": [],
+      "terminal_count": 0,
+      "complete": true,
+      "model": {
+        "model_reported": null,
+        "model_reported_source": null,
+        "model_served": null
+      }
+    }
+  },
+  "note": "Synthetic additive receipt fixture: a draw call whose reference lies in the session directory and outside permits.fs.read fails the task NIKA-SEC-004 at once: the read's decision is a deny frame, the call's record says no request was sent, nothing is drawn. A clean chain does not attest the judgement."
+}

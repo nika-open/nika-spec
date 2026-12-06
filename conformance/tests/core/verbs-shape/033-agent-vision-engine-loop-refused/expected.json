@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-006",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · vision: rides a seat only · a run that declares run.access.protocol: api is the engine's own loop, a route that cannot carry the request as written (NIKA-INFER-006, never transient) · refused at check, before the first request."
+}

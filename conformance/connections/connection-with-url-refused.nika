@@ -1,0 +1,12 @@
+# Expected: NIKA-BUILTIN-FETCH-002 at CHECK. connection and url are exclusive: a connection takes a path.
+nika: conn-connection-with-url-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, url: "https://api.example.com/v1/search", mode: raw }

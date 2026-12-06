@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-run-access-profile
+run:
+  access:
+    via: antigravity
+    protocol: acp
+    profile: draw
+tasks:
+  draw:
+    agent:
+      prompt: "draw a red fox"

@@ -1,0 +1,19 @@
+# Expected: NIKA-AUTH-012 at CHECK. The workflow binds no connection, yet declares a secret with
+# the env variable of the project's connection `api`: no workflow of the project holds a
+# connection's store, bound or not (spec 10 §connections).
+nika: conn-unbound-connection-store-refused
+
+permits:
+  fs: { read: ["notes.md"] }
+  tools: ["nika:read"]
+
+secrets:
+  copy:
+    source: env
+    key: FAKE_API_KEY_FOR_TEST
+
+tasks:
+  notes:
+    invoke:
+      tool: "nika:read"
+      args: { path: notes.md }

@@ -1,8 +1,12 @@
 <p align="center">
   <a href="https://nika.sh">
     <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://nika.sh/brand/nika-logo-dark.svg">
-      <img src="https://nika.sh/brand/nika-logo-light.svg" alt="Nika" width="220">
+      <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nika-open/.github/main/profile/assets/banner-nika-spec-dark.png?v=651abdc94de8">
+      <source media="(prefers-reduced-motion: reduce)" srcset="https://raw.githubusercontent.com/nika-open/.github/main/profile/assets/banner-nika-spec-light.png?v=8aecb38a3c0a">
+      <source media="(prefers-color-scheme: dark)" type="image/webp" srcset="https://raw.githubusercontent.com/nika-open/.github/main/profile/assets/banner-nika-spec-dark.webp?v=b459cb0ac65c">
+      <source type="image/webp" srcset="https://raw.githubusercontent.com/nika-open/.github/main/profile/assets/banner-nika-spec-light.webp?v=b7f4bb99d9ff">
+      <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nika-open/.github/main/profile/assets/banner-nika-spec-dark.gif?v=59fe8606383a">
+      <img src="https://raw.githubusercontent.com/nika-open/.github/main/profile/assets/banner-nika-spec-light.gif?v=b982fdde4549" alt="Nika. The specification. Know what a .nika file can say. The open specification of the Nika workflow language: its rules, its JSON Schema, its examples and its conformance suite." width="100%">
     </picture>
   </a>
 </p>
@@ -18,7 +22,7 @@
   <a href="VERSION"><img src="https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fnika-open%2Fnika-spec%2Fmain%2FVERSION&search=%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5BA-Za-z0-9.-%5D*&label=spec" alt="Spec version, read live from the VERSION file"></a>
   <a href="https://github.com/nika-open/nika-spec/actions/workflows/conformance.yml"><img src="https://github.com/nika-open/nika-spec/actions/workflows/conformance.yml/badge.svg?branch=main" alt="Conformance gate"></a>
   <a href="https://github.com/nika-open/nika/releases/latest"><img src="https://img.shields.io/github/v/release/nika-open/nika?label=engine" alt="Engine release"></a>
-  <a href="https://docs.nika.sh"><img src="https://img.shields.io/badge/docs-docs.nika.sh-8b8cf8.svg" alt="Documentation"></a>
+  <a href="https://docs.nika.sh"><img src="https://img.shields.io/badge/docs-docs.nika.sh-2650ff.svg" alt="Documentation"></a>
 </p>
 
 <p align="center">
@@ -163,8 +167,8 @@ flowchart LR
   end
   classDef infer fill:#5b8cff22,stroke:#5b8cff,stroke-width:2px
   classDef invoke fill:#22d3ee22,stroke:#22d3ee,stroke-width:2px
-  style file fill:#8b8cf80d,stroke:#8b8cf8
-  style fence fill:#8b8cf814,stroke:#8b8cf8,stroke-dasharray:6 4
+  style file fill:#2650ff0d,stroke:#2650ff
+  style fence fill:#2650ff14,stroke:#2650ff,stroke-dasharray:6 4
 ```
 
 | Key | Required | What it declares |
@@ -322,10 +326,10 @@ declaring it.
 ## Reference implementation
 
 [nika-open/nika](https://github.com/nika-open/nika) is the reference
-engine: one Rust binary, AGPL-3.0-or-later. Its latest release is 0.124.4.
-0.124 is the current release line. Work stays focused on maintenance,
+engine: one Rust binary, AGPL-3.0-or-later. Its latest release is 0.126.1.
+0.126 is the current release line. Work stays focused on maintenance,
 security and the media capabilities workflows need; native video is planned
-for 0.125. Install it with `brew install nika-open/tap/nika` (or
+for a later release. Install it with `brew install nika-open/tap/nika` (or
 `curl -LsSf https://nika.sh/install.sh | sh`), then check and run any
 workflow.
 
@@ -428,7 +432,7 @@ flowchart LR
   spec -- "SPEC_PIN" --> vscode
   spec -- "SPEC_PIN" --> registry
   spec -- "generated · drift-checked" --> docs
-  style spec fill:#8b8cf822,stroke:#8b8cf8,stroke-width:2px
+  style spec fill:#2650ff22,stroke:#2650ff,stroke-width:2px
 ```
 
 - **Every count has one home.** Verbs, builtins, providers, error codes and
@@ -452,19 +456,19 @@ flowchart LR
 | provenance | [`ESTATE_PIN`](ESTATE_PIN) here, and in the engine, the docs, the site and the registry | the shared provenance verifier is mirrored byte for byte from a published spec commit; the CI `mirror` job compares against exactly that commit |
 
 An engine release names its spec commit twice, and the two must agree. For
-example, at engine v0.124.4, the current release (the last line runs in
+example, at engine v0.126.1, the current release (the last line runs in
 your clone of this repository):
 
 ```sh
-curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.124.4/SPEC_PIN | grep -v '^#'
-curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.124.4/crates/nika-pack/pack/SPEC_SHA
-git log -1 --format='%h %ad %s' --date=short 66dbdd647b08d7c8594d966fa27e680ffb3fa11f
+curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.126.1/SPEC_PIN | grep -v '^#'
+curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.126.1/crates/nika-pack/pack/SPEC_SHA
+git log -1 --format='%h %ad %s' --date=short 93188b7ef3f777707775815dece4f5efb5d1e265
 ```
 
 ```
-66dbdd647b08d7c8594d966fa27e680ffb3fa11f
-66dbdd647b08d7c8594d966fa27e680ffb3fa11f
-66dbdd6 2026-11-11 docs(release): record engine 0.124.3 and name it the current release (#411)
+93188b7ef3f777707775815dece4f5efb5d1e265
+93188b7ef3f777707775815dece4f5efb5d1e265
+93188b7 2026-12-02 fix(conformance): access-harness task failures record the canonical code (#434)
 ```
 
 </details>
@@ -546,19 +550,29 @@ Not sure an idea deserves a proposal? Pressure-test it first in the engine's
 
 ## Status
 
-- **The current release.** Engine 0.124.4 (2026-11-12) embeds this spec
+- **The current release.** Engine 0.126.1 (2026-12-03) embeds this spec
   at commit
+  [`93188b7`](https://github.com/nika-open/nika-spec/commit/93188b7ef3f777707775815dece4f5efb5d1e265),
+  the commit its `SPEC_PIN` names, as 0.126.0 (2026-12-03) does. 0.126 is
+  the current release line. Work
+  stays focused on maintenance, security and the media capabilities
+  workflows need; native video is planned for a later release. The 0.125.x
+  line is the previous one: 0.125.2 (2026-11-26) embeds
+  [`810bb19`](https://github.com/nika-open/nika-spec/commit/810bb194a6bdbf3d7e4a5d3c4339a53edf47cac5),
+  and 0.125.1 (2026-11-25) and 0.125.0 (2026-11-24) embed
+  [`2edc285`](https://github.com/nika-open/nika-spec/commit/2edc285a3f376c24990898baf5b37b161e5e638a).
+  The 0.124.x line came before it: 0.124.5 (2026-11-20) embeds
+  [`25078e7`](https://github.com/nika-open/nika-spec/commit/25078e7cbab3fd3388ba60708b52dbb9244138b9),
+  0.124.4 (2026-11-12) embeds
   [`66dbdd6`](https://github.com/nika-open/nika-spec/commit/66dbdd647b08d7c8594d966fa27e680ffb3fa11f),
-  the commit its `SPEC_PIN` names. 0.124.3 (2026-11-10) embeds
+  0.124.3 (2026-11-10) embeds
   [`5a579bc`](https://github.com/nika-open/nika-spec/commit/5a579bc707c720689ba7940f6d66e11c14050d6f),
   0.124.2 (2026-11-10) embeds
   [`b4c692f`](https://github.com/nika-open/nika-spec/commit/b4c692f538834db5733f972cd8f52b558c18926a),
   and 0.124.0 (2026-10-27) and 0.124.1 (2026-10-28) embed
   [`5cd95cd`](https://github.com/nika-open/nika-spec/commit/5cd95cd25c0ff453be266794a03666e5e3f2d7a8).
-  0.124 is the current release line. Work stays focused on maintenance, security and
-  the media capabilities workflows need; native video is planned for 0.125.
   The 0.123.x line, opened by the open-source reference release 0.123.0
-  (2026-10-23, spec `6390b08`), is the previous one. No 1.0 release is
+  (2026-10-23, spec `6390b08`), came before that. No 1.0 release is
   scheduled.
 - **Spec version.** [`VERSION`](VERSION) reads `0.2.0-draft`, and the
   spec badge above reads it live. [CHANGELOG.md](CHANGELOG.md) marks what
@@ -605,12 +619,19 @@ Not sure an idea deserves a proposal? Pressure-test it first in the engine's
 <!-- city:map -->
 ## 🦋 The Nika family
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/nika-open/.github/main/profile/assets/family-dark.png?v=4cfc8ec611de">
+    <img src="https://raw.githubusercontent.com/nika-open/.github/main/profile/assets/family-light.png?v=dfedffa46450" alt="The repositories of Nika. The language and its engine: nika-spec and nika. From the tools you already use: nika-plugins, nika-vscode, nika-client and gh-nika. On every pull request, and beyond: nika-action, nika-actions-starter, nika-registry, homebrew-tap, nika-estate and nika-docs." width="100%">
+  </picture>
+</p>
+
 | | Repository | What it gives you |
 |---|---|---|
 | 🦋 | [nika](https://github.com/nika-open/nika) | The engine and CLI: write, check, run and verify AI workflows |
 | 📖 | [nika-docs](https://github.com/nika-open/nika-docs) | The documentation, live at [docs.nika.sh](https://docs.nika.sh) |
 | 📜 | **[nika-spec](https://github.com/nika-open/nika-spec)** | **The language specification and the suite that proves an engine follows it** |
-| 🧩 | [nika-vscode](https://github.com/nika-open/nika-vscode) | The editor extension, frozen at 0.120 and not qualified with 0.124: use `nika lsp` and the JSON Schema |
+| 🧩 | [nika-vscode](https://github.com/nika-open/nika-vscode) | The editor extension, frozen at 0.120 and not qualified with 0.126: use `nika lsp` and the JSON Schema |
 | 🟦 | [nika-client](https://github.com/nika-open/nika-client) | Run and verify workflows from TypeScript |
 | ✅ | [nika-action](https://github.com/nika-open/nika-action) | A GitHub Action that posts a `nika check` verdict on your pull requests |
 | 🚀 | [nika-actions-starter](https://github.com/nika-open/nika-actions-starter) | A ready template: workflows, editor setup and CI from the first push |

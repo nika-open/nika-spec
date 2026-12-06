@@ -1,0 +1,46 @@
+{
+  "construction": "synthetic additive journal variant; NOT an engine-produced seat run",
+  "base_fixture": "conformance/tests/runtime/trace/001-golden-chained-journal",
+  "base_spec_commit": "7a9b8ab47f344fe4df4254eee92d8958d9a6d92c",
+  "source_trace_sha256": "12b59e5e39077ec657966c22fc7ad191107686509ac62fe00adcdadf0dfbd76f",
+  "mutations": [
+    "insert one permit_checked naming tool_call_id before think terminal",
+    "insert one agent_tool_call_observed (an asked command, title cut) after it",
+    "recompute SHA-256 previous-line links"
+  ],
+  "rows": "the shape the reference engine writes (compact JSON, sorted keys, masked and cut texts); sizes, ids and titles are synthetic, no seat or adapter ran",
+  "trace_sha256": "25014896a432b921f0eeb180b85147ac5ae08f0ebf2d0ca6e6a6e0dd41c833dd",
+  "engine": {
+    "version": "nika 0.125.2 (e99d55287)",
+    "binary_sha256": "5decb6c90a0b988c30d286d338613f39b4483dd4f1e6d3ee0756e3ad5bbd5138",
+    "worktree_head": "e99d552870f024f67c8b18b559dcc0a6b3f939b0",
+    "worktree_tree": "7cdf0a01aae6070cda8be843c027b5f4ba21b394",
+    "released": false,
+    "build": "an unreleased development build (debug profile) of a commit on an unmerged branch; after a squash merge that commit is reachable only through its pull request's ref"
+  },
+  "derived_by": {
+    "verify": {
+      "argv": [
+        "nika",
+        "trace",
+        "verify",
+        "trace.ndjson",
+        "--json",
+        "--color",
+        "never"
+      ],
+      "exit": 0,
+      "stdout_sha256": "26b222e21c00c5f6ba17c2c6d4a95c6517f6a19aaa8b9372aa94486e29caacf1",
+      "verdict": "clean",
+      "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"
+    }
+  },
+  "native_verify": "RUN once: the chain verdict only; the rows are judged by the reader of expected-verify.json, and no engine wrote them",
+  "engine_fold": {
+    "test": "crates/nika-cli/tests/trace_witness_conformance.rs runtime_trace_fixtures_hold_their_verify_verdict",
+    "worktree_head": "e99d552870f024f67c8b18b559dcc0a6b3f939b0",
+    "result": "passed",
+    "judges": "the reference engine's run view folds these bytes as the claim says: the rows read, the withheld and unreadable ones, the latest 8 with their attempt and item, and the count not recorded; not the decisions, which only the spec's reader joins"
+  },
+  "durable_proof": "this record is one run of one build, no more; what re-proves it durably is the engine's conformance test above, which re-verifies these bytes on every engine change once the engine's spec pin includes them"
+}

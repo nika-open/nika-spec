@@ -524,7 +524,7 @@ diagnostics:
     introduced_in: C0
     namespace: PARSE
     plane: unclassified
-    condition: 'secrets: entry is not a store reference — inline literals forbidden'
+    condition: 'secrets: entry is not a store reference — inline literals forbidden · or its name starts with connection:, the prefix of the project connections'' credentials'
     outcome_class: failure
     cause: validation_error
     retryable: false
@@ -699,6 +699,22 @@ diagnostics:
     span_required: false
     teaching: 'entropy: none promises zero consumed randomness · a live retry jitter (attempts > 1 with backoff) or nika:uuid consumes some by construction · relax the declaration to ambient, or remove the source.'
     notes: 'nep-0010 (2026-07-23) · category: validation_error · transient: false (canon.yaml verbatim) · minted by the F-P3 spec lane · judged at CHECK (the two parse contradictions are NIKA-PARSE-026/027) · only a LIVE source is judged (a dead jitter consumes nothing · fixture 032) · reference oracle emits NIKA-PARSE-028 (fixture 028) · engine emission still owed.'
+  - id: NIKA-PARSE-029
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: PARSE
+    plane: check
+    condition: 'a connections: entry of nika.yaml is refused — a base_url that is not a literal https URL with a domain-name host (an IP literal, localhost and a .localhost name refused) and without userinfo, query or fragment · a file credential path that is absolute, has a .. segment, or leads out of the project directory through a link · a credential outside the env/file store set · no http/mcp presentation · a template in headers: · a presentation header repeated in headers: · Host, Forwarded, X-Forwarded or X-Forwarded-*, a client-address header, Via, a target or method override or a hop-by-hop header, header names compared case-insensitively with _ read as - · an unknown key'
+    outcome_class: failure
+    cause: validation_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
+    span_required: true
+    teaching: 'fix the named key of the connection in nika.yaml · a connection is declared by its operator and holds literals only'
+    notes: 'project connections (engine ADR-157, accepted) · category: validation_error · transient: false (a refusal, never retried)'
   - id: NIKA-PARSE-027
     status: reserved
     owner: spec
@@ -1160,7 +1176,7 @@ diagnostics:
     introduced_in: C0
     namespace: VAR
     plane: unclassified
-    condition: unresolved reference (unknown namespace entry · undeclared inputs/const/secrets/with key)
+    condition: 'unresolved reference (unknown namespace entry · undeclared inputs/const/secrets/with key · a declared secret, or a connection credential, whose env var or file is missing at run)'
     outcome_class: failure
     cause: variable_error
     retryable: false
@@ -1484,6 +1500,22 @@ diagnostics:
     span_required: true
     teaching: 'a cut answer is not an answer: raise max_tokens (on a route that reasons by default the cap also pays for the reasoning), lower the reasoning where a control reaches the route, or recover the partial explicitly through on_error:.'
     notes: 'observed 2026-10-10 on a route that reasons by default: 4,096 of 4,096 output tokens, 3,860 of them reasoning, the answer cut mid-sentence and returned as a success · category: budget_error · transient: false (canon.yaml verbatim) · NIKA-INFER-004 keeps the empty answer · law_ids empty until the freeze batch.'
+  - id: NIKA-INFER-006
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: INFER
+    plane: unclassified
+    condition: 'the chosen route cannot carry the request as written: an agent task''s vision: on the engine''s own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images), or, under images save, an image whose bytes are not the type its save path''s extension names, or an images draw on any declared route but claude-code (02 §Harness images)'
+    outcome_class: failure
+    cause: validation_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
+    span_required: true
+    teaching: 'The route cannot take these images as written, and no retry changes that: run the task on a seat (run.access.protocol: acp), name each image as a source: file entry inside permits.fs.read, and keep each file a PNG, JPEG, GIF or WebP within 6 MiB, 8 MiB for the task. Under images save, give the path the extension of the type the seat writes (.jpg for a JPEG): the bytes are never converted. Under images draw, run the task on the claude-code seat, or drop draw: and keep the image path the seat has.'
+    notes: 'the reference-images law (02 §Reference images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with agent vision: the code of these vision refusals, so that none reads as a failed provider call · widened with the session-folder images (02 §Harness images) to a save whose extension names another type than the bytes, judged at run before any write · widened with the engine''s image tool (02 §Harness images draw:) to a draw on a route whose application brings an image channel of its own (codex · antigravity today), raised at check when the file declares run.access.via and before the first prompt otherwise · a session that does not advertise what the file asks, image prompts at initialize included, keeps NIKA-INFER-001, as in 01 §run.access and the runtime/access-harness cases · plane unclassified: the engine-loop and url refusals are raised at check when the file declares run.access.protocol and at run otherwise, and the size and type limits are judged at run · law_ids empty until the freeze batch.'
   - id: NIKA-EXEC-001
     status: reserved
     owner: spec
@@ -1653,15 +1685,31 @@ diagnostics:
     introduced_in: C2
     namespace: AGENT
     plane: run
-    condition: 'an agent task declaring images save completed without receiving image bytes on its own session (no image, or only a path the application reported, which is never opened)'
+    condition: 'an agent task declaring images save cannot write what was delivered: no image, or more images than it admits. No image: its turns ran (each answered end_turn, and none the route reads as not run) and it received no image bytes on its own session (no image, or only a path the application reported, which is never opened) and took none from its session folder (on a route with one: a folder absent, linked, not a directory, unreadable or of more than 512 entries, or no new image in it); more images: a delivery that holds a fifth image (one whose bytes arrived on the session or were taken from its session folder), refused before any file is written; or, on a route with a session folder, the session''s id is not one plain path component, judged when the session opens and failing the task before any prompt; a turn that did not run fails with its own code, which wins; the message names which'
     outcome_class: failure
     cause: validation_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
     span_required: true
-    teaching: 'The declared images save had nothing to write: ask the application for an image in the prompt, or drop save: and read images from .output when none is expected. A path the application reports is never opened.'
-    notes: 'the harness-images law (02 §Harness images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with the images: field · law_ids empty until the freeze batch.'
+    teaching: 'The declared images save could not write what was delivered. With nothing to write, ask the application for an image in the prompt, or drop save: and read images from .output when none is expected. With a fifth image, ask for at most four, or drop save: and read them from .output. A path the application reports is never opened; on a route with a session folder, the trace''s agent_image_folder_read frame says what the folder held.'
+    notes: 'the harness-images law (02 §Harness images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with the images: field · widened with the session-folder images: a folder read that took no image after turns that ran fails closed under save, and an unusable session id fails before any prompt, so no turn is spent; a turn that did not run (another stop reason, a failure, a stop at timeout, or an end_turn the route reads as not run) keeps its own code · widened again to a delivery of more images than a save admits: a fifth image is a mismatch with the save, not a provider failure, so a retry whose on_codes names a provider code does not replay a turn that would deliver five again (the reference engine reported it as NIKA-INFER-001 until this change) · law_ids empty until the freeze batch.'
+  - id: NIKA-AGENT-008
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: AGENT
+    plane: run
+    condition: 'a cost cap refused, before its request, an unpriced mcp: call an agent: loop made, or a call of the image tool the engine serves a seat (images draw) that reads unpriced or whose quote the cap cannot admit; the last assistant message is preserved at error.details.partial_output'
+    outcome_class: failure
+    cause: budget_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/budget_error.schema.json
+    span_required: true
+    teaching: 'Under a cost cap an agent: loop may call only an mcp: tool the engine can price, has declared free or runs local; this call reads unpriced, so the cap cannot bound it. Narrow the agent''s tools: to mcp: tools the engine prices or has declared free, run without a cap, or recover the partial explicitly through on_error:.'
+    notes: 'the MCP cost law (02 §The cost of an MCP call) · category: budget_error · transient: false (canon.yaml verbatim) · the agent: half of the cap refusal: the call is refused before its request and nothing is sent, never fed back to the model as a tool error; a literal invoke: refuses the run before any task with the engine''s budget refusal instead · law_ids empty until the freeze batch.'
   - id: NIKA-MCP-001
     status: reserved
     owner: spec
@@ -1669,7 +1717,7 @@ diagnostics:
     introduced_in: C0
     namespace: MCP
     plane: unclassified
-    condition: MCP server not configured / not reachable at call time
+    condition: 'MCP server not configured / not reachable at call time · for a remote server, also a refused handshake: a TLS failure, a 404 at initialize, a server that offers only the deprecated HTTP+SSE transport, an answer at a protocol revision other than 2025-11-25 (the error names the revision asked and the one answered), or a redirect at initialize · and a 401 or 403, at initialize or on a call, never transient (the error names the authorization the engine does not perform)'
     outcome_class: failure
     cause: tool_error
     retryable: false
@@ -1692,7 +1740,7 @@ diagnostics:
     introduced_in: C0
     namespace: MCP
     plane: unclassified
-    condition: MCP tool call failed (transport · tool-side error)
+    condition: 'MCP tool call failed (transport · tool-side error) · for a remote server, also a transport failure during a call: the stream closed before the response, a response past its bound, malformed SSE, more than 8 requests from the server, a 404 to a call that carried the session id (the next call opens a new session), or a redirect · a remote server''s call whose request has left is never transient: the call may have had its effect, and a stopped call is recorded as sent, its result unknown; a stdio server''s failure stays engine-assessed · and, for any server (02 §MCP approval and pins), a tool list the engine cannot read whole (a cursor the server repeats, more pages, bytes or tools than the engine reads, an entry that is not an object with a string name, or a name listed twice) or a tool name that is empty or holds a Cc, White_Space, Cf or Default_Ignorable_Code_Point character (each property at Unicode 16.0) or is longer than the engine''s bound (at least 128 code points): nothing is pinned or called from it'
     outcome_class: failure
     cause: tool_error
     retryable: false
@@ -1918,8 +1966,10 @@ diagnostics:
     namespace: SEC
     plane: unclassified
     condition: secret flow — a secrets.<name> value reaches an unsanctioned sink (exec argument · invoke payload
-      · infer/agent prompt · infer vision entry) · the diagnostic carries the taint path + the egress clause that
-      would sanction it (spec 10 · flow rules in 01 §egress)
+      · infer/agent prompt · infer/agent vision entry), or a route field whatever its egress (a task model · an
+      exec cwd · an agent images.save · a media builtin args.model · a builtin file-path argument) · the diagnostic
+      carries the taint path + the egress clause that would sanction a send, or the route field it reached (spec
+      10 · flow rules and route fields in 01 §egress)
     outcome_class: failure
     cause: security_error
     retryable: false
@@ -1927,9 +1977,11 @@ diagnostics:
     payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
     span_required: false
     teaching: secret flow — a secrets.<name> value reaches an unsanctioned sink (exec argument · invoke payload
-      · infer/agent prompt · infer vision entry) · the diagnostic carries the taint path + the egress clause that
-      would sanction it (spec 10 · flow rules in 01 §egress) · spec/05-errors.md (import-c0 · the teaching string
-      mints at C1).
+      · infer/agent prompt · infer/agent vision entry), or a route field whatever its egress (a task model · an
+      exec cwd · an agent images.save · a media builtin args.model · a builtin file-path argument) · the diagnostic
+      carries the taint path + the egress clause that would sanction a send, or the route field it reached (spec
+      10 · flow rules and route fields in 01 §egress) · spec/05-errors.md (import-c0 · the teaching string mints
+      at C1).
     notes: 'import-c0 (canon-flip) · category: security_error · transient: false (canon.yaml + spec/05-errors.md
       verbatim) · cause carries the canon.yaml category verbatim at import-c0 · the table-13 runtime cause mapping
       mints at C1 · plane (check vs runtime) is not given per-code by the source → unclassified until C1 · terminal=true
@@ -2025,11 +2077,19 @@ diagnostics:
     namespace: SEC
     plane: check
     condition: 'lethal trifecta complete — the declared boundary grants private
-      read (fs.read non-empty) + untrusted ingress (a nika:fetch builtin invoked
+      read (fs.read non-empty · a nika:fetch through a project connection that
+      does not declare reads_private: false · a call to a remote MCP server bound to such a
+      connection, for a tool whose approval declares no role · a call to an mcp: tool whose
+      approval declares a role that reads private data) + untrusted ingress (a nika:fetch builtin invoked
       · an mcp:* tool invoked · an agent: whose whitelist admits ingress) +
       external egress (net.http non-empty · an escaping fs.write glob · exec
-      enabled), the untrusted content REACHES an egress-capable task''s effect
-      surface (a realized flow), and no credited human gate dominates it: a
+      enabled · a call to an mcp: tool whose approval declares a role that
+      sends data out), the untrusted content REACHES an egress-capable task''s effect
+      surface (a realized flow · an agent: whose own whitelist admits ingress
+      and egress and that holds a private read of its own, a read tool in that
+      whitelist or a source: file entry of its vision: whatever its path form,
+      is its own source and its own sink), and no
+      credited human gate dominates it: a
       blocking invoke: nika:prompt (no default:), where a choice or input gate
       counts only before an egress task that tests its answer and a gate with
       on_error: or for_each: counts before none (10 §The credited gate ·
@@ -2130,11 +2190,18 @@ diagnostics:
     introduced_in: C2
     namespace: SEC
     plane: check
-    condition: 'the order law — an exec: task sits transitively downstream of a
-      net-effecting task (nika:fetch · nika:notify) over the derived graph
-      (with: data edges ∪ after: control edges) · content the workflow did not
-      author must not reach a shell · UNCONDITIONAL: no block declares it and
-      none can disable it'
+    condition: 'the order law — a shell (an exec: task · a child workflow: call
+      whose closure holds an exec:) sits transitively downstream of a
+      net-effecting task (nika:fetch · nika:notify on the webhook channel, which
+      a channel: that is not a literal counts as (fail-closed) · an invoked
+      mcp:* tool · an agent: whose whitelist, read with the 02 matcher, admits
+      either one or may admit an mcp:* tool · a child workflow: call whose derived effect
+      boundary holds network) over the derived graph (with: data edges ∪
+      after: control edges) · content the workflow did not author must not
+      reach a shell · a child call whose own closure breaks the law is refused
+      at the call, and a child the check cannot resolve (10 §the unconditional
+      laws lists it) counts as both ends (fail-closed) · UNCONDITIONAL: no
+      block declares it and none can disable it'
     outcome_class: failure
     cause: security_error
     retryable: false
@@ -2188,6 +2255,54 @@ diagnostics:
       never retried while a post-commit 500 triple-charged — durable wire+effect
       ledgers) · engine emission lands with supernovae-st/nika#1380 (check lane
       + runtime predicate nika_types::net::retry_is_effect_safe).'
+  - id: NIKA-SEC-017
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: SEC
+    plane: check
+    condition: 'a connection request leaves its connection — through its path (the resolved URL''s origin differs from the base URL''s, or its path does not keep the base path segment by segment · at check for a literal path, before the request otherwise · or a value a template inserts into path that is . or ..) or through a redirect to another origin (refused before any contact, whatever else the new URL carries; the diagnostic never names the host)'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'keep the path under the connection''s base path, or give the other origin a connection of its own · a credential is sent only to its connection''s origin'
+    notes: 'project connections (engine ADR-157, accepted) · category: security_error · transient: false (a refusal, never retried)'
+  - id: NIKA-SEC-018
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: SEC
+    plane: check
+    condition: 'a connection fetch sets a header the transport keeps for itself or the operator set — the connection''s presentation header, a header the connection''s headers: sets, Host, Forwarded, X-Forwarded or X-Forwarded-*, a client-address header (X-Real-IP, True-Client-IP, X-Client-IP, CF-Connecting-IP, Fastly-Client-IP, X-Cluster-Client-IP), Via, a target or method override (X-Original-URL, X-Rewrite-URL, X-Original-Host, X-Host, X-HTTP-Method-Override, X-HTTP-Method, X-Method-Override), Accept-Encoding or a hop-by-hop header, header names compared case-insensitively with _ read as - · at check, and again by the transport for a header a template renders'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'drop the header · the transport adds the credential and the connection''s own headers itself'
+    notes: 'project connections (engine ADR-157, accepted) · category: security_error · transient: false (a refusal, never retried)'
+  - id: NIKA-SEC-019
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: SEC
+    plane: unclassified
+    condition: 'the response of a connection whose on_echo: is fail carries its credential: a connection fetch''s response, or a tool result or the text of a tool error or of a protocol error that a remote MCP server bound to the connection sends on a call · or, whatever on_echo: says, a string such a server gives the engine to pin or to hand to a model carries it (a string of a tool''s pinned fields, name, title, description, inputSchema, outputSchema or annotations, object keys included, or of the instructions or serverInfo of its initialize result), refused when the operator approves the server and on every connect, nothing pinned from it — the diagnostic names the connection and the forms found, never the value'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: false
+    teaching: 'rotate the credential and find why the server echoes it · on_echo: mask keeps the run going with the echo masked in a response, a tool result or an error text · a tool definition or an initialize result that carries the credential is never pinned or shown to a model, whatever on_echo says'
+    notes: 'project connections (engine ADR-157, accepted) · category: security_error · transient: false (a refusal, never retried)'
   - id: NIKA-TIMEOUT-001
     status: reserved
     owner: spec
@@ -2467,6 +2582,22 @@ diagnostics:
     span_required: false
     teaching: 'a lift is countable and reviewable only if it actually moves a law · drop the entry, or point it at a law this task trips (taint needs an untrusted inputs.* reaching a verb arg · data-as-code needs a code-bearing fetch).'
     notes: 'lot2 / 10-authority rule 6 (2026-08-13) · category: validation_error · transient: false (canon.yaml verbatim) · NEP-0008 originally cited AUTH-011 for the net dead-grant then recollated that class onto NIKA-SEC-005 · this slot is the lift-that-lifts-nothing class · the reference oracle emits it (deep_static.lift_that_lifts_nothing_errors) · the engine emission is still owed.'
+  - id: NIKA-AUTH-012
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: AUTH
+    plane: check
+    condition: 'a connection fetch, or a call to a remote MCP server bound to a connection, made by a child workflow, whatever its permits, or made by a root workflow whose permits.net.http has no entry equal to the connection''s base host after the WHATWG host normalisation — the bare * entry does not count, and with no permits: block at all NIKA-AUTH-006 refuses first · or a workflow that reaches a connection''s credential store itself: a secrets: entry naming the store of any of the project''s connections, a permits.env name equal to a connection''s env key (the root workflow and its children), or a permits.fs.read/permits.fs.write grant that covers a connection''s file credential (a ~/ or $HOME/ grant judged with the operator''s home, paths compared case-insensitively, the credential''s canonical path and its macOS /private alias both judged), or a task that starts a stdio MCP server (mcp:<server>/<tool>, or an agent: whose tool whitelist, read with the 02 matcher, may admit an mcp: tool, ** included) while the project declares a file credential, bound or not, or an exec: whose jail prefix is /proc, an ancestor of it or a folder under it while a connection reads the environment, at check by spelling and by file identity for a file read at compose time (a { file: }, a skill), and at run by file identity against the union of the stores of every nika.yaml above each root the run uses, on every surface that runs or rehearses a workflow (a declared file secret, its open handle included, a builtin read or write, a credential store copied into a rehearsal, an exec: whose jail would bind a credential file or, while a connection reads the environment, /proc, a stdio MCP server started beside a file credential, a process environment at any environ path under /proc/ while a connection reads the environment), or an agent: seated on a harness in a run that binds a connection whose credential is a file · or a permits.fs.write grant whose folder is the engine''s own folder in the operator''s home (~/.nika), holds it, or lies inside it, compared in any letter case, at check as written and again at run, where the grant''s folder is read at its canonical place, the folder a symbolic link at ~/.nika names counts as ~/.nika too, and while that link names its folder through a further link every write grant is refused'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'add the base host itself to permits.net.http · the workflow names where its key goes · in a child workflow, call the connection from the root and pass the child the result · no write grant reaches the engine''s own folder: grant a narrower folder'
+    notes: 'project connections (engine ADR-157, accepted) · category: security_error · transient: false (a refusal, never retried)'
   - id: NIKA-VALUES-001
     status: reserved
     owner: spec
@@ -2542,7 +2673,7 @@ diagnostics:
     introduced_in: C2
     namespace: MCP
     plane: run
-    condition: 'the pinned MCP tool''s description drifted from the lockfile (the rug-pull refusal · fail closed)'
+    condition: 'the live tool list of a pinned MCP server drifted from its pins — a pinned tool''s definition changed, a tool was added or removed, or the server''s identity (its command and arguments, or a remote server''s URL in normal form) changed (the rug-pull refusal · fail closed)'
     outcome_class: failure
     cause: security_error
     retryable: false
@@ -2550,7 +2681,7 @@ diagnostics:
     payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
     span_required: true
     teaching: 'the tool you pinned is not the tool answering — re-pin deliberately (the lockfile is the contract) or refuse the server · never update the lock by accident.'
-    notes: 'r3-registry (2026-07-30) · category: security_error · transient: false · minted engine-side first (nika-mcp/src/pin.rs) and hoisted to the SSOT · law_ids empty until the freeze batch.'
+    notes: 'r3-registry (2026-07-30) · category: security_error · transient: false (a refusal, never retried) · minted engine-side first (nika-mcp/src/pin.rs) and hoisted to the SSOT · normative in 05 since the approval and pin law (02 §MCP approval and pins) · law_ids empty until the freeze batch.'
   - id: NIKA-MCP-004
     status: reserved
     owner: spec
@@ -2574,15 +2705,47 @@ diagnostics:
     introduced_in: C2
     namespace: MCP
     plane: run
-    condition: 'the OS sandbox refused the MCP server spawn (fail closed)'
+    condition: 'the OS sandbox refused the MCP server spawn (fail closed) · or a stdio MCP server whose project folder is the engine''s own folder in the operator''s home (~/.nika) or the folder a symbolic link at ~/.nika names, holds either, or lies inside either, compared in any letter case, which is not started · while that link names its folder through a further link, no stdio MCP server is started'
     outcome_class: failure
     cause: process_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/process_error.schema.json
     span_required: true
-    teaching: 'the sandbox is doing its job — declare the boundary the server needs (permits) or run it outside the confined lane deliberately.'
-    notes: 'r3-registry (2026-07-30) · category: process_error · transient: false · minted engine-side first (nika-mcp/src/pin.rs) and hoisted to the SSOT.'
+    teaching: 'the sandbox is doing its job — declare the boundary the server needs (permits) or run it outside the confined lane deliberately · a stdio MCP server never starts from the engine''s own folder, from a folder inside it or from one that holds it: start it from a project folder that leaves the engine''s own folder out.'
+    notes: 'r3-registry (2026-07-30) · category: process_error · transient: false (a refusal, never retried) · minted engine-side first (nika-mcp/src/pin.rs) and hoisted to the SSOT · normative in 05 (10 §The engine''s own folder).'
+  - id: NIKA-MCP-006
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: MCP
+    plane: run
+    condition: 'a run named an MCP tool the operator never approved, or whose approval is no longer on record — its server is declared but was never approved, or the tool is outside the set it was approved with, or the record no longer matches: nika mcp approve <server> records, in the engine''s own folder in the operator''s home (one record per project root, owner-only), the server''s entries in .nika/mcp_servers.json and .nika/mcp_pins.json, the rest of both files, and each file as it left it, and a run calls a server''s tool only while all of these still match; a change to the server''s entry refuses that server, and any other change to either file, or to the file itself (replaced, linked elsewhere, given another hard link), refuses every server, as do a record folder that cannot be read and a run for which the operator''s home is not known; refused before any process starts or any request leaves, and the server''s tools are not offered (the approved-only law · fail closed)'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'a run never pins on first contact — read the server''s tools, then approve them deliberately (again, when the server now serves the tool) · a project approved before the record existed approves each server once more.'
+    notes: 'remote MCP servers (2026-12-04) · category: security_error · transient: false (a refusal, never retried) · minted engine-side first (the pin law) and hoisted to the SSOT · normative in 05 (02 §MCP approval and pins), binding a remote server as it binds a stdio one · law_ids empty until the freeze batch.'
+  - id: NIKA-MCP-007
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: MCP
+    plane: check
+    condition: 'a remote MCP server''s registry entry is refused before any request — a URL that is not https (plain http only on an exact loopback host), whose host is a name under .localhost, or an IP literal other than an exact loopback literal, or that carries userinfo, a query or a fragment · a connection the project does not declare, or one that declares no mcp presentation · a connection whose headers: set a header the MCP transport owns (Mcp-Session-Id, MCP-Protocol-Version, Accept, Content-Type) · a URL whose origin is not its connection''s · a catalog binding whose remote URLs do not include the URL'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'fix the server''s entry in the MCP server registry, or its connection in nika.yaml · an https URL on a domain name with no userinfo, query or fragment, on its connection''s origin when it names one · a connection with an mcp presentation that sets none of the transport''s own headers · a credential reaches a server only through a connection'
+    notes: 'remote MCP servers (02 §Remote MCP servers) · category: security_error · transient: false (a refusal, never retried)'
   - id: NIKA-REG-001
     status: reserved
     owner: spec
@@ -2750,16 +2913,16 @@ diagnostics:
     law_ids: []
     introduced_in: C2
     namespace: FILE
-    plane: check
-    condition: 'the path of a project file breaks the path law (a ${{ }} template or a glob, absolute, a backslash, a drive or a URI scheme, a .. or a hidden segment, or a symbolic link) — judged before the read boundary and before any read (spec 02 §Project files)'
+    plane: unclassified
+    condition: 'the path of a project file breaks the path law (a ${{ }} template or a glob, absolute, a backslash, a drive or a URI scheme, a .. or a hidden segment, or a symbolic link) — judged before the read boundary and before any read (spec 02 §Project files) · also a symbolic link between the project root and an agent vision: file, judged at run before that file is read (spec 02 §Reference images)'
     outcome_class: failure
     cause: validation_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
     span_required: false
-    teaching: 'the path of a project file breaks the path law (a ${{ }} template or a glob, absolute, a backslash, a drive or a URI scheme, a .. or a hidden segment, or a symbolic link) — judged before the read boundary and before any read (spec 02 §Project files)'
-    notes: 'prompt files (spec 02 §Project files · 2026-10-12) · minted in the PROMPT namespace and renamed the same day, before any engine emitted it: one FILE namespace for every project file a workflow reads by path · category: validation_error · transient: false (canon.yaml + spec/05-errors.md verbatim) · judged at check and compose time, before any task runs.'
+    teaching: 'the path of a project file breaks the path law (a ${{ }} template or a glob, absolute, a backslash, a drive or a URI scheme, a .. or a hidden segment, or a symbolic link) — judged before the read boundary and before any read (spec 02 §Project files) · also a symbolic link between the project root and an agent vision: file, judged at run before that file is read (spec 02 §Reference images)'
+    notes: 'prompt files (spec 02 §Project files · 2026-10-12) · minted in the PROMPT namespace and renamed the same day, before any engine emitted it: one FILE namespace for every project file a workflow reads by path · category: validation_error · transient: false (canon.yaml + spec/05-errors.md verbatim) · judged at check and compose time, before any task runs · plane unclassified since agent vision: (02 §Reference images): a symbolic link in a vision file''s path is judged at run, before that file is read.'
   - id: NIKA-FILE-002
     status: reserved
     owner: spec

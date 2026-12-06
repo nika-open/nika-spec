@@ -8,8 +8,12 @@ Each staged binary is a `/bin/sh` wrapper that runs this file in isolated mode
 in. An engine may hand its route processes a filtered environment, so nothing
 here is read from the environment. Standard library only.
 
-    acp <config.json> <log-dir>           one ACP agent process over stdio
-    cli <config.json> <log-dir> <argv...> one invocation of a route's product CLI
+    acp <config.json> <log-dir> [launch...] one ACP agent process over stdio
+    cli <config.json> <log-dir> <argv...>   one invocation of a route's product CLI
+    dispatch <config.json> <log-dir> <argv...>
+                                            a product CLI whose ACP speaker is one of
+                                            its own commands: the exact ACP argv runs
+                                            the agent, any other argv the CLI
 
 Every process appends its own JSON-lines log (one file per process, flushed
 line by line): what it physically received, what it answered, each selection's
@@ -27,6 +31,11 @@ import time
 
 PROTOCOL_VERSION = 1
 PARSE_ERROR, INVALID_REQUEST, METHOD_NOT_FOUND, INVALID_PARAMS = -32700, -32600, -32601, -32602
+INTERNAL_ERROR = -32603
+# Antigravity 1.5.23's own words on `session/new` for a profile launched in a home that
+# defines none (measured). Its words for a name missing beside others are not measured.
+NO_PROFILES = "unknown agent (no custom agents are available)"
+UNKNOWN_PROFILE = "unknown agent"
 MAX_LINE = 4 * 1024 * 1024
 ANSWER = "scripted answer"
 
@@ -50,19 +59,27 @@ class Log:
 class Session:
     """One ACP session's state: what is current, and what a client selection applied."""
 
-    def __init__(self, world: dict, sid: str, tier_values: dict):
+    def __init__(self, world: dict, sid: str, tier_values: dict, profile: str | None = None):
         self.sid = sid
-        self.models = world["models"]
+        # A named profile the process was launched with replaces the application's
+        # default: the session offers what that profile offers, and the world's own
+        # offer only where the profile restates nothing.
+        offer = world["profiles"][profile] if profile is not None else {}
+        self.models = offer.get("models", world["models"])
+        default = offer.get("default_model") if "models" in offer else \
+            offer.get("default_model", world.get("default_model"))
         self.legacy = world["config"] == "legacy"
         # The route's own value for each language word (the adapter's binding table).
         self.tier_values = tier_values
-        self.model = world.get("default_model") or next(iter(self.models))
+        self.model = default or next(iter(self.models))
+        self.profile = profile
         efforts, tiers = self.efforts(), self.tiers()
         # ACP requires a current value for every option: the first offered one.
         self.effort = efforts[0] if efforts and not self.legacy else None
         self.tier = tiers[0] if tiers else None
-        # Only values a client selection set, and that still hold.
-        self.applied: dict[str, str] = {}
+        # Only values a client selection set, and that still hold. A launch option is
+        # one: the profile it named holds for the whole process.
+        self.applied: dict[str, str] = {"profile": profile} if profile is not None else {}
 
     def efforts(self) -> list[str]:
         return [] if self.legacy else list(self.models[self.model]["effort"])
@@ -70,12 +87,13 @@ class Session:
     def tiers(self) -> list[str]:
         """The route's native values for the tiers the current model offers, in the
         world's order. A model with no speed control offers none."""
-        if self.legacy:
+        if self.legacy or not self.tier_values:
             return []
         return [self.tier_values[word] for word in self.models[self.model].get("service_tier", [])]
 
     def current(self) -> dict:
-        return {"model": self.model, "effort": self.effort, "service_tier": self.tier}
+        return {"model": self.model, "effort": self.effort, "service_tier": self.tier,
+                "profile": self.profile}
 
     def options(self, effort_id: str, tier_option: dict) -> list[dict]:
         """The complete configuration, as session/new and every answer report it."""
@@ -86,7 +104,7 @@ class Session:
         options = [select_option("model", "model", self.model, list(self.models))]
         if self.efforts():
             options.append(select_option(effort_id, "thought_level", self.effort, self.efforts()))
-        if self.tiers():
+        if tier_option is not None and self.tiers():
             options.append(select_option(tier_option["id"], tier_option["category"], self.tier,
                                          self.tiers()))
         return options
@@ -120,17 +138,22 @@ class Session:
 class AcpPeer:
     """One scripted ACP agent process, driven by the route world the adapter staged."""
 
-    def __init__(self, config: dict, log: Log):
+    def __init__(self, config: dict, log: Log, profile: str | None = None):
         self.config = config
         self.world = config["acp"]
         self.legacy = self.world["config"] == "legacy"
         self.confirms = self.world.get("readback", "confirmed") == "confirmed"
         self.behavior = self.world.get("prompt", "completes")
         self.effort_id = config["effort_option"]
-        # The route's own speed control: {id, category, values: language word -> native value}.
+        # The route's own speed control: {id, category, values: language word -> native
+        # value}, or none where the route binds no tier.
         self.tier_option = config["tier_option"]
+        self.tier_values = self.tier_option["values"] if self.tier_option else {}
+        # The named profile this process was launched with (the route's launch option).
+        self.profile = profile
         self.sessions: dict[str, Session] = {}
         self.log = log
+        log.write("launch", profile=profile)
 
     def send(self, message: dict) -> None:
         line = json.dumps(message, separators=(",", ":"))
@@ -199,8 +222,16 @@ class AcpPeer:
         })
 
     def new_session(self, request_id, params: dict) -> None:
+        defined = self.world.get("profiles") or {}
+        if self.profile is not None and self.profile not in defined:
+            # The application runs no session for a profile it does not define: never
+            # its default instead.
+            reason = UNKNOWN_PROFILE if defined else NO_PROFILES
+            self.log.write("refused", reason=reason, profile=self.profile)
+            self.error(request_id, INTERNAL_ERROR, reason)
+            return
         sid = f"scripted-{len(self.sessions) + 1}"
-        session = Session(self.world, sid, self.tier_option["values"])
+        session = Session(self.world, sid, self.tier_values, self.profile)
         self.sessions[sid] = session
         result = {"sessionId": sid}
         if self.legacy:
@@ -209,7 +240,8 @@ class AcpPeer:
                 {"modelId": model, "name": model} for model in session.models]}
         else:
             result["configOptions"] = session.options(self.effort_id, self.tier_option)
-        self.log.write("session", session=sid, cwd=params.get("cwd"), current=session.current())
+        self.log.write("session", session=sid, cwd=params.get("cwd"), current=session.current(),
+                       profile=session.profile)
         self.reply(request_id, result)
 
     def session_for(self, request_id, params: dict):
@@ -229,8 +261,9 @@ class AcpPeer:
         # Each option the session may expose, with the values it offers now (an
         # absent option offers none) and the selection that applies one.
         selectors = {"model": (list(session.models), session.select_model),
-                     self.effort_id: (session.efforts(), session.select_effort),
-                     self.tier_option["id"]: (session.tiers(), session.select_tier)}
+                     self.effort_id: (session.efforts(), session.select_effort)}
+        if self.tier_option is not None:
+            selectors[self.tier_option["id"]] = (session.tiers(), session.select_tier)
         offered, select = selectors.get(config_id if isinstance(config_id, str) else None,
                                         (None, None))
         record = {"session": session.sid, "method": "session/set_config_option",
@@ -283,7 +316,11 @@ class AcpPeer:
             "sessionId": session.sid,
             "update": {"sessionUpdate": "agent_message_chunk",
                        "content": {"type": "text", "text": ANSWER}}}})
-        self.reply(request_id, {"stopReason": "end_turn"})
+        result = {"stopReason": "end_turn"}
+        if self.config.get("usage"):
+            # A route whose finished turn without counts reads as a turn that did not run.
+            result["usage"] = {"inputTokens": 1, "outputTokens": 1, "totalTokens": 2}
+        self.reply(request_id, result)
 
 
 def classify(argv: list[str], discovery: list[dict]) -> str:
@@ -320,6 +357,10 @@ def run_cli(config: dict, log: Log, argv: list[str]) -> int:
         return 0
     if kind == "discovery:auth":
         return 0 if config["signed_in"] else 1
+    if kind == "discovery:shape":
+        # The command-shape probe: the route's help names the protocol, on stderr.
+        print(config["shape_text"], file=sys.stderr)
+        return 0
     if kind.startswith("discovery:"):
         print(f"scripted {config['route']}: `{' '.join(argv)}` is not modeled by this route world",
               file=sys.stderr)
@@ -338,18 +379,40 @@ def run_cli(config: dict, log: Log, argv: list[str]) -> int:
     return 0
 
 
+def launch_profile(rest: list[str], option: str | None):
+    """The profile an ACP argv names after the speaker's own words: none for no
+    word, the name for exactly `<option> <name>`. Any other form is no ACP launch
+    this route binds (None, beside the found flag)."""
+    if not rest:
+        return True, None
+    if option is not None and len(rest) == 2 and rest[0] == option and rest[1]:
+        return True, rest[1]
+    return False, None
+
+
 def main(argv: list[str]) -> int:
-    if len(argv) < 4 or argv[1] not in ("acp", "cli"):
-        print("usage: runtime_access_peer.py acp|cli <config.json> <log-dir> [argv...]",
+    if len(argv) < 4 or argv[1] not in ("acp", "cli", "dispatch"):
+        print("usage: runtime_access_peer.py acp|cli|dispatch <config.json> <log-dir> [argv...]",
               file=sys.stderr)
         return 64
     with open(argv[2], encoding="utf-8") as handle:
         config = json.load(handle)
-    log = Log(argv[3], argv[1], config["route"])
-    log.write("start", argv=argv[4:], kind=argv[1], route=config["route"])
-    if argv[1] == "cli":
-        return run_cli(config, log, argv[4:])
-    AcpPeer(config, log).serve()
+    kind, rest = argv[1], argv[4:]
+    if kind == "dispatch":
+        # One binary, two programs: its exact ACP argv runs the agent, and anything
+        # else (a probe, a sign-in, a near miss) is the product CLI, counted as such.
+        speaker, agent = config["acp_args"], config["acp"]
+        if agent is not None and rest[:len(speaker)] == speaker and launch_profile(
+                rest[len(speaker):], agent["profile_option"])[0]:
+            kind, config, rest = "acp", config["acp"], rest[len(speaker):]
+        else:
+            kind, config = "cli", config["cli"]
+    log = Log(argv[3], kind, config["route"])
+    log.write("start", argv=rest, kind=kind, route=config["route"])
+    if kind == "cli":
+        return run_cli(config, log, rest)
+    _, profile = launch_profile(rest, config.get("profile_option"))
+    AcpPeer(config, log, profile).serve()
     return 0
 
 

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: agent-vision-file-absent-permits
+run:
+  access:
+    via: codex
+    protocol: acp
+tasks:
+  describe:
+    agent:
+      prompt: "Describe the style of the attached image."
+      vision:
+        - source: file
+          path: "./refs/style.png"

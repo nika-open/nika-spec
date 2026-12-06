@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-006",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Harness images · draw: · the antigravity route's application brings an image channel of its own (a session folder) · one image path per seat · a run that declares run.access.via: antigravity is refused at check (NIKA-INFER-006, never transient), before the session opens."
+}

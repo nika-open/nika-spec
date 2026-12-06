@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# A seat's agent looks at a reference image and draws: the image is a read
+# inside permits.fs.read, the drawing a write inside permits.fs.write.
+nika: agent-vision-on-seat
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  fs: { read: ["./refs/**"], write: ["./out/**"] }
+tasks:
+  draw:
+    agent:
+      prompt: "Draw a red paper boat in the style of the attached image."
+      vision:
+        - source: file
+          path: "./refs/style.png"
+      images:
+        save: "./out/boat.png"

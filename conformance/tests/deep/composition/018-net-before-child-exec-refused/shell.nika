@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: shell
+permits:
+  exec: ["echo"]
+inputs:
+  body: { type: string, required: true }
+tasks:
+  act:
+    exec: { command: ["echo", "${{ inputs.body }}"] }

@@ -6,7 +6,7 @@
   "tasks": {
     "summarize": {
       "status": "failure",
-      "error_code": "NIKA-1804"
+      "error_code": "NIKA-INFER-001"
     }
   },
   "observed": {
@@ -18,5 +18,5 @@
     "api_inference_requests": 0,
     "cli_invocations": 0
   },
-  "note": "01 §run fallback: none survives admission · the session dies after its first prompt: the task fails (NIKA-1804, transient — a retry stays on the same declared route) and neither the ready API nor the direct CLI is tried."
+  "note": "01 §run fallback: none survives admission · the session dies after its first prompt: the task fails (NIKA-INFER-001, transient — a retry stays on the same declared route) and neither the ready API nor the direct CLI is tried."
 }

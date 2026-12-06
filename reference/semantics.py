@@ -147,7 +147,7 @@ def parse(text: str) -> dict:
                 decoded = None
             ret = t.get("returns")
             if not decode_fails and ret is not None:
-                names = set(doc.get("types") or {})
+                names: set[str] = set()  # the types: block is retired (09)
                 rt = tc_parse(ret, names, f"{tid}.returns")
                 if not tc_fits(decoded, rt, {}):
                     fit_fails = True

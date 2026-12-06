@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "category": "security_error"
+    }
+  ],
+  "note": "02-verbs.md §Harness images · draw: · a draw runs nika:image_generate: a declared permits.tools that does not admit it refuses the task at check."
+}

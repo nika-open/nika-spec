@@ -1,0 +1,14 @@
+# Expected: check-pass (static only). Judged as a root, it binds `api` with its exact base host
+# (spec 10 §connections). It is also the child that `child-binds-no-connection-refused` calls,
+# where the same fetch is refused. The run would call the network, so it is never attempted.
+nika: conn-child-connection-fetch-passes
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search", mode: raw }

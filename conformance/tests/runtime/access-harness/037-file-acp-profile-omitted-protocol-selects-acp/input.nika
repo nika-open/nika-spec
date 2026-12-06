@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: file-acp-profile-omitted-protocol
+model: gemini/gemini-3-pro
+run:
+  access:
+    via: antigravity
+    fallback: none
+    profile: brief
+  reasoning:
+    effort: high
+tasks:
+  summarize:
+    agent:
+      prompt: "Summarize the supplied note in one sentence."

@@ -108,7 +108,7 @@ not bound ·
 | **floor** (`≥`) | the provable minimum · the real figure can only be higher |
 | **ceiling** (`≤`) | the provable worst case · a task's declared cap × a sourced rate, summed over the bounded tasks |
 | **UNBOUNDED** | a task with no provable limit, **named** one by one, carrying the why (`no max_tokens declared` · the author can fix it) |
-| **unpriced** | the task will spend, and no sourced rate exists for its model |
+| **unpriced** | the task will spend, and no sourced rate exists for its model, or for an `mcp:` tool it calls |
 
 The law (MUST) ·
 
@@ -123,7 +123,16 @@ The law (MUST) ·
 2. **Unknown stays unknown.** A figure the engine cannot source renders
    `unpriced`, never zero. A local model is `unpriced` — the operator's
    watts — never « free ». Absence of a rate is not a rate of zero, and
-   `0` is the one rendering a reader takes as a promise.
+   `0` is the one rendering a reader takes as a promise. A tool's own
+   report of what it cost is no rate either: an MCP tool's figure, or
+   one a data builtin passes on from its input, stays data in its output
+   and never enters a total
+   ([02 §the cost of an MCP call](./02-verbs.md#the-cost-of-an-mcp-call-normative)).
+   Among the figures a tool reports about itself, only a media builtin's
+   own bill, its `cost_usd` riding a `cost_basis`, is spend
+   ([stdlib §media builtins](../stdlib/builtins-v0.1.md#media-builtins-5));
+   an `mcp:` call's spend is its reading
+   ([02 §the cost of an MCP call](./02-verbs.md#the-cost-of-an-mcp-call-normative)).
 3. **A proven zero is not an unknown.** A task whose `for_each`
    iterates a literal EMPTY collection provably never runs: it is
    counted **never-run** and gets no row. A ceiling over a task that
@@ -152,7 +161,14 @@ The law (MUST) ·
 The rate table itself is engine data, not language surface — as is any
 budget that *enforces* a ceiling (§Observability in
 [08](./08-out-of-scope.md) defers those). What is normative here is the
-reading: what a spend claim is allowed to say.
+reading, what a spend claim is allowed to say, and one admission rule:
+under a cost cap, an `mcp:` call that reads unpriced is refused
+([02 §the cost of an MCP call](./02-verbs.md#the-cost-of-an-mcp-call-normative)),
+and so is a call of the image tool the engine serves a seat (`draw:`) that
+reads unpriced or whose quote the cap cannot admit, before its request
+([02 §Harness images](./02-verbs.md#harness-images--images-normative)).
+How a cap counts what it leaves while calls are in flight stays engine
+data.
 
 ### Editor tooling · the canonical JSON Schema
 
@@ -180,10 +196,11 @@ can lag this repository.** On 2026-10-24 it served the revision of
 reading it flags a valid workflow that uses them. For the exact schema an
 engine embeds, `nika spec --schema` prints it offline, byte for byte, and the
 address pinned at the embedded spec commit serves the same bytes online; for
-engine 0.124.4 (spec `66dbdd6`) that is
-`https://raw.githubusercontent.com/nika-open/nika-spec/66dbdd647b08d7c8594d966fa27e680ffb3fa11f/schemas/workflow.schema.json`;
-engine 0.124.3 embeds `5a579bc`, engine 0.124.2 embeds `b4c692f`, and
-engines 0.124.0 and 0.124.1 embed `5cd95cd`.
+engine 0.125.0 (spec `2edc285`) that is
+`https://raw.githubusercontent.com/nika-open/nika-spec/2edc285a3f376c24990898baf5b37b161e5e638a/schemas/workflow.schema.json`;
+engine 0.124.5 embeds `25078e7`, engine 0.124.4 embeds `66dbdd6`, engine
+0.124.3 embeds `5a579bc`, engine 0.124.2 embeds `b4c692f`, and engines
+0.124.0 and 0.124.1 embed `5cd95cd`.
 
 #### The address MUST become versioned and immutable (normative · D-2026-08-11-N24)
 

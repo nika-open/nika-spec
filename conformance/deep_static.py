@@ -32,6 +32,18 @@
 #                 none|seeded×system) · entropy: none × a live structural
 #                 randomness source refuses at check (NIKA-PARSE-028) ·
 #                 judged on the DECLARED pair (LAW-TEMPORAL-0435 · NEP-0010)
+#   AGENT-VISION-ROUTE  an agent's vision: on a declared route that
+#                 cannot carry it (02-verbs §Reference images ·
+#                 NIKA-INFER-006): run.access.protocol: api (the engine's
+#                 own loop) refuses the field, protocol: acp (a seat)
+#                 refuses a source: url entry · an undeclared protocol
+#                 resolves at launch and is judged at run
+#   AGENT-DRAW-ROUTE  an agent's images.draw on a declared seat route but
+#                 claude-code (02-verbs §Harness images · NIKA-INFER-006):
+#                 the engine serves its image tool there alone, and codex
+#                 (image bytes on the session) and antigravity (a session
+#                 folder) bring an image channel of their own · an
+#                 undeclared route resolves at launch and is judged at run
 #   AGENT-SKILLS  agent.skills: paths resolve at compose time
 #                 (02-verbs §Agent Skills · check≡run) · a missing /
 #                 unreadable / templated / glob path is NIKA-AGENT-003 ·
@@ -49,14 +61,15 @@
 #                 ranges (NIKA-BUILTIN-001)
 #   PERMITS-FIT   when a permits: block is present, the body must FIT it
 #                 (01 §permits · default-deny once present) · statically
-#                 checkable surface: invoke tools + agent whitelists vs
+#                 checkable surface: invoke tools + agent whitelists +
+#                 an agent's images.draw (nika:image_generate) vs
 #                 permits.tools globs · exec: presence/argv-program vs
 #                 permits.exec · static fetch hosts vs permits.net.http ·
 #                 literal / bare-const write, edit and remove paths vs
 #                 permits.fs.write · nika:image_compose's literal / bare-
 #                 const inputs vs permits.fs.read and its out vs
 #                 permits.fs.write (every input is a judged read) · an
-#                 infer's literal / bare-const vision: files vs
+#                 infer's or agent's literal / bare-const vision: files vs
 #                 permits.fs.read · an agent's images.save paths (the path
 #                 and its -2..-4 siblings) vs permits.fs.write · a vision
 #                 file or images.save of any form under a side that admits
@@ -430,6 +443,10 @@ def _task_required_absent(t: dict, doc: dict) -> set[str]:
         # category question, as for exec.
         if _agent_images_save(ag) is not None:
             req.add("fs")
+        # 02 §Harness images · a draw: runs nika:image_generate for the
+        # agent: the tools effect of that builtin, whatever its model.
+        if _agent_images_draw(ag) is not None:
+            req.add("tools")
     # 02 §Project files · a lawful prompt file's text reaches the model: an fs read.
     if _static_file_paths(t):
         req.add("fs")
@@ -438,6 +455,17 @@ def _task_required_absent(t: dict, doc: dict) -> set[str]:
     if _vision_files(t):
         req.add("fs")
     return req
+
+
+def _agent_images_draw(agent: dict):
+    """The `images.draw` value of an agent body (02 §Harness images), or
+    None when the task declares no draw."""
+    images = agent.get("images")
+    return images.get("draw") if isinstance(images, dict) else None
+
+
+# 02 §Harness images · the builtin a draw: runs, whose id permits.tools admits.
+_DRAW_TOOL = "nika:image_generate"
 
 
 def _agent_images_save(agent: dict):
@@ -474,10 +502,12 @@ def _static_save_paths(agent: dict, doc: dict) -> list[str]:
 
 
 def _vision_files(t: dict) -> list:
-    """The `path:` of every `source: file` entry of an infer task's
-    `vision:` list (02 §Vision inputs), as written. A `source: url` entry
-    is the provider's to fetch: never an fs effect, never listed here."""
-    body = t.get("infer")
+    """The `path:` of every `source: file` entry of an infer or agent
+    task's `vision:` list (02 §Vision inputs · §Reference images), as
+    written. A `source: url` entry is never an fs effect, never listed
+    here: the provider fetches it, and a seat refuses it
+    (NIKA-INFER-006 · agent_vision_route_errors)."""
+    body = t.get("infer", t.get("agent"))
     vision = body.get("vision") if isinstance(body, dict) else None
     if not isinstance(vision, list):
         return []
@@ -765,6 +795,8 @@ def _infer_permits_block(tasks: list, doc: dict) -> dict:
             for w in ag.get("tools") or []:
                 if isinstance(w, str) and not w.startswith("!"):
                     keep(tools, _static_str(w))
+            if _agent_images_draw(ag) is not None:
+                keep(tools, _DRAW_TOOL)
             for sk in _static_skill_paths(ag):
                 keep(reads, sk)
             # every path the save can write · the fit judges each of them
@@ -1494,6 +1526,92 @@ def run_entropy_clock_errors(doc: dict, tasks: list) -> list[dict]:
     return errs
 
 
+# 02 §Harness images · the routes whose application brings an image channel of
+# its own, as the reference engine's route registry names them today: image
+# bytes on the session (codex) and a session folder (antigravity).
+_NATIVE_IMAGE_ROUTES = {"codex": "image bytes on the session",
+                        "antigravity": "a session folder"}
+
+# 02 §Harness images · the one seat route `draw:` is served on. This is no route
+# list (01 §run.access fixes none): it names the route `draw:` admits, and every
+# other declared `via` refuses `draw:` alone.
+_DRAW_SEAT = "claude-code"
+
+
+def agent_draw_route_errors(doc: dict, tasks: list) -> list[dict]:
+    """02 §Harness images · `draw:` is served on the claude-code seat alone. On
+    any other seat route the task is refused, first on one whose application
+    brings an image channel of its own, where a draw would open a second
+    image path beside it: at check when the file declares run.access.via,
+    before the first prompt otherwise (judged at run, never here). Any
+    declared `via` but claude-code refuses `draw:`, whatever the route names
+    and whatever its protocol: this judges `draw:` and no other field, and
+    keeps no list of routes. The route cannot carry the
+    request as written (NIKA-INFER-006, never transient)."""
+    run = doc.get("run")
+    access = run.get("access") if isinstance(run, dict) else None
+    via = access.get("via") if isinstance(access, dict) else None
+    if not isinstance(via, str) or not via or via == _DRAW_SEAT:
+        return []
+    channel = _NATIVE_IMAGE_ROUTES.get(via)
+    why = (f"whose application brings {channel} of its own · one image path per seat"
+           if channel else "where the engine serves no image tool")
+    errs: list[dict] = []
+    for tid, t in tasks:
+        agent = t.get("agent")
+        if isinstance(agent, dict) and _agent_images_draw(agent) is not None:
+            errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' declares images.draw on the {via} route, "
+                                   f"{why} · run the task on the {_DRAW_SEAT} seat, or "
+                                   "drop draw: (02 §Harness images)"})
+    return errs
+
+
+def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
+    """02 §Reference images · an agent's vision: rides a seat only. The
+    file shows the route only when it declares run.access.protocol (01
+    §run.access · one run, one route): `api` is the engine's own loop,
+    which refuses vision: before the first request, and `acp` is a seat,
+    which refuses a `source: url` entry before the session opens. Each
+    is a request the route cannot carry as written (NIKA-INFER-006, never
+    transient: no retry can make the route carry it).
+    With no protocol declared the route resolves at launch, and the
+    size and type limits are read from the bytes: both are judged at
+    run, never here."""
+    run = doc.get("run")
+    access = run.get("access") if isinstance(run, dict) else None
+    protocol = access.get("protocol") if isinstance(access, dict) else None
+    if protocol not in ("api", "acp"):
+        return []
+    errs: list[dict] = []
+    for tid, t in tasks:
+        agent = t.get("agent")
+        if not isinstance(agent, dict) or "vision" not in agent:
+            continue
+        if protocol == "api":
+            errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' declares agent.vision: on the engine's "
+                                   "own loop (run.access.protocol: api) · the route has "
+                                   "no seat to send reference images to · run the task "
+                                   "on a seat (protocol: acp), or drop vision: "
+                                   "(02 §Reference images)"})
+            continue
+        vision = agent.get("vision")
+        urls = [i for i, e in enumerate(vision if isinstance(vision, list) else [])
+                if isinstance(e, dict) and e.get("source") == "url"]
+        if urls:
+            errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' sends a seat a source: url reference "
+                                   f"image (vision[{urls[0]}]) · Nika never fetches it, "
+                                   "and the seat cannot take it as written · use "
+                                   "source: file with a path inside permits.fs.read "
+                                   "(02 §Reference images)"})
+    return errs
+
+
 _SKILL_GLOB = re.compile(r"[*?[]")
 
 
@@ -1932,6 +2050,14 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
     # structural randomness source (NIKA-PARSE-028)
     errs.extend(run_entropy_clock_errors(doc, tasks))
 
+    # AGENT-VISION-ROUTE · 02-verbs §Reference images · a declared
+    # route that cannot carry an agent's vision: (NIKA-INFER-006)
+    errs.extend(agent_vision_route_errors(doc, tasks))
+
+    # AGENT-DRAW-ROUTE · 02-verbs §Harness images · a declared route whose
+    # application brings an image channel of its own refuses draw: (NIKA-INFER-006)
+    errs.extend(agent_draw_route_errors(doc, tasks))
+
     # AGENT-SKILLS · 02-verbs §Agent Skills · check≡run
     # NIKA-AGENT-003 missing/unreadable/templated/glob · NIKA-AGENT-004 invalid
     errs.extend(agent_skills_errors(doc, tasks, base_dir=base_dir))
@@ -2236,6 +2362,13 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                                      "category": "security_error",
                                      "detail": f"task '{tid}' · agent whitelist '{w}' outside "
                                                "permits.tools (the agent cannot exceed the file)"})
+                # 02 §Harness images · a draw: runs nika:image_generate for the
+                # agent, so permits.tools admits that id or the task is refused.
+                if _agent_images_draw(ag) is not None and not tool_permitted(_DRAW_TOOL):
+                    errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
+                                 "category": "security_error",
+                                 "detail": f"task '{tid}' · images.draw runs {_DRAW_TOOL}, "
+                                           "outside permits.tools (02 §Harness images)"})
                 # 02 §Agent Skills · the skill read is inside permits.fs.read
                 # and judged BEFORE the file is opened (an ungranted path
                 # never leaks whether it exists).
@@ -2294,6 +2427,8 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                              "detail": f"task '{tid}' · vision file path computed at run, "
                                        "and permits.fs.read admits no path (02 §Vision "
                                        "inputs · grant the paths the task may name)"})
+            reaches = ("the seat's application" if isinstance(t.get("agent"), dict)
+                       else "the provider")
             for vf in _static_vision_paths(t, doc):
                 if not _taint_globbed(vf, read_globs):
                     errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
@@ -2301,8 +2436,8 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                                  "detail": f"task '{tid}' · vision file {vf!r} "
                                            f"(canonical {_taint_canonical_path(vf)!r}) "
                                            f"outside permits.fs.read {read_globs} "
-                                           "(02 §Vision inputs · the image reaches the "
-                                           "provider · grant the path)"})
+                                           f"(02 §Vision inputs · the image reaches "
+                                           f"{reaches} · grant the path)"})
 
     return errs
 
@@ -2335,6 +2470,16 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
 # what TRIFECTA and CONSENT already carry; the residue (a gate before
 # exec ABSENT a private read) is owed a ruling and is named as owed in
 # spec/10-authority.md rather than guessed here.
+#
+# Agents, MCP tools and child calls take part as the tasks they stand for:
+# an invoked `mcp:` tool is a net-effecting task (fail-closed: its effects
+# are its server's), an `agent:` whose whitelist admits a net tool (or may
+# admit an `mcp:` tool) is one too, and a child `workflow:` call is
+# net-effecting when its closure holds one and a shell when its closure
+# holds an `exec:`. A closure that breaks the law by itself is refused at
+# its call, and a child the check cannot resolve (the one list in 10 §the
+# unconditional laws) is both ends (fail-closed). Without a reader (an
+# example judged alone) a call is judged by its own bytes.
 #
 # The coarse effect table CONSENT and this law read (10 §the effect
 # vocabulary · one voice with the engine's builtin_effect table · fs
@@ -2388,37 +2533,178 @@ def _order_ancestors(up: dict[str, set[str]], tid: str) -> set[str]:
     return seen
 
 
-def net_before_exec_errors(doc: dict) -> list[dict]:
-    """NIKA-SEC-015 · no `exec:` task may sit transitively downstream of a
-    net-effecting task. Unconditional — no block declares it, none can
-    disable it. The path IS the witness."""
+# The walk's bound (spec 14 law 7 · an acyclicity it cannot verify is
+# refused): it reads at most this many distinct child files.
+_ORDER_MAX_FILES = 64
+
+
+def _agent_reaches_net(t: dict) -> bool:
+    """An `agent:` whose whitelist admits `nika:fetch` or `nika:notify` or
+    may admit an `mcp:` tool (spec 02 matcher · last match wins · fail-
+    closed on MCP): its loop may reach the network."""
+    from trifecta_core import _whitelist_admits
+    agent = t.get("agent")
+    return isinstance(agent, dict) and _whitelist_admits(agent.get("tools"), _EGRESS_NET_TOOLS)
+
+
+def _notify_rides_webhook(t: dict) -> bool:
+    """A `nika:notify` reaches the network on the webhook channel: no
+    `channel:` (the default), the literal `webhook`, or a channel that is
+    not a literal (a string that holds `${{ }}` anywhere, a value that is not
+    a string), which the run may resolve to the webhook (fail-closed). A
+    literal other channel does not reach it."""
+    args = t["invoke"].get("args")
+    if not isinstance(args, dict) or "channel" not in args:
+        return True
+    channel = args["channel"]
+    return not isinstance(channel, str) or channel == "webhook" or "${{" in channel
+
+
+def _net_effecting(t: dict) -> bool:
+    """A task that reaches the network by itself (a child call excluded:
+    its closure answers, `_order_closure`): `nika:fetch`, `nika:notify` on
+    the webhook channel (`_notify_rides_webhook`), an invoked `mcp:` tool
+    (fail-closed), an agent whose whitelist reaches one."""
+    tool = _task_tool(t)
+    if tool == "nika:notify":
+        return _notify_rides_webhook(t)
+    return (tool in _EGRESS_NET_TOOLS
+            or (isinstance(tool, str) and tool.startswith("mcp:"))
+            or _agent_reaches_net(t))
+
+
+_ORDER_VALIDATOR = []
+
+
+def _core_refuses(text: str, doc: dict) -> bool:
+    """The child's own check refuses it at its Core layers (the layers a
+    Core-only engine implements): a duplicate key, the schema, or the
+    cross-reference rules (a reference to no task, a dependency cycle, a
+    task `after:` itself included)."""
+    import yaml
+    from runner import _UniqueKeyLoader, cross_ref_errors, load_schema
+    try:
+        yaml.load(text, Loader=_UniqueKeyLoader)
+    except yaml.YAMLError:
+        return True
+    if not _ORDER_VALIDATOR:
+        _ORDER_VALIDATOR.append(load_schema())
+    return (next(iter(_ORDER_VALIDATOR[0].iter_errors(doc)), None) is not None
+            or bool(cross_ref_errors(doc)))
+
+
+def _order_closure(t: dict, base_dir, stack: list[str], files: set[str],
+                   memo: dict[str, tuple[bool, bool, bool, bool]]):
+    """What the closure a child `workflow:` call stands for brings to the
+    order law (spec 14: a child's contract is derived from its body), as
+    `(net, shell, own)`: a net-effecting task anywhere in it, an `exec:`
+    anywhere in it, and the closure breaking the law by itself. `None` for
+    a task that is no child call, or when no reader is available (a
+    reader-less check judges the call by its own bytes and sees neither).
+
+    Each resolved file is judged once per top-level check: `memo` keeps its
+    `(net, shell, own, unresolved)` by resolved path, so a file a diamond of
+    calls reaches many times is walked once (the cap counts files, not
+    calls). A cycle hit is not kept, since whether a file closes a cycle
+    depends on the path; a closure that holds a cycle is unresolved from
+    any path into it, so a kept result never depends on the path.
+
+    A child the check cannot resolve may do anything, so it is all three
+    (fail-closed). The list (10 §the unconditional laws): the target is no
+    static `*.nika` path (templated · `registry:` · absolute or `\\` · not a
+    program file name) · the file cannot be read or does not load · its
+    own check refuses it at the Core layers (`_core_refuses`) · it closes a
+    cycle in the call graph · it would be the walk's 65th child file."""
+    inv = t.get("invoke")
+    target = inv.get("workflow") if isinstance(inv, dict) else None
+    if not isinstance(target, str) or base_dir is None:
+        return None
+    from composition_core import _load_child
+    unresolved = (True, True, True)
+    if (EXPR_BODY.search(target) or target.startswith(("registry:", "/"))
+            or "\\" in target):
+        return unresolved
+    child, cpath = _load_child(base_dir, target)
+    if not isinstance(child, dict) or cpath is None:
+        return unresolved
+    key = str(cpath)
+    if key in memo:
+        return memo[key][:3]
+    if key in stack:
+        return unresolved
+    if key not in files:
+        if len(files) >= _ORDER_MAX_FILES:
+            return unresolved
+        files.add(key)
+    if _core_refuses(cpath.read_text(), child):
+        memo[key] = (*unresolved, True)
+        return unresolved
+    errs, net, shell = _order_scan(child, cpath.parent, stack + [key], files, memo)
+    memo[key] = (net, shell, bool(errs), False)
+    return (net, shell, bool(errs))
+
+
+def _order_scan(doc: dict, base_dir, stack: list[str], files: set[str],
+                memo: dict[str, tuple[bool, bool, bool, bool]],
+                ) -> tuple[list[dict], bool, bool]:
+    """The order law over one workflow, with whether it holds a net-effecting
+    task and a shell anywhere in its closure (its calls' closures included)."""
     tasks = iter_tasks(doc)
     if not tasks:
-        return []
+        return [], False, False
+    calls = {tid: _order_closure(t, base_dir, stack, files, memo) for tid, t in tasks}
+    net_ids = {tid for tid, t in tasks
+               if _net_effecting(t) or (calls[tid] is not None and calls[tid][0])}
+    shells = {tid for tid, t in tasks
+              if "exec" in t or (calls[tid] is not None and calls[tid][1])}
     up = _order_graph(tasks)
-    net_ids = {tid for tid, t in tasks if _task_tool(t) in _EGRESS_NET_TOOLS}
-    if not net_ids:
-        return []
     errs: list[dict] = []
     for tid, t in tasks:
-        if "exec" not in t:
+        call = calls[tid]
+        if call is not None and call[2]:
+            errs.append({
+                "code": "NIKA-SEC-015", "namespace": "NIKA-SEC",
+                "category": "security_error",
+                "detail": (
+                    f"task '{tid}' calls a workflow whose closure runs a shell "
+                    "downstream of network content by itself, or that the "
+                    "check cannot resolve (fail-closed) — the call stands for "
+                    "its closure (spec 14), so it is both ends of the route · "
+                    "content the workflow did not author must not reach "
+                    "`exec:` (the order law · 10 §the unconditional laws) · "
+                    "fix: repair the child (its own `nika check` names the "
+                    "route), or make it resolvable")})
+        if tid not in shells or not net_ids:
             continue
         tainted = sorted(_order_ancestors(up, tid) & net_ids)
         if not tainted:
             continue
         path = " → ".join(tainted) + f" → {tid}"
+        what = ("runs a shell" if "exec" in t
+                else "calls a workflow whose closure holds an `exec:`")
         errs.append({
             "code": "NIKA-SEC-015", "namespace": "NIKA-SEC",
             "category": "security_error",
             "detail": (
-                f"task '{tid}' runs a shell downstream of network content — "
+                f"task '{tid}' {what} downstream of network content — "
                 f"the path is the witness: {path} · content the workflow did "
                 "not author must not reach `exec:` (the order law · "
                 "unconditional since `policy:` died · 10 §the unconditional "
                 "laws) · fix: consume the fetched value with a builtin "
                 "(`nika:jq` · `nika:validate`) instead of a shell, or drop "
                 "the edge")})
-    return errs
+    return errs, bool(net_ids), bool(shells)
+
+
+def net_before_exec_errors(doc: dict, base_dir=None) -> list[dict]:
+    """NIKA-SEC-015 · no shell (an `exec:` task · a child call whose closure
+    holds one) may sit transitively downstream of a net-effecting task
+    (`nika:fetch` · `nika:notify` · an `agent:` whose whitelist admits one
+    or an `mcp:*` server · a child call whose closure holds one).
+    Unconditional — no block declares it, none can disable it. The path IS
+    the witness. `base_dir` is the reader: without it a child call is
+    judged by its own bytes (no claim about its closure)."""
+    return _order_scan(doc, base_dir, [], set(), {})[0]
 
 
 # ── CONSENT · the affirmative-consent law (spec 10 · NEP-0020 · NIKA-SEC-014)
