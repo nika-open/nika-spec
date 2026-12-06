@@ -25,24 +25,31 @@ engine at its next `SPEC_PIN` bump.
   unchanged workflow, as a standing consent record. A later run mints its
   own ticket and takes its decision from the record. No ticket crosses a
   run, and every refusal of clause (2) reads as before.
-- The exception holds under ten clauses: a separate act of a person, never
-  a default, a policy or an agent; the step, the content hash and a world
-  hash, any difference re-prompting, the workflow bound by at least its
-  semantic hash; a list of what the record does not cover, kept in the
-  record; an expiry, 31 days by default, that cannot be removed where
-  `permits:` let the workflow send data out or launch programs; a
-  `permits:` block and one of five ordered effect levels, the highest the
-  block reaches, where a write glob that can leave the project root is
-  *writes outside the project* and an `mcp:` tool grant is *sends out*,
-  the cost ceiling stated beside it; a cost ceiling per run; one copy with
-  the project and one with the operator, valid only where they agree in
-  every field; gates the lethal-trifecta law requires, with a plain
-  sentence at grant time;
-  two event kinds as the attestation, `approval_decided` with its source
-  named `standing` and `consent_reused`; revocation for the runs that
-  follow, carried by the operator's copy. A gate passed on a record counts
-  among the five approvals of a run. The chapter also says what the
-  exception does not claim. Chapter 17's kind vocabulary is unchanged: it
+- The exception holds under eleven clauses, for confirm-mode gates only:
+  a separate act of a person, kept from an affirmative decision a person
+  took at that gate (never one taken from a record, a `default:`, an
+  agent's answer or input typed before the offer), after a card showing
+  the step, the level, the expiry, the ceiling and what is not covered;
+  the step, the content hash and a world hash, any difference re-prompting,
+  the workflow bound by at least its semantic hash, each model's endpoint
+  included, the files `permits.fs.read` can reach inventoried, and a read
+  that differs once the gate has passed refused; a list of what the record
+  does not cover, secret values included, the granting run's own written
+  files the only ones left out of the inventory; an expiry, 31 days by
+  default, never removed nor set past 31 days from *writes outside the
+  project* up; a `permits:` block and one of five ordered effect levels,
+  the highest the block reaches, each mapped; a finite cost ceiling per
+  run, the lowest one where several records apply; one copy with the
+  project and one with the operator, valid only where they agree in every
+  field; gates the lethal-trifecta law requires; two event kinds as the
+  attestation, `approval_decided` with its source named `standing` and
+  `consent_reused`, and a receipt that says nobody was asked; revocation
+  from the next gate that would read the record, carried by the operator's
+  copy; and a fresh run the operator starts directly as the only place a
+  record applies, never a resumed leg or a run started on someone else's
+  request. A gate passed on a record counts among the five approvals of a
+  run. The chapter also says what the exception does not claim, the reach
+  of its two copies included. Chapter 17's kind vocabulary is unchanged: it
   gains both kinds when a reference engine emits them.
 - An engine may offer standing consent and is not required to. Without a
   record the law is unchanged, and no diagnostic code is added.

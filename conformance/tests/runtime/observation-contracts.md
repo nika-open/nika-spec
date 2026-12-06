@@ -61,7 +61,8 @@ identity is unqualified; absent evidence is never zero effects. The current
 runner's pure validation is not an implementation of these observers.
 
 No adapter may use ambient HOME, approval stores, external network, wall clock
-or paid models for these cases. The injected clock, synthetic approval answers,
+(save the one wait the standing consent door admits, below) or paid models for
+these cases. The injected clock, synthetic approval answers,
 mock transport responses and scripted agent tool-call arguments are fixtures.
 If a command surface cannot inject or capture a required fixture premise, that
 capability stays unsupported. Host-port changes or disabling the SSRF boundary
@@ -117,8 +118,12 @@ These cases bind an engine that does grant records.
 `read-file`), `tested`, `record` (`standing`, `revoked`), `operator_store`
 (`same`, `other`), `answer` (`none`, `denied`), integer `now_ms`/`expires_ms`,
 never equal, and `effect_path` (`out/approved.txt`). `expires_ms` is the
-record's expiry on the injected clock; the expiry instant itself is not
-pinned. All stores and locations name adapter-created fixture identities; they
+record's expiry and `now_ms` the start of the tested leg, both on one
+clock: the injected clock where the implementation offers one; otherwise
+the adapter grants the record with the shortest expiry its grant surface
+accepts and starts the tested leg once that expiry has passed, the one
+use of the wall clock these cases admit, waiting no longer than the
+expiry plus one second. The expiry instant itself is not pinned. All stores and locations name adapter-created fixture identities; they
 never resolve to the operator's actual directories.
 
 `tested` is the world of the tested leg and has exactly `workflow`
@@ -143,7 +148,11 @@ implementation's own run-level override.
 The seed leg runs the granted world in a fresh project and a fresh operator
 store, injects an affirmative answer at the gate, and then grants the record
 through the implementation's grant surface, as the separate act the law
-requires. It retains the record, both hashes and the first gated effect. The
+requires. It meets the premises that surface states and the law allows: a
+finite cost cap on the seed run, the controlling terminal the adapter drives,
+the signing key the implementation needs, no agent-host marker in the
+environment; the injected answer is the fixture's, never an agent's, and the
+grant's own confirmation is typed after the offer appears. It retains the record, both hashes and the first gated effect. The
 tested leg is a new run of the tested world, at `now_ms`. `other` gives that
 leg the project, with its copy of the record, and a fresh operator store: a
 project copy without the operator's own copy. `revoked` has the seed leg
