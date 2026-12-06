@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# The engine serves its image tool on the claude-code seat alone: on another seat route a draw
+# is a request the route cannot carry. The file shows the route, so the refusal comes at check.
+nika: drawn-banner-on-gemini-cli
+run:
+  access:
+    via: gemini-cli
+    protocol: acp
+permits:
+  fs: { write: ["./out/**"] }
+  tools: ["nika:image_generate"]
+tasks:
+  banner:
+    agent:
+      prompt: "Draw a release banner"
+      images:
+        draw: { model: "openai/gpt-image-2" }
+        save: "./out/banner.png"

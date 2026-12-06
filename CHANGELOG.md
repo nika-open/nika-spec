@@ -46,13 +46,15 @@ engine at its next `SPEC_PIN` bump.
   drawn. Once the attempt is being stopped, a new call is refused, a call
   in flight is cut and counts, a paid one keeping its hold charged, and an
   ask about the tool is refused with a `deny` decision like every ask.
-- `draw:` is refused with `NIKA-INFER-006` on a route whose application
-  brings an image channel of its own, today `codex` (bytes on the
-  session) and `antigravity` (a session folder): at check when the file
-  declares `run.access.via`, before the first prompt otherwise. 05 and the
-  diagnostics registry widen `NIKA-INFER-006` to say so.
+- `draw:` is served on the `claude-code` seat alone, and refused with
+  `NIKA-INFER-006` on any other seat route, among them those whose
+  application brings an image channel of its own, today `codex` (bytes on
+  the session) and `antigravity` (a session folder): at check when the
+  file declares `run.access.via`, before the first prompt otherwise. 05
+  and the diagnostics registry widen `NIKA-INFER-006` to say so.
 - `check` prices a draw as an `invoke:` of `nika:image_generate`: `max:`
-  images at the model's per-image quote, in the run's estimate. At run
+  images at the model's per-image quote at its dearest size, since the
+  agent picks the size at run, in the run's estimate. At run
   each call is admitted under a hold against
   `--max-cost-usd` and settled at its metered cost; a call the remaining
   ceiling cannot admit is refused to the agent as a tool error, never
@@ -73,7 +75,7 @@ engine at its next `SPEC_PIN` bump.
   `permits.tools` admits that id, or the task is refused at check
   (`NIKA-AUTH-006` · `NIKA-SEC-004`). A drawn image is a metered call of
   the builtin, which the run's ceiling counts; `check` estimates a draw as
-  `max:` images at the model's per-image quote.
+  `max:` images at the model's per-image quote at its dearest size.
 - 17 adds the recognizer `nika.draw`, whose record is the engine's own and
   whose text is the prompt the engine sent the image model. Its record
   schema is `nika/harness-image-request-observation@3`, with `source:

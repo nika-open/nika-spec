@@ -7,7 +7,7 @@
 #   sealed outcome_class enum) · the 15 ledger sections (canon/EXCEPTIONS.md ·
 #   SSOT-1 §18) stay AUTHORED and are carried verbatim — editing those is legal.
 # regenerate: python3 scripts/ssot-compiler.py --emit-canon
-# body-sha256: 23597ad136ea756234042851bace31ff4f2f3da2ef457ffb3602e660fb0b5a4f
+# body-sha256: aafe0fcf5d7413a123d105bd72e1e531450272be17b36614e9a63a6438a5674d
 #   (digest of every byte below the end-of-header line · detached self-hash per PAA-006)
 # ---- end generated header (SSOT-1 §21-23 · the canon flip · C0)
 # nika canonical registry · the single source of truth for Nika canonical facts
@@ -393,7 +393,7 @@ error_codes:
     - { code: NIKA-INFER-003, category: validation_error, transient: "false", failure: "the provider reported no token usage for a priced model — the ledger cannot bill the call honestly (fail-closed · R3-F1)" }
     - { code: NIKA-INFER-004, category: validation_error, transient: "false", failure: "the provider spent tokens yet the visible answer is empty — a thinking model ate the budget on its reasoning trace (fail-closed · #651 · raise max_tokens or use a no-think variant)" }
     - { code: NIKA-INFER-005, category: budget_error, transient: "false", failure: "the provider stopped at the output cap (max_tokens) — the visible answer is cut; it rides error.details.partial_output with the provider's stop reason, is never the task output and is never validated against schema:" }
-    - { code: NIKA-INFER-006, category: validation_error, transient: "false", failure: "the chosen route cannot carry the request as written: an agent task's vision: on the engine's own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images), or, under images save, an image whose bytes are not the type its save path's extension names, or an images draw on a route whose application brings an image channel of its own (02 §Harness images)" }
+    - { code: NIKA-INFER-006, category: validation_error, transient: "false", failure: "the chosen route cannot carry the request as written: an agent task's vision: on the engine's own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images), or, under images save, an image whose bytes are not the type its save path's extension names, or an images draw on any seat route but claude-code (02 §Harness images)" }
     - { code: NIKA-EXEC-001, category: process_error, transient: "false", failure: "non-zero exit code (default capture modes)" }
     - { code: NIKA-EXEC-002, category: process_error, transient: "false", failure: "spawn failure (command not found · permission)" }
     - { code: NIKA-INVOKE-001, category: validation_error, transient: "false", failure: "unknown tool (unresolvable nika:/mcp: id)" }

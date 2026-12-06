@@ -1507,14 +1507,14 @@ diagnostics:
     introduced_in: C2
     namespace: INFER
     plane: unclassified
-    condition: 'the chosen route cannot carry the request as written: an agent task''s vision: on the engine''s own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images), or, under images save, an image whose bytes are not the type its save path''s extension names, or an images draw on a route whose application brings an image channel of its own (02 §Harness images)'
+    condition: 'the chosen route cannot carry the request as written: an agent task''s vision: on the engine''s own loop, a source: url entry of it on a seat, or a reference image past the size limits or of another type (02 §Reference images), or, under images save, an image whose bytes are not the type its save path''s extension names, or an images draw on any seat route but claude-code (02 §Harness images)'
     outcome_class: failure
     cause: validation_error
     retryable: false
     terminal: true
     payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
     span_required: true
-    teaching: 'The route cannot take these images as written, and no retry changes that: run the task on a seat (run.access.protocol: acp), name each image as a source: file entry inside permits.fs.read, and keep each file a PNG, JPEG, GIF or WebP within 6 MiB, 8 MiB for the task. Under images save, give the path the extension of the type the seat writes (.jpg for a JPEG): the bytes are never converted. Under images draw, run the task on a seat that brings no image channel of its own, or drop draw: and keep the channel the seat has.'
+    teaching: 'The route cannot take these images as written, and no retry changes that: run the task on a seat (run.access.protocol: acp), name each image as a source: file entry inside permits.fs.read, and keep each file a PNG, JPEG, GIF or WebP within 6 MiB, 8 MiB for the task. Under images save, give the path the extension of the type the seat writes (.jpg for a JPEG): the bytes are never converted. Under images draw, run the task on the claude-code seat, or drop draw: and keep the image path the seat has.'
     notes: 'the reference-images law (02 §Reference images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with agent vision: the code of these vision refusals, so that none reads as a failed provider call · widened with the session-folder images (02 §Harness images) to a save whose extension names another type than the bytes, judged at run before any write · widened with the engine''s image tool (02 §Harness images draw:) to a draw on a route whose application brings an image channel of its own (codex · antigravity today), raised at check when the file declares run.access.via and before the first prompt otherwise · a session that does not advertise what the file asks, image prompts at initialize included, keeps NIKA-INFER-001, as in 01 §run.access and the runtime/access-harness cases · plane unclassified: the engine-loop and url refusals are raised at check when the file declares run.access.protocol and at run otherwise, and the size and type limits are judged at run · law_ids empty until the freeze batch.'
   - id: NIKA-EXEC-001
     status: reserved
