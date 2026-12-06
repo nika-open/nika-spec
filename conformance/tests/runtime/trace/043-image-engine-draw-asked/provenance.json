@@ -25,7 +25,7 @@
   },
   "receipt_bytes": "received_bytes and received_sha256 are those of image_bytes; the session ids, call ids, prompts and paths are synthetic; no seat, MCP server, provider or file existed",
   "blob": "synthetic locator; NO blob bundled or storage performed; availability and decoding NOT asserted",
-  "trace_sha256": "609608a0d296707faaf8babcd261e570add9468f4054c5a09b4c6ad0245fb7f8",
+  "trace_sha256": "7d12fa55f30024237443371a6c740b54255a0fd41abf545f01b71c76d5c1cddd",
   "engine": {
     "version": "nika 0.126.1 (26662fda8)",
     "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
@@ -44,7 +44,7 @@
         "never"
       ],
       "exit": 0,
-      "stdout_sha256": "6272b0d4dd9d48469888364699b6dc263c853e5fc4c8962cfae1df9324769ab6",
+      "stdout_sha256": "bee98bb81b8e044b9fa6ef231b298e9c9ab6b893a0d722c399424105c14301e0",
       "verdict": "clean",
       "events": 15,
       "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"

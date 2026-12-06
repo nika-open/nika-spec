@@ -16,6 +16,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Fixed · the draw trace fixtures replay on a bare python3 (2026-12-06)
+
+- The reference trace reader (`scripts/trace_media.py`) reads the providers a drawn image's
+  model may name from the workflow schema's `images.draw` model pattern, the projection of
+  `canon/model-providers.yaml` that `scripts/canon-projectors.py --check` holds equal to it: the
+  reader and its trace judges need the standard library alone, as an engine's trace
+  conformance test runs them.
+- The frames of `conformance/tests/runtime/trace/039`–`045` carry ids of the UUID text form
+  (12 hexadecimal digits in the last group); their chain links, `trace_sha256` and verify
+  digests are recomputed. A reader that keys frames by id no longer drops them.
+- `scripts/test_runtime_differential.py` runs the reader and its media and tool-call judges
+  over every trace fixture on a python with no site-packages, holds the reader's provider list
+  equal to the canon list, and holds every trace fixture frame id to the UUID text form.
+
 ### Changed · an image tool the engine serves a seat (2026-12-05)
 
 - 02 §Harness images adds `images: { draw: { model, max } }` on an

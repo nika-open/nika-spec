@@ -25,7 +25,7 @@ MODEL_KEYS = {"model_reported", "model_reported_source", "model_served"}
 # observations): the id its request record gives the call, and the model that drew it.
 DRAW_KEYS = {"model"}
 DRAW_ID = re.compile(r"nika-draw-[1-9][0-9]*")
-DRAW_PROVIDERS = None  # read once from the registry row that owns the list (draw_providers)
+DRAW_PROVIDERS = None  # read once from the schema's draw model pattern (draw_providers)
 DRAW_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 
 
@@ -62,16 +62,27 @@ def folder_valid(image):
         and (request is None or bounded_text(request, ID_MAX))
 
 
+# The images.draw model pattern's place in schemas/workflow.schema.json (as
+# scripts/canon-projectors.py writes it).
+DRAW_MODEL_PATH = ("$defs", "agent", "properties", "images", "properties", "draw",
+                   "properties", "model", "pattern")
+
+
 def draw_providers():
-    """The providers nika:image_generate takes, from canon/model-providers.yaml: the one list
-    the schema's draw model pattern is projected from (scripts/canon-projectors.py)."""
+    """The providers nika:image_generate takes, read from the workflow schema's images.draw
+    model pattern (schemas/workflow.schema.json): the projection of canon/model-providers.yaml
+    that scripts/canon-projectors.py writes and its --check holds equal to that list. JSON, so
+    the reader needs nothing past the standard library."""
     global DRAW_PROVIDERS
     if DRAW_PROVIDERS is None:
+        import json
         import pathlib
-        import yaml
-        lists = yaml.safe_load((pathlib.Path(__file__).resolve().parents[1]
-                                / "canon/model-providers.yaml").read_text())["model_providers"]
-        DRAW_PROVIDERS = frozenset(lists["nika:image_generate"])
+        node = json.loads((pathlib.Path(__file__).resolve().parents[1]
+                           / "schemas/workflow.schema.json").read_text())
+        for key in DRAW_MODEL_PATH:
+            node = node[key]
+        listed = re.fullmatch(r"\^\(([a-z0-9|]+)\)/.*", node)
+        DRAW_PROVIDERS = frozenset(listed.group(1).split("|")) if listed else frozenset()
     return DRAW_PROVIDERS
 
 
