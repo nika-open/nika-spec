@@ -21,6 +21,12 @@ FOLDER_MAX_BYTES = 6 * 1024 * 1024
 # The id rule bounds a name or an id as received; masking can triple it.
 ENTRY_MAX, ID_MAX = 3 * 255, 3 * 256
 MODEL_KEYS = {"model_reported", "model_reported_source", "model_served"}
+# An image the engine drew through its own tool (02 §Harness images `draw:` · 17 §Harness image
+# observations): the id its request record gives the call, and the model that drew it.
+DRAW_KEYS = {"model"}
+DRAW_ID = re.compile(r"nika-draw-[1-9][0-9]*")
+DRAW_PROVIDERS = None  # read once from the registry row that owns the list (draw_providers)
+DRAW_TYPES = {"image/png", "image/jpeg", "image/gif", "image/webp"}
 
 
 def integer(value, minimum=0):
@@ -56,6 +62,32 @@ def folder_valid(image):
         and (request is None or bounded_text(request, ID_MAX))
 
 
+def draw_providers():
+    """The providers nika:image_generate takes, from its row in canon/builtins.yaml: the one
+    list the schema's draw model pattern is projected from (scripts/canon-projectors.py)."""
+    global DRAW_PROVIDERS
+    if DRAW_PROVIDERS is None:
+        import pathlib
+        import yaml
+        rows = yaml.safe_load((pathlib.Path(__file__).resolve().parents[1]
+                               / "canon/builtins.yaml").read_text())["builtins"]
+        row = next(r for r in rows if r["id"] == "nika:image_generate")
+        DRAW_PROVIDERS = frozenset(row["model_providers"])
+    return DRAW_PROVIDERS
+
+
+def draw_valid(image):
+    """The receipt of an image the engine drew: its bytes came from the image model's provider,
+    no file was read and no path reported, and its id is the one its request record gives."""
+    model = image["model"]
+    provider, _, name = model.partition("/") if isinstance(model, str) else ("", "", "")
+    return isinstance(image["tool_call_id"], str) and DRAW_ID.fullmatch(image["tool_call_id"]) \
+        and image["reported_saved_path"] is None and image["file_verified"] is False \
+        and isinstance(image["mime_type"], str) and image["mime_type"] in DRAW_TYPES \
+        and image["storage"] != "none" and integer(image["received_bytes"], 1) \
+        and provider in draw_providers() and bool(name) and not any(c.isspace() for c in name)
+
+
 def image_valid(image):
     """A well-typed receipt; a bare savedPath or missing blob cannot mean stored."""
     if not isinstance(image, dict):
@@ -66,6 +98,9 @@ def image_valid(image):
         return False
     if image.get("source") == "seat_session_folder":
         if keys != IMAGE_KEYS | FOLDER_KEYS or not folder_valid(image):
+            return False
+    elif image.get("source") == "engine_draw":
+        if keys != IMAGE_KEYS | DRAW_KEYS or not draw_valid(image):
             return False
     elif keys != IMAGE_KEYS or image["source"] != "harness_reported" \
             or image["file_verified"] is not False or not isinstance(image["tool_call_id"], str):

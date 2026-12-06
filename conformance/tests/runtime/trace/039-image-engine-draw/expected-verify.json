@@ -1,0 +1,41 @@
+{
+  "verdict": "clean",
+  "harness_media": {
+    "think": {
+      "observations": [
+        {
+          "attempt": 1,
+          "iteration": null,
+          "image": {
+            "schema": "nika/harness-image-observation@1",
+            "source": "engine_draw",
+            "tool_call_id": "nika-draw-1",
+            "mime_type": "image/png",
+            "received_bytes": 67,
+            "blob": {
+              "hash": "blake3:3333333333333333333333333333333333333333333333333333333333333333",
+              "size": 67,
+              "mime_type": "image/png"
+            },
+            "storage": "stored",
+            "storage_failure": null,
+            "received_sha256": "e124007e0371a272f11e7fbc2414aff5a1095f3a46ad29771ea1bf3f8a5b07ca",
+            "reported_saved_path": null,
+            "file_verified": false,
+            "permission_evidence": "separate permit_checked frames",
+            "model": "mock/mock-image-1",
+            "saved_path": "./out/banner.png"
+          }
+        }
+      ],
+      "terminal_count": 1,
+      "complete": true,
+      "model": {
+        "model_reported": null,
+        "model_reported_source": null,
+        "model_served": null
+      }
+    }
+  },
+  "note": "Synthetic additive receipt fixture: one image the engine drew for an agent task's seat through its own tool, and saved. A clean chain does not attest the call, the provider, the bytes, storage, permission or a served model."
+}

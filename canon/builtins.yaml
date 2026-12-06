@@ -234,6 +234,12 @@ builtins:
         - tools
     args_schema: to-mint-c1/image_generate-args
     error_plane: NIKA-BUILTIN-IMAGE_GENERATE
+    model_providers:
+      - local
+      - openai
+      - gemini
+      - xai
+      - mock
     notes: 'Import-c0 (canon-flip) · canon.yaml builtins → row · category + capability + error plane per stdlib/builtins-v0.1.md
       · classification law LAW-AUTH-0311 (chaque builtin est classé explicitement dans la SSOT). Doc verbatim: «
       the provider egress is engine transport, exactly like infer:; permits.net.http does not govern it, permits.tools

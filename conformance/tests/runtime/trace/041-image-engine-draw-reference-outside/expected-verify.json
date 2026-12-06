@@ -1,0 +1,16 @@
+{
+  "verdict": "clean",
+  "harness_media": {
+    "think": {
+      "observations": [],
+      "terminal_count": 0,
+      "complete": true,
+      "model": {
+        "model_reported": null,
+        "model_reported_source": null,
+        "model_served": null
+      }
+    }
+  },
+  "note": "Synthetic additive receipt fixture: a draw call whose one reference lies outside the session directory is refused, nothing read or drawn. A clean chain does not attest the judgement."
+}

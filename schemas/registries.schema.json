@@ -1,8 +1,8 @@
 {
  "$schema": "https://json-schema.org/draft/2020-12/schema",
  "$id": "nika:design-pack-pre1:registries:1",
- "title": "Registry DOCUMENT schema — R2R (PAA-004): the ROOT is a closed discriminated single-family document ({registry_document_format:1, <family>: [rows…]}); an unknown family, an empty document, a multi-family document, a wrong root form and a missing/wrong format marker are all schema-refused. The 13 family row defs stay SELF-CONTAINED closed schemas (additionalProperties:false at every depth, active rows require ≥1 law_id, ids format-checked per family).",
- "$comment": "A registry document carries EXACTLY ONE family (one document = one canonical file per machine/registries-inventory.json — the oneOf below enforces exactly-one). Every family def is complete on its own (no allOf property-merging) so additionalProperties closure is exact. Shared field SHAPES live in $defs and are referenced as property VALUES only. Referential integrity of law_ids (the cited law EXISTS) is the validator harness's job (tests/validate_design_pack.py) — JSON Schema checks format, the harness checks existence.",
+ "title": "Registry DOCUMENT schema \u2014 R2R (PAA-004): the ROOT is a closed discriminated single-family document ({registry_document_format:1, <family>: [rows\u2026]}); an unknown family, an empty document, a multi-family document, a wrong root form and a missing/wrong format marker are all schema-refused. The 13 family row defs stay SELF-CONTAINED closed schemas (additionalProperties:false at every depth, active rows require \u22651 law_id, ids format-checked per family).",
+ "$comment": "A registry document carries EXACTLY ONE family (one document = one canonical file per machine/registries-inventory.json \u2014 the oneOf below enforces exactly-one). Every family def is complete on its own (no allOf property-merging) so additionalProperties closure is exact. Shared field SHAPES live in $defs and are referenced as property VALUES only. Referential integrity of law_ids (the cited law EXISTS) is the validator harness's job (tests/validate_design_pack.py) \u2014 JSON Schema checks format, the harness checks existence.",
  "$defs": {
   "commentMeta": {
    "type": "string",
@@ -65,7 +65,7 @@
    "pattern": "^[a-zA-Z0-9_./*-]+$"
   },
   "activeNeedsLaw": {
-   "$comment": "attached to every family via allOf — an ACTIVE row without an executable law is refused (PAA-004)",
+   "$comment": "attached to every family via allOf \u2014 an ACTIVE row without an executable law is refused (PAA-004)",
    "if": {
     "properties": {
      "status": {
@@ -126,7 +126,7 @@
     "spelling": {
      "type": "string",
      "pattern": "^[!-~]{1,64}$",
-     "$comment": "NORMATIVE surface spelling — printable ASCII, no whitespace (e.g. 'inputs', 'artifact<mime>', '<<')"
+     "$comment": "NORMATIVE surface spelling \u2014 printable ASCII, no whitespace (e.g. 'inputs', 'artifact<mime>', '<<')"
     },
     "kind": {
      "enum": [
@@ -286,7 +286,7 @@
     "spelling": {
      "type": "string",
      "pattern": "^[!-~]{1,64}$",
-     "$comment": "NORMATIVE surface spelling — printable ASCII, no whitespace (e.g. 'inputs', 'artifact<mime>', '<<')"
+     "$comment": "NORMATIVE surface spelling \u2014 printable ASCII, no whitespace (e.g. 'inputs', 'artifact<mime>', '<<')"
     },
     "reservation": {
      "type": "object",
@@ -372,7 +372,7 @@
     },
     "condition": {
      "$ref": "#/$defs/documentaryText",
-     "description": "DOCUMENTARY trigger phrasing — the NORMATIVE condition lives in the cited law(s)"
+     "description": "DOCUMENTARY trigger phrasing \u2014 the NORMATIVE condition lives in the cited law(s)"
     },
     "outcome_class": {
      "enum": [
@@ -510,6 +510,16 @@
     },
     "error_plane": {
      "$ref": "#/$defs/pathLike"
+    },
+    "model_providers": {
+     "$comment": "the providers whose models a media builtin takes, as the <provider> of a <provider>/<name> model string, in presentation order \u00b7 the one list projected into every surface that names them (nika:image_generate's: the workflow schema's images.draw model pattern \u00b7 scripts/canon-projectors.py)",
+     "type": "array",
+     "minItems": 1,
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*$"
+     }
     }
    },
    "allOf": [
@@ -567,7 +577,7 @@
     "detection_law": {
      "type": "string",
      "pattern": "^LAW-[A-Z]+-[0-9]{4}$",
-     "description": "the IR-derivation rule (R7) — a law id, never prose"
+     "description": "the IR-derivation rule (R7) \u2014 a law id, never prose"
     },
     "conformance_profile": {
      "$ref": "#/$defs/machineId"
@@ -900,7 +910,7 @@
       "pattern": {
        "type": "string",
        "pattern": "^[ -~]{2,200}$",
-       "$comment": "NORMATIVE census matcher consumed by the declared tool — bounded printable ASCII"
+       "$comment": "NORMATIVE census matcher consumed by the declared tool \u2014 bounded printable ASCII"
       },
       "scope": {
        "$ref": "#/$defs/pathLike"
@@ -1008,7 +1018,7 @@
     "check_command": {
      "type": "string",
      "pattern": "^[ -~]{4,200}$",
-     "$comment": "NORMATIVE executable pointer — bounded printable ASCII command line"
+     "$comment": "NORMATIVE executable pointer \u2014 bounded printable ASCII command line"
     },
     "digest_home": {
      "$ref": "#/$defs/pathLike"
@@ -1081,7 +1091,7 @@
     },
     "wave": {
      "type": "string",
-     "pattern": "^(C[0-9]{1,2}(→C[0-9]{1,2})?|P-B(→C[0-9]{1,2}(/C[0-9]{1,2})?)?|Lens-L[0-9](-L[0-9])?)$"
+     "pattern": "^(C[0-9]{1,2}(\u2192C[0-9]{1,2})?|P-B(\u2192C[0-9]{1,2}(/C[0-9]{1,2})?)?|Lens-L[0-9](-L[0-9])?)$"
     },
     "codemod": {
      "type": "object",
@@ -1194,7 +1204,7 @@
       "cloud",
       "test"
      ],
-     "$comment": "the local/cloud/test class · the model prefix IS this signal (stdlib/providers-v0.1.md) · MUST match the canon.yaml providers group (--check-canon gate)"
+     "$comment": "the local/cloud/test class \u00b7 the model prefix IS this signal (stdlib/providers-v0.1.md) \u00b7 MUST match the canon.yaml providers group (--check-canon gate)"
     }
    },
    "allOf": [
@@ -1207,7 +1217,7 @@
    "type": "string",
    "minLength": 1,
    "maxLength": 4000,
-   "description": "PAA-002 documentary channel: DECLARED prose-for-humans — zero normative semantics, ignored by every evaluator, never parsed. Any inline string schema without enum/const/pattern outside this channel is refused by the runner's free-string walker"
+   "description": "PAA-002 documentary channel: DECLARED prose-for-humans \u2014 zero normative semantics, ignored by every evaluator, never parsed. Any inline string schema without enum/const/pattern outside this channel is refused by the runner's free-string walker"
   }
  },
  "type": "object",
@@ -1218,7 +1228,7 @@
  "properties": {
   "registry_document_format": {
    "const": 1,
-   "$comment": "the document form marker — a document without it (or with any other value) is not a registry document"
+   "$comment": "the document form marker \u2014 a document without it (or with any other value) is not a registry document"
   },
   "$comment": {
    "$ref": "#/$defs/commentMeta"
