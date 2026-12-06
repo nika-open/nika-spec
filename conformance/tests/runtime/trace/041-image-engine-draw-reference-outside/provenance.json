@@ -12,7 +12,7 @@
   "kept_from_golden": "every other field and line of 033 outside its think task, its chain links aside, with golden001's hashes and the think terminal's token count and unpriced mark",
   "receipt_bytes": "no image bytes: no call drew one",
   "blob": "none",
-  "trace_sha256": "1504cb29b58f6d5dfb1a73773246f924e8e12db5544df6a13d74f5e3f599383e",
+  "trace_sha256": "d81eca29a20136ce956f3df4d68c6a3f34af3119ddecc94e330339808bdb13e8",
   "engine": {
     "version": "nika 0.126.1 (26662fda8)",
     "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
@@ -31,7 +31,7 @@
         "never"
       ],
       "exit": 0,
-      "stdout_sha256": "c63719e09dea72ffa6b6dbcc25891ac582bf63bba087fec9123f4575ffc61372",
+      "stdout_sha256": "44a1e86b2016e8ba8e2ab627877329c0f1c5da4a03a7276ecaaaa3b2a360c6d6",
       "verdict": "clean",
       "events": 12,
       "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"

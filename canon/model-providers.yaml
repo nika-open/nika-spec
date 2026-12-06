@@ -4,7 +4,8 @@
 # model string, in presentation order (stdlib/builtins-v0.1.md). One list per builtin, kept out
 # of the sealed registry documents (schemas/registries.schema.json): the workflow schema's
 # images.draw model pattern is projected from it (scripts/canon-projectors.py), and the
-# reference trace reader judges a drawn image's model against it (scripts/trace_media.py).
+# reference trace reader judges a drawn image's model against that projection
+# (scripts/trace_media.py), so it reads JSON and needs no installed package.
 model_providers:
   nika:image_generate:
     - local
