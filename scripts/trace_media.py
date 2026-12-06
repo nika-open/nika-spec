@@ -68,6 +68,18 @@ DRAW_MODEL_PATH = ("$defs", "agent", "properties", "images", "properties", "draw
                    "properties", "model", "pattern")
 
 
+def providers_from_pattern(pattern):
+    """The providers a draw model pattern lists, `^(<provider>|...)/` and its name rule, or
+    ValueError naming the schema node when the node is absent or has another shape: a reader
+    that took no provider from it would refuse every drawn image without saying why."""
+    listed = re.fullmatch(r"\^\(([a-z0-9]+(?:\|[a-z0-9]+)*)\)/.*", pattern) \
+        if isinstance(pattern, str) else None
+    if listed is None:
+        raise ValueError("schemas/workflow.schema.json#/" + "/".join(DRAW_MODEL_PATH)
+                         + " is not a ^(<provider>|...)/ model pattern")
+    return frozenset(listed.group(1).split("|"))
+
+
 def draw_providers():
     """The providers nika:image_generate takes, read from the workflow schema's images.draw
     model pattern (schemas/workflow.schema.json): the projection of canon/model-providers.yaml
@@ -80,9 +92,8 @@ def draw_providers():
         node = json.loads((pathlib.Path(__file__).resolve().parents[1]
                            / "schemas/workflow.schema.json").read_text())
         for key in DRAW_MODEL_PATH:
-            node = node[key]
-        listed = re.fullmatch(r"\^\(([a-z0-9|]+)\)/.*", node)
-        DRAW_PROVIDERS = frozenset(listed.group(1).split("|")) if listed else frozenset()
+            node = node.get(key) if isinstance(node, dict) else None
+        DRAW_PROVIDERS = providers_from_pattern(node)
     return DRAW_PROVIDERS
 
 

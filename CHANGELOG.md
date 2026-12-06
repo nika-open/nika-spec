@@ -69,6 +69,15 @@ engine at its next `SPEC_PIN` bump.
   sessions, and no case counts as an agreement until a command adapter
   observes it.
 
+### Fixed · the draw provider pattern is read strictly (2026-12-06)
+
+- `scripts/trace_media.py` raises a `ValueError` naming the schema node
+  (`schemas/workflow.schema.json#/$defs/agent/.../model/pattern`) when the `images.draw` model
+  pattern is absent or has another shape than `^(<provider>|...)/`, instead of reading no
+  provider and refusing every drawn image without saying why.
+- The bare-python test refuses `yaml` outright and holds the providers it reads equal to
+  `canon/model-providers.yaml`; a new test holds the refusal of each other shape.
+
 ### Fixed · the draw trace fixtures replay on a bare python3 (2026-12-06)
 
 - The reference trace reader (`scripts/trace_media.py`) reads the providers a drawn image's
