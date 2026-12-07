@@ -44,6 +44,7 @@ Outcome = (class, cause, payload)
 | `cancelled` | `upstream` | the default gate became unsatisfiable (an upstream failure/cancellation propagated) |
 | `cancelled` | `operator` | the run was cancelled from outside (user signal · `NIKA-CANCEL-001`): this task had not started when the run stopped at a wave boundary; in-flight work completes and is counted, except an MCP call under way, which is stopped and named in the settlement's `stopped_calls` |
 | `cancelled` | `budget` | the run crossed `--max-cost-usd`, or stopped on a cost cap's refusal of a call ([02](./02-verbs.md#the-cost-of-an-mcp-call-normative)): this task was UNSTARTED when the cap hit (in-flight work completes and is counted · [05](./05-errors.md) `NIKA-RUN-1704`) |
+| `cancelled` | `world_changed` | a standing consent record let a gate through and a read after it found the world the record bound changed ([10](./10-authority.md#the-two-judges-that-remain) standing consent (b) · `NIKA-SEC-010` `approval.world_changed`): this task had not started when the run stopped. The run stops at once: no task starts, no attempt and no fan-out item begins, an MCP call under way is stopped and named in the settlement's `stopped_calls`; a task that had started settles `failure` · `verb_error` with that code |
 
 **Any (class, cause) pair outside this table is an engine bug, never a
 state** — the reference evaluator refuses it, the engine's own table

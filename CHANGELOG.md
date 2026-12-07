@@ -16,6 +16,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · a run stops on a changed world: the `world_changed` cause (2026-12-07)
+
+- [13 §The transition table](./spec/13-outcomes.md#the-transition-table-normative--the-one-source-is-canonyaml)
+  gains one row, `cancelled` · `world_changed`, and `canon.yaml`'s
+  `outcome_transitions` the same cause: a standing consent record let a gate
+  through and a read after it found the world the record bound changed
+  (`NIKA-SEC-010` `approval.world_changed`). A task that had not started
+  settles `cancelled` · `world_changed`; one that had started settles
+  `failure` · `verb_error` with that code. The run stops at once: no task,
+  attempt or fan-out item starts, and an MCP call under way is stopped and
+  named in `stopped_calls`. Its payload is the class's own (`reason`).
+- [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
+  (b) names the cause, and counts a held file the run can no longer read
+  among the differences that stop the run.
+- [03 §What `unwind` guarantees](./spec/03-dag.md#what-unwind-guarantees-normative--closed-at-v1)
+  amends its first guarantee, closed at v1, with one exception: a run that
+  stops because a standing consent record's world changed starts no unwind,
+  since any effect would act on a world the record no longer vouches for. An
+  unwind already running continues, its builtins refused, and the
+  settlement and the receipt name each unwind task the run did not start.
+  The engine MUST skip in that case, beside the process death it MAY skip on.
+- Corpus: the outcome core's self-test admits the new row; the table's row
+  count rises to eleven.
+
 ### Added · what the record of an MCP call says (2026-12-07)
 
 - [02 §The cost of an MCP call](./spec/02-verbs.md#the-cost-of-an-mcp-call-normative)

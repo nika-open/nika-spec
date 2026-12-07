@@ -334,8 +334,10 @@ difference. A child workflow resolved only while the run runs cannot
 be bound: the record does not apply. Any difference in the step or in
 either hash means the record does not apply and the gate re-prompts.
 Once a gate has passed on a record, a file the run reads that the
-inventory does not hold, or whose bytes differ from it, other than a
-path (c) names, is refused and the run stops there: a difference found after the gate never
+inventory does not hold, or whose bytes differ from it, or that the
+inventory holds and the run can no longer read, other than a path (c)
+names, is refused and the run stops there (its unstarted tasks
+`cancelled` · `world_changed`, [13](./13-outcomes.md)): a difference found after the gate never
 re-prompts
 · (c) **what it cannot bind, said in the record** — content fetched
 from the network · what an MCP tool returns · the programs an `exec:`
