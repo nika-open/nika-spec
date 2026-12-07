@@ -26,13 +26,19 @@ engine at its next `SPEC_PIN` bump.
   catalog_price_x_calls`, `cost_as_of` (the date the price was read) and
   `mcp_catalog` (the catalog entry the server is bound to). A local call
   carries `cost_unpriced: local_tool` and an unpriced one
-  `cost_unpriced: missing_catalog_price`, with no figure and no marker.
-  `cost_by_source` keys the spend by the call's tool, and an `agent:`
-  loop's priced calls join its task's spend.
+  `cost_unpriced: missing_catalog_price`, with no figure and no marker,
+  and a call refused before its request carries no spend field. The
+  fields ride the frame beside its `output`, never read from it.
+  `cost_by_source` keys the spend by the call's tool. An `agent:` loop's
+  priced calls join its task's spend, and its local or unpriced calls
+  leave that spend unpriced; its frame carries none of the three markers.
+  The stdlib's `cost_basis` paragraph names the basis.
 - Under a cost cap, a call that reads priced is refused before its request
-  when the cap cannot admit its price, as a draw is. A literal `invoke:`
-  is not sent and the run stops on the budget refusal; an `agent:` loop's
-  call fails the task with `NIKA-AGENT-008`, never fed back to the model.
+  when the cap cannot admit its price, as a draw is, each request, a
+  retried one included, judged before it is sent. A literal `invoke:` is
+  not sent: the task fails with a `budget_error` and the run stops as when
+  its spend reaches the cap. An `agent:` loop's call fails the task with
+  `NIKA-AGENT-008`, never fed back to the model.
   02's termination outcomes, 05's `NIKA-AGENT-008` and `budget_error` rows
   and 07's admission rule name it.
 

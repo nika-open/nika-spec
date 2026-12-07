@@ -760,8 +760,11 @@ draw ([§Harness images](#harness-images--images-normative)):
 
 - a literal `invoke:` of a tool that reads unpriced refuses the run
   before any task runs. A literal `invoke:` whose price the cap cannot
-  admit when its turn comes is not sent, and the run stops on the budget
-  refusal, as when its spend reaches the cap;
+  admit when its turn comes is not sent: the task fails with the
+  engine's budget refusal, a `budget_error` (`failure` · `verb_error`),
+  and the run stops as when its spend reaches the cap: a task not yet
+  started settles `cancelled` (`budget`), and work in flight completes
+  and is counted ([13](./13-outcomes.md));
 - a call an `agent:` loop makes that reads unpriced, or whose price the
   cap cannot admit, is refused before its request is sent, and nothing
   is sent. The refusal fails the task with `NIKA-AGENT-008`, a
@@ -770,7 +773,8 @@ draw ([§Harness images](#harness-images--images-normative)):
   `error.details.partial_output`: a cost cap is never fed back to the
   model as a tool error.
 
-A **local** call and a **declared free** call are admitted under a cap,
+Each request, a retried one included, is judged before it is sent. A
+**local** call and a **declared free** call are admitted under a cap,
 and a local call counts unpriced, as a local model does. How a cap counts
 what it leaves while calls are in flight is engine data. The price data
 is engine data, not language surface, as every rate is
@@ -778,7 +782,8 @@ is engine data, not language surface, as every rate is
 
 **What the record of a call says** (additive). The terminal frame of an
 `invoke:` task that calls an `mcp:` tool carries the call's spend under
-its reading. A **priced** call carries `cost_usd`, its price per call
+its reading, as fields of the frame beside its `output`, never read from
+the output. A **priced** call carries `cost_usd`, its price per call
 times the requests sent, a retried one included, and a **declared free**
 call carries `cost_usd: 0`, a proven zero. Either carries three markers:
 `cost_basis: catalog_price_x_calls`, the origin of the figure;
@@ -786,11 +791,15 @@ call carries `cost_usd: 0`, a proven zero. Either carries three markers:
 and `mcp_catalog`, the id of the catalog entry the server is bound to. A
 **local** call carries `cost_unpriced: local_tool` and an **unpriced**
 call `cost_unpriced: missing_catalog_price`, with no `cost_usd` and none
-of the three markers: absent, never zero. A run's cost total keys the
+of the three markers: absent, never zero. A call refused before its
+request was sent carries no spend field. A run's cost total keys the
 spend by the call's tool, `mcp:<server>/<tool>` as the workflow writes
 it, in `cost_by_source` ([17](./17-trace.md)). The priced and declared
 free calls an `agent:` loop makes join the task's spend on its terminal
-frame, as a draw's do.
+frame, as a draw's do. A local or unpriced call an `agent:` loop makes
+leaves the task's spend unpriced, its frame naming `cost_unpriced`
+(`missing_catalog_price` before `local_tool`); an `agent:` frame carries
+none of the three markers.
 *(Measured residual, 2026-12-03 · `nika 0.126.1` — the reference engine
 gives no MCP call a reading: it prices none and names no local tool. It
 counts the top-level `cost_usd` of any tool's output as spend, an MCP
