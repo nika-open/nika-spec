@@ -16,6 +16,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · a run stops on a changed world: the `world_changed` cause (2026-12-07)
+
+- [13 §The transition table](./spec/13-outcomes.md#the-transition-table-normative--the-one-source-is-canonyaml)
+  gains one row, `cancelled` · `world_changed`, and `canon.yaml`'s
+  `outcome_transitions` the same cause: a gate passed on a standing consent
+  record, and a read after it found the world the record bound changed
+  (`NIKA-SEC-010` `approval.world_changed`). A task that had not started
+  settles this cause rather than `upstream`. After that read no task, attempt,
+  fan-out item or unwind starts and every builtin call is refused; in-flight
+  work completes and is counted, except an MCP call under way, which is
+  stopped and named in `stopped_calls`. A started task whose verb that read or
+  the stop refused, or the stop stopped, settles `failure` · `verb_error` with
+  that code, and
+  `on_error` and `retry:` do not apply to it. The payload is the class's own
+  (`reason`).
+- [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
+  (b) names the cause, and counts a held file the run can no longer read
+  among the differences that stop the run.
+- Corpus: the outcome core's self-test admits the new row; the table's row
+  count rises to eleven. One declared case, `runtime/approval/018`, under the
+  standing consent door (`standing-consent-v1`, which admits it as
+  `read-file-after-gate`): a held file replaced after the gate passed on the
+  record stops the run; the reading task fails with `NIKA-SEC-010`, the write
+  waiting on it and the unwind of the reading task settle `cancelled` ·
+  `world_changed`, and no unwind starts. It is `DECLARED-UNQUALIFIED` like
+  `008` to `017`.
+
+### Changed · `unwind` starts nothing once a changed world stops the run (2026-12-07)
+
+- [03 §What `unwind` guarantees](./spec/03-dag.md#what-unwind-guarantees-normative--closed-at-v1)
+  amends its first guarantee, closed at v1, with one exception: once a run
+  stops because a read after a gate passed on a standing consent record found
+  the world the record bound changed, it starts no unwind, since any effect
+  would act on a world the record no longer vouches for. An unwind already
+  running continues, its builtins refused. Each unwind task the exception
+  keeps from starting, for a producer that started, settles `cancelled` ·
+  `world_changed`, so its terminal record names it and a person can clean up
+  by hand. The engine still MAY skip only if the process dies, and MUST NOT
+  start an unwind under this exception.
+
 ### Added · what the record of an MCP call says (2026-12-07)
 
 - [02 §The cost of an MCP call](./spec/02-verbs.md#the-cost-of-an-mcp-call-normative)

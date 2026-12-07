@@ -202,6 +202,38 @@ class ObservationAdmission(unittest.TestCase):
             with self.subTest(path=path, value=value):
                 self.rejected(directory, 'expected-consent.json', document)
 
+    def test_a_held_file_changed_after_the_gate_stops_the_run(self):
+        fragment = 'read-changed-after-the-gate'
+        for field, value in [('re_prompted', True), ('reuse', 'not-applied'), ('reuse_attested', 0),
+                             ('gated_effects', 1), ('gated_effects', False), ('unwinds_started', 1),
+                             ('stopped', 'NIKA-CANCEL-001')]:
+            directory, document = self.copy_fixture('expected-consent.json', fragment)
+            document['observations'][field] = value
+            with self.subTest(field=field, value=value):
+                self.rejected(directory, 'expected-consent.json', document)
+        for task, outcome in [('effect', {'class': 'cancelled', 'cause': 'upstream'}),
+                              ('effect', {'class': 'success', 'cause': 'normal'}),
+                              ('tidy', {'class': 'success', 'cause': 'normal'}),
+                              ('recheck', {'class': 'skipped', 'cause': 'error_skip'}),
+                              ('recheck', {'class': 'cancelled', 'cause': 'world_changed'})]:
+            directory, document = self.copy_fixture('expected-consent.json', fragment)
+            document['observations']['tasks'][task] = outcome
+            with self.subTest(task=task, outcome=outcome):
+                self.rejected(directory, 'expected-consent.json', document)
+        for path, value in [(('tested', 'notes'), 'beta\n'), (('after_gate', 'notes'), 'alpha\n'),
+                            (('record',), 'revoked'), (('operator_store',), 'other'),
+                            (('now_ms',), 3000), (('answer',), 'denied')]:
+            directory, document = self.copy_fixture('expected-consent.json', fragment)
+            target = document['given']
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path=path, value=value):
+                self.rejected(directory, 'expected-consent.json', document)
+        directory, document = self.copy_fixture('expected-consent.json', fragment)
+        del document['given']['after_gate']
+        self.rejected(directory, 'expected-consent.json', document)
+
     def test_a_changed_workflow_is_a_file_premise(self):
         for fragment in ['workflow-change', 'permits-change']:
             directory, document = self.copy_fixture('expected-consent.json', fragment)
@@ -218,9 +250,28 @@ class ObservationAdmission(unittest.TestCase):
     def test_published_standing_cases_share_one_granted_world(self):
         def body(path):
             return json.loads(path.read_text().split('\n', 1)[1])
-        cases = [p.parent for p in fixtures() if p.name == 'expected-consent.json']
+        every = [p.parent for p in fixtures() if p.name == 'expected-consent.json']
+        def changed(case):
+            return json.loads((case/'expected-consent.json').read_text())['given']['changed']
+        after = [case for case in every if changed(case) == 'read-file-after-gate']
+        cases = [case for case in every if changed(case) != 'read-file-after-gate']
         given = [json.loads((case/'expected-consent.json').read_text())['given'] for case in cases]
         self.assertEqual(len({(case/'input.nika').read_bytes() for case in cases}), 1)
+        # The after-gate case runs the same workflow, plus a read after the gate that the write
+        # waits on and an unwind of that read.
+        self.assertEqual(len(after), 1)
+        shared, stopped = body(cases[0]/'input.nika'), body(after[0]/'input.nika')
+        self.assertEqual({k: v for k, v in stopped.items() if k != 'tasks'},
+                         {k: v for k, v in shared.items() if k != 'tasks'})
+        added = {k: v for k, v in stopped['tasks'].items() if k not in shared['tasks']}
+        self.assertEqual(set(added), {'recheck', 'tidy'})
+        self.assertEqual(added['recheck']['invoke'], shared['tasks']['notes']['invoke'])
+        self.assertEqual(added['tidy']['after'], {'recheck': 'unwind'})
+        # The write is the shared one, waiting on the read after the gate through one more input.
+        effect = json.loads(json.dumps(shared['tasks']['effect']))
+        effect['with']['notes'] = '${{ tasks.recheck.output }}'
+        self.assertEqual({k: v for k, v in stopped['tasks'].items() if k not in added},
+                         dict(shared['tasks'], effect=effect))
         self.assertEqual(sorted(g['changed'] for g in given if g['changed'] != 'none'),
                          sorted(contracts.WORLD_CHANGES))
         self.assertEqual(sum(g['operator_store'] == 'other' for g in given), 1)
