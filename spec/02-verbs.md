@@ -791,8 +791,8 @@ call carries `cost_usd: 0`, a proven zero. Either carries three markers:
 and `mcp_catalog`, the id of the catalog entry the server is bound to. A
 **local** call carries `cost_unpriced: local_tool` and an **unpriced**
 call `cost_unpriced: missing_catalog_price`, with no `cost_usd` and none
-of the three markers: absent, never zero. A call refused before its
-request was sent carries no spend field. A run's cost total keys the
+of the three markers: absent, never zero. A call none of whose
+requests was sent carries no spend field. A run's cost total keys the
 spend by the call's tool, `mcp:<server>/<tool>` as the workflow writes
 it, in `cost_by_source` ([17](./17-trace.md)). The priced and declared
 free calls an `agent:` loop makes join the task's spend on its terminal

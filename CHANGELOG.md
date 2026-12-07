@@ -34,13 +34,13 @@ engine at its next `SPEC_PIN` bump.
   leave that spend unpriced; its frame carries none of the three markers.
   The stdlib's `cost_basis` paragraph names the basis.
 - Under a cost cap, a call that reads priced is refused before its request
-  when the cap cannot admit its price, as a draw is, each request, a
-  retried one included, judged before it is sent. A literal `invoke:` is
+  when the cap cannot admit its price, as a draw is; each request, a
+  retried one included, is judged before it is sent. A literal `invoke:` is
   not sent: the task fails with a `budget_error` and the run stops as when
   its spend reaches the cap. An `agent:` loop's call fails the task with
   `NIKA-AGENT-008`, never fed back to the model.
-  02's termination outcomes, 05's `NIKA-AGENT-008` and `budget_error` rows
-  and 07's admission rule name it.
+  02's termination outcomes, 05's `NIKA-AGENT-008` and `budget_error` rows,
+  07's admission rule and 13's `cancelled` (`budget`) row name it.
 
 ### Added · standing consent, the one exception to fresh consent (2026-12-06)
 
