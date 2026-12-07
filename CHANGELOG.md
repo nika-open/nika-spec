@@ -26,8 +26,9 @@ engine at its next `SPEC_PIN` bump.
   settles this cause rather than `upstream`. After that read no task, attempt,
   fan-out item or unwind starts and every builtin call is refused; in-flight
   work completes and is counted, except an MCP call under way, which is
-  stopped and named in `stopped_calls`. A started task whose verb the stop
-  refused or stopped settles `failure` · `verb_error` with that code, and
+  stopped and named in `stopped_calls`. A started task whose verb that read or
+  the stop refused, or the stop stopped, settles `failure` · `verb_error` with
+  that code, and
   `on_error` and `retry:` do not apply to it. The payload is the class's own
   (`reason`).
 - [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)

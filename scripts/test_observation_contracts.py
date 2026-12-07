@@ -267,9 +267,11 @@ class ObservationAdmission(unittest.TestCase):
         self.assertEqual(set(added), {'recheck', 'tidy'})
         self.assertEqual(added['recheck']['invoke'], shared['tasks']['notes']['invoke'])
         self.assertEqual(added['tidy']['after'], {'recheck': 'unwind'})
-        self.assertIn('tasks.recheck.output', json.dumps(stopped['tasks']['effect']['with']))
-        self.assertEqual({k: v for k, v in stopped['tasks'].items() if k not in set(added) | {'effect'}},
-                         {k: v for k, v in shared['tasks'].items() if k != 'effect'})
+        # The write is the shared one, waiting on the read after the gate through one more input.
+        effect = json.loads(json.dumps(shared['tasks']['effect']))
+        effect['with']['notes'] = '${{ tasks.recheck.output }}'
+        self.assertEqual({k: v for k, v in stopped['tasks'].items() if k not in added},
+                         dict(shared['tasks'], effect=effect))
         self.assertEqual(sorted(g['changed'] for g in given if g['changed'] != 'none'),
                          sorted(contracts.WORLD_CHANGES))
         self.assertEqual(sum(g['operator_store'] == 'other' for g in given), 1)
