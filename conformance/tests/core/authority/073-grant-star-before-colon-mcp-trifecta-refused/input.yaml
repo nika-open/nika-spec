@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# A grant with a star before the namespace colon still matches the `mcp:`
+# tools, so it grants the untrusted ingress the browsing agent brings in, and
+# the answer reaches an egress write with no gate in front of it.
+nika: grant-star-before-colon-mcp-trifecta
+permits:
+  tools: ["nika:write", "*:*/*"]
+  net: { http: ["api.example.com"] }
+  fs:
+    read: ["./inbox/**"]
+    write: ["./out/**"]
+tasks:
+  browse:
+    agent:
+      prompt: "Summarize the news"
+      tools: ["mcp:browser/*"]
+  publish:
+    with: { brief: "${{ tasks.browse.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./out/brief.txt", content: "${{ with.brief }}" }

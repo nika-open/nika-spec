@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "02-verbs.md §tool whitelist glob semantics · 05 NIKA-SEC-009 · NEP-0002 · a `permits.tools` grant is read by the ids its glob can match: a `*` before the namespace colon still matches the `mcp:` tools, so `*:*/*` grants the untrusted ingress of the browsing agent as `mcp:browser/*` would, and the answer reaches the egress write ungated (private read · untrusted ingress · external egress) · precondition, explicit: this fixture's project declares exactly one test server, `browser`, in its adjacent .nika/mcp_servers.json (a static mock · network deny · its command is never run)."
+}

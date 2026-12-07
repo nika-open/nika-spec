@@ -59,7 +59,6 @@ from __future__ import annotations
 
 import posixpath
 import re
-from fnmatch import fnmatchcase
 
 EXPR_BODY = re.compile(r"\$\{\{(.*?)\}\}", re.S)
 TASK_REF = re.compile(r"\btasks\.([a-z][a-z0-9_]*)")
@@ -164,10 +163,15 @@ def _write_glob_escapes(glob: str) -> bool:
 
 
 def _grant_admits_ingress(grant) -> bool:
-    """A `tools:` entry admits untrusted ingress: `nika:fetch` (glob-
-    covered) or any `mcp:*` server. A negated entry admits nothing."""
-    return (isinstance(grant, str) and not grant.startswith("!")
-            and (grant.startswith("mcp:") or fnmatchcase(INGRESS_BUILTIN, grant)))
+    """A `tools:` grant admits untrusted ingress when one of the ids its
+    glob can match is `nika:fetch` or an `mcp:` tool (server-provided
+    content is untrusted by construction), wherever its stars sit
+    (`mcp:files/*` · `*:*/*` · `m*:x/*`). The bare `*` admits every tool;
+    a negated entry admits nothing."""
+    if not isinstance(grant, str) or grant.startswith("!"):
+        return False
+    return (grant == "*" or bool(_alive_after(grant, "mcp:"))
+            or bool(_glob_regex(grant).fullmatch(INGRESS_BUILTIN)))
 
 
 def _glob_tokens(pattern: str) -> list[str]:

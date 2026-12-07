@@ -16,6 +16,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Fixed · the trifecta oracle reads a tools grant by the ids it can match (2026-12-07)
+
+- The reference oracle of `NIKA-SEC-009` reads a `permits.tools` grant as
+  granting untrusted ingress when one of the ids its glob can match, read as
+  02 §tool whitelist glob semantics says, is `nika:fetch` or an `mcp:` tool,
+  wherever the grant's stars sit: `*:*/*` and `m*:*/*` match the `mcp:` tools
+  as `mcp:<server>/*` does. The bare `*` grants every tool. A new core
+  fixture, `authority/073-grant-star-before-colon-mcp-trifecta-refused`,
+  holds it.
+
 ### Fixed · `NIKA-INFER-003` has one row in 05 (2026-12-07)
 
 - The code table of 05 listed `NIKA-INFER-003` twice, in two wordings of

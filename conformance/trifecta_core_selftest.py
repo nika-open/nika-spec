@@ -505,6 +505,38 @@ law("an MCP tool may be admitted unless a later negation takes every one back",
     and not trifecta_core.whitelist_may_admit_mcp(["mcp:x/*", "!mcp:**"])
     and not trifecta_core.whitelist_may_admit_mcp(["nika:*", "*", "m*"]))
 
+# ── a grant reaches the `mcp:` servers wherever its stars sit ──
+# Leg ② reads a `permits.tools` grant by the ids its glob can match: a star
+# before the namespace colon still admits `mcp:` tools, so the grant arms
+# the ingress leg as `mcp:<server>/*` does.
+law("a grant whose glob can match an `mcp:` id or `nika:fetch` admits ingress",
+    all(trifecta_core._grant_admits_ingress(g) for g in (
+        "*:*/*", "m*:*/*", "*:files/read", "mc*:x/*", "**", "*",
+        "mcp:browser/*", "nika:*", "nika:fetch")))
+law("a grant whose glob matches neither admits no ingress",
+    not any(trifecta_core._grant_admits_ingress(g) for g in (
+        "nika:read", "nika:connectome/*", "n*:read", "n*", "!mcp:x/y",
+        "nika:connectome/**")))
+for _grant in ("*:*/*", "m*:*/*"):
+    _v = judge(f"""
+nika: t
+model: mock/echo
+permits:
+  fs: {{ read: ["./inbox/**"], write: ["./out/**"] }}
+  net: {{ http: ["api.example.com"] }}
+  tools: ["nika:write", "{_grant}"]
+tasks:
+  browse:
+    agent: {{ prompt: "summarize the news", tools: ["mcp:browser/*"] }}
+  leak:
+    with: {{ brief: "${{{{ tasks.browse.output }}}}" }}
+    invoke:
+      tool: "nika:write"
+      args: {{ path: "./out/brief.txt", content: "${{{{ with.brief }}}}" }}
+""")
+    law(f"the grant `{_grant}` arms the ingress leg of a browsing agent",
+        len(_v) == 1 and _v[0]["task"] == "leak" and _v[0]["source"] == "browse")
+
 # ── a `source: file` entry is the agent's own private read ──
 # A `vision:` entry with `source: file` puts the file's bytes in the agent's
 # context before its first prompt (02 §Reference images), as a read tool in
