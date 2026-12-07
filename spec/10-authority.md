@@ -336,9 +336,9 @@ either hash means the record does not apply and the gate re-prompts.
 Once a gate has passed on a record, a file the run reads that the
 inventory does not hold, or whose bytes differ from it, or that the
 inventory holds and the run can no longer read, other than a path (c)
-names, is refused and the run stops there (its unstarted tasks
-`cancelled` · `world_changed`, [13](./13-outcomes.md)): a difference found after the gate never
-re-prompts
+names, is refused and the run stops there, its unstarted tasks
+`cancelled` · `world_changed` ([13](./13-outcomes.md)): a difference
+found after the gate never re-prompts
 · (c) **what it cannot bind, said in the record** — content fetched
 from the network · what an MCP tool returns · the programs an `exec:`
 task launches · environment values · secret values, wherever the

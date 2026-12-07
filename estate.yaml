@@ -62,7 +62,7 @@ files:
   evidence: "hand-set pack version (currently 0.2.0-draft) — no lane advances it; the derivations' INPUT (showcase-projector.py reads it as pack_version)"
 - path: "canon.yaml"
   class: generated
-  sha256: f12e638a32c34a321cb43703f77ac4d0a6cac7cce7f638924804b13fc8ae3ef6
+  sha256: 303d63a3a0a0a8cd837edefb068169613b7e7ba9d00586d931b770ce050569ef
   evidence: "its own header: 'GENERATED · canon.yaml is a generated projection since the C0 flip — manual edits of a generated surface make CI red (ssot-compiler --check-canon · rc=5)' + a detached body-sha256 self-hash per PAA-006"
   derivation:
     tool: "python3 scripts/ssot-compiler.py --emit-canon (ssot-compiler 0.2.0-sandbox · SSOT-1 §21-23, the canon flip)"

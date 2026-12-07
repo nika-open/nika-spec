@@ -1,0 +1,38 @@
+{
+  "contract_version": 1,
+  "law": "spec/10-authority.md#the-two-judges-that-remain",
+  "input": "input.nika",
+  "given": {
+    "changed": "read-file-after-gate",
+    "tested": {
+      "workflow": "input.nika",
+      "model": "mock/echo",
+      "subject": "alpha",
+      "notes": "alpha\n"
+    },
+    "after_gate": {
+      "notes": "beta\n"
+    },
+    "record": "standing",
+    "operator_store": "same",
+    "answer": "none",
+    "now_ms": 1000,
+    "expires_ms": 2000,
+    "effect_path": "out/approved.txt"
+  },
+  "observations": {
+    "reuse": "applied",
+    "re_prompted": false,
+    "new_decisions": 0,
+    "reuse_attested": 1,
+    "gated_effects": 0,
+    "stopped": "NIKA-SEC-010",
+    "tasks": {
+      "recheck": {"class": "failure", "cause": "verb_error", "code": "NIKA-SEC-010"},
+      "effect": {"class": "cancelled", "cause": "world_changed"},
+      "tidy": {"class": "cancelled", "cause": "world_changed"}
+    },
+    "unwinds_started": 0
+  },
+  "note": "The seed leg grants the record on the granted world; the tested leg supplies no answer and the gate passes on the record. After approve passes and before recheck reads it, the adapter replaces data/notes.txt with the after-gate bytes. Stores and project are isolated fixture locations. No ambient approval, record, real user or home directory is used."
+}

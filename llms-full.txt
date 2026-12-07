@@ -5768,12 +5768,14 @@ and it carries three properties no `after: {…: terminal}` task can have ·
    clean up. *A record that must land on EVERY workflow outcome is a
    terminal `after: {…: terminal}` task, not an unwind.* One exception,
    from standing consent ([10](./10-authority.md#the-two-judges-that-remain)
-   (b)): once a run stops because the world a standing consent record
-   bound changed, it **starts no unwind**, since any effect it would make
-   acts on a world the record no longer vouches for; an unwind already
-   running continues, its builtins refused. The settlement and the
-   receipt name each unwind task the run did not start, so a person can
-   clean up by hand.
+   (b)): once a run stops because a read after a gate passed on a
+   standing consent record found the world the record bound changed, it
+   **starts no unwind**, since any effect would act on a world the record
+   no longer vouches for. An unwind already running continues, its
+   builtins refused. Each unwind task the exception keeps from starting,
+   for a producer that started, settles `cancelled` · `world_changed`
+   ([13](./13-outcomes.md)): its terminal record names it, so a person
+   can clean up by hand.
 2. **It runs BEFORE the producer's failure settles outward**, so cleanup
    can undo a side effect before anything downstream observes the
    failure.
@@ -5799,8 +5801,8 @@ and it carries three properties no `after: {…: terminal}` task can have ·
   iteration has completed. `item` / `index` are not in scope — there is
   no current element after a fan-out.
 - **Engine MAY skip** only if the workflow process itself dies
-  (SIGSEGV · OOM · hard kill), and MUST skip once a standing consent
-  record's world changed (guarantee 1).
+  (SIGSEGV · OOM · hard kill); it MUST NOT start one under guarantee
+  1's exception.
 
 
 ## One obvious way · control-flow preference rules (normative for lints)
@@ -9746,9 +9748,9 @@ either hash means the record does not apply and the gate re-prompts.
 Once a gate has passed on a record, a file the run reads that the
 inventory does not hold, or whose bytes differ from it, or that the
 inventory holds and the run can no longer read, other than a path (c)
-names, is refused and the run stops there (its unstarted tasks
-`cancelled` · `world_changed`, [13](./13-outcomes.md)): a difference found after the gate never
-re-prompts
+names, is refused and the run stops there, its unstarted tasks
+`cancelled` · `world_changed` ([13](./13-outcomes.md)): a difference
+found after the gate never re-prompts
 · (c) **what it cannot bind, said in the record** — content fetched
 from the network · what an MCP tool returns · the programs an `exec:`
 task launches · environment values · secret values, wherever the
@@ -10944,7 +10946,7 @@ Outcome = (class, cause, payload)
 | `cancelled` | `upstream` | the default gate became unsatisfiable (an upstream failure/cancellation propagated) |
 | `cancelled` | `operator` | the run was cancelled from outside (user signal · `NIKA-CANCEL-001`): this task had not started when the run stopped at a wave boundary; in-flight work completes and is counted, except an MCP call under way, which is stopped and named in the settlement's `stopped_calls` |
 | `cancelled` | `budget` | the run crossed `--max-cost-usd`, or stopped on a cost cap's refusal of a call ([02](./02-verbs.md#the-cost-of-an-mcp-call-normative)): this task was UNSTARTED when the cap hit (in-flight work completes and is counted · [05](./05-errors.md) `NIKA-RUN-1704`) |
-| `cancelled` | `world_changed` | a standing consent record let a gate through and a read after it found the world the record bound changed ([10](./10-authority.md#the-two-judges-that-remain) standing consent (b) · `NIKA-SEC-010` `approval.world_changed`): this task had not started when the run stopped. The run stops at once: no task starts, no attempt and no fan-out item begins, an MCP call under way is stopped and named in the settlement's `stopped_calls`; a task that had started settles `failure` · `verb_error` with that code |
+| `cancelled` | `world_changed` | a gate passed on a standing consent record, and a read after it found the world the record bound changed ([10](./10-authority.md#the-two-judges-that-remain) standing consent (b) · `NIKA-SEC-010` `approval.world_changed`): this task had not started when the run stopped, and settles this cause rather than `upstream`. After that read no task, attempt, fan-out item or unwind starts, and every builtin call is refused; in-flight work completes and is counted, except an MCP call under way, which is stopped and named in the settlement's `stopped_calls`. A started task whose verb the stop refused or stopped settles `failure` · `verb_error` with that code, and `on_error` and `retry:` do not apply to it. An unwind task the stop kept from starting settles this cause ([03](./03-dag.md#what-unwind-guarantees-normative--closed-at-v1)) |
 
 **Any (class, cause) pair outside this table is an engine bug, never a
 state** — the reference evaluator refuses it, the engine's own table

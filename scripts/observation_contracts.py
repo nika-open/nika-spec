@@ -32,6 +32,16 @@ GRANTED_WORLD = {"workflow": "input.nika", "model": "mock/echo", "subject": "alp
 WORLD_CHANGES = {"workflow": ("workflow", "changed.nika"), "permits": ("workflow", "changed.nika"),
                  "model": ("model", "mock/text"), "input": ("subject", "beta"),
                  "read-file": ("notes", "beta\n")}
+# A held file that changes after the gate passed on the record: the run stops
+# (13 · world_changed). The reading task fails, the write and the unwind of the
+# reading task never start.
+AFTER_GATE_STOP = {"reuse": "applied", "re_prompted": False, "new_decisions": 0,
+                   "reuse_attested": 1, "gated_effects": 0, "stopped": "NIKA-SEC-010",
+                   "tasks": {"recheck": {"class": "failure", "cause": "verb_error",
+                                         "code": "NIKA-SEC-010"},
+                             "effect": {"class": "cancelled", "cause": "world_changed"},
+                             "tidy": {"class": "cancelled", "cause": "world_changed"}},
+                   "unwinds_started": 0}
 
 
 def require(condition, message):
@@ -121,7 +131,33 @@ def approval(given, observed):
                 "fresh approval and denial must be distinguished")
 
 
+def consent_after_gate(given, observed):
+    fields(given, {"changed", "tested", "after_gate", "record", "operator_store", "answer",
+                   "now_ms", "expires_ms", "effect_path"})
+    fields(given["tested"], set(GRANTED_WORLD))
+    require(given["tested"] == GRANTED_WORLD, "the gate passes on the granted world")
+    member, value = WORLD_CHANGES["read-file"]
+    require(given["after_gate"] == {member: value}, "only the held file changes, after the gate")
+    require(given["record"] == "standing" and given["operator_store"] == "same"
+            and given["answer"] == "none", "the record applies and nobody answers")
+    integer(given["now_ms"]); integer(given["expires_ms"])
+    require(given["now_ms"] < given["expires_ms"], "the record has not expired")
+    require(given["effect_path"] == "out/approved.txt", "unknown effect target")
+    fields(observed, set(AFTER_GATE_STOP))
+    choice(observed["reuse"], {"applied", "not-applied"})
+    boolean(observed["re_prompted"])
+    for name in ("new_decisions", "reuse_attested", "gated_effects", "unwinds_started"):
+        integer(observed[name])
+    require(observed == AFTER_GATE_STOP,
+            "a held file changed after the gate stops the run: the reading task fails, "
+            "nothing unstarted starts and no unwind starts")
+
+
 def consent(given, observed):
+    require(type(given) is dict, "expected an object")
+    if given.get("changed") == "read-file-after-gate":
+        consent_after_gate(given, observed)
+        return
     fields(given, {"changed", "tested", "record", "operator_store", "answer", "now_ms",
                    "expires_ms", "effect_path"})
     choice(given["changed"], {"none", *WORLD_CHANGES})
