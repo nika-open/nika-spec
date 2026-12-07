@@ -18,11 +18,11 @@ classes:
   testimonial: "captured evidence — fixtures, corpora, traces, receipts: proves behavior; neither shipped source nor regenerable output"
   foreign: "pointer to a third-party sovereign source"
 summary:
-  classified_files: 2785
+  classified_files: 2788
   file_rows: 23
   pattern_rows: 29
   by_class:
-    authored: 2450
+    authored: 2453
     authored-pin: 1
     generated: 137
     pinned-copy: 4
@@ -54,7 +54,7 @@ files:
   evidence: "its own header: 'Bump deliberately: edit this' · the already-published nika-spec rev the shared estate tool is mirrored from (path tools/estate/scripts/estate.py), and the INPUT the mirror gate compares against; names f14f6872 (PR #315) and records historical nika-estate 247deb86 as the upgrade from 74287c75"
 - path: "SSOT.md"
   class: authored
-  sha256: 3dac324f5f14e21172adcd419aa042a1a734e19964fe38adfe0f358bc9261839
+  sha256: c3e70969f7db8d42f36053824c9319f4a0f4474253ca211e2a8f861a469edc99
   evidence: "the map of where every fact lives — prose and judgments are authored, but it carries ONE generated island (the estate:map markers · §9): scripts/ssot-map-projector.py --write derives the gated-surfaces table from THIS manifest, and --check (exit 5 · conformance.yml 'Projection gates') refuses a hand edit inside the markers — the canon.yaml hybrid, inverted"
 - path: "VERSION"
   class: authored
@@ -113,7 +113,7 @@ files:
     - "canon/ssot.lock"
 - path: "conformance/coverage-matrix.tsv"
   class: authored
-  sha256: c4101539183527207d9b59abef12be6f2f270117cb32667ca5b2c43111c9bb2d
+  sha256: b25033d159d786f8f45523af276c868620d0a155a5bd78246935dff181f589e1
   evidence: "conformance/README.md §Scope + coverage: 'Curated 2026-07-08 from the reference engine's private e2e lab (475 workflows → 95 by per-cell best-file selection)' — hand-curated, no script in the tree writes it; empty cells are the declared v0.2 backlog"
 - path: "conformance/type-corpus/corpus.jsonl"
   class: generated
@@ -275,8 +275,8 @@ patterns:
     - "the VOCAB_FIXTURE constant in scripts/gen-gate-matrix.py"
 - glob: "conformance/tests/**"
   class: authored
-  match_count: 1673
-  aggregate_sha256: 0268f9f8934380258a0a64ed8c7f203b0cf69bab976335dde8b1af67f44ffd64
+  match_count: 1676
+  aggregate_sha256: f414ada1f4110d67a8c78b1fd7c1b6d4d378f63468db34e9e61c530546aa80cc
   evidence: "the executable law — the 5-tier fixture corpus (core · deep 001-022 · lints · runtime · stdlib): input + expected pairs written at spec-authoring time, consumed by conformance/runner.py; no generation markers"
 - glob: "conformance/.nika/**"
   class: testimonial
@@ -291,7 +291,7 @@ patterns:
 - glob: "conformance/**"
   class: authored
   match_count: 270
-  aggregate_sha256: ec63cd634e8f45081614c981412289100a2bbb862fe017008bab5d6905291adb
+  aggregate_sha256: 46b00a112f60d36e3398ae83439c8c0022eff0c7f9ae5de25bf6d60eae0b27a0
   evidence: "the 95-workflow corpus (envelope · variables · verbs · errors · dag · gates · types · yaml-profile · values · composition · decision-goldens frozen at authoring time and consumed by decision_core_selftest.py) + the Python cores/selftests/runner + README/FINDINGS/runner-protocol; type-corpus + coverage-matrix excepted in files:"
 - glob: "proofs/**"
   class: testimonial
@@ -393,7 +393,7 @@ patterns:
 - glob: "*"
   class: authored
   match_count: 18
-  aggregate_sha256: ffb8717d9c6c759d881b8f49d01330cb713e3383191fdf07ba9ce505bcef56b2
+  aggregate_sha256: 827035d14af9fbd786572d9a0b11e06863c2593130add5d5964630a650554894
   evidence: "root prose + config (README · QUICKSTART · GLOSSARY · CONTRIBUTING · CHANGELOG hand-kept per Keep a Changelog · SECURITY · CITATION.cff · CONFORMANT_IMPLEMENTATIONS · PROOFS.md the receipts ledger · LICENSE · REUSE.toml · ruff.toml · .gitignore · .pre-commit-hooks.yaml · .bestpractices.json) — no generation markers; VERSION · llms*.txt · canon.yaml · CODE_OF_CONDUCT.md excepted in files:"
   note: "README · QUICKSTART · GLOSSARY · CONTRIBUTING · CHANGELOG carry the canon-projected count markers — tool-maintained blocks inside authored prose"
 - glob: "**"
