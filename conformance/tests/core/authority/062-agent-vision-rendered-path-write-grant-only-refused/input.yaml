@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# The block grants the drawing's write and no read: a reference image is a
+# read, so no path a caller supplies can fit, whatever it renders to.
+nika: agent-vision-rendered-path-write-grant-only
+inputs:
+  reference: { type: string, required: true }
+run:
+  access:
+    via: codex
+    protocol: acp
+permits:
+  fs: { write: ["./out/**"] }
+tasks:
+  draw:
+    agent:
+      prompt: "Draw a red paper boat in the style of the attached image."
+      vision:
+        - source: file
+          path: "${{ inputs.reference }}"
+      images:
+        save: "./out/boat.png"

@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "4e259e5b8012fcdf92f094142a52dfef24099b85",
+  "revision": "870777801c56f888b8e24abb8c1b57eccdcd492a",
   "inputs": {
-    "schemas/workflow.schema.json": "4baa0b4f5dc020d46ca43c79dccc33b4975d33441b9b2bed4545b1736dacbc19",
+    "schemas/workflow.schema.json": "83fdd3f547757e7645e7adecfe11ba74baaddb83096e57619162d95fef8540d3",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
     "templates/aggregate-by-key.nika": "a7a34d9415e3187ff32607d79272da49e790500f1998593730c5047dc8a111fd",
     "templates/api-upload-and-create.nika": "d78fe72bda643e088c9e992a33b32647d083f00c772c49babe7764efc353263b",
@@ -42,7 +42,19 @@
             "type": "object",
             "additionalProperties": false,
             "minProperties": 1,
-            "description": "How the run reaches its model, and the service tier it asks of that route · dimensions distinct from the model's identity (`model:` stays the `<provider>/<name>` string). Every key is optional; an empty declaration selects nothing and is refused. This shape is the whole static contract: whether the route exists, speaks the protocol, serves the model or offers the tier is judged by the engine before any inference, never by this schema (spec/01-envelope.md §run).",
+            "not": {
+              "type": "object",
+              "required": [
+                "profile",
+                "protocol"
+              ],
+              "properties": {
+                "protocol": {
+                  "const": "api"
+                }
+              }
+            },
+            "description": "How the run reaches its model, the service tier it asks of that route and the application profile it runs · dimensions distinct from the model's identity (`model:` stays the `<provider>/<name>` string). Every key is optional; an empty declaration selects nothing and is refused. A named profile beside `protocol: api` selects nothing that exists and is refused here. Beyond that, this shape is the whole static contract: whether the route exists, speaks the protocol, serves the model, defines the named profile or offers the tier is judged by the engine before any inference, never by this schema (spec/01-envelope.md §run).",
             "properties": {
               "via": {
                 "type": "string",
@@ -60,7 +72,7 @@
                 "enum": [
                   "none"
                 ],
-                "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, model, effort or service tier, before admission or after it — an unavailable route refuses before inference and a route failing mid-run fails its task, never re-routed. Declared alternatives are unspecified; a later value is additive."
+                "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, profile, model, effort or service tier, before admission or after it — an unavailable route refuses before inference and a route failing mid-run fails its task, never re-routed. Declared alternatives are unspecified; a later value is additive."
               },
               "service_tier": {
                 "enum": [
@@ -68,6 +80,11 @@
                   "fast"
                 ],
                 "description": "The serving speed asked of the route · standard (the route's regular tier) · fast (its faster tier, where the route offers one for the selected model). The one closed vocabulary of this declaration: a route binds each word to its own native control and the engine applies that control exactly, or refuses before inference. A word is never translated into another model, another effort or another route's control, and fast is never served as standard. Omitted, the route keeps its own default tier, which may be either and may stay unknown: omission is not standard. A route's native words (`on` · `off` · a boolean) are not values here. There is no third value."
+              },
+              "profile": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])",
+                "description": "A named profile the selected agent application itself defines (an Antigravity custom agent, a Claude Code agent, a Codex profile where the route binds one), run for the session in place of its default · ASCII kebab-case, nothing after it · acp only: refused beside protocol: api · the engine never writes the definition and refuses a route that does not define the name before inference, never falling back to the default. A literal, never a `${{ }}` template."
               }
             }
           },
@@ -1183,6 +1200,44 @@
       ]
     },
     {
+      "id": "language:word:draw",
+      "name": "draw",
+      "docsPath": "reference/language/words/draw",
+      "contracts": [
+        {
+          "pointer": "/$defs/agent/properties/images/properties/draw",
+          "context": "/$defs/agent/properties/images",
+          "required": false,
+          "declaration": {
+            "description": "An image tool the engine serves the seat's session: one MCP tool, `draw_image`, that runs `nika:image_generate` on `model` once per call, at most `max` calls per attempt. A drawn image is delivered when the engine answers its call. Requires `permits.tools` to admit `nika:image_generate`, and the `claude-code` seat: on any other declared route it is refused (NIKA-INFER-006 · spec/02-verbs.md §Harness images).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "model"
+            ],
+            "properties": {
+              "model": {
+                "description": "`<provider>/<model>`, a provider `nika:image_generate` takes; a literal, never `${{ }}`. The provider list is projected from canon/model-providers.yaml (scripts/canon-projectors.py), never edited here.",
+                "type": "string",
+                "pattern": "^(local|openai|gemini|xai|mock)/[^\\s$]+$"
+              },
+              "max": {
+                "description": "The most images the agent may draw on one attempt; 1 when absent.",
+                "type": "integer",
+                "default": 1,
+                "minimum": 1,
+                "maximum": 4
+              }
+            }
+          },
+          "siblings": [
+            "save"
+          ]
+        }
+      ],
+      "examples": []
+    },
+    {
       "id": "language:word:effort",
       "name": "effort",
       "docsPath": "reference/language/words/effort",
@@ -1635,9 +1690,10 @@
             "enum": [
               "none"
             ],
-            "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, model, effort or service tier, before admission or after it — an unavailable route refuses before inference and a route failing mid-run fails its task, never re-routed. Declared alternatives are unspecified; a later value is additive."
+            "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, profile, model, effort or service tier, before admission or after it — an unavailable route refuses before inference and a route failing mid-run fails its task, never re-routed. Declared alternatives are unspecified; a later value is additive."
           },
           "siblings": [
+            "profile",
             "protocol",
             "service_tier",
             "via"
@@ -2034,7 +2090,7 @@
           "context": "/$defs/agent",
           "required": false,
           "declaration": {
-            "description": "The images an agent application delivers during its turn, as a value of the task: `.output` becomes `{ message, images }`, each image `{ index, path, sha256, size_bytes, mime_type, width, height }`. Only bytes received on this task's own session count; a path the application reports is never opened. A task that runs on a seat (`run.access.protocol: acp`) only (spec/02-verbs.md §Harness images).",
+            "description": "The images an agent application delivers during its turn, and those the engine draws for it (`draw`), as a value of the task: `.output` becomes `{ message, images }`, each image `{ index, path, sha256, size_bytes, mime_type, width, height }`. Only bytes received on this task's own session count; a path the application reports is never opened. A task that runs on a seat (`run.access.protocol: acp`) only (spec/02-verbs.md §Harness images).",
             "type": "object",
             "additionalProperties": false,
             "properties": {
@@ -2042,6 +2098,28 @@
                 "description": "Where the engine writes the received bytes: the first image at this path, image n (n >= 2) with `-n` before its extension. Judged against `permits.fs.write` before any byte is written; `${{ }}` allowed. No image received fails NIKA-AGENT-007.",
                 "type": "string",
                 "minLength": 1
+              },
+              "draw": {
+                "description": "An image tool the engine serves the seat's session: one MCP tool, `draw_image`, that runs `nika:image_generate` on `model` once per call, at most `max` calls per attempt. A drawn image is delivered when the engine answers its call. Requires `permits.tools` to admit `nika:image_generate`, and the `claude-code` seat: on any other declared route it is refused (NIKA-INFER-006 · spec/02-verbs.md §Harness images).",
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "model"
+                ],
+                "properties": {
+                  "model": {
+                    "description": "`<provider>/<model>`, a provider `nika:image_generate` takes; a literal, never `${{ }}`. The provider list is projected from canon/model-providers.yaml (scripts/canon-projectors.py), never edited here.",
+                    "type": "string",
+                    "pattern": "^(local|openai|gemini|xai|mock)/[^\\s$]+$"
+                  },
+                  "max": {
+                    "description": "The most images the agent may draw on one attempt; 1 when absent.",
+                    "type": "integer",
+                    "default": 1,
+                    "minimum": 1,
+                    "maximum": 4
+                  }
+                }
               }
             }
           },
@@ -2054,7 +2132,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -2838,6 +2917,21 @@
       "docsPath": "reference/language/words/max",
       "contracts": [
         {
+          "pointer": "/$defs/agent/properties/images/properties/draw/properties/max",
+          "context": "/$defs/agent/properties/images/properties/draw",
+          "required": false,
+          "declaration": {
+            "description": "The most images the agent may draw on one attempt; 1 when absent.",
+            "type": "integer",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 4
+          },
+          "siblings": [
+            "model"
+          ]
+        },
+        {
           "pointer": "/$defs/typeExpr/oneOf/2/properties/integer/properties/max",
           "context": "/$defs/typeExpr/oneOf/2/properties/integer",
           "required": false,
@@ -3161,7 +3255,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -3200,7 +3295,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -3332,7 +3428,21 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
+          ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/images/properties/draw/properties/model",
+          "context": "/$defs/agent/properties/images/properties/draw",
+          "required": true,
+          "declaration": {
+            "description": "`<provider>/<model>`, a provider `nika:image_generate` takes; a literal, never `${{ }}`. The provider list is projected from canon/model-providers.yaml (scripts/canon-projectors.py), never edited here.",
+            "type": "string",
+            "pattern": "^(local|openai|gemini|xai|mock)/[^\\s$]+$"
+          },
+          "siblings": [
+            "max"
           ]
         }
       ],
@@ -4265,6 +4375,19 @@
             "source",
             "url"
           ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/properties/path",
+          "context": "/$defs/agent/properties/vision/items",
+          "required": false,
+          "declaration": {
+            "type": "string",
+            "minLength": 1
+          },
+          "siblings": [
+            "source",
+            "url"
+          ]
         }
       ],
       "examples": [
@@ -4630,6 +4753,30 @@
       ]
     },
     {
+      "id": "language:word:profile",
+      "name": "profile",
+      "docsPath": "reference/language/words/profile",
+      "contracts": [
+        {
+          "pointer": "/properties/run/properties/access/properties/profile",
+          "context": "/properties/run/properties/access",
+          "required": false,
+          "declaration": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])",
+            "description": "A named profile the selected agent application itself defines (an Antigravity custom agent, a Claude Code agent, a Codex profile where the route binds one), run for the session in place of its default · ASCII kebab-case, nothing after it · acp only: refused beside protocol: api · the engine never writes the definition and refuses a route that does not define the name before inference, never falling back to the default. A literal, never a `${{ }}` template."
+          },
+          "siblings": [
+            "fallback",
+            "protocol",
+            "service_tier",
+            "via"
+          ]
+        }
+      ],
+      "examples": []
+    },
+    {
       "id": "language:word:prompt",
       "name": "prompt",
       "docsPath": "reference/language/words/prompt",
@@ -4667,7 +4814,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -4796,9 +4944,19 @@
           },
           "siblings": [
             "fallback",
+            "profile",
             "service_tier",
             "via"
           ]
+        },
+        {
+          "pointer": "/properties/run/properties/access/not/properties/protocol",
+          "context": "/properties/run/properties/access/not",
+          "required": true,
+          "declaration": {
+            "const": "api"
+          },
+          "siblings": []
         }
       ],
       "examples": []
@@ -5242,7 +5400,7 @@
           "declaration": {
             "type": "object",
             "additionalProperties": false,
-            "description": "The run's declarations · entropy and clock: every source of randomness and of time is declared, never ambient. The two dimensions couple: only `ambient × system` (the status quo) and `none | seeded × virtual` (the deterministic states) are legal, and a declared contradiction refuses at parse (NEP-0010). Plus the access route, the service tier asked of it and the native reasoning effort that serve every `infer:`/`agent:` task of the run (spec/01-envelope.md §run). Each key is optional; an absent key leaves its dimension exactly as it was.",
+            "description": "The run's declarations · entropy and clock: every source of randomness and of time is declared, never ambient. The two dimensions couple: only `ambient × system` (the status quo) and `none | seeded × virtual` (the deterministic states) are legal, and a declared contradiction refuses at parse (NEP-0010). Plus the access route, the service tier asked of it, the application profile it runs and the native reasoning effort that serve every `infer:`/`agent:` task of the run (spec/01-envelope.md §run). Each key is optional; an absent key leaves its dimension exactly as it was.",
             "properties": {
               "entropy": {
                 "description": "none (strict determinism) · ambient (the honest status quo, default) · { seeded: <u64> } (the deterministic seams + the pinned seed · two runs of the same file with the same seed produce byte-identical journals)",
@@ -5280,7 +5438,19 @@
                 "type": "object",
                 "additionalProperties": false,
                 "minProperties": 1,
-                "description": "How the run reaches its model, and the service tier it asks of that route · dimensions distinct from the model's identity (`model:` stays the `<provider>/<name>` string). Every key is optional; an empty declaration selects nothing and is refused. This shape is the whole static contract: whether the route exists, speaks the protocol, serves the model or offers the tier is judged by the engine before any inference, never by this schema (spec/01-envelope.md §run).",
+                "not": {
+                  "type": "object",
+                  "required": [
+                    "profile",
+                    "protocol"
+                  ],
+                  "properties": {
+                    "protocol": {
+                      "const": "api"
+                    }
+                  }
+                },
+                "description": "How the run reaches its model, the service tier it asks of that route and the application profile it runs · dimensions distinct from the model's identity (`model:` stays the `<provider>/<name>` string). Every key is optional; an empty declaration selects nothing and is refused. A named profile beside `protocol: api` selects nothing that exists and is refused here. Beyond that, this shape is the whole static contract: whether the route exists, speaks the protocol, serves the model, defines the named profile or offers the tier is judged by the engine before any inference, never by this schema (spec/01-envelope.md §run).",
                 "properties": {
                   "via": {
                     "type": "string",
@@ -5298,7 +5468,7 @@
                     "enum": [
                       "none"
                     ],
-                    "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, model, effort or service tier, before admission or after it — an unavailable route refuses before inference and a route failing mid-run fails its task, never re-routed. Declared alternatives are unspecified; a later value is additive."
+                    "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, profile, model, effort or service tier, before admission or after it — an unavailable route refuses before inference and a route failing mid-run fails its task, never re-routed. Declared alternatives are unspecified; a later value is additive."
                   },
                   "service_tier": {
                     "enum": [
@@ -5306,6 +5476,11 @@
                       "fast"
                     ],
                     "description": "The serving speed asked of the route · standard (the route's regular tier) · fast (its faster tier, where the route offers one for the selected model). The one closed vocabulary of this declaration: a route binds each word to its own native control and the engine applies that control exactly, or refuses before inference. A word is never translated into another model, another effort or another route's control, and fast is never served as standard. Omitted, the route keeps its own default tier, which may be either and may stay unknown: omission is not standard. A route's native words (`on` · `off` · a boolean) are not values here. There is no third value."
+                  },
+                  "profile": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])",
+                    "description": "A named profile the selected agent application itself defines (an Antigravity custom agent, a Claude Code agent, a Codex profile where the route binds one), run for the session in place of its default · ASCII kebab-case, nothing after it · acp only: refused beside protocol: api · the engine never writes the definition and refuses a route that does not define the name before inference, never falling back to the default. A literal, never a `${{ }}` template."
                   }
                 }
               },
@@ -5399,7 +5574,9 @@
             "type": "string",
             "minLength": 1
           },
-          "siblings": []
+          "siblings": [
+            "draw"
+          ]
         }
       ],
       "examples": []
@@ -5444,7 +5621,8 @@
             "skills",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -5747,6 +5925,7 @@
           },
           "siblings": [
             "fallback",
+            "profile",
             "protocol",
             "via"
           ]
@@ -5805,7 +5984,8 @@
             "schema",
             "system",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -5878,6 +6058,40 @@
             "path",
             "url"
           ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/properties/source",
+          "context": "/$defs/agent/properties/vision/items",
+          "required": true,
+          "declaration": {
+            "type": "string",
+            "enum": [
+              "file",
+              "url"
+            ]
+          },
+          "siblings": [
+            "path",
+            "url"
+          ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/allOf/0/if/properties/source",
+          "context": "/$defs/agent/properties/vision/items/allOf/0/if",
+          "required": false,
+          "declaration": {
+            "const": "file"
+          },
+          "siblings": []
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/allOf/1/if/properties/source",
+          "context": "/$defs/agent/properties/vision/items/allOf/1/if",
+          "required": false,
+          "declaration": {
+            "const": "url"
+          },
+          "siblings": []
         }
       ],
       "examples": [
@@ -6029,7 +6243,8 @@
             "schema",
             "skills",
             "temperature",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -6299,7 +6514,8 @@
             "schema",
             "skills",
             "system",
-            "tools"
+            "tools",
+            "vision"
           ]
         }
       ],
@@ -6486,8 +6702,8 @@
               },
               {
                 "type": "string",
-                "description": "`mcp:<server>/<tool>` external MCP tool · open (pattern · `/` separates path). · mcp: requires the slash (mcp:<server>/<tool> · server kebab-case · spec/02-verbs.md §tool reference grammar)",
-                "pattern": "^mcp:[a-z0-9][a-z0-9-]*/[A-Za-z0-9_/-]+$"
+                "description": "`mcp:<server>/<tool>` external MCP tool · open (pattern · `/` separates path). · mcp: requires the slash (mcp:<server>/<tool> · server kebab-case · tool `[A-Za-z0-9_.-]+`, the characters MCP recommends for a tool name, no `/` · spec/02-verbs.md §tool reference grammar)",
+                "pattern": "^mcp:[a-z0-9][a-z0-9-]*/[A-Za-z0-9_.-]+$"
               }
             ]
           },
@@ -6711,7 +6927,8 @@
             "schema",
             "skills",
             "system",
-            "temperature"
+            "temperature",
+            "vision"
           ]
         }
       ],
@@ -7099,6 +7316,19 @@
             "path",
             "source"
           ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision/items/properties/url",
+          "context": "/$defs/agent/properties/vision/items",
+          "required": false,
+          "declaration": {
+            "type": "string",
+            "minLength": 1
+          },
+          "siblings": [
+            "path",
+            "source"
+          ]
         }
       ],
       "examples": [
@@ -7233,6 +7463,7 @@
           },
           "siblings": [
             "fallback",
+            "profile",
             "protocol",
             "service_tier"
           ]
@@ -7279,6 +7510,93 @@
             "system",
             "temperature",
             "thinking"
+          ]
+        },
+        {
+          "pointer": "/$defs/agent/properties/vision",
+          "context": "/$defs/agent",
+          "required": false,
+          "declaration": {
+            "description": "Reference images the agent application receives with the first prompt · each entry `{ source: file, path }`, a read inside `permits.fs.read` judged before the file is opened, its path one file (no glob expansion) · 1 to 8 entries · a task that runs on a seat (`run.access.protocol: acp`) only · a `source: url` entry `{ source: url, url }` is admitted here and refused on every route (NIKA-INFER-006) (spec/02-verbs.md §Reference images).",
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 8,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source"
+              ],
+              "properties": {
+                "source": {
+                  "type": "string",
+                  "enum": [
+                    "file",
+                    "url"
+                  ]
+                },
+                "path": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "url": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "allOf": [
+                {
+                  "if": {
+                    "properties": {
+                      "source": {
+                        "const": "file"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "path"
+                    ],
+                    "not": {
+                      "required": [
+                        "url"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "if": {
+                    "properties": {
+                      "source": {
+                        "const": "url"
+                      }
+                    }
+                  },
+                  "then": {
+                    "required": [
+                      "url"
+                    ],
+                    "not": {
+                      "required": [
+                        "path"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          "siblings": [
+            "images",
+            "max_tokens_total",
+            "max_turns",
+            "model",
+            "prompt",
+            "schema",
+            "skills",
+            "system",
+            "temperature",
+            "tools"
           ]
         }
       ],

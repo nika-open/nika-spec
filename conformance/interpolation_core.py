@@ -79,7 +79,7 @@ def _surfaces(doc):
             yield f"tasks.{name}.on_error.recover", recovery.get("recover")
         for verb, fields in {
             "infer": ("prompt", "system", "model", "vision"),
-            "agent": ("prompt", "system", "model"),
+            "agent": ("prompt", "system", "model", "vision"),
             "exec": ("command", "shell", "cwd", "stdin", "env"),
             "invoke": ("tool", "args"),
         }.items():

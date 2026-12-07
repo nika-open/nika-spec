@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "05 NIKA-SEC-009 · 10 §The credited gate · 058 with a `mode: choice` gate whose answer `audit` never tests: a choice or input gate counts only in front of an egress task that tests its answer, so `ask` clears nothing and `audit`, whose own whitelist admits ingress, a private read and egress, is its own source and its own sink."
+}

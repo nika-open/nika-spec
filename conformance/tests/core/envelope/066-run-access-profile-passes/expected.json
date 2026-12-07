@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "LAW-GRAMMAR-0502 · a named profile is a kebab-case name beside an acp route. Whether the application defines it is judged before inference, never by the shape."
+}

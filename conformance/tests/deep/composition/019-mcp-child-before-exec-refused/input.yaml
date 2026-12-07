@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# The child's only task invokes an MCP tool, so the call reaches the network
+# through its closure: the shell that binds the call's result runs on content
+# the workflow did not author.
+nika: mcp-child-before-exec
+permits:
+  exec: ["echo"]
+  tools: ["mcp:search/query"]
+tasks:
+  run_child:
+    invoke: { workflow: "./searcher.nika" }
+  act:
+    with: { hits: "${{ tasks.run_child.output.hits }}" }
+    exec: { command: ["echo", "${{ with.hits }}"] }

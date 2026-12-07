@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · 05 NIKA-SEC-009 · 10 §The credited gate · a source: file entry is the agent's own private read whatever its path form: the rendered path is judged against permits.fs.read at run, and the agent holds the three legs at check · the rendered twin of 065."
+}

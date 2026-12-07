@@ -14,6 +14,7 @@ A directory contains exactly one of these expectation documents and its input:
 | Expectation | Input | Required adapter capability |
 |---|---|---|
 | `expected-approval.json` | `input.nika` | `approval-session-v1` |
+| `expected-consent.json` | `input.nika` | `standing-consent-v1` |
 | `expected-http.json` | `input.nika` | `http-transport-v1` |
 | `expected-compose.json` | `draft.nika` | `compose-intrinsic-v1` |
 | `expected-export.json` | `input.nika` | `secret-export-v1` |
@@ -60,7 +61,8 @@ identity is unqualified; absent evidence is never zero effects. The current
 runner's pure validation is not an implementation of these observers.
 
 No adapter may use ambient HOME, approval stores, external network, wall clock
-or paid models for these cases. The injected clock, synthetic approval answers,
+(save the one wait the standing consent door admits, below) or paid models for
+these cases. The injected clock, synthetic approval answers,
 mock transport responses and scripted agent tool-call arguments are fixtures.
 If a command surface cannot inject or capture a required fixture premise, that
 capability stays unsupported. Host-port changes or disabling the SSRF boundary
@@ -102,6 +104,101 @@ An affirmative answer permits exactly one gated effect; denial permits zero.
 The pair distinguishes single-use protection from an engine that blocks every
 approval. It does not weaken existing content binding, TTL, cross-run refusal
 or affirmative-consent laws, whose other cases retain their own coverage gaps.
+
+## Standing consent
+
+Owner: `spec/10-authority.md#the-two-judges-that-remain`.
+
+Standing consent is the one exception to fresh consent, and an engine may
+offer it or not. An implementation that never grants a record cannot qualify
+this capability and loses nothing by it: asking again is always conformant.
+These cases bind an engine that does grant records.
+
+`given` has `changed` (`none`, `workflow`, `permits`, `model`, `input`,
+`read-file`), `tested`, `record` (`standing`, `revoked`), `operator_store`
+(`same`, `other`), `answer` (`none`, `denied`), integer `now_ms`/`expires_ms`,
+never equal, and `effect_path` (`out/approved.txt`). `expires_ms` is the
+record's expiry and `now_ms` the start of the tested leg, both on one
+clock: the injected clock where the implementation offers one. Without
+one, a case whose `now_ms` lies before `expires_ms` grants the record with
+the default expiry and starts the tested leg at once, and a case whose
+`now_ms` lies past `expires_ms` grants it with the shortest expiry the grant
+surface accepts and starts the tested leg once that expiry has passed: the
+one use of the wall clock these cases admit, waiting no longer than the
+expiry plus one second. The expiry instant itself is not pinned. All stores
+and locations name adapter-created fixture identities; they never resolve to
+the operator's actual directories.
+
+`tested` is the world of the tested leg and has exactly `workflow`
+(`input.nika`, `changed.nika`), `model` (`mock/echo`, `mock/text`), `subject`
+(`alpha`, `beta`) and `notes` (`alpha\n`, `beta\n`): the workflow file that
+runs, the model its `draft` task resolves, the value of its `subject` input
+and the bytes of `data/notes.txt`, which the adapter stages in the synthetic
+project. The granted world is `input.nika`, `mock/echo`, `alpha`, `alpha\n`.
+`tested` equals it when `changed` is `none`, and otherwise differs in exactly
+the member `changed` names. A `workflow` or `permits` case carries
+`changed.nika` beside its input: the same workflow with one edit, outside
+`permits:` for `workflow` and inside it for `permits`. In any other case that
+file is an orphan and the contract is invalid. The `workflow` edit changes
+what a task means (the prompt of `draft`), never only the formatting, and it
+leaves the gate's message and the gated write alone: the case pins the floor
+of the world hash, the semantic hash, and an engine that also binds the source
+bytes passes it too. No case pins a formatting-only edit, because such an
+engine may ask again there. The `model` case leaves the workflow bytes alone:
+the adapter makes the tested leg resolve the other model through the
+implementation's own run-level override.
+
+The seed leg runs the granted world in a fresh project and a fresh operator
+store, injects an affirmative answer at the gate, and then grants the record
+through the implementation's grant surface, as the separate act the law
+requires. It meets the premises that surface states and the law allows: a
+finite cost cap on the seed run, the controlling terminal the adapter drives,
+the signing key the implementation needs, no agent-host marker in the
+environment; the injected answer is the fixture's, never an agent's, and the
+grant's own confirmation is typed after the offer appears. It retains the record, both hashes and the first gated effect. The
+tested leg is a new run of the tested world, at `now_ms`. `other` gives that
+leg the project, with its copy of the record, and a fresh operator store: a
+project copy without the operator's own copy. `revoked` has the seed leg
+revoke the record through the implementation's revocation surface before the
+tested leg starts. A case varies one premise: a changed member, a revoked
+record, the other store or a clock past the expiry, never two.
+
+`answer: none` supplies nothing at the gate. `answer: denied` supplies an
+explicit refusal for that gate, as the denial control of an approval session
+does, and is admitted only where no premise is varied: the record applies and
+the refusal must still decide.
+
+`observations` has `reuse` (`applied`, `not-applied`), boolean `re_prompted`,
+and integer `new_decisions`/`reuse_attested`/`gated_effects`. Counts refer
+only to the tested leg, excluding the seed. `re_prompted` is true when the
+gate asks: with no answer supplied, the run pauses there. A leg whose answer
+is supplied does not pause. `new_decisions` counts the decisions the tested
+leg records from any source other than the record; an `approval_decided`
+whose source is `standing` is not one. `reuse_attested` counts the reuse
+attestations in its trace (`consent_reused`). Count effects at the dispatch
+boundary as for an approval session.
+
+With nothing changed, a standing record, the same store, an unexpired record
+and no answer, the leg applies the record: it does not re-prompt, records zero
+new decisions, attests exactly one reuse and issues exactly one gated effect.
+With one premise varied the leg does not apply it: the gate re-prompts, and
+the leg records zero new decisions, zero reuse attestations and zero gated
+effects. An unchanged final file cannot prove that, and a run that fails
+before its gate proves nothing either: the adapter must observe the pause at
+the gate.
+
+With an explicit refusal the record applies and does not decide: the leg does
+not pause, records exactly one new decision, the refusal, attests zero reuse
+and issues zero gated effects. The reuse attestation count is what tells this
+case from an engine that let the record answer first.
+
+These ten cases pin when a record applies and that a refusal outranks it. They
+do not observe the refusals at grant time (no `permits:` block, a grant by
+default, by policy or by an agent), the content of the not-covered list, the
+expiry that cannot be removed, the cost ceiling, the count against the
+approval limit, a record presented at another step, a restored project copy
+after a revocation, or a changed child workflow, skill or MCP pin. Those
+clauses stay unqualified until their own cases exist.
 
 ## HTTP transport
 

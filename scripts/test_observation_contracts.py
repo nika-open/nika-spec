@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Fixture admission and discovery only; subprocess is forbidden in every test."""
 import contextlib
+import functools
 import importlib.util
 import io
 import json
@@ -24,8 +25,9 @@ contracts = source('observation_contracts')
 CORPUS = Path(__file__).resolve().parent.parent / 'conformance/tests'
 
 
+@functools.lru_cache(maxsize=None)
 def fixtures():
-    return sorted(p for name in contracts.DOORS for p in CORPUS.rglob(name))
+    return tuple(sorted(p for name in contracts.DOORS for p in CORPUS.rglob(name)))
 
 
 class ObservationAdmission(unittest.TestCase):
@@ -150,6 +152,147 @@ class ObservationAdmission(unittest.TestCase):
         directory, document = self.copy_fixture('expected-approval.json', 'fresh-denial')
         document['observations']['gated_effects'] = 1
         self.rejected(directory, 'expected-approval.json', document)
+
+    def test_a_record_never_reaches_a_changed_world(self):
+        for fragment in ['workflow-change', 'permits-change', 'model-change', 'input-change',
+                         'read-file-change', 'expired-record', 'without-twin', 'revoked-record']:
+            for field, value in [('gated_effects', 1), ('reuse', 'applied'), ('re_prompted', False),
+                                 ('reuse_attested', 1), ('new_decisions', 1)]:
+                directory, document = self.copy_fixture('expected-consent.json', fragment)
+                document['observations'][field] = value
+                with self.subTest(case=fragment, field=field):
+                    self.rejected(directory, 'expected-consent.json', document)
+
+    def test_a_reuse_is_attested_and_decides_nothing_new(self):
+        for field, value in [('reuse_attested', 0), ('new_decisions', 1), ('gated_effects', 2),
+                             ('gated_effects', True), ('re_prompted', True), ('reuse', 'not-applied')]:
+            directory, document = self.copy_fixture('expected-consent.json', 'unchanged-world')
+            document['observations'][field] = value
+            with self.subTest(field=field):
+                self.rejected(directory, 'expected-consent.json', document)
+        directory, document = self.copy_fixture('expected-consent.json', 'unchanged-world')
+        document['given']['answer'] = 'affirmative'
+        self.rejected(directory, 'expected-consent.json', document)
+
+    def test_an_explicit_refusal_decides_over_a_record_that_applies(self):
+        for field, value in [('gated_effects', 1), ('reuse', 'applied'), ('reuse_attested', 1),
+                             ('new_decisions', 0), ('re_prompted', True)]:
+            directory, document = self.copy_fixture('expected-consent.json', 'explicit-refusal')
+            document['observations'][field] = value
+            with self.subTest(field=field):
+                self.rejected(directory, 'expected-consent.json', document)
+        for path, value in [(('record',), 'revoked'), (('operator_store',), 'other'),
+                            (('now_ms',), 3000), (('answer',), 'affirmative'),
+                            (('record',), 'granted')]:
+            directory, document = self.copy_fixture('expected-consent.json', 'explicit-refusal')
+            document['given'][path[0]] = value
+            with self.subTest(path=path, value=value):
+                self.rejected(directory, 'expected-consent.json', document)
+
+    def test_one_standing_case_varies_one_premise(self):
+        for path, value in [(('operator_store',), 'other'), (('now_ms',), 3000), (('now_ms',), 2000),
+                            (('record',), 'revoked'), (('answer',), 'denied'),
+                            (('tested', 'model'), 'mock/text'), (('tested', 'notes'), 'alpha\n'),
+                            (('tested', 'secret'), 'unlisted'), (('changed',), 'none')]:
+            directory, document = self.copy_fixture('expected-consent.json', 'read-file-change')
+            target = document['given']
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path=path, value=value):
+                self.rejected(directory, 'expected-consent.json', document)
+
+    def test_a_held_file_changed_after_the_gate_stops_the_run(self):
+        fragment = 'read-changed-after-the-gate'
+        for field, value in [('re_prompted', True), ('reuse', 'not-applied'), ('reuse_attested', 0),
+                             ('gated_effects', 1), ('gated_effects', False), ('unwinds_started', 1),
+                             ('stopped', 'NIKA-CANCEL-001')]:
+            directory, document = self.copy_fixture('expected-consent.json', fragment)
+            document['observations'][field] = value
+            with self.subTest(field=field, value=value):
+                self.rejected(directory, 'expected-consent.json', document)
+        for task, outcome in [('effect', {'class': 'cancelled', 'cause': 'upstream'}),
+                              ('effect', {'class': 'success', 'cause': 'normal'}),
+                              ('tidy', {'class': 'success', 'cause': 'normal'}),
+                              ('recheck', {'class': 'skipped', 'cause': 'error_skip'}),
+                              ('recheck', {'class': 'cancelled', 'cause': 'world_changed'})]:
+            directory, document = self.copy_fixture('expected-consent.json', fragment)
+            document['observations']['tasks'][task] = outcome
+            with self.subTest(task=task, outcome=outcome):
+                self.rejected(directory, 'expected-consent.json', document)
+        for path, value in [(('tested', 'notes'), 'beta\n'), (('after_gate', 'notes'), 'alpha\n'),
+                            (('record',), 'revoked'), (('operator_store',), 'other'),
+                            (('now_ms',), 3000), (('answer',), 'denied')]:
+            directory, document = self.copy_fixture('expected-consent.json', fragment)
+            target = document['given']
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = value
+            with self.subTest(path=path, value=value):
+                self.rejected(directory, 'expected-consent.json', document)
+        directory, document = self.copy_fixture('expected-consent.json', fragment)
+        del document['given']['after_gate']
+        self.rejected(directory, 'expected-consent.json', document)
+
+    def test_a_changed_workflow_is_a_file_premise(self):
+        for fragment in ['workflow-change', 'permits-change']:
+            directory, document = self.copy_fixture('expected-consent.json', fragment)
+            with self.assertRaises(runner.UnsupportedFixture):
+                runner.fixture_door(directory)
+            (directory/'changed.nika').write_bytes((directory/'input.nika').read_bytes())
+            self.rejected(directory, 'expected-consent.json', document)
+            (directory/'changed.nika').unlink()
+            self.rejected(directory, 'expected-consent.json', document)
+        directory, document = self.copy_fixture('expected-consent.json', 'unchanged-world')
+        (directory/'changed.nika').write_text('nika: orphan\n')
+        self.rejected(directory, 'expected-consent.json', document)
+
+    def test_published_standing_cases_share_one_granted_world(self):
+        def body(path):
+            return json.loads(path.read_text().split('\n', 1)[1])
+        every = [p.parent for p in fixtures() if p.name == 'expected-consent.json']
+        def changed(case):
+            return json.loads((case/'expected-consent.json').read_text())['given']['changed']
+        after = [case for case in every if changed(case) == 'read-file-after-gate']
+        cases = [case for case in every if changed(case) != 'read-file-after-gate']
+        given = [json.loads((case/'expected-consent.json').read_text())['given'] for case in cases]
+        self.assertEqual(len({(case/'input.nika').read_bytes() for case in cases}), 1)
+        # The after-gate case runs the same workflow, plus a read after the gate that the write
+        # waits on and an unwind of that read.
+        self.assertEqual(len(after), 1)
+        shared, stopped = body(cases[0]/'input.nika'), body(after[0]/'input.nika')
+        self.assertEqual({k: v for k, v in stopped.items() if k != 'tasks'},
+                         {k: v for k, v in shared.items() if k != 'tasks'})
+        added = {k: v for k, v in stopped['tasks'].items() if k not in shared['tasks']}
+        self.assertEqual(set(added), {'recheck', 'tidy'})
+        self.assertEqual(added['recheck']['invoke'], shared['tasks']['notes']['invoke'])
+        self.assertEqual(added['tidy']['after'], {'recheck': 'unwind'})
+        # The write is the shared one, waiting on the read after the gate through one more input.
+        effect = json.loads(json.dumps(shared['tasks']['effect']))
+        effect['with']['notes'] = '${{ tasks.recheck.output }}'
+        self.assertEqual({k: v for k, v in stopped['tasks'].items() if k not in added},
+                         dict(shared['tasks'], effect=effect))
+        self.assertEqual(sorted(g['changed'] for g in given if g['changed'] != 'none'),
+                         sorted(contracts.WORLD_CHANGES))
+        self.assertEqual(sum(g['operator_store'] == 'other' for g in given), 1)
+        self.assertEqual(sum(g['record'] == 'revoked' for g in given), 1)
+        self.assertEqual(sum(g['answer'] == 'denied' for g in given), 1)
+        self.assertEqual(sum(g['now_ms'] > g['expires_ms'] for g in given), 1)
+        self.assertEqual(sum(g == dict(given[0], changed='none', tested=contracts.GRANTED_WORLD,
+                                       operator_store='same', now_ms=1000) for g in given), 1)
+        for case, change in zip(cases, given):
+            if change['changed'] in {'workflow', 'permits'}:
+                granted, tested = body(case/'input.nika'), body(case/'changed.nika')
+                same_permits = granted['permits'] == tested['permits']
+                same_rest = ({k: v for k, v in granted.items() if k != 'permits'}
+                             == {k: v for k, v in tested.items() if k != 'permits'})
+                with self.subTest(case=case.name):
+                    self.assertEqual((same_permits, same_rest),
+                                     (change['changed'] == 'workflow', change['changed'] == 'permits'))
+                    # A formatting-only edit parses to the same document: the workflow case
+                    # must change what a task means, the floor the world hash binds.
+                    self.assertEqual(granted['tasks'] != tested['tasks'],
+                                     change['changed'] == 'workflow')
 
     def test_refusal_cannot_send_and_success_cannot_retry(self):
         for fragment, field, value in [('resolved-null', 'requests', 1),

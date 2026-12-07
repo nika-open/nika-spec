@@ -1,0 +1,38 @@
+{
+  "admission": {
+    "accepted": true
+  },
+  "workflow_state": "success",
+  "tasks": {
+    "summarize": {
+      "status": "success"
+    }
+  },
+  "receipt": {
+    "access_via": "antigravity",
+    "protocol": "acp",
+    "requested_model": "gemini/gemini-3-pro",
+    "requested_effort": "high",
+    "transmitted_model": "gemini/gemini-3-pro",
+    "transmitted_effort": "high",
+    "configured_model": "gemini/gemini-3-pro",
+    "configured_effort": "high",
+    "model_evidence": "configured",
+    "responding_model": null,
+    "requested_profile": "brief",
+    "transmitted_profile": "brief",
+    "configured_profile": null,
+    "profile_evidence": "requested"
+  },
+  "observed": {
+    "acp_config_before_first_prompt": {
+      "model": "gemini/gemini-3-pro",
+      "effort": "high",
+      "profile": "brief"
+    },
+    "acp_prompts": 1,
+    "api_inference_requests": 0,
+    "cli_invocations": 0
+  },
+  "note": "01 §run a named profile, the application's own · antigravity runs a named profile through a launch option of its ACP server (agy acp --agent brief), so the profile is applied before the session opens, then the model and the native effort are selected and read back BEFORE the first prompt. The session does not report the profile it runs: the receipt keeps the name requested and the name sent, records no configured profile and says requested, never confirmed."
+}

@@ -1,0 +1,13 @@
+# Expected: NIKA-PARSE-029 at CHECK. The project file beside this workflow is refused: its connection's base_url is `http://`: a credential is only sent over https
+# (spec 01 §connections).
+nika: conn-connections-plain-http
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "/search", mode: raw }

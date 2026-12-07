@@ -38,6 +38,7 @@ MINIMAL = {
     ("cancelled", "upstream"): {"reason": "upstream"},
     ("cancelled", "operator"): {"reason": "operator"},
     ("cancelled", "budget"): {"reason": "budget"},
+    ("cancelled", "world_changed"): {"reason": "world_changed"},
 }
 total_rows = sum(len(v) for v in LEGAL.values())
 law(f"the table has exactly {total_rows} rows and every one admits",

@@ -148,6 +148,8 @@ law("nested unions flatten",
 
 # ── withdrawn + reserved · the R6 group (spec 09 §reserved) ─────────────
 law("money is withdrawn (unknown type name)", refuses("money", "NIKA-TYPE-001"))
+law("no reference reaches a relation (empty name environment)",
+    all(refuses(name, "NIKA-TYPE-001") for name in ("Blob", "User", "Unknown", "Never")))
 law("result/secret withdrawn · artifact reserved-not-implemented",
     all(refuses(r, "NIKA-TYPE-001") for r in ("result", "artifact", "secret")))
 
@@ -268,6 +270,11 @@ law("io · inputs.type full TypeExpr admits (union + refinements)",
         "shape": {"type": {"string": {"pattern": "^[a-z]+$"}}}}}) == [])
 law("io · unknown name at inputs refuses NIKA-TYPE-001",
     "NIKA-TYPE-001" in _io_codes({**_BASE, "inputs": {"x": {"type": "Summary"}}}))
+law("io · a types: block binds no name: returns: Summary still refuses NIKA-TYPE-001",
+    "NIKA-TYPE-001" in _io_codes({"workflow": {"id": "x"},
+                                  "types": {"Summary": "string"},
+                                  "tasks": {"a": {"exec": {"command": ["true"]},
+                                                  "returns": "Summary"}}}))
 law("io · the dead boolean spelling refuses at inputs",
     "NIKA-TYPE-001" in _io_codes({**_BASE, "inputs": {"x": {"type": "boolean"}}}))
 law("io · a typed const's type is judged · a bare literal's type key never is",

@@ -13,6 +13,15 @@ decides the three relations of 09 §the relations:
 - ``assignable`` · A ⊑~ B — consistent subtyping (Siek-Taha): what every
   static judge consumes (the walk · TYPE-004 · the static fit).
 
+The laws hold over reference-free types (09 §the relations): every type a
+file can write, and the internal ``Unknown`` and ``Never``. ``parse_type``
+refuses every ``PascalName`` (NIKA-TYPE-001) with the empty name
+environment, so no reference reaches a relation. The ``ref`` form and the
+``named`` argument stay for a caller's own environment, which the laws do
+not cover: a reference never equals what it resolves to, and one bound to
+``Unknown``, to nothing or through a cycle breaks them (``subtype`` on a
+reference bound to ``Unknown`` is not reflexive).
+
 Independence stance: this file is written BY HAND against the spec prose
 — never generated from, nor generating, the Rust implementation. The
 differential (``type_differential.py``) is the bridge; a shared bug

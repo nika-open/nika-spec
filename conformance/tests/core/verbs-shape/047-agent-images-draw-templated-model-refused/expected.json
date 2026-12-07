@@ -1,0 +1,11 @@
+{
+  "tier": "t0",
+  "valid": false,
+  "errors": [
+    {
+      "namespace": "NIKA-PARSE",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md \u00a7Harness images \u00b7 draw: \u00b7 model: is a literal: check prices the draw from it before the run, so a ${{ }} in it is refused at parse."
+}

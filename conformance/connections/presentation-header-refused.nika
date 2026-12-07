@@ -1,0 +1,17 @@
+# Expected: NIKA-SEC-018 at CHECK. The connection's presentation header is the transport's to
+# set: a workflow that writes X-Api-Token itself is refused (stdlib §nika:fetch · Connections).
+nika: conn-presentation-header-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args:
+        connection: api
+        path: "/search"
+        headers: { x-api-token: "guess" }
+        mode: raw

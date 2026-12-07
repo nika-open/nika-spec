@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "category": "security_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · a vision path names one file, with no glob expansion: a `*` is a character of the name · './refs/*.png' is not the granted './refs/plan.png', so the literal path is refused at check, before the file is opened."
+}

@@ -1,0 +1,24 @@
+{
+  "verdict": "clean",
+  "items": {
+    "think": [
+      {
+        "duration_ms": 4210,
+        "index": 0,
+        "item": "a",
+        "model_reported": "seat-model-one",
+        "model_reported_source": "session_config",
+        "status": "ok"
+      },
+      {
+        "duration_ms": 3870,
+        "index": 1,
+        "item": "b",
+        "model_reported": "seat-model-two",
+        "model_reported_source": "session_config",
+        "status": "ok"
+      }
+    ]
+  },
+  "note": "Synthetic variant of golden001: think is an agent: fan-out on a harness seat over a and b, both ok. Each row carries its own duration_ms and the model its own session reported (model_reported with model_reported_source, 17 §Per-item evidence); the two models differ on purpose, so a reader that copies one row's model to the other is caught. The terminal keeps golden001's own fields and carries no model_reported. No seat ran: the values are synthetic."
+}

@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: file-acp-profile-mismatch
+model: gemini/gemini-3-pro
+run:
+  access:
+    via: antigravity
+    protocol: acp
+    fallback: none
+    profile: brief
+  reasoning:
+    effort: high
+tasks:
+  summarize:
+    agent:
+      prompt: "Summarize the supplied note in one sentence."

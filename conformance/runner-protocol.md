@@ -124,9 +124,10 @@ proven at the door) · and six adopted the `mock(echo) · ` output marker
 the spec's own examples already teach.)
 
 The adapter-dependent [observation contracts](tests/runtime/observation-contracts.md)
-add four explicitly collected doors: approval sessions, HTTP transport, the
-compose intrinsic and secret exports. Their entire closed declaration and
-input premises are validated before classification. Valid cases are
+add five explicitly collected doors: approval sessions, standing consent,
+HTTP transport, the compose intrinsic and secret exports. Their entire
+closed declaration and input premises are validated before classification.
+Valid cases are
 `UNSUPPORTED` before any engine command; malformed declarations are
 `FIXTURE-ERROR`. They specify behavior but are not Runtime agreement. The
 separate command adapter and its observation decoder/judge must be qualified
@@ -193,7 +194,8 @@ vocabularies are described in [§17](../spec/17-trace.md).
 exact frozen bytes as the prologue reader does. It is a closed, nonempty
 map of task ids to ordered observations, terminal count, completeness and
 model-report fields; the [trace fixture contract](tests/runtime/trace/README.md#harness-image-receipt-assertions)
-defines each member. A missing blob cannot prove a stored receipt, an absent
+defines each member, the receipt of an image taken from a seat's session
+folder included. A missing blob cannot prove a stored receipt, an absent
 terminal count cannot close observed frames, and a selected model is not an
 attested served model. Invalid expectations refuse before any command.
 The native verifier must still return its admitted verdict on the same
@@ -201,6 +203,22 @@ journal. This assertion does not claim support for a media CLI projection,
 open a reported path or fetch a CAS blob. Actual storage availability and
 image decoding require a separate oracle; synthetic receipt fixtures do not
 prove that an engine or a model produced an image.
+
+`expected-verify.json.harness_tool_calls` checks the tool-call rows a harness
+seat reported, from the same frozen bytes. It is a closed, nonempty map of task
+ids to the ordered rows, the count of rows the task's count frame says were
+not recorded, and the decisions that name a call's `tool_call_id` with the
+rows they join; the [trace fixture contract](tests/runtime/trace/README.md#harness-tool-call-row-assertions)
+defines each member. A row is the seat's own report: the assertion claims no
+completeness, opens no path a row names and judges no call. The native
+verifier must still return its admitted verdict on the same journal, and
+invalid expectations refuse before any command. A frame out of its place (a
+row past the bound, before its task's start, after its task's terminal or
+after the run's terminal workflow frame, an early or second count frame) is a
+difference whatever the claim, and a later start of the task does not clear
+it. Synthetic tool-call fixtures do not prove that an engine or a seat
+produced their rows: a passing assertion judges the reader and the chain, not
+what a harness reports.
 
 The expectation document itself must be unambiguous JSON: duplicate object
 keys at any depth and non-JSON numeric constants are fixture errors. If

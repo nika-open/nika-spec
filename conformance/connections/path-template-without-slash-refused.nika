@@ -1,0 +1,17 @@
+# Expected: NIKA-BUILTIN-FETCH-002 at CHECK. A connection path starts with a literal `/`: a path
+# that is a template from its first character cannot be judged under the base path before the
+# run, so it is refused (stdlib §nika:fetch · Connections · the arguments).
+nika: conn-path-template-without-slash-refused
+
+inputs:
+  p: { type: string }
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args: { connection: api, path: "${{ inputs.p }}", mode: raw }

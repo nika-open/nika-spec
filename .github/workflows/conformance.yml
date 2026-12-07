@@ -64,6 +64,7 @@ jobs:
           python conformance/composition_core_selftest.py
           python conformance/trifecta_core_selftest.py
           python conformance/consent_core_selftest.py
+          python conformance/order_law_selftest.py
           python conformance/yaml_profile_core_selftest.py
           python conformance/proof_core_selftest.py
           python conformance/projection_core_selftest.py
@@ -154,6 +155,7 @@ jobs:
       - name: Projection gates · in-repo canon markers + pack manifest + llms files
         run: |
           python scripts/canon-projectors.py --check
+          python scripts/tests/test_canon_projectors.py
           python scripts/showcase-projector.py --check
           python scripts/tests/test_showcase_projector.py
           python scripts/llms-projector.py --check

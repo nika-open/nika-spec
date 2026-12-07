@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-015",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §the unconditional laws (a child the check cannot resolve) · 05 NIKA-SEC-015 · spec 14: `./bad.nika` reads and parses, but its only task `brief` waits on itself (`after: { brief: success }`), a cycle its own check refuses (NIKA-DAG-001). Its closure cannot be derived, so the call `run_child` may run a shell downstream of the network by itself and is refused at the call (fail-closed)."
+}

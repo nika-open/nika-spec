@@ -27,10 +27,10 @@ never a parallel list):
 
 | Effect category | Carried by | Granted by |
 |---|---|---|
-| `fs` (read · write) | `nika:read` · `nika:grep` · `nika:write` · `nika:edit` · `nika:remove_file` (write · no read) · file-writing media builtins · the files whose content reaches a model provider (an `infer:` `vision:` file · a `skills:` entry · a `{ file: }` project file · read) · an `agent:` `images.save` (write) | `permits.fs.read` / `permits.fs.write` (path globs) |
-| `net` | `nika:fetch` · `nika:notify` (webhook) · any URL-reaching builtin | `permits.net.http` (host allowlist · SSRF floor beneath) |
+| `fs` (read · write) | `nika:read` · `nika:grep` · `nika:write` · `nika:edit` · `nika:remove_file` (write · no read) · file-writing media builtins · the files whose content reaches a model provider or an agent application (an `infer:` or `agent:` `vision:` file · a `skills:` entry · a `{ file: }` project file · read) · an `agent:` `images.save` (write) | `permits.fs.read` / `permits.fs.write` (path globs) |
+| `net` | `nika:fetch` · `nika:notify` (webhook) · any URL-reaching builtin · an `mcp:` call to a remote MCP server ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) | `permits.net.http` (host allowlist · SSRF floor beneath) |
 | `exec` | the `exec:` verb | `permits.exec` (`false` · `true` · program allowlist) |
-| `tools` | the `invoke:` verb surface | `permits.tools` (id globs) |
+| `tools` | the `invoke:` verb surface · an `agent:` `images.draw` (`nika:image_generate`) | `permits.tools` (id globs) |
 | `env` | the names a child process inherits — composed, never inherited (see [01 §permits](./01-envelope.md#permits--optional--the-declared-capability-boundary)) | `permits.env` (exact names · **never inferred**: a subprocess's environment reads are opaque) |
 
 > **Why this table said `four` until 2026-08-11 (D-2026-08-11-N22).** `permits.env`
@@ -56,7 +56,35 @@ Two derived facts the engine computes and no author writes:
   neither it is **pure compute**: zero required effects (provider egress,
   a `vision:` URL the provider fetches included, is governed by the secrets
   flow rules, not by a capability category: a secret in any `vision:` entry
-  is the `infer` sink's, `NIKA-SEC-006` unless sanctioned).
+  is the `infer` sink's, `NIKA-SEC-006` unless sanctioned). An `agent:`
+  task's `vision:` files are `fs` reads the same way
+  ([02 §Reference images](./02-verbs.md#reference-images--vision-normative)):
+  each is judged by `permits.fs.read` before it is opened, and at run each
+  read's decision writes one `permit_checked` frame
+  ([17](./17-trace.md#the-permit-witness-normative--required--nep-0007)); a
+  secret in one of its entries is the `agent` sink's. The images an
+  `agent:` task's `images:` takes from its seat's session folder
+  ([02 §Harness images](./02-verbs.md#harness-images--images-normative))
+  are the session's output, not a read of the task: no `fs.read` grant
+  admits or refuses them, the read writes no `permit_checked` frame, and
+  only their `save:` is an effect, an `fs` write. The read's confinement is
+  its boundary: a session id of one plain path component, no symbolic link
+  followed, no subfolder entered, no file whose link count is not 1, and
+  only the files new to the turn. An image the engine draws for an
+  `agent:` task's session (`images.draw` ·
+  [02 §Harness images](./02-verbs.md#harness-images--images-normative)) is
+  a call of `nika:image_generate`, a `tools` effect that `permits.tools`
+  admits by that id; each reference a call names is an `fs` read, judged
+  by `permits.fs.read` before it is opened, with one `permit_checked`
+  frame per judged read, and a drawn image is written only by a `save:`,
+  an `fs` write. An `mcp:` call to a remote MCP server
+  ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative))
+  requires a `net` effect on the host of the URL the engine's MCP server
+  registry names for it, as a `nika:fetch` to that host does: an
+  `invoke:` of one of its tools requires it, and so does an `agent:`
+  whose whitelist may admit one, read with the
+  [02](./02-verbs.md#tool-whitelist--glob-semantics) matcher.
+  `nika check --infer-permits` prints it.
 - **The workflow's needed boundary** — the union of its tasks' required
   effects, as a `permits:` block (`nika check --infer-permits` prints
   it; the round-trip law holds: the inferred block re-checks clean).
@@ -146,6 +174,58 @@ reach a shell. Fixed at `[net]`, the one parameterization it was ever
 declared with. The diagnostic names the **path**, which is the witness
 (`fetch_page → act`). Its code is in [05](./05-errors.md).
 
+`nika:notify` is net-effecting on the webhook channel: with no `channel:`
+(the default), with the literal `channel: webhook`, and with a `channel:`
+that is not a literal (a string that holds `${{ }}` anywhere, or a value
+that is not a string). The run picks such a channel and may pick the
+webhook, so the law counts it as the webhook (fail-closed). A literal
+other channel is no source for this law. Conformance:
+`core/order/005-templated-notify-channel-before-exec-violation` (refused).
+
+**Agents, MCP tools and child calls take part as the tasks they stand
+for.** An invoked `mcp:` tool is a net-effecting task: its effects are its
+server's, so it is read fail-closed, as everywhere else. An `agent:` whose
+whitelist admits `nika:fetch` or `nika:notify`, or may admit an `mcp:`
+tool, is a net-effecting task: its loop may reach the network, and its
+answer carries what it read. The whitelist is read with the matcher of
+[02 §Tool whitelist](./02-verbs.md#tool-whitelist--glob-semantics), the
+one the agent's calls are admitted through at run: a `*` anywhere in a
+name, `**` across separators, the last matching rule deciding, so
+`["nika:*", "!nika:fetch", "!nika:notify"]` reaches no network. A child
+`workflow:` call stands for its closure, whose contract is derived from
+its body ([14](./14-composition.md)): the call is a net-effecting task
+when its derived effect boundary holds network (a net-effecting task
+anywhere in the closure), and it is a shell when the closure holds an
+`exec:`. A call whose closure breaks the law by itself is refused at the
+call, which is then both ends of the route. A check that reads no child
+file judges the call by its own bytes and sees neither.
+
+A child the check **cannot resolve** may do anything, so it counts as both
+ends (fail-closed). That is exactly one of:
+
+1. its target is not a static path to a program file: a `${{ }}`
+   template, a `registry:` reference, an absolute path or one holding `\`,
+   or a name that is not a `*.nika` program ([01 §File
+   naming](./01-envelope.md#file-naming-normative));
+2. the file cannot be read, or does not load as YAML;
+3. its own check refuses it at the Core layers, the schema and the
+   cross-reference rules: a duplicate key, a key or value the schema does
+   not admit, a reference to no task, or a dependency cycle (a task
+   `after:` itself included, `NIKA-DAG-001`);
+4. it closes a cycle in the call graph ([14](./14-composition.md) law 7);
+5. it would be the 65th distinct child file the walk reads (an acyclicity
+   the check cannot verify is refused, law 7).
+
+Conformance: `core/order/003-agent-fetch-before-exec-violation`,
+`core/order/004-mcp-tool-before-exec-violation`,
+`deep/composition/018-net-before-child-exec-refused`,
+`deep/composition/019-mcp-child-before-exec-refused` and
+`deep/composition/020-child-whose-graph-does-not-analyse-refused`
+(refused).
+
+Whether an `agent:` that a harness seat serves, which can run commands,
+is a shell for this law is **owed** a ruling and is not guessed here.
+
 > **The trifecta does NOT subsume it, and this was measured.** The
 > trifecta needs leg ① — a non-empty `permits.fs.read`. A file that
 > fetches and then shells, with no private read declared, reads **GREEN**
@@ -198,15 +278,147 @@ binding to the resumed run and that its decision was not already
 consumed; where it cannot, it MUST refuse the reuse, and proceeding
 needs a fresh ticket and a new affirmative decision. A
 chain-verification waiver and an unexpired TTL are never substitutes
-for fresh consent · (3) **rate-limited** — at most N=5
+for fresh consent; the one exception to fresh consent is **standing
+consent**, below · (3) **rate-limited** — at most N=5
 approvals per run; identical prompts dedup (the same content hash rides
 one ticket, attested `dedup`); a heterogeneous batch is refused at
 check (one prompt gates one action of one class); the N+1th prompt is a
 typed HALT (`security_error`), never a queue · (4) **attested** — every
 decision emits a hash-chained `approval_decided` event (ticket digest ·
-shown hash · decision · remaining TTL · scope), and the digests rise to
+shown hash · decision · source · remaining TTL · scope), and the digests rise to
 the receipt · (5) **revocable before execution only** — never after:
 the receipt shows what executed under which authority.
+
+**Standing consent · the one exception to (2) (normative)** · a person
+MAY let an affirmative decision **stand** for later runs of the
+unchanged workflow: a **standing consent record**. An engine MAY offer
+it; one that does MUST hold every clause below. Where a record applies
+to a gate, the later run mints its own ticket, takes that ticket's
+affirmative decision from the record, and does not re-prompt. A record
+is not a ticket and replays none: every refusal of (2) stands, a
+record never supplies the new decision such a refusal demands, and
+where no record applies (2) reads as if this paragraph were absent.
+A record applies only to a confirm-mode gate (its answer is yes or no),
+and only in the runs (k) names. Where the engine cannot establish a
+clause for the run at hand, the record does not apply. A gate passed on
+a record counts as one of the N approvals of (3)
+· (a) **a separate act of a person** — a record is created only by an
+explicit act of a person, distinct from answering the gate: after an
+affirmative answer the person is offered to keep it and says yes to
+that as well, or the person grants it through a command dedicated to
+it. An engine MUST NOT create a record by default, from a policy, from
+a `default:` on the gate, or at the request of an agent. The decision a
+record keeps MUST be an affirmative decision a person took at that
+gate: never one taken from a record (source `standing`), from a
+`default:`, nor from an answer an agent supplied. The yes to the record
+itself MUST be typed after the offer appeared, never taken from input
+typed before it. Before the person says yes to the record,
+the engine MUST show a **card**: the step and what it showed, the
+effect level (e), the expiry (d), the cost ceiling (f) and the list
+(c) of what the record does not cover; where the level is *sends out*
+or *launches programs*, a plain sentence that later runs will act
+without anyone looking. An explicit refusal always wins over any
+record: the gate settles `false`
+· (b) **one step, two hashes** — the record binds the step it was
+granted at, the content hash that step's ticket binds (1), and a
+**world hash** over the run's world: the workflow and every child
+workflow it calls, at any depth, each by at least its semantic hash
+([15](./15-proof.md)) — an engine MAY bind more (the source bytes),
+never less · the skills it loads · its `permits:` block · the
+resolved value of each input, a default included · the pin of each
+MCP server it calls · the resolved model of each task, with the
+endpoint it reaches (an overridden base address included) · an
+inventory of every file its `permits.fs.read` can reach, its children's
+included, with a checksum each, where a file added or removed is a
+difference. A child workflow resolved only while the run runs cannot
+be bound: the record does not apply. Any difference in the step or in
+either hash means the record does not apply and the gate re-prompts.
+Once a gate has passed on a record, a file the run reads that the
+inventory does not hold, or whose bytes differ from it, or that the
+inventory holds and the run can no longer read, other than a path (c)
+names, is refused and the run stops there, its unstarted tasks
+`cancelled` · `world_changed` ([13](./13-outcomes.md)): a difference
+found after the gate never re-prompts
+· (c) **what it cannot bind, said in the record** — content fetched
+from the network · what an MCP tool returns · the programs an `exec:`
+task launches · environment values · secret values, wherever the
+engine reads them from. The files the granting run itself wrote (the
+workflow's own state), named in the record by path, are left out of
+the inventory and join that list; no other file is. The record MUST
+carry the list as **not covered**, and a reader of the record MUST be
+able to see it
+· (d) **expiring** — every record carries an expiry, 31 days by
+default. At *writes outside the project* and above (e), the expiry
+MUST NOT be removed and MUST NOT lie more than 31 days after the
+grant, because neither what a later run sends, nor what a launched
+program does, nor what it writes outside the project is bound by the
+record. Below that level the person MAY remove it. An expired record
+does not apply and the gate re-prompts
+· (e) **`permits:` required** — a workflow with no `permits:` block
+MUST NOT receive a record. The record names the **effect level** it
+lets through, one of five in ascending order: *reads only* · *writes
+inside the project* · *writes outside the project* · *sends out* ·
+*launches programs*. The level is computed from the `permits:` block
+and the tasks it governs, and the record MUST state the highest one
+they reach, never a lower one: *launches programs* for any `exec:`
+grant and any `agent:` task on a seat (an application that brings tools of its own);
+*sends out* for any network grant, any `mcp:` tool grant (a glob
+included, because the record cannot bound what a tool server does with
+what it receives), a `tools:` entry `*`, and any built-in tool that
+sends (a fetch, a notification, a model or media call that leaves the
+machine); *writes outside the project* for a `permits.fs.write` glob
+that can match a path outside the project root, read lexically against
+the project root the workflow resolves against, as the path laws do
+([02](./02-verbs.md) · an absolute or `~` form, or a leading `..` once
+`.` and `..` are resolved); *writes inside the project* for any other
+write grant; *reads only* otherwise. The record states its cost
+ceiling (f) beside the level. A record never widens `permits:`
+· (f) **a cost ceiling per run** — the record carries a cost ceiling,
+and every run it lets through is capped at it (the run's cost cap ·
+[13](./13-outcomes.md) · cause `budget`); it never raises a cap the
+run was given. The ceiling is finite: a grant with none is refused.
+Where records apply to several gates of one run, the lowest of their
+ceilings caps the run, from its start. The ceiling is per run, never
+cumulative across runs
+· (g) **this operator, this project** — the record binds the operator
+who granted it and the project it was granted in. It is kept twice,
+one copy with the project and one by the operator, and it applies only
+where the two agree in every field. A copy of the project carries no
+authority
+· (h) **trifecta gates** — a gate the lethal-trifecta law requires
+([§The credited gate](#the-credited-gate-normative)) MAY receive a
+record under (a) to (g). The expiry stays wherever (d) keeps it, and
+the card of (a) carries its plain sentence
+· (i) **attested** — two event kinds are the attestation of a gate
+passed on a record: the `approval_decided` of the ticket the run
+minted (4), its decision's source named `standing`, and beside it a
+hash-chained `consent_reused` event of its own (the record's digest ·
+the shown hash · the world hash · the record's remaining time · the
+effect level). No attestation shows the reuse as a fresh decision.
+The receipt says that nobody was asked at that gate and names the
+record's digest and its remaining time, so a reader tells a reused
+decision from a fresh one
+· (j) **revocable** — at any time; never retroactive: a revocation
+rewrites no receipt. It holds from the next gate that would read the
+record, in a run already started included; a decision already taken
+in that run stands, and the effects it already let through are not
+undone. The operator's copy carries the revocation:
+restoring the project's copy restores nothing
+· (k) **where it applies** — only in a fresh run the operator starts
+directly: a command run, or a beat the operator armed. Never in a
+resumed run or any leg of one, whose earlier legs read what the
+record's world no longer holds, nor in a run started on someone else's
+request: a service request, a tool call over MCP, a session or agent
+loop, a try-out run.
+
+**What standing consent does not claim** · it does not prove that the
+party who granted a record was a person rather than a process acting
+as the same operating-system user. It does not judge the content (c)
+names: a later run acts on what it fetches, on what a tool returns, on
+what a program does, on what the environment holds and on the state
+it rewrote, with nobody looking. Its two copies (g) protect against a
+copied or restored project only: a process running as the same user
+can write both, raise an expiry or a ceiling, or erase a revocation.
 
 **Reference-engine storage note (nonnormative)** · the reference engine
 records approval claims in an operator store and in a store bound to the
@@ -214,7 +426,9 @@ run's project (`<project>/.nika/approval-claims`); those locations are
 implementation details, not the law above. Historical traces and resumes
 that waive chain verification (`--resume-unverified`) need separate
 qualification of their lineage and replay protection: their TTL alone
-does not establish single-use authority.
+does not establish single-use authority. Standing consent is specified
+ahead of the reference engine; where an engine keeps the two copies of
+a record is an implementation detail in the same way.
 
 ## The affirmative-consent law · *normative · NEP-0020*
 
@@ -296,6 +510,35 @@ judged; the check reads the program as text and never runs it. Conformance:
 `envelope/trifecta-choice-gate-untested` (refused) and
 `envelope/trifecta-choice-gate-tested` (clean).
 
+An `agent:` whose own whitelist admits ingress, a private read and egress
+is its own source and its own sink ([05](./05-errors.md) `NIKA-SEC-009`),
+so no task upstream needs to feed it: the gate that clears it stands
+upstream of the agent, and the agent tests its answer (`with: { go:
+"${{ tasks.ask.output }}" }` + `when: ${{ with.go == true }}`). Conformance:
+`core/authority/057-agent-holding-the-three-legs-refused` (refused),
+`core/authority/058-agent-holding-the-three-legs-gated-passes` (clean) and
+`core/authority/059-agent-holding-the-three-legs-choice-gate-untested-refused`
+(refused: a `choice` gate the agent only waits on is credited nowhere).
+Its whitelist is read with the [02](./02-verbs.md#tool-whitelist--glob-semantics)
+matcher, as the order law reads it. A `source: file` entry of its `vision:`
+([02 §Reference images](./02-verbs.md#reference-images--vision-normative)),
+whatever its path form, is a private read of the agent's own, as a read tool
+in that whitelist is, because the engine puts the file's bytes in the
+agent's context before its first prompt: an agent whose whitelist admits
+ingress and egress and that holds one holds the three legs by itself, and
+the same credited gate clears it
+(`core/authority/065-agent-vision-file-with-fetch-refused` and
+`core/authority/067-agent-vision-rendered-path-with-fetch-refused` refused,
+`core/authority/066-agent-vision-file-with-fetch-gated-passes` clean). The
+tools an application on a seat brings of its own (a shell, a web search)
+are outside this reading of `tools:`: the ruling on them is still owed, as
+it is for the order law above.
+
+Credit is judged on the file, at check time. A standing consent record
+([§The two judges that remain](#the-two-judges-that-remain)) changes
+none of it: the record decides only whether a credited gate re-prompts
+in a later run.
+
 ## Secret flow refusals carry their codes (normative)
 
 The flow rules themselves live in
@@ -305,13 +548,190 @@ refusal classes were report-only until W4:
 
 | Code | Class | Witness (in the diagnostic) |
 |---|---|---|
-| `NIKA-SEC-006` | a `secrets.<name>` value reaches an **unsanctioned sink** (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` `vision:` entry) · or a **route field**, which no `egress:` rule clears (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | the **taint path**, source-first (`secrets.api_key → with.tok → tasks.call.output → exec`) + the exact `egress: [{ to: "<sink>" }]` clause that would sanction a send, or the route field it reached |
+| `NIKA-SEC-006` | a `secrets.<name>` value reaches an **unsanctioned sink** (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` `vision:` entry) · or a **route field**, which no `egress:` rule clears (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | the **taint path**, source-first (`secrets.api_key → with.tok → tasks.call.output → exec`) + the exact `egress: [{ to: "<sink>" }]` clause that would sanction a send, or the route field it reached · when the secret rode a `nika:fetch` header and a project [connection](./01-envelope.md#the-projects-connections--connections-normative)'s origin matches the fetch's literal host, the fix names `connection:` with `path:` first (and the `permits.net.http` entry equal to its host when the workflow lacks one), the `egress:` clause second; when none matches, it names declaring a connection for that host first |
 | `NIKA-SEC-007` | a tainted value reaches the **workflow boundary** (`outputs:` — where a result leaves the run) | the taint path into the `outputs:` entry |
 
 Both are `security_error`, check-time, blocking. The taint path is not
 decoration: it is the **minimal witness** that lets an author decide
 sanction-or-fix without re-deriving the flow by eye. The secret's
 *value* never appears in any diagnostic.
+
+## Connections carry private data (normative)
+
+A `nika:fetch` that names a project
+[connection](./01-envelope.md#the-projects-connections--connections-normative) sends a credential
+the workflow never holds. The rules below bind it, all judged by `nika check` and again by the run.
+
+**The binding is declared in the workflow.** A connection fetch or a call to a remote MCP
+server bound to a connection
+([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) requires a declared
+`permits.net.http` with an entry **equal** to the connection's base host, both read by the WHATWG
+host parser the transport connects with (lowercase, IDNA to punycode, no trailing dot), or check
+refuses with `NIKA-AUTH-012`. The bare `*` entry does not count, since it would let any base host
+through, and a subdomain glob is already refused by `NIKA-AUTH-010`; with no `permits:` block at
+all, `NIKA-AUTH-006` refuses first. The workflow itself names where the key goes. Check reports each binding
+the workflow uses, with the credential's store and the project file that declares it, for
+example `secret api (env API_TOKEN, ./nika.yaml) → https://api.example.com (X-Api-Token)`.
+
+**A child binds no connection.** Only the root workflow binds one. A child workflow
+([14](./14-composition.md#the-form-normative)) that makes a connection fetch, or calls a remote
+MCP server bound to a connection, is refused at check with `NIKA-AUTH-012` whatever its own
+`permits:`, and the run refuses it at admission, before any task runs. The finding sits at the
+child and names the connection, and the server for an MCP call. A child that needs what an
+account returns receives it from its parent as an argument: the parent passes a task's output
+in the call's `args:`, which fill the child's `inputs:`
+([14 law 2](./14-composition.md#the-ten-laws-normative--g22--constitution-103)).
+
+**What the key unlocks is private.** A connection fetch arms the lethal trifecta's
+private-data leg, beside `permits.fs.read`: the data an account, a mailbox or a tracker returns
+is private even though the key never enters the flow. It is also untrusted ingress, like every
+`nika:fetch`, and a connection forces a non-empty `permits.net.http`, which is external egress.
+So a task able to send out that the response reaches needs a human gate (`NIKA-SEC-009`), a
+second fetch on the same connection included: one API can move private data into a public
+place. The project's operator disarms the private leg, and only that leg, with
+`reads_private: false` on a connection whose API serves public data.
+
+**A remote MCP server's call holds the same legs.** A call to a remote MCP server
+([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) is untrusted ingress and
+external egress, whatever role the operator declared for the tool when approving it: its result
+comes from the network, and its arguments leave the machine. On a server bound to a connection,
+a tool whose approval declares no role also counts on the private-data leg, as a connection
+fetch does, unless the connection says `reads_private: false`. This default fails safe: a role
+the operator declares for the tool
+([02 §MCP approval and pins](./02-verbs.md#mcp-approval-and-pins-normative)) decides that leg
+instead, so declaring it is how the operator narrows the leg.
+
+**The workflow never reaches the store.** The credential is the operator's: no workflow of the
+project reaches it through its own authority, whether it binds the connection or not, and a
+child workflow is judged against its root project's connections. Check refuses with
+`NIKA-AUTH-012`:
+
+- a `secrets:` entry whose `source` and `key` name the store of any of the project's
+  connections;
+- a `permits.env` name equal to a connection's `env` key, in the root workflow and in its
+  children: the passthrough would hand the credential to a child process;
+- a `permits.fs.read` or `permits.fs.write` grant that covers a connection's `file` credential
+  (a write would swap the operator's credential for the author's);
+- a task that starts a stdio MCP server (an `invoke:` of `mcp:<server>/<tool>`, or an `agent:`
+  whose tool whitelist, read with the [02](./02-verbs.md#tool-whitelist--glob-semantics)
+  matcher, may admit an `mcp:` tool, `**` included) while the project declares a `file`
+  credential, bound by the workflow or not: a stdio MCP server runs in a jail that binds the
+  whole project folder, read and write, and a `file` credential always sits in that folder. The
+  finding sits at the task, and its fix names `source: env`;
+- while a connection reads its credential from the environment, an `exec:` whose jail prefix
+  is `/proc`, an ancestor of `/proc` or a folder under it: the jail would bind the process
+  environments.
+
+Check judges a relative path from the project file's directory and a `~/` or `$HOME/` grant
+with the operator's home directory. It judges the credential file by its canonical path and by
+that path's macOS alias without the `/private` prefix (`/private/tmp/…` is also `/tmp/…`). It
+compares paths without regard to case, so on a case-sensitive filesystem it may refuse a grant
+that names another file: the rule fails closed. A file read at compose time (a prompt, system
+or schema `{ file: }`, a skill) is judged by **file identity**
+(the canonical path and, where the system has one, the device and inode): a hard link or
+another letter case that reaches a credential file is refused (`NIKA-AUTH-012`), and a
+committed symbolic link is already refused by the path law (`NIKA-FILE-001`).
+
+The run judges again by file identity, on every surface that runs or rehearses a workflow. It
+withholds the **union** of the connection stores of every `nika.yaml` found walking up to the
+filesystem root from each root the run uses: the workflow file's folder, and the folder its
+builtins and `exec:` jail resolve paths against (the working directory, or the root a server
+holds). Each root is walked at its absolute place and at its resolved (canonical) place. A
+nested project file does not hide its parent's stores. Binding still follows the governing
+project file only; withholding takes the union, so it fails closed. A project file met on the
+way that exists but is not a regular file, holds more than 1 MiB, cannot be read or does not
+parse refuses the run with `NIKA-AUTH-012`, naming the file. Two cases declare nothing instead:
+an absent file, and a file this process may not read (an `exec:` sandbox over a nested run),
+since the workflow's builtins cannot reach it either. With no `nika.yaml` on any of those
+paths, nothing is withheld. A surface that rehearses a workflow in a
+copy of its inputs never copies in a credential store, judged by path and by file identity, so
+the store's text is never held in a receipt.
+
+- A declared `file` secret that is a connection's credential file, whatever its spelling or
+  working directory, refuses the run before any secret resolves. A declared `file` secret
+  whose open still lands on a credential file refuses the run as well (`NIKA-AUTH-012`).
+- Every read or write of a builtin that reaches that file fails with `NIKA-AUTH-012`, whatever
+  `permits.fs` grants; a `vision:` file is read through `nika:read`, so the rule covers it.
+  Once a builtin has opened a file, under a declared `permits.fs` boundary or under none, and
+  once the secret resolver has opened a declared `file` secret, the identity read from the open
+  handle is compared again, so a parent directory swapped between the judgment and the open
+  reaches no credential file. A volume that reports inode 0 is compared by canonical path
+  only.
+- While a connection reads its credential from the environment, a process environment is
+  refused the same way, as a `file` secret and as a read, at every path Linux serves it: any
+  canonical path under `/proc/` whose last component is `environ` (`/proc/<pid>/environ`,
+  `/proc/<pid>/task/<tid>/environ`, `/proc/thread-self/environ`). The open is judged too: any
+  file a builtin read opens on procfs is refused, judged on the open handle's device against
+  that of `/proc`, whatever name led there, and a declared `file` secret whose open lands on
+  procfs refuses the run the same way. So a parent directory swapped between the judgment and
+  the open reaches no process environment either.
+- The run drops every withheld `env` key from an `exec:` command's passthrough. A stdio MCP
+  server gets the runner's floor only, and a harness seat gets a fixed floor and its own
+  passthrough list, with credential-shaped names refused; neither receives a `permits.env`
+  name.
+- An `exec:` whose OS jail would bind a credential file is refused before any spawn
+  (`NIKA-AUTH-012`). The jail binds each fs grant's literal prefix; the run expands `~/`,
+  resolves the prefix to its canonical path and compares it with the credential file in any
+  letter case. While a connection reads the environment, an `exec:` whose jail prefix is
+  `/proc`, an ancestor of it or a folder under it is refused the same way. This is a refusal
+  before the spawn, not a deny of one path inside the sandbox.
+- A run that would start a stdio MCP server while the project declares a `file` credential is
+  refused at run start, before any server starts (`NIKA-AUTH-012`), for the reason check gives
+  above. A remote MCP server
+  ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)) runs in no local jail
+  with the project bound, so neither this rule nor the check rule above counts it. Check and run
+  tell the two kinds apart from the engine's MCP server registry and fail closed: a named server
+  counts unless the registry names it as a remote server, so an absent or unreadable registry
+  counts it, and an `agent:` whose whitelist may admit an `mcp:` tool through a glob over the
+  server name (`**`, `mcp:**`, `mcp:*/<tool>`) counts whatever the registry holds, since
+  the glob names no server.
+- A harness seat reads files on its own and the engine confines nothing there: a run that binds
+  a connection whose credential is a `file` and seats an `agent:` on a harness is refused
+  (`NIKA-AUTH-012`), even when the seat and that credential are unrelated. An `env` credential
+  is not affected, since a seat starts with a cleared environment.
+
+**What the store rule costs, and what it does not close.**
+
+- A project with a `file` credential makes every broad grant that covers the credential's folder
+  fail check with `NIKA-AUTH-012`, since a grant cannot exclude a path. The remedies are a
+  narrower grant that leaves the credential's folder out, or a credential with `source: env`.
+- One token cannot be both a connection's credential and an `env` passthrough or a declared
+  secret: an operator who needs both uses two variables.
+- A project with a `file` credential runs no stdio MCP server, bound connection or not. The
+  remedy is a credential with `source: env`. An `agent:` whitelist with a glob over the server
+  name (`**`, `mcp:*/<tool>`) is refused there whatever the registry holds; naming each remote
+  server it needs (`mcp:<server>/*`) clears that refusal without changing the credential.
+- While a connection reads the environment, every read of an `environ` path under `/proc/` is
+  refused, whatever process it names, and no `exec:` jail may bind `/proc`, an ancestor of it
+  (`/` included) or a folder under it.
+- A nested project's workflow also withholds the stores of every project file above it, so a
+  parent's credential stays out of reach even where the nested file binds nothing.
+- A harness seat runs as the user, unconfined: it can read any file the user can, the
+  credential file of a connection the run does not bind included, and the engine's environment
+  through `/proc/<ppid>/environ` or `ps eww`. The seat rule narrows that exposure; it does not
+  close it.
+
+**The capture is not secret-tainted.** The credential has no flow edge, so a connection fetch
+raises neither `NIKA-SEC-006` nor `NIKA-SEC-007` for it; the private-data leg carries what a
+taint would have protected. A `secrets.<name>` an author writes into the same fetch's
+`headers:` keeps every rule of
+[01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification).
+
+## The engine's own folder (normative)
+
+The engine keeps its own records in a folder in the operator's home, `~/.nika`, the approval
+record of [02 §MCP approval and pins](./02-verbs.md#mcp-approval-and-pins-normative) among them.
+No write grant reaches it.
+
+- A `permits.fs.write` grant whose folder is `~/.nika`, holds it, or lies inside it, compared in
+  any letter case, is refused with `NIKA-AUTH-012`, at check as written and again at run. At run,
+  the grant's folder is read at its canonical place, and the folder that a symbolic link at
+  `~/.nika` names counts as `~/.nika` too. At run, while that link names its folder through a
+  further link, every write grant is refused. The remedy is a narrower grant.
+- A stdio MCP server whose project folder is `~/.nika` or the folder a symbolic link at
+  `~/.nika` names, holds either, or lies inside either, compared in any letter case, is not
+  started (`NIKA-MCP-005`). While that link names its folder through a further link, no stdio
+  MCP server is started.
 
 ## The permit-parameterization taint (normative)
 
@@ -583,6 +1003,16 @@ to give.
 - **No new verbs, no `approve:`.** The human gate rides the existing
   `nika:prompt` pause; a dedicated approval surface (delegation ·
   quorum · `via:`) is future work with its own chapter.
+- **No standing consent in the file.** A standing consent is an
+  operator's record about a workflow, never part of one: no envelope
+  key, no `nika:prompt` argument and no `default:` grants or requires
+  it, and `nika check` neither reads nor judges a record. It is not the
+  delegation the line above defers: it lets through the operator who
+  granted it, in the project where it was granted, and nobody else.
+- **No trace kind minted here.** This chapter names `approval_decided`
+  and `consent_reused` as attestations. The closed kind vocabulary of
+  [17](./17-trace.md) names neither yet: it gains both when a reference
+  engine emits them.
 - **No law inheritance.** A file's law is the file's — composition
   across `invoke: { workflow: <path> }` calls judges the callee by the same
   unconditional laws (the ceiling algebra is reserved, unwired).

@@ -1,0 +1,6 @@
+nika: core-mcp-dotted-tool
+tasks:
+  read:
+    invoke: { tool: "mcp:files/files.read", args: { path: "notes.md" } }
+permits:
+  tools: ["mcp:files/files.*"]

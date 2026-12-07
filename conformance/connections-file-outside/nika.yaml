@@ -1,0 +1,8 @@
+# A project file this folder's fixture is checked against: its file credential climbs out of
+# the project directory.
+nika: connections-file-outside
+connections:
+  api:
+    base_url: "https://api.example.com"
+    credential: { source: file, path: "../keys/api" }
+    http: { header: "X-Api-Token" }

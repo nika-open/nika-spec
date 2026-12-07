@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import runtime_access_adapter as access_adapter
 import trace_media
+import trace_tool_calls
 
 import datetime
 import hashlib
@@ -490,7 +491,7 @@ def fixture_door(directory: pathlib.Path) -> str:
     if len(claims) != 1:
         raise InvalidFixture("fixture requires exactly one behavioral expectation")
     claim = claims.pop()
-    if claim in {"expected-approval.json", "expected-http.json",
+    if claim in {"expected-approval.json", "expected-consent.json", "expected-http.json",
                  "expected-compose.json", "expected-export.json"}:
         # A separate, fully validated observation contract never falls through
         # to run or verify. Load the pure validator only for these new doors.
@@ -702,7 +703,8 @@ def trace_expectation(raw: str) -> dict:
                               parse_constant=reject_constant, parse_float=finite_float)
         if not isinstance(expected, dict):
             raise ValueError("expectation must be an object")
-        unknown = set(expected) - {"verdict", "cost_replay", "prologue", "items", "harness_media", "note"}
+        unknown = set(expected) - {"verdict", "cost_replay", "prologue", "items", "harness_media",
+                                   "harness_tool_calls", "note"}
         if unknown:
             raise ValueError(f"unknown trace assertion: {', '.join(sorted(unknown))}")
         verdict = expected.get("verdict")
@@ -720,6 +722,8 @@ def trace_expectation(raw: str) -> dict:
             validate_prologue(expected["prologue"])
         if "harness_media" in expected:
             trace_media.validate_expected(expected["harness_media"])
+        if "harness_tool_calls" in expected:
+            trace_tool_calls.validate_expected(expected["harness_tool_calls"])
         if "items" in expected:
             items = expected["items"]
             if not isinstance(items, dict) or not items:
@@ -1117,6 +1121,9 @@ def judge_trace(engine: str, d: pathlib.Path) -> list[str]:
         diffs += journal_prologue(frozen, expected["prologue"])
     if "harness_media" in expected:
         diffs += trace_media.compare_journal(frozen, expected["harness_media"], strict_json, json_equal)
+    if "harness_tool_calls" in expected:
+        diffs += trace_tool_calls.compare_journal(frozen, expected["harness_tool_calls"],
+                                                  strict_json, json_equal)
     if "items" in expected:
         projection = subprocess.run(
             [engine, "trace", "outputs", trace, "--json", "--color", "never"],

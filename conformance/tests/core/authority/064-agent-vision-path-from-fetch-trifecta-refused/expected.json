@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · 05 NIKA-SEC-009 · NEP-0002 · the vision: entries are part of the agent task's effect surface: untrusted content that picks a path picks what the agent sees, so its answer carries it to the egress write (private read · untrusted ingress · external egress, no blocking gate) · the agent twin of 054."
+}

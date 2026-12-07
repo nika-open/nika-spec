@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: bad
+model: mock/echo
+tasks:
+  brief:
+    after: { brief: success }
+    infer: { prompt: "Two sentences on the release." }

@@ -1,0 +1,56 @@
+{
+  "construction": "synthetic additive journal variant; NOT an engine-produced seat run",
+  "base_fixture": "conformance/tests/runtime/trace/033-image-session-folder",
+  "base_spec_commit": "b2cbf6644861c4c76e4622753f1497ebebfc0bad",
+  "source_trace_sha256": "6d98f60832b0e848b024c3d86b8960ee49a8515ca1ac23ece297ea15db4f0776",
+  "mutations": [
+    "agent_image_request_observed: 033's record as nika/harness-image-request-observation@2, its brief judged against inputs.sent_prompts (a whole line there, trailing spaces aside: in_sent_prompt and verbatim true, matched_prefix_bytes its size), and references, references_more and references_outside null: the image_subagent recognizer reads no references",
+    "agent_image_observed: request_tool_call_id names 033's call; the record keeps 033's key order",
+    "recompute SHA-256 previous-line links"
+  ],
+  "kept_from_golden": "every other field and line of 033, its chain links aside, which keep golden001's hashes, tokens and unpriced mark",
+  "image_bytes": {
+    "hex": "ffd8ffdb00430001010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101010101ffc0000b080001000101011100ffc40014000100000000000000000000000000000000ffc40014100100000000000000000000000000000000ffda0008010100003f003fffd9",
+    "size": 141,
+    "sha256": "5fd3bc76dc9268dac560ea1573dc88acae72ef69ab8fd729a4be8ab9cf29f048",
+    "form": "a complete baseline JPEG, 1 by 1, one grey component: start marker, quantization table, frame header, one DC and one AC Huffman table, scan header, one entropy byte, end marker",
+    "decoded_by": "macOS sips read it as a 1 by 1 JPEG and converted it to PNG"
+  },
+  "receipt_bytes": "received_bytes and received_sha256 are those of image_bytes; the session id, call id, brief, entry name and times are synthetic; no session folder, seat or file existed",
+  "blob": "synthetic locator; NO blob bundled or storage performed; availability and decoding NOT asserted",
+  "trace_sha256": "42a4400126b48b26d37fbe549f51589637c6508f84339477fde2569b57c018d9",
+  "engine": {
+    "version": "nika 0.126.1 (26662fda8)",
+    "binary_sha256": "6f9ff7e4db16334cfee67b9adf2b4a49f543f0172eec38d98751457563e2c102",
+    "released": true,
+    "build": "the published 0.126.1 release binary, run directly (not through a channel wrapper); it predates the @2 request record and walks it as an opaque frame"
+  },
+  "derived_by": {
+    "verify": {
+      "argv": [
+        "nika",
+        "trace",
+        "verify",
+        "trace.ndjson",
+        "--json",
+        "--color",
+        "never"
+      ],
+      "exit": 0,
+      "stdout_sha256": "98a7d7f6212ee1d645b25c38332443376b4485af510234097b6b3749554377f2",
+      "verdict": "clean",
+      "events": 15,
+      "verdict_read_by": "scripts/runtime-differential.py verify_report and verify_reading (the runner's trace door)"
+    }
+  },
+  "native_verify": "RUN once: the chain verdict only; the receipt is judged by the reader of expected-verify.json, the request record's judgements by the offline test that recomputes them from inputs, and no engine wrote it",
+  "durable_proof": "this record is one run of one build, no more; what re-proves it durably is the engine's conformance test, which re-verifies these bytes and runs this reader on every engine change once the engine's spec pin includes them",
+  "inputs": {
+    "session_directory": "/work/project",
+    "sent_prompts": [
+      "Draw one image.\nA small red paper boat on calm blue water, soft morning light.  \nNo text in the image.\n"
+    ],
+    "raw_input": null,
+    "row": "033's row, unchanged: its raw_input_bytes is 033's and its raw input is not recorded"
+  }
+}

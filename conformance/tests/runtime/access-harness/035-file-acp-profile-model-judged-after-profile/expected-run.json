@@ -1,0 +1,38 @@
+{
+  "admission": {
+    "accepted": true
+  },
+  "workflow_state": "success",
+  "tasks": {
+    "summarize": {
+      "status": "success"
+    }
+  },
+  "receipt": {
+    "access_via": "antigravity",
+    "protocol": "acp",
+    "requested_model": "gemini/gemini-3-pro",
+    "requested_effort": "high",
+    "transmitted_model": "gemini/gemini-3-pro",
+    "transmitted_effort": "high",
+    "configured_model": "gemini/gemini-3-pro",
+    "configured_effort": "high",
+    "model_evidence": "configured",
+    "responding_model": null,
+    "requested_profile": "brief",
+    "transmitted_profile": "brief",
+    "configured_profile": null,
+    "profile_evidence": "requested"
+  },
+  "observed": {
+    "acp_config_before_first_prompt": {
+      "model": "gemini/gemini-3-pro",
+      "effort": "high",
+      "profile": "brief"
+    },
+    "acp_prompts": 1,
+    "api_inference_requests": 0,
+    "cli_invocations": 0
+  },
+  "note": "01 §run a named profile, the application's own · the application's default session offers only gemini/gemini-3-flash at a low effort; the brief profile offers gemini/gemini-3-pro with a high effort. The model and the effort are judged against what the session offers once the profile is applied · an engine judging the default offer would refuse a lawful file."
+}

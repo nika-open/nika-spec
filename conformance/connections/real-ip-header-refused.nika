@@ -1,0 +1,17 @@
+# Expected: NIKA-SEC-018 at CHECK. X-Real-IP states the client address a proxy trusts: the
+# transport keeps it for itself on a connection request (stdlib §nika:fetch · Connections · headers).
+nika: conn-real-ip-header-refused
+
+permits:
+  net: { http: ["api.example.com"] }
+  tools: ["nika:fetch"]
+
+tasks:
+  search:
+    invoke:
+      tool: "nika:fetch"
+      args:
+        connection: api
+        path: "/search"
+        headers: { X-Real-IP: "10.0.0.1" }
+        mode: raw

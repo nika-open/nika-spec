@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# An empty vision: list sends nothing and is refused at parse.
+nika: agent-vision-empty-list
+run:
+  access:
+    via: codex
+    protocol: acp
+tasks:
+  look:
+    agent:
+      prompt: "Describe the attached plan."
+      vision: []

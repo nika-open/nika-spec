@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "02-verbs.md \u00a7Harness images (draw:, Provider egress) \u00b7 05 NIKA-SEC-009 \u00b7 10 \u00a7The credited gate \u00b7 a reference a draw call names is a private read the agent picks, as a source: file entry of vision: is \u00b7 the whitelist admits ingress and egress (nika:fetch), so `banner` is its own source and its own sink, and no blocking gate stands upstream of it \u00b7 the draw twin of 065."
+}

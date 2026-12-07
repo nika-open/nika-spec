@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-015",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §the unconditional laws · 05 NIKA-SEC-015 · spec 14: a child call stands for its closure. `./searcher.nika` invokes `mcp:search/query`, a net-effecting task, so `run_child` is a source, and `act` binds its output (the path is the witness: run_child → act). Precondition, explicit: the project declares one test server, `search`, in its adjacent .nika/mcp_servers.json (a static mock · network deny · its command is never run)."
+}
