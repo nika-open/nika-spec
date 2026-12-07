@@ -16,6 +16,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · what the record of an MCP call says (2026-12-07)
+
+- [02 §The cost of an MCP call](./spec/02-verbs.md#the-cost-of-an-mcp-call-normative)
+  names the frame fields of a call's spend. The terminal frame of an
+  `invoke:` task that calls an `mcp:` tool carries `cost_usd` for a call
+  that reads priced (its price per call times the requests sent) and
+  `cost_usd: 0` for one declared free, each with `cost_basis:
+  catalog_price_x_calls`, `cost_as_of` (the date the price was read) and
+  `mcp_catalog` (the catalog entry the server is bound to). A local call
+  carries `cost_unpriced: local_tool` and an unpriced one
+  `cost_unpriced: missing_catalog_price`, with no figure and no marker,
+  and a call refused before its request carries no spend field. The
+  fields ride the frame beside its `output`, never read from it.
+  `cost_by_source` keys the spend by the call's tool. An `agent:` loop's
+  priced calls join its task's spend, and its local or unpriced calls
+  leave that spend unpriced; its frame carries none of the three markers.
+  The stdlib's `cost_basis` paragraph names the basis.
+- Under a cost cap, a call that reads priced is refused before its request
+  when the cap cannot admit its price, as a draw is; each request, a
+  retried one included, is judged before it is sent. A literal `invoke:` is
+  not sent: the task fails with a `budget_error` and the run stops as when
+  its spend reaches the cap. An `agent:` loop's call fails the task with
+  `NIKA-AGENT-008`, never fed back to the model.
+  02's termination outcomes, 05's `NIKA-AGENT-008` and `budget_error` rows,
+  07's admission rule and 13's `cancelled` (`budget`) row name it.
+
 ### Added · standing consent, the one exception to fresh consent (2026-12-06)
 
 - [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
