@@ -1259,6 +1259,13 @@ engine at its next `SPEC_PIN` bump.
   engine's `SPEC_PIN` is `2edc285`, before this change; its next bump brings
   it.
 
+### Changed · a gated example's effects read the answer (2026-12-08)
+
+- `weekly-radar`, `incident-war-room` and `ceo-monday-brief`: every effect
+  binds `tasks.approve.output` and runs only on `true`. The two record tasks
+  keep their terminal edge: the edge says when to look, the answer says
+  whether.
+
 ### Changed · the Nika repositories moved to the `nika-open` organization (2026-11-20)
 
 - The Nika repositories moved from the GitHub organization `supernovae-st`
