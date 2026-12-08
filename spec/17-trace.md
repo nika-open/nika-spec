@@ -826,9 +826,11 @@ checks the chain.
 the paused ticket) · `cli` (an answer supplied when the run was launched) ·
 `policy` (the gate's `default:`) · `builtin` · `engine` (a refusal the engine
 settled) · `standing` (a standing consent record). `answered` is present, as
-`terminal`, only on a decision whose answer the engine's own terminal ask read
-after it showed the question, on a terminal no agent host marks: only such a
-decision can be kept as a standing consent (10, standing consent (a)).
+`terminal`, only on a decision a person answered at the interactive run's own
+ask: the engine showed the question and read the answer on a terminal no agent
+host marks. An answer supplied at launch, or bound by a resume invoked by hand,
+never carries it. Only such a decision can be kept as a standing consent (10,
+standing consent (a)).
 
 `consent_reused` stands beside the `approval_decided` whose `source` is
 `standing`, in the same chain: `task` · `record` (the record's digest) ·
@@ -852,18 +854,17 @@ reason, never an error's text (`child_workflow` · `workflow_outside` ·
 `workflow_name` ·
 `no_home` · `guard_folder` ·
 `standing_key` · `bounds` · `unreadable` · `reach` · `sidecar`). Such a run is
-never granted a record. The sidecar is a file named by its own sha256 in a
-folder beside the traces folder (the traces folder holds journals alone); it
-lists every file the read reach holds with a keyed checksum
+never granted a record. The sidecar is a file named by its own sha256 in
+`.nika/standing-inventory/`, beside the traces folder, which holds journals
+alone; it lists every file the read reach holds with a keyed checksum
 each, and every folder. Every terminal frame of such a run, a pause's
 included, carries `reads_matched` (whether every read of the run agreed with
 that inventory) and `written_paths`: one JSON object, serialized as JSON text,
 naming each file a write of the run landed on with the keyed checksum of its
 bytes at its last landing, or `unjudged` where the path climbs or leaves the
-project, where its bytes are not known, or where it was the run's own state
-and came back to the inventory's bytes. A write that lands on the inventory's
-own bytes leaves the file judged; other bytes make it the run's own state, its
-later reads unjudged. Keyed checksums never show a file's plain digest. A reader that does
+project, where its bytes are not known, or where the run wrote other bytes to
+it and later put the inventory's bytes back. A write that lands on the
+inventory's own bytes leaves the file judged. Keyed checksums never show a file's plain digest. A reader that does
 not know these fields ignores them and still checks the chain.
 
 ## The permit witness (normative · REQUIRED · NEP-0007)
