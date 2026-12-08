@@ -12587,7 +12587,8 @@ joined by `/`, no `.` part, never climbing), or
 reason, never an error's text (`child_workflow` · `workflow_outside` ·
 `workflow_name` ·
 `no_home` · `guard_folder` ·
-`standing_key` · `bounds` · `unreadable` · `reach` · `sidecar`). Such a run is
+`standing_key` · `bounds` · `unreadable` · `reach` · `sidecar` · `model`, a
+model known only while the run runs). Such a run is
 never granted a record. The sidecar is a file named by its own sha256 in
 `.nika/standing-inventory/`, beside the traces folder, which holds journals
 alone; it lists every file the read reach holds with a keyed checksum
