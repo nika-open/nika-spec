@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a closed workflow invokes nika:edit only on a path in its own state folder: an edit reads the file it changes, and ./notes.md lies outside it, though permits.fs.write grants it."
+}

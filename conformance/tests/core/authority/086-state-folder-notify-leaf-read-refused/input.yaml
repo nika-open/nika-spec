@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: Apache-2.0
+# A task logs what the webhook ping answered: the secret-bearing notify is no leaf.
+nika: snapshot-leaf-read
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+secrets:
+  hook:
+    source: env
+    key: WATCH_WEBHOOK_URL
+    egress:
+      - to: "nika:notify"
+        host_from_self: true
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:notify", "nika:log"]
+  net: { http: ["status.example.com", "hooks.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-leaf-read/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-leaf-read/last.json", content: "${{ with.body }}" }
+  ping:
+    after: { keep: success }
+    invoke:
+      tool: "nika:notify"
+      args:
+        channel: webhook
+        target: "${{ secrets.hook }}"
+        message: "Snapshot kept"
+        severity: info
+  trace:
+    with: { answer: "${{ tasks.ping.output }}" }
+    invoke:
+      tool: "nika:log"
+      args: { message: "ping answered ${{ with.answer }}" }

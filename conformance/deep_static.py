@@ -662,7 +662,7 @@ def schema_content(text: str) -> tuple:
         if refused:
             return None, f"neither JSON nor YAML the profile admits ({refused[0].get('code')})"
         try:
-            value = yaml.safe_load(text)
+            value = yaml_profile_core.load_bool12(text)  # 1.2 core booleans
         except yaml.YAMLError:
             return None, "neither JSON nor YAML"
     if not isinstance(value, dict):
@@ -1016,11 +1016,16 @@ def _taint_globbed(value: str, globs) -> bool:
     `**` turned an inert bound all-admitting (refuter counterexample
     CX1: `../../etc/passwd` under `./**` read VALID). An absolute path and
     a relative bound are different trees: `**` never consumes the root
-    (`/outside/note` under `./**` is outside)."""
+    (`/outside/note` under `./**` is outside). A path in a `.nika/state`
+    folder is reached only by a grant that spells one (10 §The state folder ·
+    a wide glob never reaches into one · AUTH-013 judges the grant itself)."""
     value = _taint_canonical_path(value)
     vsegs = _path_segments(value)
+    reserved = _state_index(vsegs) is not None
     for g in globs or []:
         if not isinstance(g, str) or EXPR_BODY.search(g):
+            continue
+        if reserved and not names_state_folder(g):
             continue
         ng = _taint_canonical_path(g)
         if value.startswith("/") != ng.startswith("/"):
@@ -1620,6 +1625,7 @@ def _parse_skill_md(text: str) -> str | None:
     reason. 02-verbs §Agent Skills: YAML frontmatter (`---` fences)
     carrying a non-empty name and description. Extra keys are tolerated."""
     import yaml
+    from yaml_profile_core import load_bool12  # 1.2 core booleans (`name: on` is a name)
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return "no/unterminated/non-mapping frontmatter"
@@ -1631,7 +1637,7 @@ def _parse_skill_md(text: str) -> str | None:
     if close is None:
         return "no/unterminated/non-mapping frontmatter"
     try:
-        data = yaml.safe_load("\n".join(lines[1:close]))
+        data = load_bool12("\n".join(lines[1:close]))
     except yaml.YAMLError:
         return "no/unterminated/non-mapping frontmatter"
     if not isinstance(data, dict):
@@ -1747,6 +1753,235 @@ def lift_that_lifts_nothing_errors(doc: dict, tasks: list) -> list[dict]:
                                    "(LAW-AUTH-0332 · 10 §the authored doors rule 6) · "
                                    "drop the entry, or point it at a law this task "
                                    "actually trips"})
+    return errs
+
+
+# ── STATE FOLDER · 10 §The state folder (NIKA-AUTH-013) ─────────────────
+# A `.nika/state` folder is reserved at any depth. Only a literal fs entry
+# naming the workflow's own folder, `./.nika/state/<name>/` or
+# `.nika/state/<name>/` or a path or glob under it, each with or without a
+# last `/`, matched byte for byte, reaches one; a wide glob never does
+# (`_taint_globbed` leaves every reserved path out of a grant that spells no
+# state folder). Case folding decides only what is reserved (`str.casefold`:
+# `.NIKA/State` and `.nika/ſtate` are state folders, never the own entry). A
+# workflow that names its own folder must be closed, and only then is its
+# own folder no private read (trifecta_core); it is never called as a child
+# workflow (composition_core). Judged at run, never here: file identity and
+# links, the digest record of closed writes, a resumed run, the seat an
+# `infer:` uses.
+_STATE_ROOT = [".nika", "state"]
+_CLOSED_TOOLS = frozenset({
+    "nika:fetch", "nika:read", "nika:write", "nika:edit", "nika:jq",
+    "nika:json_diff", "nika:json_merge_patch", "nika:date",
+    "nika:uuid", "nika:assert", "nika:wait", "nika:notify", "nika:log",
+    "nika:emit"})
+_SECRET_READ = re.compile(r"(?<![.\w])secrets\.")
+_ERROR_BEYOND_CODE = re.compile(
+    r"(?<![.\w])tasks\.[a-z][a-z0-9_]*\.error\b"
+    r"(?!\s*(?:\.\s*code\b|\[\s*(?:'code'|\"code\")\s*\]))")
+
+
+def _state_index(segments: list) -> int | None:
+    """Where `.nika` then `state` start among path segments, compared under
+    full Unicode case folding, or None."""
+    folded = [s.casefold() for s in segments]
+    return next((i for i in range(len(folded) - 1)
+                 if folded[i:i + 2] == _STATE_ROOT), None)
+
+
+def names_state_folder(entry: str) -> bool:
+    """A path or grant spells a `.nika/state` folder, as written or once its
+    `.` and `..` parts are resolved. A wildcard part spells no name."""
+    import posixpath
+    return (_state_index(entry.split("/")) is not None
+            or _state_index(posixpath.normpath(entry).split("/")) is not None)
+
+
+def own_state_entry(entry, name) -> bool:
+    """The one grant that reaches a state folder: `./.nika/state/<name>/` or
+    `.nika/state/<name>/`, or a path or glob under it, each with or without
+    a last `/`, matched byte for byte, with no other empty part, no `.` or
+    `..` part and no expression."""
+    if not (isinstance(entry, str) and isinstance(name, str) and name) or "${{" in entry:
+        return False
+    parts = (entry[2:] if entry.startswith("./") else entry).split("/")
+    if parts[-1] == "":
+        parts = parts[:-1]  # one last `/`, on the folder or a path under it
+    return (parts[:3] == [".nika", "state", name]
+            and not any(p in ("", ".", "..") for p in parts))
+
+
+def _fs_entries(permits: dict) -> list[tuple[str, str]]:
+    """Every string entry of `permits.fs.read` and `.write`, as (kind, entry)."""
+    fs = _as_dict(permits.get("fs"))
+    return [(kind, g) for kind in ("read", "write")
+            for g in (fs.get(kind) if isinstance(fs.get(kind), list) else [])
+            if isinstance(g, str)]
+
+
+def _names_own_state_folder(doc: dict) -> bool:
+    return any(own_state_entry(g, doc.get("nika"))
+               for _, g in _fs_entries(_as_dict(doc.get("permits"))))
+
+
+def _expr_bodies_of(value) -> list[str]:
+    return [b for _, s in _walk(value) for b in EXPR_BODY.findall(s)]
+
+
+def _reads_secret(t: dict) -> bool:
+    return any(_SECRET_READ.search(b) for b in _expr_bodies_of(t))
+
+
+def _after_keys(t: dict) -> set[str]:
+    after = t.get("after")
+    if isinstance(after, (dict, list)):
+        return {k for k in after if isinstance(k, str)}
+    return {after} if isinstance(after, str) else set()
+
+
+def _is_loopback_host(entry: str) -> bool:
+    """localhost (a `.localhost` name too), 127.0.0.0/8 or ::1."""
+    return (_is_exact_loopback_literal(entry)
+            or entry.strip().rstrip(".").lower().endswith(".localhost"))
+
+
+def _outside_own_folder(t: dict, name) -> bool:
+    """The task's `path` is not a literal path in its own state folder (a
+    templated path is judged outside it, fail-closed)."""
+    return not own_state_entry(_as_dict(t["invoke"].get("args")).get("path"), name)
+
+
+def _edits_outside_own_folder(t: dict, name) -> bool:
+    """A `nika:edit` reads the file it changes, so a closed workflow edits
+    only a path in its own state folder."""
+    return _task_tool(t) == "nika:edit" and _outside_own_folder(t, name)
+
+
+def _probes_existence_outside_own_folder(t: dict, name) -> bool:
+    """A `nika:write` whose `overwrite:` may be false tells by its refusal
+    whether a file exists, so a closed workflow writes so only in its own
+    state folder: an `overwrite:` set to anything but a literal YAML 1.2
+    `true` (the runner reads booleans as YAML 1.2 core, so `yes` and `on`
+    are strings) is judged false; an absent one is the default, true."""
+    if _task_tool(t) != "nika:write":
+        return False
+    args = _as_dict(t["invoke"].get("args"))
+    return ("overwrite" in args and args["overwrite"] is not True
+            and _outside_own_folder(t, name))
+
+
+def _task_closed_breaches(t: dict, name) -> list[str]:
+    """What one task does that a closed workflow never does."""
+    inv = _as_dict(t.get("invoke"))
+    tool = inv.get("tool")
+    out: list[str] = []
+    if "exec" in t:
+        out.append("is an `exec:` task")
+    elif "agent" in t:
+        out.append("is an `agent:` task")
+    elif "workflow" in inv:
+        out.append("calls a child workflow")
+    elif "invoke" in t and tool not in _CLOSED_TOOLS:
+        what = ("an `mcp:` tool" if isinstance(tool, str) and tool.startswith("mcp:")
+                else "`nika:prompt` (an answer is a person's value)"
+                if tool == "nika:prompt" else f"{tool!r}")
+        out.append(f"invokes {what}, outside the closed list")
+    if _edits_outside_own_folder(t, name):
+        out.append("edits a path outside its own state folder (an edit reads the file "
+                   "it changes)")
+    if _probes_existence_outside_own_folder(t, name):
+        out.append("writes outside its own state folder with an `overwrite:` set to "
+                   "anything but a literal `true` (its refusal tells whether a file exists)")
+    if "connection" in _as_dict(inv.get("args")):
+        out.append("uses a project connection")
+    if _vision_files(t) or _project_file_refs(t) or _as_dict(t.get("agent")).get("skills"):
+        out.append("reads a file into a prompt")
+    if tool != "nika:notify" and _reads_secret(t):
+        out.append("receives a secret (only a `nika:notify` leaf may)")
+    return out
+
+
+def _notify_leaf_breaches(tasks: list) -> list[str]:
+    """A `nika:notify` task that receives a secret is a leaf: no task reads
+    its output, status or error, waits on it or recovers from it."""
+    leaves = {tid for tid, t in tasks
+              if _task_tool(t) == "nika:notify" and _reads_secret(t)}
+    out: list[str] = []
+    for tid, t in tasks:
+        recover = _expr_bodies_of(_as_dict(t.get("on_error")).get("recover"))
+        for leaf in sorted(leaves - {tid}):
+            ref = re.compile(rf"(?<![.\w])tasks\.{leaf}\b")
+            if leaf in _after_keys(t):
+                how = "waits on"
+            elif any(ref.search(b) for b in recover):
+                how = "recovers from"
+            elif any(ref.search(b) for b in _expr_bodies_of(t)):
+                how = "reads"
+            else:
+                continue
+            out.append(f"task '{tid}' {how} the `nika:notify` leaf '{leaf}' "
+                       "that receives a secret")
+    return out
+
+
+def _closed_breaches(doc: dict) -> list[str]:
+    """Why a workflow is not closed (10 §The state folder) · [] when it is."""
+    permits = _as_dict(doc.get("permits"))
+    tasks = iter_tasks(doc)
+    why = [f"permits.fs.read entry {g!r} lies outside its state folder"
+           for kind, g in _fs_entries(permits)
+           if kind == "read" and not own_state_entry(g, doc.get("nika"))]
+    if "inputs" in doc:
+        why.append("it declares `inputs:`")
+    if permits.get("exec"):
+        why.append("it holds an `exec:` grant")
+    for tid, t in tasks:
+        why.extend(f"task '{tid}' {w}" for w in _task_closed_breaches(t, doc.get("nika")))
+    why.extend(_notify_leaf_breaches(tasks))
+    http = _as_dict(permits.get("net")).get("http")
+    why.extend(f"net.http entry {h!r} names a loopback host"
+               for h in (http if isinstance(http, list) else [])
+               if isinstance(h, str) and _is_loopback_host(h))
+    why.extend(f"{path} reads a task's error other than its `.error.code`"
+               for path, s in _walk(doc)
+               if any(_ERROR_BEYOND_CODE.search(b) for b in EXPR_BODY.findall(s)))
+    return why
+
+
+def state_folder_closed(doc) -> bool:
+    """The workflow names its own state folder and is closed: the one case
+    where that folder is no private read for NIKA-SEC-009 (trifecta_core)."""
+    return (isinstance(doc, dict) and _names_own_state_folder(doc)
+            and not _closed_breaches(doc))
+
+
+def _auth_013(detail: str) -> dict:
+    return {"code": "NIKA-AUTH-013", "namespace": "NIKA-AUTH",
+            "category": "security_error",
+            "detail": f"{detail} (10 §The state folder · NIKA-AUTH-013)"}
+
+
+def state_folder_errors(doc: dict) -> list[dict]:
+    """10 §The state folder · NIKA-AUTH-013 at check: a grant that reaches a
+    `.nika/state` folder other than by the literal entry naming the
+    workflow's own folder, and a workflow that names its folder while it is
+    not closed, one finding per reason."""
+    if not isinstance(doc, dict) or not isinstance(doc.get("permits"), dict):
+        return []
+    name = doc.get("nika")
+    errs = [_auth_013(f"permits.fs.{kind} entry {g!r} reaches a `.nika/state` "
+                      f"folder (a path whose parts match `.nika/state` under full "
+                      f"Unicode case folding) · only a literal entry naming this "
+                      f"workflow's own folder, `./.nika/state/{name}/` or "
+                      f"`.nika/state/{name}/` or a path or glob under it, each with "
+                      f"or without a last `/`, matched byte for byte with no other "
+                      f"empty part, no `.` or `..` part and no expression, reaches one")
+            for kind, g in _fs_entries(doc["permits"])
+            if names_state_folder(g) and not own_state_entry(g, name)]
+    if _names_own_state_folder(doc):
+        errs.extend(_auth_013(f"the workflow names its state folder "
+                              f"`./.nika/state/{name}/` and is not closed: {why}")
+                    for why in _closed_breaches(doc))
     return errs
 
 
@@ -2272,6 +2507,11 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
     # LIFT-THAT-LIFTS-NOTHING · LAW-AUTH-0332 · a trapdoor whose named
     # law would not have fired on this task (NIKA-AUTH-011)
     errs.extend(lift_that_lifts_nothing_errors(doc, tasks))
+
+    # STATE-FOLDER · 10 §The state folder · a grant reaching a `.nika/state`
+    # folder other than the literal own-folder entry, or a workflow naming
+    # its own folder while not closed (NIKA-AUTH-013)
+    errs.extend(state_folder_errors(doc))
 
     # PERMITS-FIT · the declared boundary must contain the body (01 §permits)
     permits = doc.get("permits")

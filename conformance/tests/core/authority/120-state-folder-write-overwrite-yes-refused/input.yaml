@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot writes ./out/x.txt with overwrite: yes, which YAML 1.2 reads as a
+# string, not the boolean true.
+nika: snapshot-probe-yes
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-probe-yes/**", "./out/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-probe-yes/last.json", content: "${{ with.body }}" }
+  mark:
+    after: { keep: success }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./out/x.txt", content: "kept", overwrite: yes }

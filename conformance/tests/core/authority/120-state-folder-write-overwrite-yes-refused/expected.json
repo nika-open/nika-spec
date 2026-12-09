@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 01-envelope.md §YAML profile · a workflow is YAML 1.2 core schema, where an unquoted yes is a string, not the boolean true (YAML 1.1 read it as true): an overwrite: set to anything but a literal true, outside the workflow's own state folder, is refused like 117."
+}

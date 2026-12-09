@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a { file: } prompt is a file read into a prompt, and this one also needs a read grant outside the state folder (./prompts/**), so the fixture breaks two rules and both reasons are refused. A lawful prompt file has no hidden part (02 §Project files), so it never lies in a state folder: 119 is the one read from the folder, refused by the path law too."
+}

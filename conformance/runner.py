@@ -72,6 +72,7 @@ from type_core import type_core_errors
 from interpolation_core import interpolation_errors
 from http_response_core import findings as http_response_findings
 from secret_outputs import secret_output_errors
+from yaml_profile_core import Bool12SafeLoader
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "reference"))
 from values_core import values_core_errors  # noqa: E402 · the E-split value-authority layer
@@ -1079,13 +1080,19 @@ def cross_ref_errors(doc: dict) -> list[dict]:
     return errs
 
 
-class _UniqueKeyLoader(yaml.SafeLoader):
-    """A SafeLoader that REFUSES duplicate mapping keys instead of silently
-    keeping the last one. `yaml.safe_load` drops the earlier value with no
+class _UniqueKeyLoader(Bool12SafeLoader):
+    """A SafeLoader that reads booleans as YAML 1.2 core does (01 §YAML
+    profile · yaml_profile_core.Bool12SafeLoader) and that REFUSES duplicate
+    mapping keys instead of silently keeping the last one. `yaml.safe_load` drops the earlier value with no
     signal — but which key wins is exactly what NIKA-PARSE-017 (05-errors ·
     "no silent last-wins") forbids leaving ambiguous, so the oracle must
     reject the document, not quietly resolve it (a false green otherwise:
     a shadowed `permits:` / `exec:` would sail through)."""
+
+
+class DuplicateKeyError(yaml.constructor.ConstructorError):
+    """A mapping key seen twice: NIKA-PARSE-017, and only that. Every other
+    load error (an invalid `!!bool`, an unknown tag) is NIKA-PARSE-001."""
 
 
 def _no_duplicate_keys(loader, node, deep=False):
@@ -1093,7 +1100,7 @@ def _no_duplicate_keys(loader, node, deep=False):
     for key_node, _ in node.value:
         key = loader.construct_object(key_node, deep=deep)
         if key in seen:
-            raise yaml.constructor.ConstructorError(
+            raise DuplicateKeyError(
                 "while constructing a mapping", node.start_mark,
                 f"duplicate mapping key {key!r}", key_node.start_mark)
         seen.add(key)
@@ -1112,13 +1119,15 @@ def validate_text(text: str, validator: Draft202012Validator,
     documents under test; canon.yaml (trusted) still loads via safe_load."""
     try:
         doc = yaml.load(text, Loader=_UniqueKeyLoader)
-    except yaml.constructor.ConstructorError as e:
+    except DuplicateKeyError as e:
         return {"valid": False, "errors": [{
             "code": "NIKA-PARSE-017", "namespace": "NIKA-PARSE",
             "category": "validation_error",
             "detail": f"{e.problem} — no silent last-wins (NIKA-PARSE-017)"}]}
     except yaml.YAMLError as e:
-        # A document that fails to SCAN is a rejection, never an oracle crash
+        # A document that fails to SCAN or to LOAD (a value its explicit tag
+        # cannot hold, such as `!!bool yes` under YAML 1.2 core booleans) is
+        # a rejection, never an oracle crash
         # (found by the broken-modeline fixtures · engine #323). When an early
         # line is a de-commented editor modeline, name the CAUSE — the raw
         # scanner error points at the first mapping line (the symptom) and

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# A model reads its prompt from a file in the workflow's own state folder.
+nika: prompt-in-folder
+model: mock/echo
+permits:
+  tools: ["nika:write"]
+  fs:
+    read: ["./.nika/state/prompt-in-folder/**"]
+    write: ["./.nika/state/prompt-in-folder/**"]
+tasks:
+  draft:
+    infer:
+      prompt: { file: "./.nika/state/prompt-in-folder/prompt.md" }
+      max_tokens: 200
+  keep:
+    with: { text: "${{ tasks.draft.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/prompt-in-folder/draft.txt", content: "${{ with.text }}" }

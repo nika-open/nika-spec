@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot writes a lock file in its own state folder with overwrite: false.
+nika: snapshot-probe-own
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-probe-own/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-probe-own/last.json", content: "${{ with.body }}" }
+  lock:
+    after: { keep: success }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-probe-own/lock.txt", content: "kept", overwrite: false }

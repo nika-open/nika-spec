@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
+import yaml_profile_core  # noqa: E402
 from yaml_profile_core import (  # noqa: E402
     DEPTH_CAP, DOCUMENT_CAP, SCALAR_CAP, TEACHING, judge_file, profile_errors)
 
@@ -158,6 +159,49 @@ law("valid/scalar-at-cap carries EXACTLY a 65 536-byte scalar",
     _max_scalar(FIXTURES / "valid" / "scalar-at-cap.nika") == SCALAR_CAP)
 law("invalid/document-over-cap is EXACTLY cap+1 bytes (the minimal illegal document)",
     (FIXTURES / "invalid" / "document-over-cap.nika").stat().st_size == DOCUMENT_CAP + 1)
+
+# ── booleans read as YAML 1.2 core does (01 §YAML profile) ──
+# PyYAML resolves by YAML 1.1, where yes/no/on/off are booleans; the runner
+# reads booleans with Bool12SafeLoader, where only the six core spellings
+# are, untagged or under an explicit !!bool tag. Only the booleans move.
+_LOAD = yaml_profile_core.load_bool12
+
+
+def _load_error(text: str) -> bool:
+    try:
+        _LOAD(text)
+    except yaml.YAMLError:
+        return True
+    return False
+
+
+law("1.2 booleans · true, True, TRUE are the boolean true",
+    all(_LOAD(f"k: {v}")["k"] is True for v in ("true", "True", "TRUE")))
+law("1.2 booleans · false, False, FALSE are the boolean false",
+    all(_LOAD(f"k: {v}")["k"] is False for v in ("false", "False", "FALSE")))
+law("1.2 booleans · yes, no, on, off in any case are strings, never booleans",
+    all(_LOAD(f"k: {v}")["k"] == v for v in ("yes", "Yes", "YES", "no", "No", "NO",
+                                              "on", "On", "ON", "off", "Off", "OFF")))
+law("1.2 booleans · a quoted \"true\" stays a string", _LOAD('k: "true"')["k"] == "true")
+law("1.2 booleans · !!bool admits the six core spellings and nothing else",
+    _LOAD("k: !!bool true")["k"] is True and _LOAD("k: !!bool FALSE")["k"] is False)
+law("1.2 booleans · !!bool yes, !!bool on, !!bool maybe cannot load",
+    all(_load_error(f"k: !!bool {v}") for v in ("yes", "on", "off", "no", "maybe")))
+law("only the booleans move · 1.1 ints, floats and nulls stay as PyYAML reads them",
+    _LOAD("a: 0b11\nb: 1_000\nc: ~")["a"] == 3 and _LOAD("b: 1_000")["b"] == 1000
+    and _LOAD("c: ~")["c"] is None)
+law("the 1.2 boolean loader leaves PyYAML's own safe_load alone",
+    yaml.safe_load("k: yes")["k"] is True and yaml.safe_load("k: !!bool yes")["k"] is True)
+_RUNNER = __import__("runner")
+law("the runner reads booleans as YAML 1.2 core does",
+    issubclass(_RUNNER._UniqueKeyLoader, yaml_profile_core.Bool12SafeLoader))
+_V, _C = _RUNNER.load_schema(), _RUNNER.load_canon()
+_TAGGED = _RUNNER.validate_text("nika: t\npermits: {}\ntasks: {}\nx: !!bool yes\n", _V, _C)
+law("validate_text · an invalid !!bool is NIKA-PARSE-001 (a load error), never PARSE-017",
+    [e.get("code") for e in _TAGGED["errors"]] == ["NIKA-PARSE-001"])
+law("validate_text · a duplicate key stays exactly NIKA-PARSE-017",
+    [e.get("code") for e in _RUNNER.validate_text("nika: t\nnika: u\n", _V, _C)["errors"]]
+    == ["NIKA-PARSE-017"])
 
 bad = [n for n, ok in CHECKS if not ok]
 print(f"yaml-profile-core selftest · {len(CHECKS) - len(bad)}/{len(CHECKS)} laws hold")

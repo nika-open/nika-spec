@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot keeps its page in another workflow's state folder.
+nika: snapshot-other
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/page-watch/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/page-watch/last.json", content: "${{ with.body }}" }

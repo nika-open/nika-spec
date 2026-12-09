@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The folder is spelled .nika/ſtate with a long s, which full case folding reads as s.
+nika: snapshot-long-s
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/ſtate/snapshot-long-s/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/ſtate/snapshot-long-s/last.json", content: "${{ with.body }}" }

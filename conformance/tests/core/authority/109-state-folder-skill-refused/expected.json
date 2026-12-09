@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a skill is a file read into a prompt, even one in the workflow's own state folder, so it breaks that rule; it also breaks the agent: rule, and cannot do otherwise: a skill exists only on an agent: task (02 §Agent Skills), so no fixture breaks the skill rule alone. Both reasons are refused (precondition, explicit: the skill file sits under this fixture's .nika/state/skill-watch/skills/summarize/)."
+}

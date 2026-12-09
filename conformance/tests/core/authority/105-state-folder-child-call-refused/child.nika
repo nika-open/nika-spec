@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The closed snapshot fixture 105 calls as a child: valid on its own, never a child.
+nika: watch-child
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/watch-child/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/watch-child/last.json", content: "${{ with.body }}" }

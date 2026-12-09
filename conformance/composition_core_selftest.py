@@ -140,6 +140,36 @@ with tempfile.TemporaryDirectory() as td:
     law("the same document beside a readable pure child → clean",
         codes(MISSING_CHILD, base) == set())
 
+# ── a workflow that names its state folder is never a child (AUTH-013) ──
+# 10 §The state folder: a parent never holds a grant to a child's state
+# folder, so the call is refused wherever the static call graph reaches one.
+_STATE_CHILD = ("nika: kept\npermits: { tools: [\"nika:write\"], "
+                "fs: { write: [\"./.nika/state/kept/**\"] } }\n"
+                "tasks: { keep: { invoke: { tool: \"nika:write\", args: "
+                "{ path: \"./.nika/state/kept/a.txt\", content: \"a\" } } } }\n")
+_WIDE = {"tools": ["nika:write"], "fs": {"write": ["./**"]}}
+with tempfile.TemporaryDirectory() as td:
+    base = Path(td)
+    (base / "kept.nika").write_text(_STATE_CHILD)
+    (base / "plain.nika").write_text(_STATE_CHILD.replace("./.nika/state/kept/", "./out/"))
+    (base / "relay.nika").write_text(
+        "nika: relay\npermits: { tools: [\"nika:write\"], fs: { write: [\"./**\"] } }\n"
+        "tasks: { go: { invoke: { workflow: \"./kept.nika\" } } }\n")
+    law("a child that names its state folder → exactly AUTH-013",
+        codes(call("./kept.nika", permits=_WIDE), base) == {"NIKA-AUTH-013"})
+    law("the same child writing ./out → clean",
+        codes(call("./plain.nika", permits=_WIDE), base) == set())
+    law("a grandchild that names its state folder → AUTH-013 at the root call",
+        codes(call("./relay.nika", permits=_WIDE), base) == {"NIKA-AUTH-013"})
+    law("without a reader the child is never judged",
+        codes(call("./kept.nika", permits=_WIDE), None) == set())
+    # The child is read as YAML 1.2 core reads booleans: `nika: on` names the
+    # workflow `on`, so its folder ./.nika/state/on/ is its own (1.1 read True).
+    (base / "on.nika").write_text(_STATE_CHILD.replace("nika: kept", "nika: on")
+                                  .replace("/state/kept/", "/state/on/"))
+    law("a child named `on` (a string in YAML 1.2) that names its folder → AUTH-013",
+        codes(call("./on.nika", permits=_WIDE), base) == {"NIKA-AUTH-013"})
+
 bad = [n for n, ok in CHECKS if not ok]
 print(f"composition-core selftest · {len(CHECKS) - len(bad)}/{len(CHECKS)} laws hold")
 for n in bad:

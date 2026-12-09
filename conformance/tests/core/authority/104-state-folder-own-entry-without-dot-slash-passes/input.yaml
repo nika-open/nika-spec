@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+# The own folder is spelled .nika/state/<name> without ./ and without its last /:
+# the other byte-for-byte form of the own entry.
+nika: cursor-bare
+const:
+  api: "https://api.example.com/v1/changes"
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:write"]
+  net: { http: ["api.example.com"] }
+  fs:
+    read: [".nika/state/cursor-bare"]
+    write: [".nika/state/cursor-bare/**"]
+tasks:
+  last:
+    on_error:
+      recover: "{}"
+    invoke:
+      tool: "nika:read"
+      args: { path: ".nika/state/cursor-bare/cursor.json" }
+  next:
+    with: { cursor: "${{ tasks.last.output }}" }
+    invoke:
+      tool: "nika:fetch"
+      args:
+        url: "${{ const.api }}"
+        method: POST
+        body: "${{ with.cursor }}"
+        mode: raw
+  keep:
+    with: { answer: "${{ tasks.next.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: ".nika/state/cursor-bare/cursor.json", content: "${{ with.answer }}" }

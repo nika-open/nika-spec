@@ -1,0 +1,14 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    },
+    {
+      "code": "NIKA-SEC-005",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · no net.http entry of a closed workflow names a host the exact-loopback declassification of 01 §permits clears (localhost, a 127.x.y.z literal, ::1), nor a *.localhost name: here a *.localhost name (088 covers a 127.x.y.z literal) · 05 NIKA-SEC-005: a *.localhost name stays floor-blocked, an inert dead grant."
+}

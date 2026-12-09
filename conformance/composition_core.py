@@ -19,6 +19,9 @@
 #   NIKA-COMP-004  the typed call does not compose (parent args ⋢ child
 #                  inputs · child outputs ⋢ parent returns · the one
 #                  type core, composed)
+#   NIKA-AUTH-013  a call whose static call graph reaches a workflow that
+#                  names its state folder (10 §The state folder · a parent
+#                  never holds a grant to a child's state folder)
 #
 # Cross-file laws (002/003/004) need the child; when no base_dir is
 # available (an example, no siblings) only the single-doc law (001)
@@ -32,6 +35,7 @@ import yaml
 
 from source_naming import KIND_PROGRAM, classify_path
 from type_core import assignable, parse_type
+from yaml_profile_core import load_bool12
 
 EXPR = re.compile(r"(?<!\\)\$\{\{")
 REGISTRY = re.compile(r"^registry:[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*@[^@\s]+$")
@@ -103,7 +107,9 @@ def _declared_grants(doc: dict) -> set[str]:
 
 
 def _load_child(base_dir, target: str):
-    """(child_doc, resolved_path) or (None, None) when unreadable."""
+    """(child_doc, resolved_path) or (None, None) when unreadable. The child
+    is read as the root is, its booleans as YAML 1.2 core does (`nika: on`
+    names the workflow `on`, never the boolean true)."""
     if base_dir is None:
         return None, None
     if classify_path(target) != KIND_PROGRAM:
@@ -112,7 +118,7 @@ def _load_child(base_dir, target: str):
     if not path.is_file():
         return None, None
     try:
-        return yaml.safe_load(path.read_text()), path
+        return load_bool12(path.read_text()), path
     except yaml.YAMLError:
         return None, None
 
@@ -265,6 +271,39 @@ def _acyclic(base_dir, start: str, doc: dict) -> list[dict]:
     return []
 
 
+def _call_graph(base_dir, start: str, doc: dict):
+    """(path, doc) of every workflow the static call graph reaches from the
+    child `start`, itself included · each file once · depth capped (a cycle
+    or a depth past the cap is COMP-003's, never judged here)."""
+    stack, seen = [((base_dir / start).resolve(), doc, 0)], set()
+    while stack:
+        path, d, depth = stack.pop()
+        if str(path) in seen or depth > MAX_DEPTH or not isinstance(d, dict):
+            continue
+        seen.add(str(path))
+        yield path, d
+        for _tid, t in _tasks(d):
+            tgt, _ = _workflow_target(t) if isinstance(t, dict) else (None, None)
+            if tgt is None or EXPR.search(tgt) or tgt.startswith("registry:"):
+                continue
+            child, cpath = _load_child(path.parent, tgt)
+            if cpath is not None:
+                stack.append((cpath, child, depth + 1))
+
+
+def _state_folder_calls(base_dir, target: str, child: dict, where: str) -> list[dict]:
+    """10 §The state folder · a workflow that names its state folder is never
+    called as a child workflow: the call is refused with NIKA-AUTH-013 when
+    its static call graph reaches one, the child itself or a descendant."""
+    from deep_static import _auth_013, _names_own_state_folder
+    return [_auth_013(f"{where} · the call reaches {path.name} (nika: {d.get('nika')!r}), "
+                      "a workflow that names its state folder, which is never called "
+                      "as a child workflow (a parent never holds a grant to a child's "
+                      "state folder)")
+            for path, d in _call_graph(base_dir, target, child)
+            if _names_own_state_folder(d)]
+
+
 def composition_errors(doc: dict, base_dir=None) -> list[dict]:
     """The static composition laws (spec 14)."""
     if not isinstance(doc, dict):
@@ -321,6 +360,8 @@ def composition_errors(doc: dict, base_dir=None) -> list[dict]:
         errs.extend(_acyclic(base_dir, target, child))
         # COMP-004 · typed call
         errs.extend(_typed_call(task, args, child, where))
+        # AUTH-013 · a workflow that names its state folder is never a child
+        errs.extend(_state_folder_calls(base_dir, target, child, where))
         # COMP-002 · effect containment (coarse · child needs ⊆ parent ∩
         # child-declared · NEP-0003 law 6: the parent's grants never flow
         # down implicitly — a child that touches the world declares it)

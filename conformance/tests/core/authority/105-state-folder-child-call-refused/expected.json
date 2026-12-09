@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 14-composition.md · a parent never holds a grant to a child's state folder (./** never reaches one), so a workflow that names its state folder is never called as a child workflow: the call is refused (precondition, explicit: ./child.nika beside this fixture is the closed snapshot `watch-child`, valid on its own)."
+}

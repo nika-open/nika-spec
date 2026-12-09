@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot calls a child workflow after keeping the page.
+nika: snapshot-child
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:uuid"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-child/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  child:
+    invoke:
+      workflow: "./child.nika"
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-child/last.json", content: "${{ with.body }}" }

@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+# The page watch reads through ./** and writes its state folder.
+nika: page-watch-wide-read
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+secrets:
+  hook:
+    source: env
+    key: WATCH_WEBHOOK_URL
+    egress:
+      - to: "nika:notify"
+        host_from_self: true
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:jq", "nika:json_diff", "nika:write", "nika:notify"]
+  net: { http: ["status.example.com", "hooks.example.com"] }
+  fs:
+    read: ["./**"]
+    write: ["./.nika/state/page-watch-wide-read/**"]
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  last:
+    on_error:
+      recover: "{}"
+    invoke:
+      tool: "nika:read"
+      args: { path: "./.nika/state/page-watch-wide-read/last.json" }
+  parsed:
+    with:
+      old: ${{ tasks.last.output }}
+      new: ${{ tasks.page.output }}
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: { old: "${{ with.old }}", new: "${{ with.new }}" }
+        expression: "{ old: (.old | fromjson), new: (.new | fromjson) }"
+  diff:
+    with:
+      old: ${{ tasks.parsed.output.old }}
+      new: ${{ tasks.parsed.output.new }}
+    invoke:
+      tool: "nika:json_diff"
+      args: { before: "${{ with.old }}", after: "${{ with.new }}" }
+  keep:
+    after: { diff: success }
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/page-watch-wide-read/last.json", content: "${{ with.body }}" }
+  ping:
+    with: { changes: "${{ tasks.diff.output }}" }
+    when: ${{ size(with.changes) > 0 }}
+    invoke:
+      tool: "nika:notify"
+      args:
+        channel: webhook
+        target: "${{ secrets.hook }}"
+        message: "The status page changed: ${{ with.changes }}"
+        severity: info

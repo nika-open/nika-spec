@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 01-envelope.md §YAML profile · the child file is read as YAML 1.2 core, where `nika: on` names the workflow `on` (YAML 1.1 read it as the boolean true), so the child names its state folder ./.nika/state/on/ and the call is refused like 105 (precondition, explicit: ./on.nika beside this fixture is that closed child, valid on its own)."
+}

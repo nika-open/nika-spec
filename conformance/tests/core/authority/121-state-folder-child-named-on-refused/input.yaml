@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# A parent with net and write grants calls a closed child whose name is `on`, a
+# string in YAML 1.2, and which names its own state folder.
+nika: parent-of-on
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./**"] }
+tasks:
+  watch:
+    invoke:
+      workflow: "./on.nika"

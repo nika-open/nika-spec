@@ -13,8 +13,10 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
+import deep_static  # noqa: E402
 import trifecta_core  # noqa: E402
 from trifecta_core import trifecta_errors  # noqa: E402
+from yaml_profile_core import load_bool12  # noqa: E402
 
 HERE = Path(__file__).parent
 CHECKS: list[tuple[str, bool]] = []
@@ -25,7 +27,9 @@ def law(name: str, holds: bool) -> None:
 
 
 def judge(text: str) -> list[dict]:
-    return trifecta_errors(yaml.safe_load(text))
+    """A document read as the runner reads it: its booleans as YAML 1.2
+    core does (its other implicit types stay PyYAML's)."""
+    return trifecta_errors(load_bool12(text))
 
 
 TRIFECTA = """
@@ -588,6 +592,138 @@ law("a `source: file` entry with no egress in the whitelist holds no three legs"
     judge(VISION_LEGS.replace('      tools: ["nika:fetch"]\n', '      tools: ["nika:read"]\n')
           .replace("tasks:\n", "tasks:\n  page:\n    invoke:\n      tool: \"nika:fetch\"\n"
                    "      args: { url: \"https://example.com/a\" }\n", 1)) == [])
+
+# ── a closed workflow's own state folder is no private read ──
+# 10 §The state folder: in a closed workflow only, a read of its own folder
+# `./.nika/state/<name>/` is not leg ①; everywhere else the law reads as if
+# that section were absent. The watch below is closed: read the cursor it
+# kept, post it, write the answer back, which is the realized flow.
+STATE_WATCH = """
+nika: cursor-watch
+const:
+  api: "https://api.example.com/v1/changes"
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:write"]
+  net: { http: ["api.example.com"] }
+  fs:
+    read: ["./.nika/state/cursor-watch/**"]
+    write: ["./.nika/state/cursor-watch/**"]
+tasks:
+  last:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./.nika/state/cursor-watch/cursor.json" }
+  next:
+    with: { cursor: "${{ tasks.last.output }}" }
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.api }}", method: POST, body: "${{ with.cursor }}" }
+  keep:
+    with: { answer: "${{ tasks.next.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/cursor-watch/cursor.json", content: "${{ with.answer }}" }
+"""
+_WATCH_INPUTS = STATE_WATCH.replace(
+    "const:\n", "inputs:\n  since: { type: string, default: \"0\" }\nconst:\n", 1)
+law("a closed workflow whose only read is its own state folder → clean",
+    judge(STATE_WATCH) == [])
+law("its leg ① grants are empty: the state-folder entry is excepted",
+    trifecta_core.private_read_grants(yaml.safe_load(STATE_WATCH),
+                                      ["./.nika/state/cursor-watch/**"]) == [])
+v = judge(_WATCH_INPUTS)
+law("not closed (an inputs: block) → its own state folder is a private read again",
+    len(v) == 1 and v[0]["task"] == "keep" and v[0]["source"] == "next")
+law("an ordinary read beside the folder → not closed, refused",
+    len(judge(STATE_WATCH.replace('read: ["./.nika/state/cursor-watch/**"]',
+                                  'read: ["./.nika/state/cursor-watch/**", "./notes/**"]'))) == 1)
+law("another workflow's state folder is never excepted",
+    len(judge(STATE_WATCH.replace("nika: cursor-watch", "nika: other-watch"))) == 1)
+law("the folder spelled .NIKA/State is no own entry: the read counts",
+    len(judge(STATE_WATCH.replace('read: ["./.nika/state/', 'read: ["./.NIKA/State/'))) == 1)
+law("a secret received by a fetch → not closed, refused",
+    len(judge(STATE_WATCH.replace(
+        "method: POST,", 'method: POST, headers: { x-key: "${{ secrets.k }}" },'))) == 1)
+_EDIT = ("  note:\n    after: { keep: success }\n    invoke:\n      tool: \"nika:edit\"\n"
+         "      args: { path: \"PATH\", find: \"a\", replace: \"b\" }\n")
+_WATCH_EDITS = STATE_WATCH.replace('"nika:write"]', '"nika:write", "nika:edit"]', 1).replace(
+    'write: ["./.nika/state/cursor-watch/**"]',
+    'write: ["./.nika/state/cursor-watch/**", "./notes.md"]', 1)
+law("a nika:edit in its own state folder keeps it closed → clean",
+    judge(_WATCH_EDITS + _EDIT.replace("PATH", "./.nika/state/cursor-watch/cursor.json")) == [])
+law("a nika:edit outside its state folder (an edit reads) → not closed, refused",
+    len(judge(_WATCH_EDITS + _EDIT.replace("PATH", "./notes.md"))) == 1)
+law("a templated nika:edit path is judged outside, fail-closed → refused",
+    len(judge(_WATCH_EDITS + _EDIT.replace("PATH", "${{ const.api }}"))) == 1)
+_KEEP = ("  probe:\n    after: { keep: success }\n    invoke:\n      tool: \"nika:write\"\n"
+         "      args: { path: \"PATH\", content: \"x\", overwrite: OVER }\n")
+_WATCH_OUT = STATE_WATCH.replace(
+    'write: ["./.nika/state/cursor-watch/**"]',
+    'write: ["./.nika/state/cursor-watch/**", "./out/**"]', 1)
+
+
+def _probe(path: str, over: str) -> list[dict]:
+    return judge(_WATCH_OUT + _KEEP.replace("PATH", path).replace("OVER", over))
+
+
+law("overwrite: false in its own state folder keeps it closed → clean",
+    _probe("./.nika/state/cursor-watch/lock.txt", "false") == [])
+law("overwrite: false outside it (its refusal tells a file exists) → refused",
+    len(_probe("./out/x.txt", "false")) == 1)
+law("overwrite: absent (the default, true) may reach ./out → clean",
+    judge(_WATCH_OUT + _KEEP.replace("PATH", "./out/x.txt")
+          .replace(", overwrite: OVER", "")) == [])
+law("overwrite: true, a YAML 1.2 boolean, may reach ./out → clean",
+    _probe("./out/x.txt", "true") == [] == _probe("./out/x.txt", "True"))
+law("overwrite: false outside its folder → refused",
+    len(_probe("./out/x.txt", "false")) == 1)
+law('overwrite: "true", a string, is not the literal true → refused',
+    len(_probe("./out/x.txt", '"true"')) == 1)
+law("overwrite: yes, a string in YAML 1.2 → refused",
+    len(_probe("./out/x.txt", "yes")) == 1)
+law("overwrite: on, a string in YAML 1.2 → refused",
+    len(_probe("./out/x.txt", "on")) == 1)
+law("an overwrite: that is not the literal true is judged false → refused",
+    len(_probe("./out/x.txt", '"${{ const.api }}"')) == 1)
+law("the own entry without ./ nor its last / → closed, clean",
+    judge(STATE_WATCH.replace('["./.nika/state/cursor-watch/**"]',
+                              '[".nika/state/cursor-watch"]')) == [])
+
+# The own entry, byte for byte; case folding decides only what is reserved.
+_OWN = deep_static.own_state_entry
+law("own entry · ./ and bare forms, with or without the last /",
+    all(_OWN(e, "w") for e in ("./.nika/state/w/", "./.nika/state/w",
+                               ".nika/state/w/", ".nika/state/w")))
+law("own entry · a path or a glob under the folder, with or without a last /",
+    all(_OWN(e, "w") for e in ("./.nika/state/w/a.json", ".nika/state/w/**",
+                               "./.nika/state/w/sub/", ".nika/state/w/sub")))
+law("own entry · never another spelling, part or folder",
+    not any(_OWN(e, "w") for e in (
+        "././.nika/state/w/", "./.nika/state/w//a", "./.nika/state/w/./a",
+        "./.nika/state/w//", "./.nika/state/w/sub//",
+        "./.nika/state/w/../w/", ".NIKA/State/w/", ".nika/ſtate/w/",
+        "./.nika/state/W/", "./sub/.nika/state/w/", "/abs/.nika/state/w/",
+        "./.nika/state/${{ const.n }}/", "./.nika/state/w-2/", "./.nika/state/")))
+law("reserved · a path whose parts fold to .nika/state, any depth",
+    all(deep_static.names_state_folder(e) for e in (
+        ".NIKA/State/w/", ".nika/ſtate/w", "./sub/.nika/state/x/**", "./.nika/x/../state/y")))
+law("reserved · a wide glob or a near name spells no state folder",
+    not any(deep_static.names_state_folder(e) for e in (
+        "./**", ".nika/**", "./.nika/*/w/**", "./.nika/stateful/w/")))
+
+# Each guard is load-bearing: neuter the closed reading and exactly its side flips.
+_closed = deep_static.state_folder_closed
+try:
+    deep_static.state_folder_closed = lambda doc: False
+    law("neutered · closed never holds · the closed watch is refused again",
+        len(judge(STATE_WATCH)) == 1)
+    deep_static.state_folder_closed = lambda doc: True
+    law("neutered · closed always holds · the inputs twin loses its finding",
+        judge(_WATCH_INPUTS) == [])
+finally:
+    deep_static.state_folder_closed = _closed
+law("the guard restored · both verdicts are back",
+    judge(STATE_WATCH) == [] and len(judge(_WATCH_INPUTS)) == 1)
 
 # ── the COMPLETENESS ratchet (the structural half of the same repair) ──
 # Every builtin the registry classifies `external` must be explicitly

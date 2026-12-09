@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a closed workflow writes with overwrite: false only in its own state folder: the write's refusal tells whether a file exists, and ./out/x.txt lies outside it, though permits.fs.write grants it."
+}

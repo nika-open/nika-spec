@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a file read into a prompt is a `source: file` entry of vision:, a skill or a { file: } prompt; a `source: url` entry reads no file, so the workflow stays closed."
+}

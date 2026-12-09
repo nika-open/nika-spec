@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# When the fetch fails, a task logs the error's message.
+nika: snapshot-error-message
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:log"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-error-message/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-error-message/last.json", content: "${{ with.body }}" }
+  why:
+    after: { page: failure }
+    with: { why: "${{ tasks.page.error.message }}" }
+    invoke:
+      tool: "nika:log"
+      args: { message: "fetch failed: ${{ with.why }}" }

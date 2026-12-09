@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: Apache-2.0
+# A task recovers from its own failure with the status of the webhook ping.
+nika: snapshot-leaf-recover
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+secrets:
+  hook:
+    source: env
+    key: WATCH_WEBHOOK_URL
+    egress:
+      - to: "nika:notify"
+        host_from_self: true
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:notify", "nika:log"]
+  net: { http: ["status.example.com", "hooks.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-leaf-recover/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-leaf-recover/last.json", content: "${{ with.body }}" }
+  ping:
+    after: { keep: success }
+    invoke:
+      tool: "nika:notify"
+      args:
+        channel: webhook
+        target: "${{ secrets.hook }}"
+        message: "Snapshot kept"
+        severity: info
+  trace:
+    on_error:
+      recover: "${{ tasks.ping.status }}"
+    invoke:
+      tool: "nika:log"
+      args: { message: "snapshot done" }

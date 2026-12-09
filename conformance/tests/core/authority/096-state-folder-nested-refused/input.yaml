@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot keeps its page in a .nika/state folder below ./sub.
+nika: snapshot-nested
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./sub/.nika/state/snapshot-nested/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./sub/.nika/state/snapshot-nested/last.json", content: "${{ with.body }}" }

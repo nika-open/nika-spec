@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot edits the file it keeps in its own state folder, after writing it.
+nika: snapshot-edit-own
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:edit"]
+  net: { http: ["status.example.com"] }
+  fs:
+    read: ["./.nika/state/snapshot-edit-own/**"]
+    write: ["./.nika/state/snapshot-edit-own/**"]
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-edit-own/last.json", content: "${{ with.body }}" }
+  mark:
+    after: { keep: success }
+    invoke:
+      tool: "nika:edit"
+      args: { path: "./.nika/state/snapshot-edit-own/last.json", find: "\"seen\": false", replace: "\"seen\": true" }

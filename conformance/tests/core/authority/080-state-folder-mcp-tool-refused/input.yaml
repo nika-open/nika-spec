@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot also asks an MCP search tool about the page.
+nika: snapshot-mcp
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write", "mcp:search/query"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-mcp/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  ask:
+    invoke:
+      tool: "mcp:search/query"
+      args: { q: "status page" }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-mcp/last.json", content: "${{ with.body }}" }

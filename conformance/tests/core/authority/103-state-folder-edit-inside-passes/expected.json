@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · the clean twin of 102: a nika:edit on a literal path in the workflow's own state folder keeps it closed, and its own state-folder read is no private read (05 NIKA-SEC-009)."
+}

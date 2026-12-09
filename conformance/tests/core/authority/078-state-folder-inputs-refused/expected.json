@@ -1,0 +1,14 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    },
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 05 NIKA-SEC-009 · a closed workflow declares no inputs:, so a value it watches is a const:. Not closed, it names its folder (NIKA-AUTH-013), and its own state-folder read counts again as the private-read leg: the fetched page reaches `keep` and `ping` ungated (NIKA-SEC-009 on both)."
+}

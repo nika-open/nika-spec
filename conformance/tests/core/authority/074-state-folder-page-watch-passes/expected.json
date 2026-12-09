@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 05 NIKA-SEC-009 · the closed page watch: every fs.read entry names its own state folder, no inputs:, no connection, exec:, mcp:, agent: or child call, no file read into a prompt, only nika:fetch · nika:read · nika:jq · nika:json_diff · nika:write · nika:notify, the webhook secret received by the `ping` leaf alone, no loopback host and no error read. Read as if the section were absent, the fetched page reaching `keep` and `ping` ungated is NIKA-SEC-009 on both; in a closed workflow its own state-folder read is not the private-read leg."
+}

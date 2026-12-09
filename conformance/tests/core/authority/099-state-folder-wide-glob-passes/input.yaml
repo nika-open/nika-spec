@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# A ./** write grant is not refused: it leaves every state folder out.
+nika: snapshot-wide-glob
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./out/last.json", content: "${{ with.body }}" }

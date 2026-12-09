@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot also edits ./notes.md, a file outside its state folder it may write.
+nika: snapshot-edit-notes
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:edit"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-edit-notes/**", "./notes.md"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-edit-notes/last.json", content: "${{ with.body }}" }
+  note:
+    after: { keep: success }
+    invoke:
+      tool: "nika:edit"
+      args: { path: "./notes.md", find: "status: unknown", replace: "status: kept" }

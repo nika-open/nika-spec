@@ -1,0 +1,14 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    },
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 05 NIKA-SEC-009 · the control that is not closed: a permits.fs.read entry outside the state folder (./notes/**) breaks the first condition, so naming the folder is NIKA-AUTH-013, and the exception does not apply: the fetched page reaches `keep` and `ping` ungated with fs.read non-empty, NIKA-SEC-009 on both."
+}

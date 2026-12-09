@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · the clean twin of 117: a nika:write with overwrite: false on a path in the workflow's own state folder keeps it closed."
+}
