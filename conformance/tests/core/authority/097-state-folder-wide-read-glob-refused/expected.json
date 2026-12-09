@@ -1,0 +1,14 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    },
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 05 NIKA-SEC-009 · ./** is not refused for reaching the folder (a wide glob never reaches into one, so it does not cover last.json either, which the run refuses as NIKA-SEC-004). It is refused because the workflow names its state folder in fs.write and ./** is a read entry outside that folder, so it is not closed (NIKA-AUTH-013), and ./** is a private read: NIKA-SEC-009 on `keep` and `ping`."
+}

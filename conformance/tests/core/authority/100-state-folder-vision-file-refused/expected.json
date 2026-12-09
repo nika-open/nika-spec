@@ -1,0 +1,14 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    },
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 05 NIKA-SEC-009 · a closed workflow reads no file into a prompt (a vision: entry, a skill, a { file: } prompt), even one in its own state folder. Not closed, it names its folder (NIKA-AUTH-013) and its state-folder read grant is a private read again: the fetched page reaches `keep` ungated (NIKA-SEC-009)."
+}

@@ -2077,7 +2077,8 @@ diagnostics:
     namespace: SEC
     plane: check
     condition: 'lethal trifecta complete — the declared boundary grants private
-      read (fs.read non-empty · a nika:fetch through a project connection that
+      read (fs.read non-empty, a closed workflow''s entries for its own state
+      folder excepted (10 §The state folder) · a nika:fetch through a project connection that
       does not declare reads_private: false · a call to a remote MCP server bound to such a
       connection, for a tool whose approval declares no role · a call to an mcp: tool whose
       approval declares a role that reads private data) + untrusted ingress (a nika:fetch builtin invoked
@@ -2598,6 +2599,22 @@ diagnostics:
     span_required: true
     teaching: 'add the base host itself to permits.net.http · the workflow names where its key goes · in a child workflow, call the connection from the root and pass the child the result · no write grant reaches the engine''s own folder: grant a narrower folder'
     notes: 'project connections (engine ADR-157, accepted) · category: security_error · transient: false (a refusal, never retried)'
+  - id: NIKA-AUTH-013
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: AUTH
+    plane: check
+    condition: 'the state folder law — a grant that reaches a .nika/state folder at any depth other than by a literal permits.fs.read or permits.fs.write entry naming the workflow''s own folder ./.nika/state/<name>/ (a wide glob never reaches it · names compared in any letter case under full Unicode case folding · at run by file identity, a link included · a parent''s grant to a child''s state folder), or a workflow whose permits: names its state folder and that is not closed: a permits.fs.read entry outside that folder · an inputs: block · a project connection · an exec: grant · an mcp: tool · an agent: task · a child workflow · a file read into a prompt · a task invoking anything but the closed list of built-ins or an infer: through an API or a seat established to load no instructions of the operator''s own · a nika:prompt · a secret received by anything but a nika:notify leaf, or a task that reads, waits on or recovers from such a leaf · a loopback net.http entry · an expression reading a task''s error other than its .error.code · or, at run, a read of a state folder whose bytes the engine''s record of closed runs'' writes does not hold, or a write into a state folder by a resumed run'
+    outcome_class: failure
+    cause: security_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/security_error.schema.json
+    span_required: true
+    teaching: 'only a closed workflow keeps state between runs, in its own folder ./.nika/state/<name>/ named by a literal fs entry · drop the grant that reaches another state folder, or drop what keeps the workflow from being closed (a read outside the folder, inputs:, a connection, exec:, mcp:, agent:, a child call, a prompt file, a built-in outside the list, a secret anywhere but a nika:notify leaf, a loopback host, an error read past .error.code)'
+    notes: '10 §The state folder (2026-12-09) · category: security_error · transient: false (a refusal, never retried) · the reference oracle emits the check half (deep_static.state_folder_errors · a wide glob leaves the reserved folders out in deep_static._taint_globbed · the NIKA-SEC-009 private-read exception rides trifecta_core.private_read_grants · fixtures conformance/tests/core/authority/074-101) · the run half (file identity and links, the digest record of closed writes, a resumed run, the seat an infer: uses) is declared unqualified in the coverage matrix · the engine emission is owed.'
   - id: NIKA-VALUES-001
     status: reserved
     owner: spec

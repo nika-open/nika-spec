@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0
+# A model looks at a screenshot the workflow keeps in its own state folder.
+nika: snapshot-vision
+model: mock/echo
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs:
+    read: ["./.nika/state/snapshot-vision/**"]
+    write: ["./.nika/state/snapshot-vision/**"]
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  look:
+    infer:
+      prompt: "What changed on this page?"
+      max_tokens: 200
+      vision:
+        - { source: file, path: "./.nika/state/snapshot-vision/shot.png" }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-vision/last.json", content: "${{ with.body }}" }

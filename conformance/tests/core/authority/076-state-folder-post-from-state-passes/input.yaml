@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+# A closed workflow posts the cursor it kept to an API with no secret and keeps
+# the answer as its next cursor: the trifecta shape whose only private read is
+# its own state folder.
+nika: cursor-post
+const:
+  api: "https://api.example.com/v1/changes"
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:write"]
+  net: { http: ["api.example.com"] }
+  fs:
+    read: ["./.nika/state/cursor-post/"]
+    write: ["./.nika/state/cursor-post/cursor.json"]
+tasks:
+  last:
+    on_error:
+      recover: "{}"
+    invoke:
+      tool: "nika:read"
+      args: { path: "./.nika/state/cursor-post/cursor.json" }
+  next:
+    with: { cursor: "${{ tasks.last.output }}" }
+    invoke:
+      tool: "nika:fetch"
+      args:
+        url: "${{ const.api }}"
+        method: POST
+        headers: { content-type: "application/json" }
+        body: "${{ with.cursor }}"
+        mode: raw
+  keep:
+    with: { answer: "${{ tasks.next.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/cursor-post/cursor.json", content: "${{ with.answer }}" }

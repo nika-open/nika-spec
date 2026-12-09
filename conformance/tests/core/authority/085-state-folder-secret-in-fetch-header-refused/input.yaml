@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot sends an API key in the fetch's headers; the secret's egress names that fetch.
+nika: snapshot-header-secret
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+secrets:
+  key:
+    source: env
+    key: STATUS_API_KEY
+    egress:
+      - to: "nika:fetch"
+        host: "status.example.com"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-header-secret/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args:
+        url: "${{ const.page }}"
+        headers: { x-api-key: "${{ secrets.key }}" }
+        mode: raw
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-header-secret/last.json", content: "${{ with.body }}" }

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# The pure-compute child the snapshot of fixture 082 calls.
+nika: snapshot-child-callee
+permits:
+  tools: ["nika:uuid"]
+tasks:
+  stamp:
+    invoke:
+      tool: "nika:uuid"

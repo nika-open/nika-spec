@@ -16,6 +16,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · a closed workflow keeps its own state between runs (2026-12-09)
+
+- [10 §The state folder](./spec/10-authority.md#the-state-folder-normative) is
+  new. A workflow may keep what it fetched for its next run in
+  `.nika/state/<name>/`, its `nika:` name. Only a closed workflow names that
+  folder: its only read grants are its own state folder, it declares no
+  `inputs:`, uses no connection, `exec:`, `mcp:` tool, `agent:` task, child
+  workflow or file read into a prompt, invokes only a closed list of
+  built-ins and `infer:`, lets a secret reach only a `nika:notify` leaf, names
+  no loopback host and reads no task error but its `.error.code`. In such a
+  workflow a read of its own state folder is not a private read for
+  `NIKA-SEC-009`.
+- A `.nika/state` folder is reserved at any depth. A wide glob never reaches
+  it, names are compared under full Unicode case folding and, at run, by file
+  identity. Program confinement and the folder a stdio MCP server gets leave
+  it out.
+- At run, the engine keeps the digest of every file a closed run wrote there
+  and refuses to read bytes it does not hold. A resumed run never writes a
+  state folder.
+- [05](./spec/05-errors.md) adds `NIKA-AUTH-013`, and the private-read leg of
+  `NIKA-SEC-009` excepts a closed workflow's own state folder.
+  [01](./spec/01-envelope.md) says the folder is reserved.
+
 ### Fixed · the trifecta oracle reads a tools grant by the ids it can match (2026-12-07)
 
 - The reference oracle of `NIKA-SEC-009` reads a `permits.tools` grant as

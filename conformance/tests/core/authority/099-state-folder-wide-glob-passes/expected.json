@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a wide glob never reaches into a state folder, so it is not a grant that reaches one: a workflow that writes outside the reserved folders under ./** stays valid."
+}

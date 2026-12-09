@@ -1,0 +1,18 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    },
+    {
+      "code": "NIKA-AUTH-007",
+      "category": "security_error"
+    },
+    {
+      "code": "NIKA-SEC-004",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 05 NIKA-AUTH-007 · 05 NIKA-SEC-004 · the entry that reaches a state folder holds no expression; an interpolated permit bound is NIKA-AUTH-007 on its own, and, matching nothing, it leaves the write outside permits.fs.write (NIKA-SEC-004)."
+}

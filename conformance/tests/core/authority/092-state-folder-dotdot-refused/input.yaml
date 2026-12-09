@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The folder entry climbs out and back in: it lands on its own folder through a `..` part.
+nika: snapshot-dotdot
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-dotdot/../snapshot-dotdot/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-dotdot/last.json", content: "${{ with.body }}" }

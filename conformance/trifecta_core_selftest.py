@@ -13,6 +13,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
+import deep_static  # noqa: E402
 import trifecta_core  # noqa: E402
 from trifecta_core import trifecta_errors  # noqa: E402
 
@@ -588,6 +589,72 @@ law("a `source: file` entry with no egress in the whitelist holds no three legs"
     judge(VISION_LEGS.replace('      tools: ["nika:fetch"]\n', '      tools: ["nika:read"]\n')
           .replace("tasks:\n", "tasks:\n  page:\n    invoke:\n      tool: \"nika:fetch\"\n"
                    "      args: { url: \"https://example.com/a\" }\n", 1)) == [])
+
+# ── a closed workflow's own state folder is no private read ──
+# 10 §The state folder: in a closed workflow only, a read of its own folder
+# `./.nika/state/<name>/` is not leg ①; everywhere else the law reads as if
+# that section were absent. The watch below is closed: read the cursor it
+# kept, post it, write the answer back, which is the realized flow.
+STATE_WATCH = """
+nika: cursor-watch
+const:
+  api: "https://api.example.com/v1/changes"
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:write"]
+  net: { http: ["api.example.com"] }
+  fs:
+    read: ["./.nika/state/cursor-watch/**"]
+    write: ["./.nika/state/cursor-watch/**"]
+tasks:
+  last:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./.nika/state/cursor-watch/cursor.json" }
+  next:
+    with: { cursor: "${{ tasks.last.output }}" }
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.api }}", method: POST, body: "${{ with.cursor }}" }
+  keep:
+    with: { answer: "${{ tasks.next.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/cursor-watch/cursor.json", content: "${{ with.answer }}" }
+"""
+_WATCH_INPUTS = STATE_WATCH.replace(
+    "const:\n", "inputs:\n  since: { type: string, default: \"0\" }\nconst:\n", 1)
+law("a closed workflow whose only read is its own state folder → clean",
+    judge(STATE_WATCH) == [])
+law("its leg ① grants are empty: the state-folder entry is excepted",
+    trifecta_core.private_read_grants(yaml.safe_load(STATE_WATCH),
+                                      ["./.nika/state/cursor-watch/**"]) == [])
+v = judge(_WATCH_INPUTS)
+law("not closed (an inputs: block) → its own state folder is a private read again",
+    len(v) == 1 and v[0]["task"] == "keep" and v[0]["source"] == "next")
+law("an ordinary read beside the folder → not closed, refused",
+    len(judge(STATE_WATCH.replace('read: ["./.nika/state/cursor-watch/**"]',
+                                  'read: ["./.nika/state/cursor-watch/**", "./notes/**"]'))) == 1)
+law("another workflow's state folder is never excepted",
+    len(judge(STATE_WATCH.replace("nika: cursor-watch", "nika: other-watch"))) == 1)
+law("the folder spelled .NIKA/State is no own entry: the read counts",
+    len(judge(STATE_WATCH.replace('read: ["./.nika/state/', 'read: ["./.NIKA/State/'))) == 1)
+law("a secret received by a fetch → not closed, refused",
+    len(judge(STATE_WATCH.replace(
+        "method: POST,", 'method: POST, headers: { x-key: "${{ secrets.k }}" },'))) == 1)
+
+# Each guard is load-bearing: neuter the closed reading and exactly its side flips.
+_closed = deep_static.state_folder_closed
+try:
+    deep_static.state_folder_closed = lambda doc: False
+    law("neutered · closed never holds · the closed watch is refused again",
+        len(judge(STATE_WATCH)) == 1)
+    deep_static.state_folder_closed = lambda doc: True
+    law("neutered · closed always holds · the inputs twin loses its finding",
+        judge(_WATCH_INPUTS) == [])
+finally:
+    deep_static.state_folder_closed = _closed
+law("the guard restored · both verdicts are back",
+    judge(STATE_WATCH) == [] and len(judge(_WATCH_INPUTS)) == 1)
 
 # ── the COMPLETENESS ratchet (the structural half of the same repair) ──
 # Every builtin the registry classifies `external` must be explicitly

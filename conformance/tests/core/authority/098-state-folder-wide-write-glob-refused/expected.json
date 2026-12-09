@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 01 §permits · 05 NIKA-SEC-004 · a wide glob never reaches into a state folder, so ./** does not contain the write's path and the write is outside permits.fs.write (NIKA-SEC-004, the existing fit law). No NIKA-AUTH-013: no grant spells a state folder, and the workflow names none."
+}

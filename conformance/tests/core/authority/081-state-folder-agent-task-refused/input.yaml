@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot hands the page to an agent: a program on a seat that nothing confines.
+nika: snapshot-agent
+model: mock/echo
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:jq"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-agent/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  sum:
+    with: { body: "${{ tasks.page.output }}" }
+    agent:
+      prompt: "Summarize this page: ${{ with.body }}"
+      tools: ["nika:jq"]
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-agent/last.json", content: "${{ with.body }}" }

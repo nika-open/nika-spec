@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 05 NIKA-SEC-009 · every fs.read entry names the workflow's own state folder, so it is closed even though fs.write also reaches ./out/** (a closed run holds nothing private to write there either); its own state-folder read is no private read, so the fetched page reaching both writes and the webhook draws no NIKA-SEC-009."
+}

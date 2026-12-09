@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot asks a person before keeping the page.
+nika: snapshot-prompt
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:prompt"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-prompt/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  ask:
+    invoke:
+      tool: "nika:prompt"
+      args: { message: "Keep this page?" }
+  keep:
+    when: "${{ with.go == true }}"
+    with: { go: "${{ tasks.ask.output }}", body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-prompt/last.json", content: "${{ with.body }}" }

@@ -733,6 +733,65 @@ No write grant reaches it.
   started (`NIKA-MCP-005`). While that link names its folder through a further link, no stdio
   MCP server is started.
 
+## The state folder (normative)
+
+A workflow MAY keep what it fetched for its next run in a folder of its own, its **state
+folder**: `.nika/state/<name>/` under the project root it resolves against, where `<name>` is
+its `nika:` name. Only a **closed** workflow names it, and a closed run holds nothing private
+to write there. So, in a closed workflow only, a read of its own state folder is not a private
+read for the lethal-trifecta law ([05](./05-errors.md) `NIKA-SEC-009`). Everywhere else the
+laws read as if this section were absent.
+
+**The folder is reserved.** A `.nika/state` folder is reserved at any depth of the project.
+No grant reaches one, or anything in it, except a literal `permits.fs.read` or
+`permits.fs.write` entry naming the workflow's own folder, spelled exactly
+`./.nika/state/<name>/`, or a path or glob under it, with no `..` part, no expression and no
+symbolic link on the way. A wide glob
+(`./**`, `.nika/**`) never reaches into one. Names are compared in any letter case, under full
+Unicode case folding. At run, the engine judges a path by file identity: a path that reaches a
+file in a state folder by another name, a link included, is that folder. The confinement the
+engine applies to a program it launches and the folder it gives a stdio MCP server leave every
+state folder out, for reading and for writing. A child workflow is contained by the same rule
+([14](./14-composition.md)): a parent never holds a grant to a child's state folder. A grant
+that reaches a state folder in any other way, another workflow's included, is refused with
+`NIKA-AUTH-013`.
+
+**Only a closed workflow names its folder.** A workflow whose `permits:` names its state folder
+is refused with `NIKA-AUTH-013` unless it is closed. A workflow is closed when all of these
+hold:
+
+- every `permits.fs.read` entry names its own state folder. Its write grants MAY reach
+  elsewhere: a closed run holds nothing private to write there either;
+- it has no `inputs:` key, not even an empty one, so a value it watches, such as a URL, is a
+  `const:`;
+- it uses no project connection, holds no `exec:` grant, calls no `mcp:` tool, has no `agent:`
+  task and calls no child workflow, and reads no file into a prompt (a `vision:` entry, a skill,
+  a `{ file: }` prompt);
+- its tasks invoke only `nika:fetch`, `nika:read`, `nika:write`, `nika:edit`, `nika:jq`,
+  `nika:json_diff`, `nika:json_merge_patch`, `nika:date`, `nika:uuid`,
+  `nika:assert`, `nika:wait`, `nika:notify`, `nika:log` and `nika:emit`, or `infer:` through a
+  model provider's API or on a seat the engine has established loads no instructions of the
+  operator's own. No `nika:prompt`: an answer is a person's value;
+- only a `nika:notify` task receives a secret, and such a task is a leaf: no task reads its
+  output, its status or its error, waits on it or recovers from it. A fetch and a write never
+  receive one;
+- no `net.http` entry names a loopback host;
+- no expression reads a task's error other than its `.error.code`.
+
+**What the engine keeps at run.** The engine keeps, in its own folder
+([§The engine's own folder](#the-engines-own-folder-normative)), the digest of every file a
+closed run wrote into a state folder. Only a closed run's write adds to that record. Every read
+of a state folder, the one inside `nika:edit` included, refuses bytes whose digest the record
+does not hold, with `NIKA-AUTH-013`: a file a person, a program or an older engine put there is
+never read as state. A resumed run never writes a state folder; such a write is refused with
+`NIKA-AUTH-013`.
+
+**What it does not claim.** Content kept in a state folder is content the run fetched: it stays
+untrusted, and a later run that acts on it acts on untrusted text. A process running as the
+same operating-system user can write the engine's record, remove a state file, or choose
+whether a run starts at all. An `agent:` task on a seat is a program nothing confines, which is
+one reason a closed workflow has none.
+
 ## The permit-parameterization taint (normative)
 
 The fit above proves `Required ⊆ Declared` on **categories**; it says

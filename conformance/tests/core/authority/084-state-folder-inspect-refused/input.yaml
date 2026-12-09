@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot inspects its own run before keeping the page.
+nika: snapshot-inspect
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:inspect"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-inspect/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  cost:
+    invoke:
+      tool: "nika:inspect"
+      args: { what: cost }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-inspect/last.json", content: "${{ with.body }}" }

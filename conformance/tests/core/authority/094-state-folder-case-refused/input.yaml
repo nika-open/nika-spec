@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The folder is spelled .NIKA/State: the reserved folder in another letter case.
+nika: snapshot-case
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.NIKA/State/snapshot-case/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.NIKA/State/snapshot-case/last.json", content: "${{ with.body }}" }

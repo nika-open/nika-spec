@@ -579,3 +579,37 @@ dag	(item-seat-evidence)	trace-projection	conformance/tests/runtime/trace/034-it
 dag	(item-seat-evidence)	trace-projection	conformance/tests/runtime/trace/035-item-seat-evidence-absent
 dag	(item-seat-evidence)	trace-projection	conformance/tests/runtime/trace/036-item-seat-evidence-failed-after-prompt
 dag	(item-seat-evidence)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §Per-item evidence: an item row of a for_each terminal carries its own duration_ms, model_reported and model_reported_source only when its iteration has them, a never_started row none, a cancelled row never duration_ms (no fixture shows a cancelled row); 034 to 036 are synthetic and prove the reader only; no engine writes the fields yet, the real seat fan-out journal is owed with the reference engine change)
+authority	(positive)	positive-check	conformance/tests/core/authority/074-state-folder-page-watch-passes
+authority	(positive)	positive-check	conformance/tests/core/authority/075-state-folder-page-watch-report-passes
+authority	(positive)	positive-check	conformance/tests/core/authority/076-state-folder-post-from-state-passes
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/077-state-folder-read-outside-refused
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/077-state-folder-read-outside-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/078-state-folder-inputs-refused
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/078-state-folder-inputs-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/079-state-folder-exec-grant-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/080-state-folder-mcp-tool-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/081-state-folder-agent-task-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/082-state-folder-child-workflow-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/083-state-folder-prompt-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/084-state-folder-inspect-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/085-state-folder-secret-in-fetch-header-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/086-state-folder-notify-leaf-read-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/087-state-folder-notify-leaf-after-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/088-state-folder-loopback-host-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/089-state-folder-error-message-read-refused
+authority	(positive)	positive-check	conformance/tests/core/authority/090-state-folder-error-code-read-passes
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/091-state-folder-other-workflow-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/092-state-folder-dotdot-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/093-state-folder-expression-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/094-state-folder-case-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/095-state-folder-unicode-fold-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/096-state-folder-nested-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/097-state-folder-wide-read-glob-refused
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/097-state-folder-wide-read-glob-refused
+authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/098-state-folder-wide-write-glob-refused
+authority	(positive)	positive-check	conformance/tests/core/authority/099-state-folder-wide-glob-passes
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/100-state-folder-vision-file-refused
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/101-state-folder-connection-refused
+authority	NIKA-AUTH-013	check-reject	DECLARED-UNQUALIFIED (engine-check; 10 §The state folder: a literal entry naming the workflow's own folder with a symbolic link on the way is refused, and an infer: task of a closed workflow runs through a model provider's API or on a seat the engine has established loads no instructions of the operator's own; the reference oracle reads no filesystem link and no seat, so no case runs here)
+authority	NIKA-AUTH-013	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 10 §The state folder: at run a path is judged by file identity, so a path that reaches a file in a state folder by another name, a link included, is that folder; the engine keeps in its own folder the digest of every file a closed run wrote into a state folder, only a closed run's write adds to that record, and every read of a state folder, the one inside nika:edit included, refuses bytes whose digest the record does not hold; a resumed run never writes a state folder; needs an engine, its own folder and a run journal, owed to the engine runtime tests)
+authority	(state-folder-confinement)	jail-projection	DECLARED-UNQUALIFIED (engine-runtime; 10 §The state folder: the confinement the engine applies to a program it launches and the folder it gives a stdio MCP server leave every state folder out, for reading and for writing; needs an engine and a jail, owed to the engine runtime tests)

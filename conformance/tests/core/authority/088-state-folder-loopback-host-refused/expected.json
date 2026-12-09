@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · no net.http entry of a closed workflow names a loopback host (localhost, 127.0.0.0/8, ::1), even as the exact-loopback declassification of 01 §permits."
+}

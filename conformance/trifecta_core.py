@@ -4,7 +4,8 @@
 Three legs, read off the DECLARED boundary and the task graph
 (NEP-0002 §Specification · v2.0 realized-flow):
 
-- ① private-data · `permits.fs.read` is non-empty.
+- ① private-data · `permits.fs.read` is non-empty, a closed workflow's
+  entries for its own state folder excepted (10 §The state folder).
 - ② untrusted ingress · the grant admits an ingress channel — the
   `tools:` grant covers an ingress-capable tool (`nika:fetch` by name or
   glob · any `mcp:*` server) OR `permits.exec` is enabled (v2.2 · F2
@@ -568,6 +569,17 @@ def _credited(order, g: int, sink: int) -> bool:
     return is_input and _sends_only_answer(task, gate_id)
 
 
+def private_read_grants(doc: dict, read: list) -> list:
+    """Leg ①'s `fs.read` grants. In a closed workflow its own state-folder
+    entries are no private read: a closed run holds nothing private to write
+    there (10 §The state folder · 05 NIKA-SEC-009). Everywhere else every
+    entry counts, the state folder's included."""
+    from deep_static import own_state_entry, state_folder_closed
+    if not state_folder_closed(doc):
+        return read
+    return [g for g in read if not own_state_entry(g, doc.get("nika"))]
+
+
 def trifecta_errors(doc) -> list[dict]:
     """The NEP-0002 verdict · [] unless the realized trifecta escapes a
     dominating gate. Total: defensive on every shape, raises never."""
@@ -630,7 +642,7 @@ def trifecta_errors(doc) -> list[dict]:
     # ── the three legs off the declared boundary ──
     fs = permits.get("fs") if isinstance(permits.get("fs"), dict) else {}
     read = fs.get("read") if isinstance(fs.get("read"), list) else []
-    leg1 = bool(read)
+    leg1 = bool(private_read_grants(doc, read))
     tools_grant = permits.get("tools")
     allows_exec = bool(permits.get("exec"))
     # v2.2 (F2): the exec permit is an ingress CHANNEL — a subprocess
