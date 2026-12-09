@@ -291,16 +291,80 @@ class ObservationAdmission(unittest.TestCase):
         (directory/'changed.nika').write_text('nika: orphan\n')
         self.rejected(directory, 'expected-consent.json', document)
 
+    def test_a_wide_read_reach_is_an_unchanged_world_over_the_whole_project(self):
+        fragment = 'wide-read-reach'
+        directory, document = self.copy_fixture('expected-consent.json', fragment)
+        with self.assertRaises(runner.UnsupportedFixture):
+            runner.fixture_door(directory)
+        # The engine's own folders stay out of the inventory: the record applies, once.
+        for field, value in [('reuse', 'not-applied'), ('re_prompted', True),
+                             ('reuse_attested', 0), ('gated_effects', 0), ('new_decisions', 1)]:
+            directory, document = self.copy_fixture('expected-consent.json', fragment)
+            document['observations'][field] = value
+            with self.subTest(field=field):
+                self.rejected(directory, 'expected-consent.json', document)
+        # The wide reach varies nothing else, and names no other reach: each document below is
+        # what that other premise would observe, so only the reach refuses it.
+        prompted = {'reuse': 'not-applied', 're_prompted': True, 'new_decisions': 0,
+                    'reuse_attested': 0, 'gated_effects': 0}
+        refused = dict(prompted, re_prompted=False, new_decisions=1)
+        agent = {'started_by': 'agent', 'runs_counted': 0, 'runs_limit': 2}
+        for given, observed in [({'changed': 'input'}, prompted), ({'record': 'revoked'}, prompted),
+                                ({'operator_store': 'other'}, prompted), ({'now_ms': 3000}, prompted),
+                                ({'answer': 'denied'}, refused), ({'reach': 'home'}, None),
+                                ({'started_by': 'operator'}, {'started_by': 'operator'}),
+                                (dict(agent, record='standing-agents'),
+                                 {'started_by': 'agent', 'runs_used': 1})]:
+            directory, document = self.copy_fixture('expected-consent.json', fragment)
+            document['given'].update(given)
+            if 'changed' in given:
+                document['given']['tested']['subject'] = 'beta'
+            if observed is prompted or observed is refused:
+                document['observations'] = dict(observed)
+            elif observed is not None:
+                document['observations'].update(observed)
+            with self.subTest(given=given):
+                self.rejected(directory, 'expected-consent.json', document)
+        # The reach is a file premise, both ways.
+        directory, document = self.copy_fixture('expected-consent.json', fragment)
+        (directory/'input.nika').write_text(
+            (directory/'input.nika').read_text().replace('"./**"', '"./data/**"'))
+        self.rejected(directory, 'expected-consent.json', document)
+        directory, document = self.copy_fixture('expected-consent.json', fragment)
+        del document['given']['reach']
+        self.rejected(directory, 'expected-consent.json', document)
+        directory, document = self.copy_fixture('expected-consent.json', 'unchanged-world')
+        document['given']['reach'] = 'wide'
+        self.rejected(directory, 'expected-consent.json', document)
+        directory, document = self.copy_fixture('expected-consent.json', 'unchanged-world')
+        document['given']['reach'] = 'data'
+        with self.assertRaises(runner.UnsupportedFixture):
+            (directory/'expected-consent.json').write_text(json.dumps(document))
+            runner.fixture_door(directory)
+
     def test_published_standing_cases_share_one_granted_world(self):
         def body(path):
             return json.loads(path.read_text().split('\n', 1)[1])
         every = [p.parent for p in fixtures() if p.name == 'expected-consent.json']
         def changed(case):
             return json.loads((case/'expected-consent.json').read_text())['given']['changed']
+        def reach(case):
+            return json.loads((case/'expected-consent.json').read_text())['given'].get('reach', 'data')
         after = [case for case in every if changed(case) == 'read-file-after-gate']
-        cases = [case for case in every if changed(case) != 'read-file-after-gate']
+        wide = [case for case in every if reach(case) == 'wide']
+        cases = [case for case in every
+                 if changed(case) != 'read-file-after-gate' and reach(case) == 'data']
         given = [json.loads((case/'expected-consent.json').read_text())['given'] for case in cases]
         self.assertEqual(len({(case/'input.nika').read_bytes() for case in cases}), 1)
+        # The wide-reach case runs the same workflow, its read grant the whole project.
+        self.assertEqual(len(wide), 1)
+        widened = body(wide[0]/'input.nika')
+        self.assertEqual(body(cases[0]/'input.nika')['permits']['fs']['read'],
+                         contracts.READ_REACH['data'])
+        self.assertEqual(widened['permits']['fs']['read'], contracts.READ_REACH['wide'])
+        narrowed = json.loads(json.dumps(widened))
+        narrowed['permits']['fs']['read'] = contracts.READ_REACH['data']
+        self.assertEqual(narrowed, body(cases[0]/'input.nika'))
         # The after-gate case runs the same workflow, plus a read after the gate that the write
         # waits on and an unwind of that read.
         self.assertEqual(len(after), 1)

@@ -25,6 +25,8 @@ LAWS = {
     "secret-export-v1": "spec/01-envelope.md#egress--optional--sanctioned-destinations-declassification",
 }
 SURFACES = ["stdout", "stderr", "journal", "trace-outputs"]
+# Split so that a licence linter never reads the rest of a line as an expression.
+SPDX_TAG = "# SPDX-" "License-Identifier:"
 # The world a standing consent record is granted in, and the one member each
 # named change replaces in the tested leg.
 GRANTED_WORLD = {"workflow": "input.nika", "model": "mock/echo", "subject": "alpha",
@@ -32,6 +34,10 @@ GRANTED_WORLD = {"workflow": "input.nika", "model": "mock/echo", "subject": "alp
 WORLD_CHANGES = {"workflow": ("workflow", "changed.nika"), "permits": ("workflow", "changed.nika"),
                  "model": ("model", "mock/text"), "input": ("subject", "beta"),
                  "read-file": ("notes", "beta\n")}
+# The read grant of the granted workflow (`given.reach`, `data` by default).
+# A `wide` world is the same workflow granting the whole project, the
+# engine's own hidden folders included, which the inventory never holds.
+READ_REACH = {"data": ["./data/**"], "wide": ["./**"]}
 # A held file that changes after the gate passed on the record: the run stops
 # (13 · world_changed). The reading task fails, the write and the unwind of the
 # reading task never start.
@@ -159,7 +165,8 @@ def consent(given, observed):
         consent_after_gate(given, observed)
         return
     fields(given, {"changed", "tested", "record", "operator_store", "answer", "now_ms",
-                   "expires_ms", "effect_path"}, {"started_by", "runs_counted", "runs_limit"})
+                   "expires_ms", "effect_path"},
+           {"started_by", "runs_counted", "runs_limit", "reach"})
     choice(given["changed"], {"none", *WORLD_CHANGES})
     fields(given["tested"], set(GRANTED_WORLD))
     for value in given["tested"].values():
@@ -178,6 +185,12 @@ def consent(given, observed):
     premises = [given["changed"] != "none", given["record"] == "revoked",
                 given["operator_store"] == "other", given["now_ms"] > given["expires_ms"]]
     require(sum(premises) <= 1, "one case varies one premise of the record")
+    choice(given.get("reach", "data"), set(READ_REACH))
+    if given.get("reach") == "wide":
+        require(not any(premises) and given["record"] == "standing"
+                and given["answer"] == "none" and "started_by" not in given,
+                "a wide read reach is the granted world of an unchanged-world case, nothing "
+                "else varied")
     agents = given["record"] == "standing-agents"
     who = "started_by" in given
     require(("runs_counted" in given) == agents and ("runs_limit" in given) == agents,
@@ -382,6 +395,19 @@ def export(given, observed):
             "direct secret export keeps its check refusal")
 
 
+def read_grant(path):
+    """`permits.fs.read` of a consent input: one SPDX comment line, then JSON."""
+    first, _, body = path.read_text(encoding="utf-8").partition("\n")
+    require(first.startswith(SPDX_TAG), "consent input lacks its SPDX line")
+    try:
+        workflow = json.loads(body, object_pairs_hook=unique_pairs)
+    except ValueError:
+        raise ValueError("a consent input is JSON after its SPDX line") from None
+    permits = workflow.get("permits") if type(workflow) is dict else None
+    fs = permits.get("fs") if type(permits) is dict else None
+    return fs.get("read") if type(fs) is dict else None
+
+
 def validate(directory: Path, claim: str) -> str:
     """Validate the entire new contract, then return its missing adapter capability.
 
@@ -412,6 +438,9 @@ def validate(directory: Path, claim: str) -> str:
                 "expected-export.json": export}
     handlers[claim](document["given"], document["observations"])
     if claim == "expected-consent.json":
+        require(read_grant(directory / "input.nika")
+                == READ_REACH[document["given"].get("reach", "data")],
+                "the input's read grant is not the reach the case names")
         if document["given"]["tested"]["workflow"] == "changed.nika":
             fixture_file(directory, "changed.nika")
             require((directory / "changed.nika").read_bytes() != (directory / "input.nika").read_bytes(),

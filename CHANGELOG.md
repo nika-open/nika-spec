@@ -16,6 +16,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · standing consent names what a record with agents cannot bind (2026-12-09)
+
+- [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
+  (b) says what the inventory never holds: anything outside the project
+  root, a symbolic link, a special file, what a hidden folder below the root
+  holds unless the read reach starts inside it, and the engine's own folders
+  `.nika/` and `~/.nika` whatever the reach. A read of a file the inventory
+  does not hold never passes on the record. (c) leaves the granting run's
+  own files out with each folder that holds one.
+- (l) offers agents only where every secret the workflow or a child it
+  calls declares, and every connection credential the run binds, comes from
+  the environment, and never for a workflow with any task that runs on a
+  seat. A record that admits agents does not apply to a run that fails either
+  condition, judged on the run at hand.
+- [17](./spec/17-trace.md) names the opening frame's `standing_env`: the
+  names of the environment values a record that admits agents would bind,
+  written only when the run can name them all.
+- The standing consent contract gains a `reach` premise, and case
+  `approval/024-standing-wide-read-reach-reuses` pins a record that applies
+  with the read reach `./**`.
+
 ### Added · a closed workflow keeps its own state between runs (2026-12-09)
 
 - [10 §The state folder](./spec/10-authority.md#the-state-folder-normative) is
