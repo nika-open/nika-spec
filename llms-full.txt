@@ -9740,8 +9740,8 @@ sentence about agents after all of it. The record names how the
 person's yes was proved, a terminal being the one proof this chapter
 defines, and a record that names no proof was proved at a terminal. An
 engine that does not know the proof a record names does not apply that
-record, and still reads and applies the others. An explicit refusal always wins over any
-record: the gate settles `false`
+record, and still reads the others, each under its own clauses. An
+explicit refusal always wins over any record: the gate settles `false`
 · (b) **one step, two hashes** — the record binds the step it was
 granted at, the content hash that step's ticket binds (1), and a
 **world hash** over the run's world: the workflow and every child
@@ -9873,13 +9873,15 @@ a new count, even where the count has since reached N. A gate that
 re-prompts counts nothing, whatever the answer, and a resumed leg never
 reaches the count (k). A run leaves the count 24 hours after it entered
 it, and nothing else resets the count but a new record. Where the count
-is at N, the gate re-prompts and says so. Two runs judged at once never
+is at N, a gate of a run not yet counted, other than a beat's,
+re-prompts and says so. Two runs judged at once never
 both take the last place: the engine reads, judges and writes the count
 under one lock, and where the lock or the write fails the gate
 re-prompts. The card of (a) says that agents may start the workflow
 without anyone looking, the number N, the cost ceiling of each run,
-that past N every run asks again, and that the engine cannot check
-whether a person or the agent answers that question. Agents are not
+that past N every run the operator or an agent starts asks again, and
+that the engine cannot check whether a person or the agent answers that
+question. Agents are not
 offered for a workflow with an `agent:` task on a seat, nor for one
 that launches programs unless the engine confines every program it
 launches to the folders the workflow declares, which it checks again at
@@ -12653,8 +12655,8 @@ standing consent (a)).
 started the run, 10 standing consent (k)) · `runs_used` and `runs_limit`
 (present exactly when the record admits agents: the runs counted in the
 last 24 hours, this one included where it counts, and the record's
-number N, 10 standing consent (l)). A reader never reads a `standing` decision as a fresh
-one.
+number N, 10 standing consent (l)). A reader never reads a `standing`
+decision as a fresh one.
 
 ### Standing consent world (additive)
 

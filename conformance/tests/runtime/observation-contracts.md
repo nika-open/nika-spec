@@ -172,10 +172,10 @@ carry `started_by` alone. `started_by` says how the tested leg starts:
 `operator` with no agent host's declaration in its environment, `agent` with
 the declaration the implementation reads from an agent host, `seat` as an
 application on a seat a run drives whose environment also carries that
-agent host's declaration, so that the case shows the seat is read first. Before the tested leg, the adapter lets
-`runs_counted` runs of the granted world pass on the record, each started as
-an agent and each supplying no answer, so that many runs are counted when the
-tested leg starts. A case that carries `started_by` varies no other premise:
+agent host's declaration, so that the case shows the seat is read first.
+Before the tested leg, the adapter lets `runs_counted` runs of the granted
+world pass on the record, each started as an agent and each supplying no
+answer, so that many runs are counted when the tested leg starts. A case that carries `started_by` varies no other premise:
 nothing changed, the same store, an unexpired record, no answer.
 
 `answer: none` supplies nothing at the gate. `answer: denied` supplies an

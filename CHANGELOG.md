@@ -26,17 +26,23 @@ engine at its next `SPEC_PIN` bump.
   person answers it.
 - A record that admits agents carries a number of runs, 1 to 100, 20 by
   default, and lets through at most that many counted runs in any 24
-  hours; a beat fired by its schedule is not counted. The count is kept in the operator's copy and written before the gate passes;
-  at the limit the gate asks again. The record also binds a keyed digest
-  of each environment value the run can read or pass on. Agents are not
-  offered for a workflow with an `agent:` task on a seat, nor for one that
-  launches programs the engine cannot confine to its declared folders, nor
-  where the granting run wrote a file the run can read again.
+  hours; a beat fired by its schedule is not counted. The count is kept
+  in the operator's copy and written before the gate passes; at the
+  limit, a gate of a run the operator or an agent starts asks again. The
+  record also binds a keyed digest of each environment value the run can
+  read or pass on. Agents are not offered for a workflow with an `agent:`
+  task on a seat, nor for one that launches programs the engine cannot
+  confine to its declared folders, nor where the granting run wrote a file
+  the run can read again.
 - The engine reads who started a run from the declarations agent hosts
-  make in the environment: the operator, an agent, or neither (an
-  application on a seat, a continuous-integration run). A record never
-  applies where neither started the run. A beat fired on request at a
-  chosen slot is no longer a run a record applies to.
+  make in the environment, and publishes their names: a beat, the
+  operator, an agent, or neither (an application on a seat, a
+  continuous-integration run). A record never applies to a run read as
+  neither. A beat fired on request at a chosen slot is no longer a run a
+  record applies to.
+- An engine that offers standing consent refuses, before it starts, any
+  run whose environment file sets or clears an agent host's declaration,
+  whether or not a record could apply.
 - Text the workflow supplies is shown on the card as data, escaped and set
   apart, and the record names how the person's yes was proved.
 - [17](./spec/17-trace.md) adds `started_by`, and `runs_used` and
