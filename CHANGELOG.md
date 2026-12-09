@@ -18,15 +18,15 @@ engine at its next `SPEC_PIN` bump.
 
 ### Added · a standing consent record may admit the runs an agent starts (2026-12-09)
 
-- [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
-  let a standing consent record apply only in a run the operator starts.
+- A standing consent record until now applied only in a run the operator
+  starts ([10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)).
   The offer to keep a yes now names two ways to keep it: for the operator's
   runs, or for those and the command runs an agent starts on the operator's
   machine. Declining stays the default, and the card says that only a
   person answers it.
 - A record that admits agents carries a number of runs, 1 to 100, 20 by
-  default, and lets through at most that many runs in any 24 hours. The
-  count is kept in the operator's copy and written before the gate passes;
+  default, and lets through at most that many counted runs in any 24
+  hours; a beat fired by its schedule is not counted. The count is kept in the operator's copy and written before the gate passes;
   at the limit the gate asks again. The record also binds a keyed digest
   of each environment value the run can read or pass on. Agents are not
   offered for a workflow with an `agent:` task on a seat, nor for one that

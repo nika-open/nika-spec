@@ -171,7 +171,8 @@ grant surface. Such a case also carries `started_by` and integer
 carry `started_by` alone. `started_by` says how the tested leg starts:
 `operator` with no agent host's declaration in its environment, `agent` with
 the declaration the implementation reads from an agent host, `seat` as an
-application on a seat a run drives. Before the tested leg, the adapter lets
+application on a seat a run drives whose environment also carries that
+agent host's declaration, so that the case shows the seat is read first. Before the tested leg, the adapter lets
 `runs_counted` runs of the granted world pass on the record, each started as
 an agent and each supplying no answer, so that many runs are counted when the
 tested leg starts. A case that carries `started_by` varies no other premise:
@@ -224,7 +225,11 @@ not-covered list, the expiry that cannot be removed, the cost ceiling, the
 count against the approval limit, a record presented at another step, a
 restored project copy after a revocation, a changed child workflow, skill or
 MCP pin, a changed environment value under a record that admits agents, two
-runs judged at once, a run leaving the count after 24 hours, or the card.
+runs judged at once, a run leaving the count after 24 hours, a later gate of
+a run already counted, a beat and its exemption from the count, a beat fired
+on request, the continuous-integration reading, the refused environment
+file, a record that names no proof or one the engine does not know, or the
+card.
 Those clauses stay unqualified until their own cases exist.
 
 ## HTTP transport
