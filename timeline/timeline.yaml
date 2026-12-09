@@ -687,8 +687,8 @@ entries:
       Engine 0.127.0 lets a workflow call remote MCP servers, and a project
       connection keeps an API credential in the transport, never as a
       workflow value. An `agent:` task can run on Google Antigravity, send
-      reference images to an agent application, and use an image tool the
-      engine serves its seat. A person can keep the yes typed at a gate:
+      reference images to an agent application, and on Claude Code use an
+      image tool the engine serves. A person can keep the yes typed at a gate:
       later runs of the unchanged workflow pass that gate while it shows the
       same thing, and runs an agent host starts still ask. The engine is
       under Apache-2.0 from this release; earlier releases stay under

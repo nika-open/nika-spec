@@ -13446,29 +13446,29 @@ Against the 0.126.1 row, the core red, the seven stdlib reds with their
 codes, the ten runtime divergences with their results and the lints
 verdicts are unchanged, and the runtime fixtures `93188b7` already held
 give 133 agree, 10 diverge and 46 UNSUPPORTED, as in that row. The
-counts move with the fixtures added since `93188b7`. The static sweep judges 515 fixtures, 55 more, and all 55
-pass: 52 core fixtures (an agent's reference images, the image tool the
-engine serves a seat, an agent application's own profile under
-`run.access`, MCP tool names, agents under the order law and the
-trifecta, and a tools grant read by the ids its glob can match) and
-`deep/composition/018` to `020` (child calls under the order law).
-The runtime differential measures 223 fixtures, 34 more. 21 agree:
-`runtime/trace/033` to `045` (a seat's session folder, each `for_each`
-item's own seat evidence, the image request records and the image tool
-the engine serves a seat) and `runtime/access-harness/028`, `029` and
-`032` to `037` (an agent application's own profile). 13 are
-UNSUPPORTED: `runtime/access-harness/030` and `031`, a session that
-reports the profile it runs, which no route of the reference binding
-table realizes, and `runtime/approval/008` to `018`, which this runner
-measures only through a qualified command adapter for
-`standing-consent-v1`. `runtime/trace/007` to `009`, whose pricing
-witnesses were refreshed after `93188b7`, agree.
-`conformance/run.sh nika` gives 138 PASS · 10 DRIFT · 0 DIVERGENT ·
-4 BUG, the four BUGs named below. The corpus at `cf296b9` judges 152
-files, 36 more than at `93188b7`, and all 36 pass: the static cases of
-the project's connections, in `conformance/connections/` and four
-refused-project folders. 0.127.0 earns no level claim at `cf296b9`, for
-the reasons given for 0.124.0.
+counts move with the fixtures added since `93188b7`. The static sweep
+judges 515 fixtures, 55 more, and all 55 pass: 52 core fixtures (an
+agent's reference images, the image tool the engine serves a seat, an
+agent application's own profile under `run.access`, MCP tool names,
+agents under the order law and the trifecta, and a tools grant read by
+the ids its glob can match) and `deep/composition/018` to `020` (child
+calls under the order law). The runtime differential measures 223
+fixtures, 34 more. 21 agree: `runtime/trace/033` to `045` (a seat's
+session folder, each `for_each` item's own seat evidence, the image
+request records and the image tool the engine serves a seat) and
+`runtime/access-harness/028`, `029` and `032` to `037` (an agent
+application's own profile). 13 are UNSUPPORTED:
+`runtime/access-harness/030` and `031`, a session that reports the
+profile it runs, which no route of the reference binding table realizes,
+and `runtime/approval/008` to `018`, which this runner measures only
+through a qualified command adapter for `standing-consent-v1`.
+`runtime/trace/007` to `009`, whose pricing witnesses were refreshed
+after `93188b7`, agree. `conformance/run.sh nika` gives 138 PASS · 10
+DRIFT · 0 DIVERGENT · 4 BUG, the four BUGs named below. The corpus at
+`cf296b9` judges 152 files, 36 more than at `93188b7`, and all 36 pass:
+the static cases of the project's connections, in
+`conformance/connections/` and four refused-project folders. 0.127.0
+earns no level claim at `cf296b9`, for the reasons given for 0.124.0.
 
 The 0.126.1 row was replayed with the released binary (`nika 0.126.1
 (26662fda8)`, the macOS arm64 archive of the v0.126.1 release, checked
