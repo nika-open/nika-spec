@@ -988,44 +988,73 @@ authority the versions were crossed.
 ## A recovered task on resume (normative)
 
 A resume serves a settled task from the journal only where the task and
-its inputs are unchanged. A task the journal records as
-`success`/`recovered` ([13](./13-outcomes.md)) is judged by these rules
-on every resume, the answer to a gate included:
+its inputs are unchanged. This section judges a task the journal
+records as `success`/`recovered` ([13](./13-outcomes.md)) whose
+`on_error` holds `recover:`, on every resume, the answer to a gate
+included. A task recorded `recovered` by `on_error: skip` (a `for_each`
+row) is served as any settled task.
+
+**What a recovery journals.** The `task_completed` frame of such a task
+carries two additive fields beside `def_hash` and `input_hash`:
+
+- `def_hash_core` · the JCS+blake3 digest of the task's definition with
+  the text of `recover:` alone left out (`on_error` and `on_codes`
+  stay in it);
+- `recover_identity` · the JCS+blake3 digest of the render of
+  `recover:` over the projection below. It is absent where the render
+  would carry a secret value.
+
+The projection reads, for each `tasks.<id>` the render reads: `output`,
+`status` and `cause` as that task's terminal frame's outcome gives them;
+`error` as the outcome gives it (`recovered_from` for a recovered task);
+and the task's `output:` bindings recomputed from that output. It leaves
+the clocks out: `started_at`, `ended_at` and `duration_ms`. These are
+frame fields: the outcome record (13) is unchanged.
+
+**The rules.**
 
 1. **Its action never runs again while it is unchanged.** Unchanged
-   means its definition, the text of `recover:` alone left out, and its
-   `input_hash` both equal the journal's. Any other change (the task
-   edited, `on_error` removed, `on_codes` narrowed, a `for_each` list
-   changed, an input changed) runs the task again, as any changed task.
+   means its `def_hash_core` and its `input_hash` both equal the
+   journal's; where the journal has no `def_hash_core`, its `def_hash`
+   is compared instead. Any other change (the task edited, `on_error`
+   removed, `on_codes` narrowed, a `for_each` list changed, an input
+   changed) runs the task again, as any changed task.
 2. **Its `recover:` is evaluated again**, against the resumed run's
    records, whatever it holds, a constant included. A `for_each` task
    evaluates it per recovered row, with that row's `item`, `index` and
    `with:`. Where the render's identity equals the journal's
    `recover_identity`, the journaled value is served; where it differs,
-   the task settles with the new value. A recovered value the journal
-   holds only by its length and digest is evaluated again the same way.
+   or the journal has none, the task settles with the evaluated value.
+   A recovered value the journal holds only by its length and digest is
+   never served: the task settles with the evaluated value. A row that
+   was not recovered and whose bytes the journal withholds is an action
+   output the journal does not hold: the task runs again, as any settled
+   task whose output the journal withholds.
 3. **That evaluation is judged as a live recovery is**: its labels come
    from what it reads, secrets are masked as in a live recovery, and a
    recovered `nika:prompt` gate still holds no approval.
-4. **Each leg journals the mark**: `task_recovered` with the recorded
-   `code` and `reevaluated: true` (additive), then `task_completed` with
-   outcome `success`/`recovered`, the recorded `recovered_from`,
-   `duration_ms: 0`, `def_hash`, `input_hash`, and `recover_identity`
+4. **Each leg journals the mark**: `task_cache_hit` for the task, as for
+   every skip of a resume ([08](./08-out-of-scope.md)); then
+   `task_recovered` with the recorded `code` and `reevaluated: true`
+   (additive); then `task_completed` with outcome `success`/`recovered`,
+   the recorded `recovered_from` and `attempts`, `duration_ms: 0`,
+   `def_hash`, `def_hash_core`, `input_hash`, and `recover_identity`
    when there is one. No `task_started` precedes it, and it carries no
    cost, usage or tokens: the leg that ran the action counted them. A
    run view therefore counts the recovery once per leg.
-5. **`recover_identity`** (additive) is the JCS+blake3 digest of the
-   render of `recover:`, taken over the journal's projection of what it
-   read, clocks left out. It is absent where the render would carry a
-   secret value; a resume then evaluates again and settles.
-6. **A leg that pauses before a recovery settles** journals that task's
-   evidence at the pause, with the kinds above: its `task_started`,
-   retries, permit decisions, receipts and spend, its error, and both
-   hashes, never its rendered `with:`. The leg that resumes settles the
-   recovery by rule 2.
-7. Under a declared compatibility (§the fold law), a mark the engine
-   cannot match is evaluated again and settles: it is never refused, and
-   the action never runs again.
+5. **A leg that pauses before a recovery settles** journals that task's
+   `task_started`, its `task_retrying` frames, its `permit_checked`
+   frames and its `cost_incurred` frames as they happen, and its
+   `workflow_paused` frame carries an additive `parked` array: one row
+   per such task, with `task`, the error's `code` and `message`,
+   `def_hash`, `def_hash_core` and `input_hash`, never its rendered
+   `with:`. The task has no terminal frame in that leg. The leg that
+   resumes settles the recovery by rule 2, and journals it by rule 4.
+6. **Under a declared compatibility** (§the fold law) whose hash recipe
+   differs from the journal's, the hashes are not compared. Where the
+   task's `on_error` still recovers the recorded `code`, `recover:` is
+   evaluated again and the task settles by rule 2; otherwise it settles
+   `failure` with the recorded error. Its action never runs again.
 
 ## Conformance
 
@@ -1038,7 +1067,7 @@ A v1-conformant engine MUST ·
 5. Emit a `permit_checked` frame for every permit decision, granted and refused alike (NEP-0007 · the witness)
 6. Tolerate unknown members, fields, and kinds when READING a journal (the additive law · report « unrecorded », never guess)
 7. Classify a journal reaching no lifecycle-terminal frame as `incomplete` when READING it — never as success, never as forgery (§the end of the run)
-8. On resume, never run again the action of a task the journal records as `success`/`recovered` while it is unchanged, and never serve its recorded value without evaluating its `recover:` again (§a recovered task on resume)
+8. On resume, for a task the journal records as `success`/`recovered` by `recover:` and that is unchanged: settle it with the value of its `recover:` evaluated over the resumed run's records; journal `task_recovered` with `reevaluated: true` for it in each leg; and journal no `task_started` and no spend for it in that leg (§a recovered task on resume)
 
 ---
 
