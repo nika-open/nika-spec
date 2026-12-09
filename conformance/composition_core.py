@@ -35,6 +35,7 @@ import yaml
 
 from source_naming import KIND_PROGRAM, classify_path
 from type_core import assignable, parse_type
+from yaml_profile_core import load_bool12
 
 EXPR = re.compile(r"(?<!\\)\$\{\{")
 REGISTRY = re.compile(r"^registry:[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*@[^@\s]+$")
@@ -106,7 +107,9 @@ def _declared_grants(doc: dict) -> set[str]:
 
 
 def _load_child(base_dir, target: str):
-    """(child_doc, resolved_path) or (None, None) when unreadable."""
+    """(child_doc, resolved_path) or (None, None) when unreadable. The child
+    is read as the root is, its booleans as YAML 1.2 core does (`nika: on`
+    names the workflow `on`, never the boolean true)."""
     if base_dir is None:
         return None, None
     if classify_path(target) != KIND_PROGRAM:
@@ -115,7 +118,7 @@ def _load_child(base_dir, target: str):
     if not path.is_file():
         return None, None
     try:
-        return yaml.safe_load(path.read_text()), path
+        return load_bool12(path.read_text()), path
     except yaml.YAMLError:
         return None, None
 

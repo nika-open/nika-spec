@@ -163,6 +163,12 @@ with tempfile.TemporaryDirectory() as td:
         codes(call("./relay.nika", permits=_WIDE), base) == {"NIKA-AUTH-013"})
     law("without a reader the child is never judged",
         codes(call("./kept.nika", permits=_WIDE), None) == set())
+    # The child is read as YAML 1.2 core reads booleans: `nika: on` names the
+    # workflow `on`, so its folder ./.nika/state/on/ is its own (1.1 read True).
+    (base / "on.nika").write_text(_STATE_CHILD.replace("nika: kept", "nika: on")
+                                  .replace("/state/kept/", "/state/on/"))
+    law("a child named `on` (a string in YAML 1.2) that names its folder → AUTH-013",
+        codes(call("./on.nika", permits=_WIDE), base) == {"NIKA-AUTH-013"})
 
 bad = [n for n, ok in CHECKS if not ok]
 print(f"composition-core selftest · {len(CHECKS) - len(bad)}/{len(CHECKS)} laws hold")

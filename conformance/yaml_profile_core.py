@@ -27,9 +27,14 @@ The ruled caps (D-2026-07-17-N5 · a net refusal, never truncation):
 
 A source that does not parse at all is NOT a profile refusal — it
 surfaces as NIKA-PARSE-001 pass-through (the profile question needs a
-parseable event stream). PyYAML's implicit resolver is YAML 1.1 (`yes`
-resolves bool), slightly wider than the 1.2 core schema an engine may
-use — fixtures stay inside the intersection (`123:` is an int in both).
+parseable event stream). The profile judge resolves tags with PyYAML's
+YAML 1.1 resolver (`yes` resolves bool there), slightly wider than the 1.2
+core schema an engine may use. The runner reads booleans as YAML 1.2 core
+does (Bool12SafeLoader below); its other implicit types stay PyYAML's 1.1
+ones. Most fixtures stay inside what both versions read alike (`123:` is an
+int in both); some sit outside it on purpose to pin the 1.2 booleans, such
+as conformance/tests/core/authority/120 (`overwrite: yes`, a string) and
+121 (a child named `on`).
 """
 
 from __future__ import annotations
@@ -72,26 +77,42 @@ _RESOLVER = Resolver()
 # 01 §YAML profile · a workflow is YAML 1.2 core schema. PyYAML resolves
 # booleans by YAML 1.1, where `yes`, `no`, `on` and `off` are booleans too;
 # in the 1.2 core schema only `true`, `True`, `TRUE`, `false`, `False` and
-# `FALSE` are, and the rest are strings. Core12SafeLoader is the safe loader
-# with the 1.2 booleans; the oracle reads every document under test with it
-# (runner._UniqueKeyLoader). Its other implicit types stay PyYAML's.
+# `FALSE` are, and the rest are strings. Bool12SafeLoader is the safe loader
+# that reads booleans as YAML 1.2 core does, untagged and under an explicit
+# `!!bool` tag alike (`!!bool yes` is no boolean: a load error). Only the
+# booleans move: ints, floats, nulls and timestamps stay PyYAML's 1.1 ones.
+# The runner reads documents under test with it (runner._UniqueKeyLoader),
+# and child and project files too (composition_core._load_child · the
+# schema files and skill frontmatter of deep_static).
 BOOL_TAG = "tag:yaml.org,2002:bool"
-CORE12_BOOL = re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$")
+BOOL12 = re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$")
 
 
-class Core12SafeLoader(yaml.SafeLoader):
+class Bool12SafeLoader(yaml.SafeLoader):
     """The safe loader whose booleans are the YAML 1.2 core schema's."""
 
 
-Core12SafeLoader.yaml_implicit_resolvers = {
+def _construct_bool12(loader, node) -> bool:
+    """A boolean only in one of the six 1.2 core spellings, an explicit
+    `!!bool` tag included; any other value under that tag cannot load."""
+    value = loader.construct_scalar(node)
+    if not BOOL12.match(value):
+        raise yaml.constructor.ConstructorError(
+            None, None, f"{value!r} is not a YAML 1.2 core boolean (true, True, "
+            "TRUE, false, False or FALSE)", node.start_mark)
+    return value.lower() == "true"
+
+
+Bool12SafeLoader.yaml_implicit_resolvers = {
     first: [(tag, regexp) for tag, regexp in resolvers if tag != BOOL_TAG]
     for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()}
-Core12SafeLoader.add_implicit_resolver(BOOL_TAG, CORE12_BOOL, list("tTfF"))
+Bool12SafeLoader.add_implicit_resolver(BOOL_TAG, BOOL12, list("tTfF"))
+Bool12SafeLoader.add_constructor(BOOL_TAG, _construct_bool12)
 
 
-def load_core12(text: str):
-    """One document read as YAML 1.2 core for its booleans."""
-    return yaml.load(text, Loader=Core12SafeLoader)
+def load_bool12(text: str):
+    """One document, its booleans read as YAML 1.2 core does."""
+    return yaml.load(text, Loader=Bool12SafeLoader)
 
 
 def _mark(mark) -> str:

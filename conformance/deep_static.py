@@ -662,7 +662,7 @@ def schema_content(text: str) -> tuple:
         if refused:
             return None, f"neither JSON nor YAML the profile admits ({refused[0].get('code')})"
         try:
-            value = yaml.safe_load(text)
+            value = yaml_profile_core.load_bool12(text)  # 1.2 core booleans
         except yaml.YAMLError:
             return None, "neither JSON nor YAML"
     if not isinstance(value, dict):
@@ -1625,6 +1625,7 @@ def _parse_skill_md(text: str) -> str | None:
     reason. 02-verbs §Agent Skills: YAML frontmatter (`---` fences)
     carrying a non-empty name and description. Extra keys are tolerated."""
     import yaml
+    from yaml_profile_core import load_bool12  # 1.2 core booleans (`name: on` is a name)
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
         return "no/unterminated/non-mapping frontmatter"
@@ -1636,7 +1637,7 @@ def _parse_skill_md(text: str) -> str | None:
     if close is None:
         return "no/unterminated/non-mapping frontmatter"
     try:
-        data = yaml.safe_load("\n".join(lines[1:close]))
+        data = load_bool12("\n".join(lines[1:close]))
     except yaml.YAMLError:
         return "no/unterminated/non-mapping frontmatter"
     if not isinstance(data, dict):

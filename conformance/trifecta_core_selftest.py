@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import deep_static  # noqa: E402
 import trifecta_core  # noqa: E402
 from trifecta_core import trifecta_errors  # noqa: E402
-from yaml_profile_core import load_core12  # noqa: E402
+from yaml_profile_core import load_bool12  # noqa: E402
 
 HERE = Path(__file__).parent
 CHECKS: list[tuple[str, bool]] = []
@@ -27,8 +27,9 @@ def law(name: str, holds: bool) -> None:
 
 
 def judge(text: str) -> list[dict]:
-    """A document read as the runner reads it: YAML 1.2 core booleans."""
-    return trifecta_errors(load_core12(text))
+    """A document read as the runner reads it: its booleans as YAML 1.2
+    core does (its other implicit types stay PyYAML's)."""
+    return trifecta_errors(load_bool12(text))
 
 
 TRIFECTA = """

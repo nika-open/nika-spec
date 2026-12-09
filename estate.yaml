@@ -18,11 +18,11 @@ classes:
   testimonial: "captured evidence — fixtures, corpora, traces, receipts: proves behavior; neither shipped source nor regenerable output"
   foreign: "pointer to a third-party sovereign source"
 summary:
-  classified_files: 2886
+  classified_files: 2889
   file_rows: 23
   pattern_rows: 29
   by_class:
-    authored: 2551
+    authored: 2554
     authored-pin: 1
     generated: 137
     pinned-copy: 4
@@ -54,7 +54,7 @@ files:
   evidence: "its own header: 'Bump deliberately: edit this' · the already-published nika-spec rev the shared estate tool is mirrored from (path tools/estate/scripts/estate.py), and the INPUT the mirror gate compares against; names f14f6872 (PR #315) and records historical nika-estate 247deb86 as the upgrade from 74287c75"
 - path: "SSOT.md"
   class: authored
-  sha256: 3647536d859ade6926a8e27cb399c897cda40838261f69247546524c994084e7
+  sha256: 2a568b05a9079d05758061a42687bfbce888558e5d0d6a8f8ef199bf0d0239f4
   evidence: "the map of where every fact lives — prose and judgments are authored, but it carries ONE generated island (the estate:map markers · §9): scripts/ssot-map-projector.py --write derives the gated-surfaces table from THIS manifest, and --check (exit 5 · conformance.yml 'Projection gates') refuses a hand edit inside the markers — the canon.yaml hybrid, inverted"
 - path: "VERSION"
   class: authored
@@ -93,7 +93,7 @@ files:
   evidence: "the providers each media builtin takes, kept out of the sealed registry documents (schemas/registries.schema.json is byte-identical to the design pack) and so outside canon/ssot.lock, which leaf-hashes the law files and the registry documents only; humans edit it, and two readers consume it: scripts/canon-projectors.py projects the workflow schema's images.draw model pattern from it (its --check fails CI on drift) and scripts/trace_media.py judges a drawn image's model against it"
 - path: "canon/ssot.lock"
   class: generated
-  sha256: edc73b51b1393aafe3b1c437de431cd0a727a05d56e7cbf64645eac57fac7b61
+  sha256: 6447b9c4c766044762797ee589ad2b8fea0ba74668565a4470cd9a15cff6bf2a
   evidence: "single-line canonical JSON carrying generator identity ('ssot-compiler' 0.2.0-sandbox + its own source_sha256), the 27 leaf digests and law_count — no human writes a lock"
   derivation:
     tool: "python3 scripts/ssot-compiler.py (write mode · leaf digests only, digest-dag layer 1, own digest DETACHED per PAA-006)"
@@ -104,7 +104,7 @@ files:
     - "canon/laws-index.json (leaf-hashed)"
 - path: "canon/ssot.lock.sha256"
   class: generated
-  sha256: 7c448e375491411d58c806098ef6412236a1e70895850c5a048e7c204932985f
+  sha256: 9ae651e47d9920562f4ce3283b3bca531df1a960ecbb43eecdcd32a84761ce5a
   evidence: "the lock's own digest, DETACHED into a sidecar per PAA-006 (a file cannot contain its own hash) — written by the compiler alongside the lock"
   derivation:
     tool: "python3 scripts/ssot-compiler.py (write mode · the detached-sidecar emission)"
@@ -113,7 +113,7 @@ files:
     - "canon/ssot.lock"
 - path: "conformance/coverage-matrix.tsv"
   class: authored
-  sha256: 786bdd82bf445df730af9b88e96e95caec2685934004559056fdc979a8dcc750
+  sha256: a0f1d73f4fa56e037a9db7590d0652078d5009bd5eb2b7a177489c647b4acebf
   evidence: "conformance/README.md §Scope + coverage: 'Curated 2026-07-08 from the reference engine's private e2e lab (475 workflows → 95 by per-cell best-file selection)' — hand-curated, no script in the tree writes it; empty cells are the declared v0.2 backlog"
 - path: "conformance/type-corpus/corpus.jsonl"
   class: generated
@@ -239,7 +239,7 @@ patterns:
 - glob: "canon/**"
   class: authored
   match_count: 14
-  aggregate_sha256: ad4cee5d0ff6762f334afb5922dcaba93e3b8862df324cfdf8608f1ffecfce76
+  aggregate_sha256: 9bdc58a54302d4ca419f8b074c14620aaa4d42f18a82972250e5aeff40c65488
   evidence: "the registries humans edit (surface · builtins · features · conformance · grammar · types · providers · migrations · projections · tombstones · snippets · templates · diagnostics) + canon/EXCEPTIONS.md (the §18 exception ledger) — the SOURCES the compiler seals; ssot.lock + sidecar excepted in files:"
 - glob: "conformance/tests/runtime/gates/**"
   class: generated
@@ -275,8 +275,8 @@ patterns:
     - "the VOCAB_FIXTURE constant in scripts/gen-gate-matrix.py"
 - glob: "conformance/tests/**"
   class: authored
-  match_count: 1774
-  aggregate_sha256: 6782c7851ac755ba23861b69489548825a75e5d7bee76a1b0c417fb3fb142293
+  match_count: 1777
+  aggregate_sha256: 46891333586906f04e7a74939f551654731f8f385eb7722ae4b66f8908b9c6b3
   evidence: "the executable law — the 5-tier fixture corpus (core · deep 001-022 · lints · runtime · stdlib): input + expected pairs written at spec-authoring time, consumed by conformance/runner.py; no generation markers"
 - glob: "conformance/.nika/**"
   class: testimonial
@@ -291,7 +291,7 @@ patterns:
 - glob: "conformance/**"
   class: authored
   match_count: 270
-  aggregate_sha256: 67a33437535257205553efc3123ea13d2d90933b94d287edb1221b372a98001c
+  aggregate_sha256: fb77db09df8b1928a5b27b8e210a2a0584616cd62ad2b8542a7fbff8b078eb24
   evidence: "the 95-workflow corpus (envelope · variables · verbs · errors · dag · gates · types · yaml-profile · values · composition · decision-goldens frozen at authoring time and consumed by decision_core_selftest.py) + the Python cores/selftests/runner + README/FINDINGS/runner-protocol; type-corpus + coverage-matrix excepted in files:"
 - glob: "proofs/**"
   class: testimonial
