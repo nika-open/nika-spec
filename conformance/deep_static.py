@@ -1857,10 +1857,11 @@ def _edits_outside_own_folder(t: dict, name) -> bool:
 
 
 def _probes_existence_outside_own_folder(t: dict, name) -> bool:
-    """A `nika:write` with `overwrite: false` tells by its refusal whether a
-    file exists, so a closed workflow writes so only in its own state
-    folder. An `overwrite:` that is not the literal `true` may be false
-    (fail-closed); an absent one is the default, true."""
+    """A `nika:write` whose `overwrite:` may be false tells by its refusal
+    whether a file exists, so a closed workflow writes so only in its own
+    state folder: an `overwrite:` set to anything but a literal YAML 1.2
+    `true` (the runner reads booleans as YAML 1.2 core, so `yes` and `on`
+    are strings) is judged false; an absent one is the default, true."""
     if _task_tool(t) != "nika:write":
         return False
     args = _as_dict(t["invoke"].get("args"))
@@ -1888,8 +1889,8 @@ def _task_closed_breaches(t: dict, name) -> list[str]:
         out.append("edits a path outside its own state folder (an edit reads the file "
                    "it changes)")
     if _probes_existence_outside_own_folder(t, name):
-        out.append("writes with `overwrite: false` outside its own state folder (its "
-                   "refusal tells whether a file exists)")
+        out.append("writes outside its own state folder with an `overwrite:` set to "
+                   "anything but a literal `true` (its refusal tells whether a file exists)")
     if "connection" in _as_dict(inv.get("args")):
         out.append("uses a project connection")
     if _vision_files(t) or _project_file_refs(t) or _as_dict(t.get("agent")).get("skills"):

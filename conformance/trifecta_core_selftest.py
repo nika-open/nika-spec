@@ -16,6 +16,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 import deep_static  # noqa: E402
 import trifecta_core  # noqa: E402
 from trifecta_core import trifecta_errors  # noqa: E402
+from yaml_profile_core import load_core12  # noqa: E402
 
 HERE = Path(__file__).parent
 CHECKS: list[tuple[str, bool]] = []
@@ -26,7 +27,8 @@ def law(name: str, holds: bool) -> None:
 
 
 def judge(text: str) -> list[dict]:
-    return trifecta_errors(yaml.safe_load(text))
+    """A document read as the runner reads it: YAML 1.2 core booleans."""
+    return trifecta_errors(load_core12(text))
 
 
 TRIFECTA = """
@@ -667,10 +669,19 @@ law("overwrite: false in its own state folder keeps it closed → clean",
     _probe("./.nika/state/cursor-watch/lock.txt", "false") == [])
 law("overwrite: false outside it (its refusal tells a file exists) → refused",
     len(_probe("./out/x.txt", "false")) == 1)
-law("overwrite: true, or a write with no overwrite:, may reach ./out → clean",
-    _probe("./out/x.txt", "true") == []
-    and judge(_WATCH_OUT + _KEEP.replace("PATH", "./out/x.txt")
-              .replace(", overwrite: OVER", "")) == [])
+law("overwrite: absent (the default, true) may reach ./out → clean",
+    judge(_WATCH_OUT + _KEEP.replace("PATH", "./out/x.txt")
+          .replace(", overwrite: OVER", "")) == [])
+law("overwrite: true, a YAML 1.2 boolean, may reach ./out → clean",
+    _probe("./out/x.txt", "true") == [] == _probe("./out/x.txt", "True"))
+law("overwrite: false outside its folder → refused",
+    len(_probe("./out/x.txt", "false")) == 1)
+law('overwrite: "true", a string, is not the literal true → refused',
+    len(_probe("./out/x.txt", '"true"')) == 1)
+law("overwrite: yes, a string in YAML 1.2 → refused",
+    len(_probe("./out/x.txt", "yes")) == 1)
+law("overwrite: on, a string in YAML 1.2 → refused",
+    len(_probe("./out/x.txt", "on")) == 1)
 law("an overwrite: that is not the literal true is judged false → refused",
     len(_probe("./out/x.txt", '"${{ const.api }}"')) == 1)
 law("the own entry without ./ nor its last / → closed, clean",

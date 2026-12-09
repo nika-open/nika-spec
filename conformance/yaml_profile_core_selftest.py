@@ -15,6 +15,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
+import yaml_profile_core  # noqa: E402
 from yaml_profile_core import (  # noqa: E402
     DEPTH_CAP, DOCUMENT_CAP, SCALAR_CAP, TEACHING, judge_file, profile_errors)
 
@@ -158,6 +159,23 @@ law("valid/scalar-at-cap carries EXACTLY a 65 536-byte scalar",
     _max_scalar(FIXTURES / "valid" / "scalar-at-cap.nika") == SCALAR_CAP)
 law("invalid/document-over-cap is EXACTLY cap+1 bytes (the minimal illegal document)",
     (FIXTURES / "invalid" / "document-over-cap.nika").stat().st_size == DOCUMENT_CAP + 1)
+
+# ── booleans read as YAML 1.2 core (01 §YAML profile) ──
+# PyYAML resolves by YAML 1.1, where yes/no/on/off are booleans; the oracle
+# reads documents with Core12SafeLoader, where only the six core spellings are.
+_LOAD = yaml_profile_core.load_core12
+law("1.2 core · true, True, TRUE are the boolean true",
+    all(_LOAD(f"k: {v}")["k"] is True for v in ("true", "True", "TRUE")))
+law("1.2 core · false, False, FALSE are the boolean false",
+    all(_LOAD(f"k: {v}")["k"] is False for v in ("false", "False", "FALSE")))
+law("1.2 core · yes, no, on, off in any case are strings, never booleans",
+    all(_LOAD(f"k: {v}")["k"] == v for v in ("yes", "Yes", "YES", "no", "No", "NO",
+                                              "on", "On", "ON", "off", "Off", "OFF")))
+law("1.2 core · a quoted \"true\" stays a string", _LOAD('k: "true"')["k"] == "true")
+law("the 1.2 loader leaves PyYAML's own safe_load alone",
+    yaml.safe_load("k: yes")["k"] is True)
+law("the runner reads documents with the 1.2 loader",
+    issubclass(__import__("runner")._UniqueKeyLoader, yaml_profile_core.Core12SafeLoader))
 
 bad = [n for n, ok in CHECKS if not ok]
 print(f"yaml-profile-core selftest · {len(CHECKS) - len(bad)}/{len(CHECKS)} laws hold")

@@ -779,8 +779,8 @@ hold:
   anything but a literal `true` only in its own state folder, since its refusal tells whether a
   file exists, or `infer:` through a
   model provider's API or on a seat the engine has established loads no instructions of the
-  operator's own. Which route an `infer:` takes is known at run: the run refuses an `infer:` on
-  any other seat with `NIKA-AUTH-013` before the seat starts. No `nika:prompt`: an answer is a
+  operator's own. Which route an `infer:` takes is known at run: in such a workflow, the run
+  refuses an `infer:` on any other seat with `NIKA-AUTH-013` before the seat starts. No `nika:prompt`: an answer is a
   person's value;
 - only a `nika:notify` task receives a secret, and such a task is a leaf: no task reads its
   output, its status or its error, waits on it or recovers from it. The workflow's `outputs:`
@@ -802,7 +802,8 @@ never read as state. A resumed run never writes a state folder; such a write is 
 **What it does not claim.** Content kept in a state folder is content the run fetched: it stays
 untrusted, and a later run that acts on it acts on untrusted text. A granted host's answer is
 fetched content, whoever can reach that host. Whether a run keeps a state file can follow how
-its tasks settle. A workflow's own text, its `const:` included, is the author's. The record and
+its tasks settle, and whether a write outside the state folder succeeds can follow what
+already exists at its path. A workflow's own text, its `const:` included, is the author's. The record and
 the folders are kept from workflows, not from a process running as the same operating-system
 user. An `agent:` task on a seat is a program nothing confines, which is one reason a closed
 workflow has none.

@@ -72,6 +72,7 @@ from type_core import type_core_errors
 from interpolation_core import interpolation_errors
 from http_response_core import findings as http_response_findings
 from secret_outputs import secret_output_errors
+from yaml_profile_core import Core12SafeLoader
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "reference"))
 from values_core import values_core_errors  # noqa: E402 · the E-split value-authority layer
@@ -1079,7 +1080,7 @@ def cross_ref_errors(doc: dict) -> list[dict]:
     return errs
 
 
-class _UniqueKeyLoader(yaml.SafeLoader):
+class _UniqueKeyLoader(Core12SafeLoader):
     """A SafeLoader that REFUSES duplicate mapping keys instead of silently
     keeping the last one. `yaml.safe_load` drops the earlier value with no
     signal — but which key wins is exactly what NIKA-PARSE-017 (05-errors ·

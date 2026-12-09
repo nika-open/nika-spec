@@ -69,6 +69,30 @@ TEACHING = {row["id"]: row["teaching"] for row in _REGISTRY["diagnostics"]
 
 _RESOLVER = Resolver()
 
+# 01 §YAML profile · a workflow is YAML 1.2 core schema. PyYAML resolves
+# booleans by YAML 1.1, where `yes`, `no`, `on` and `off` are booleans too;
+# in the 1.2 core schema only `true`, `True`, `TRUE`, `false`, `False` and
+# `FALSE` are, and the rest are strings. Core12SafeLoader is the safe loader
+# with the 1.2 booleans; the oracle reads every document under test with it
+# (runner._UniqueKeyLoader). Its other implicit types stay PyYAML's.
+BOOL_TAG = "tag:yaml.org,2002:bool"
+CORE12_BOOL = re.compile(r"^(?:true|True|TRUE|false|False|FALSE)$")
+
+
+class Core12SafeLoader(yaml.SafeLoader):
+    """The safe loader whose booleans are the YAML 1.2 core schema's."""
+
+
+Core12SafeLoader.yaml_implicit_resolvers = {
+    first: [(tag, regexp) for tag, regexp in resolvers if tag != BOOL_TAG]
+    for first, resolvers in yaml.SafeLoader.yaml_implicit_resolvers.items()}
+Core12SafeLoader.add_implicit_resolver(BOOL_TAG, CORE12_BOOL, list("tTfF"))
+
+
+def load_core12(text: str):
+    """One document read as YAML 1.2 core for its booleans."""
+    return yaml.load(text, Loader=Core12SafeLoader)
+
 
 def _mark(mark) -> str:
     return f"line {mark.line + 1}, column {mark.column + 1}" if mark else "unknown position"
