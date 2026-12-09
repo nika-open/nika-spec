@@ -8682,7 +8682,9 @@ checkpoint:
 > **Lifted at the durable-lite tier · [ADR-099](../adr/adr-099-durable-lite-run-resume.md) (accepted · 2026-07-05 · shipped)** ·
 > `nika run --resume <trace>` re-executes from the run's own NDJSON trace
 > (content-addressed per-task skip · every skip a **visible** `task.cache_hit`
-> event · `--from <task_id>` override) — the trace IS the checkpoint · CLI +
+> event · a task recovered by `recover:` and evaluated again on resume is
+> journaled as `task_recovered` then `task_completed` instead, [17](./17-trace.md)
+> §a recovered task on resume · `--from <task_id>` override) — the trace IS the checkpoint · CLI +
 > trace format only. The `checkpoint:`-block sketch above **REMAINS deferred**
 > exactly as written: a workflow never declares persistence · the language
 > surface is unchanged.
@@ -12433,7 +12435,8 @@ count. A task has at most one such frame, and only after 256 rows.
 `task_started` and before its terminal frame: `task_completed`,
 `task_failed`, `task_skipped` or `task_cancelled`. A paused task has no
 terminal frame: its rows lie before the run's `workflow_paused` frame, which
-names it in its `task` field. No row lies after the run's terminal workflow
+names it in its `task` field or in a row of its `parked` array (§a recovered
+task on resume). No row lies after the run's terminal workflow
 frame (`workflow_completed` · `workflow_failed` · `workflow_cancelled` ·
 `workflow_paused`) until a new `workflow_started`. The reference engine
 writes the rows when the task settles, after its `task_retrying` frames, so a
@@ -12923,9 +12926,10 @@ row) is served as any settled task.
 **What a recovery journals.** The `task_completed` frame of such a task
 carries two additive fields beside `def_hash` and `input_hash`:
 
-- `def_hash_core` · the JCS+blake3 digest of the task's definition with
-  the text of `recover:` alone left out (`on_error` and `on_codes`
-  stay in it);
+- `def_hash_core` · the `def_hash` recipe with the value of `recover:`
+  alone left out: everything else `def_hash` covers stays in it,
+  `on_error`, `on_codes` and what the recipe adds beyond the written
+  text included;
 - `recover_identity` · the JCS+blake3 digest of the render of
   `recover:` over the projection below. It is absent where the render
   would carry a secret value.
@@ -12959,23 +12963,28 @@ frame fields: the outcome record (13) is unchanged.
 3. **That evaluation is judged as a live recovery is**: its labels come
    from what it reads, secrets are masked as in a live recovery, and a
    recovered `nika:prompt` gate still holds no approval.
-4. **Each leg journals the mark**: `task_cache_hit` for the task, as for
-   every skip of a resume ([08](./08-out-of-scope.md)); then
-   `task_recovered` with the recorded `code` and `reevaluated: true`
-   (additive); then `task_completed` with outcome `success`/`recovered`,
+4. **Each leg journals the mark**, in place of the `task_cache_hit` a
+   served task journals ([08](./08-out-of-scope.md)): `task_recovered`
+   with the recorded `code` and `reevaluated: true` (additive), then
+   `task_completed` with outcome `success`/`recovered`,
    the recorded `recovered_from` and `attempts`, `duration_ms: 0`,
    `def_hash`, `def_hash_core`, `input_hash`, and `recover_identity`
    when there is one. No `task_started` precedes it, and it carries no
    cost, usage or tokens: the leg that ran the action counted them. A
    run view therefore counts the recovery once per leg.
 5. **A leg that pauses before a recovery settles** journals that task's
-   `task_started`, its `task_retrying` frames, its `permit_checked`
-   frames and its `cost_incurred` frames as they happen, and its
-   `workflow_paused` frame carries an additive `parked` array: one row
-   per such task, with `task`, the error's `code` and `message`,
-   `def_hash`, `def_hash_core` and `input_hash`, never its rendered
-   `with:`. The task has no terminal frame in that leg. The leg that
-   resumes settles the recovery by rule 2, and journals it by rule 4.
+   evidence as it happens: its `task_started`, its `task_retrying`,
+   `permit_checked` and `lift` frames, and its agent observation rows
+   (§where the rows are). Its `workflow_paused` frame carries an
+   additive `parked` array: one row per such task, with `task`, the
+   error's `code`, `message` and `transient`, `attempts`, `def_hash`,
+   `def_hash_core`, `input_hash` and `cost_usd`, never its rendered
+   `with:`. The task's spend is that row's `cost_usd`, and it is counted
+   in `workflow_paused.total_cost_usd`; no other frame carries it. The
+   task has no terminal frame in that leg. The leg that resumes settles
+   the recovery by rule 2 and journals it by rule 4, its
+   `recovered_from` built from the `parked` row, and that frame carries
+   no spend.
 6. **Under a declared compatibility** (§the fold law) whose hash recipe
    differs from the journal's, the hashes are not compared. Where the
    task's `on_error` still recovers the recorded `code`, `recover:` is
