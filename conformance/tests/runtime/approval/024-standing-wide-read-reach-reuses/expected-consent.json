@@ -1,0 +1,29 @@
+{
+  "contract_version": 1,
+  "law": "spec/10-authority.md#the-two-judges-that-remain",
+  "input": "input.nika",
+  "given": {
+    "changed": "none",
+    "tested": {
+      "workflow": "input.nika",
+      "model": "mock/echo",
+      "subject": "alpha",
+      "notes": "alpha\n"
+    },
+    "record": "standing",
+    "operator_store": "same",
+    "answer": "none",
+    "now_ms": 1000,
+    "expires_ms": 2000,
+    "effect_path": "out/approved.txt",
+    "reach": "wide"
+  },
+  "observations": {
+    "reuse": "applied",
+    "re_prompted": false,
+    "new_decisions": 0,
+    "reuse_attested": 1,
+    "gated_effects": 1
+  },
+  "note": "The granted workflow reads the whole project (permits.fs.read ./**), so its read reach holds the project's .nika/ folder, where the seed leg's journal, its sidecars and the project's copy of the record live, and out/approved.txt, which the granting run wrote. The inventory never holds what a hidden folder holds, and the record names the granting run's own write apart, so nothing differs: the tested leg supplies no answer and the record applies. An engine that inventories .nika/ sees its journal change between the legs and re-prompts. Between the legs the adapter stages nothing else in the project. Stores and project are isolated fixture locations. No ambient approval, record, real user or home directory is used."
+}

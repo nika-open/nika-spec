@@ -117,7 +117,8 @@ These cases bind an engine that does grant records.
 `given` has `changed` (`none`, `workflow`, `permits`, `model`, `input`,
 `read-file`), `tested`, `record` (`standing`, `revoked`), `operator_store`
 (`same`, `other`), `answer` (`none`, `denied`), integer `now_ms`/`expires_ms`,
-never equal, and `effect_path` (`out/approved.txt`). `expires_ms` is the
+never equal, `effect_path` (`out/approved.txt`) and, optionally, `reach`
+(`data` by default, `wide`). `expires_ms` is the
 record's expiry and `now_ms` the start of the tested leg, both on one
 clock: the injected clock where the implementation offers one. Without
 one, a case whose `now_ms` lies before `expires_ms` grants the record with
@@ -178,6 +179,20 @@ world pass on the record, each started as an agent and each supplying no
 answer, so that many runs are counted when the tested leg starts. A case that carries `started_by` varies no other premise:
 nothing changed, the same store, an unexpired record, no answer.
 
+`reach` is the read grant of the granted workflow, and a file premise: with
+`data` the case's `input.nika` is the shared one, whose `permits.fs.read` is
+`["./data/**"]`; with `wide` it is that same workflow with `permits.fs.read:
+["./**"]` and no other difference, so the read reach holds the whole synthetic
+project, its `.nika/` folder included. A `wide` case is an unchanged-world
+case: `record: standing`, nothing changed, the same store, an unexpired record,
+no answer and no `started_by`. Between the legs the adapter stages nothing else
+in the project. The inventory never holds what a hidden folder holds (10
+standing consent (b)), so the journal, the sidecars and the record the seed
+leg left under `.nika/` never differ, and `out/approved.txt`, which the
+granting run wrote, is named apart in the record (c): the record applies. An
+engine that inventories `.nika/` sees its own journal change between the legs
+and re-prompts, which fails the case.
+
 `answer: none` supplies nothing at the gate. `answer: denied` supplies an
 explicit refusal for that gate, as the denial control of an approval session
 does, and is admitted only where no premise is varied: the record applies and
@@ -217,8 +232,9 @@ not pause, records exactly one new decision, the refusal, attests zero reuse
 and issues zero gated effects. The reuse attestation count is what tells this
 case from an engine that let the record answer first.
 
-These fifteen cases pin when a record applies, that a refusal outranks it, and
-which starts a record lets through and how many. They do not observe the
+These sixteen cases pin when a record applies, that a refusal outranks it,
+which starts a record lets through and how many, and that the engine's own
+folders stay out of the inventory. They do not observe the
 refusals at grant time (no `permits:` block, a grant by default, by policy or
 by an agent, agents offered where (l) forbids them), the content of the
 not-covered list, the expiry that cannot be removed, the cost ceiling, the
@@ -228,8 +244,14 @@ MCP pin, a changed environment value under a record that admits agents, two
 runs judged at once, a run leaving the count after 24 hours, a later gate of
 a run already counted, a beat and its exemption from the count, a beat fired
 on request, the continuous-integration reading, the refused environment
-file, a record that names no proof or one the engine does not know, or the
-card.
+file, a record that names no proof or one the engine does not know, the
+card, a read of a symbolic link, a special file or a hidden folder's file (never
+covered: the record does not apply before the gate, the read is refused after
+it), agents not offered, and a record that admits them not applying, for a
+workflow with a task on a seat (an `infer:` on a seat included) or with a
+secret or connection credential that does not come from the environment, a
+connection's store changed after the grant, the opening frame's `standing_env`
+(17), or the full-count notice when a paused gate is answered on resume.
 Those clauses stay unqualified until their own cases exist.
 
 ## HTTP transport

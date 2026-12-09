@@ -852,10 +852,12 @@ the journal alone. The opening frame carries either `standing_world` (the
 keyed digest of the world's members other than the inventory),
 `standing_inventory` (the sha256 of an inventory sidecar) and
 `standing_workflow` (the workflow's path from the project root: its parts
-joined by `/`, no `.` part, never climbing), with `standing_env` (the names
-of the environment values a record that admits agents would bind, sorted
-and joined by `,`, written only when the run can name them all: never for a
-run that reads a secret or a connection's credential from a file), or
+joined by `/`, no `.` part, never climbing), with `standing_env`: the names
+of the environment values a record that admits agents would bind, each
+once, in byte order, `HOME` always among them, joined by `,`. It is written
+only when the run can name them all, so never for a run with a secret or a
+connection credential that does not come from the environment, with a task
+that runs on a seat, or with a name that holds a `,`. Or
 `standing_unavailable`: why the world could not be established, one fixed
 reason, never an error's text (`child_workflow` · `workflow_outside` ·
 `workflow_name` ·
@@ -864,7 +866,8 @@ reason, never an error's text (`child_workflow` · `workflow_outside` ·
 model known only while the run runs). Such a run is
 never granted a record. The sidecar is a file named by its own sha256 in
 `.nika/standing-inventory/`, beside the traces folder, which holds journals
-alone; it lists every file the read reach holds with a keyed checksum
+alone; it lists every file the read reach holds, what 10 standing consent (b)
+never inventories aside, with a keyed checksum
 each, and every folder. Every terminal frame of such a run, a pause's
 included, carries `reads_matched` (whether every read of the run agreed with
 that inventory) and `written_paths`: one JSON object, serialized as JSON text,
