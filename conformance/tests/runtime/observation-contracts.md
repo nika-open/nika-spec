@@ -186,10 +186,12 @@ nothing changed, the same store, an unexpired record, no answer.
 project, its `.nika/` folder included. A `wide` case is an unchanged-world
 case: `record: standing`, nothing changed, the same store, an unexpired record,
 no answer and no `started_by`. Between the legs the adapter stages nothing else
-in the project. The inventory never holds what a hidden folder holds (10
-standing consent (b)), so the journal, the sidecars and the record the seed
-leg left under `.nika/` never differ, and `out/approved.txt`, which the
-granting run wrote, is named apart in the record (c): the record applies. An
+in the project. The inventory never holds the engine's own `.nika/` folder,
+whatever the reach (10 standing consent (b)), so the journal, the sidecars
+and the record the seed leg left there never differ; and `out/approved.txt`,
+which the granting run wrote, is named apart in the record with `out/`, the
+folder that holds it (c), so neither the file nor the new folder is a
+difference: the record applies. An
 engine that inventories `.nika/` sees its own journal change between the legs
 and re-prompts, which fails the case.
 

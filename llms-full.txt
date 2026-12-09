@@ -9769,11 +9769,13 @@ MCP server it calls · the resolved model of each task, with the
 endpoint it reaches (an overridden base address included) · an
 inventory of every file its `permits.fs.read` can reach, its children's
 included, with a checksum each, where a file added or removed is a
-difference. The inventory never holds a symbolic link, a special file,
-or what a hidden folder holds (a folder whose name starts with `.`): the
-engine's own folders, the project's `.nika/` and the operator's
-`~/.nika`, where the journal, its sidecars and the records live, are
-among them. A read the run makes of such a file is never covered: before
+difference. The inventory holds nothing outside the project root, never
+a symbolic link or a special file, never what a hidden folder holds (a
+folder below the project root whose name starts with `.`) unless the read
+reach starts inside that folder, and never the engine's own folders, the
+project's `.nika/` and the operator's `~/.nika`, where the journal, its
+sidecars and the records live, whatever the reach. A read the run makes
+of a file the inventory does not hold never passes on the record: before
 the gate the record does not apply, and after it the read is refused as
 below. A child workflow resolved only while the run runs cannot
 be bound: the record does not apply. Any difference in the step or in
@@ -9787,8 +9789,7 @@ found after the gate never re-prompts. A record that admits agents (l)
 also binds a keyed digest of each environment value the run can read
 or pass on: a secret read from the environment, a connection's
 credential, a model provider's key, each name `permits.env` grants,
-each value the engine passes to an application on a seat, and the
-operator's home folder. The digests are taken in the granting person's
+and the operator's home folder. The digests are taken in the granting person's
 own process. A difference means the record does not apply. The program
 search path is not bound, and the card says so
 · (c) **what it cannot bind, said in the record** — content fetched
@@ -9796,9 +9797,11 @@ from the network · what an MCP tool returns · the programs an `exec:`
 task launches · environment values · secret values, wherever the
 engine reads them from, other than those whose digest (b) binds for a
 record that admits agents. The files the granting run itself wrote (the
-workflow's own state), named in the record by path, are left out of
-the inventory and join that list; no other file is, what (b) never
-inventories aside. The record MUST
+workflow's own state), named in the record by path, are left out of the
+inventory, with each folder that holds one, and join that list; no other
+file does. What (b) never inventories is left out too, but never joins
+that list: a read of it ends the record's hold, as (b) says. The record
+MUST
 carry the list as **not covered**, and a reader of the record MUST be
 able to see it
 · (d) **expiring** — every record carries an expiry, 31 days by
@@ -9904,15 +9907,17 @@ re-prompts. The card of (a) says that agents may start the workflow
 without anyone looking, the number N, the cost ceiling of each run,
 that past N every run the operator or an agent starts asks again, and
 that the engine cannot check whether a person or the agent answers that
-question. Agents are offered only where every secret the workflow
-declares and every connection credential the run binds comes from the
+question. Agents are offered only where every secret the workflow, or a
+child it calls, declares and every connection credential the run binds
+comes from the
 environment, whose values the digest of (b) binds, and never for a
 workflow with any task that runs on a seat, its children's included. A
 record that admits agents does not apply to a run that fails either
 condition, judged on the run at hand: on the route each task takes and on
 the store the project file names for each connection the run binds. Nor
-are agents offered for one that launches programs unless the engine confines every program it
-launches to the folders the workflow declares, which it checks again at
+are agents offered for one that launches programs unless the engine
+confines every program it launches to the folders the workflow declares,
+which it checks again at
 each run (where it cannot, the record does not apply to a run an agent
 starts), nor where a file the granting run wrote lies inside the read
 reach or, for a workflow that launches programs, wherever that run
@@ -12778,7 +12783,7 @@ of the environment values a record that admits agents would bind, each
 once, in byte order, `HOME` always among them, joined by `,`. It is written
 only when the run can name them all, so never for a run with a secret or a
 connection credential that does not come from the environment, with a task
-that runs on a seat, or with a name that holds a `,`. Or
+that runs on a seat, or with a name that holds a `,`; or
 `standing_unavailable`: why the world could not be established, one fixed
 reason, never an error's text (`child_workflow` · `workflow_outside` ·
 `workflow_name` ·
@@ -12787,9 +12792,9 @@ reason, never an error's text (`child_workflow` · `workflow_outside` ·
 model known only while the run runs). Such a run is
 never granted a record. The sidecar is a file named by its own sha256 in
 `.nika/standing-inventory/`, beside the traces folder, which holds journals
-alone; it lists every file the read reach holds, what 10 standing consent (b)
-never inventories aside, with a keyed checksum
-each, and every folder. Every terminal frame of such a run, a pause's
+alone; it lists every file the read reach holds with a keyed checksum
+each, and every folder, what 10 standing consent (b) never inventories
+aside. Every terminal frame of such a run, a pause's
 included, carries `reads_matched` (whether every read of the run agreed with
 that inventory) and `written_paths`: one JSON object, serialized as JSON text,
 naming each file a write of the run landed on with the keyed checksum of its
