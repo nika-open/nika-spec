@@ -16,6 +16,47 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · engine 0.127.0 is the current release (2026-12-09)
+
+- The README, CONTRIBUTING, SECURITY, the QUICKSTART status line, the
+  pre-commit hook example and 00 §Pre-1.0 stability contract name engine
+  0.127.0, which embeds this spec at `cf296b9`, and say where the project
+  stands: 0.127 is the current release line, and 0.126.x is the previous
+  one. 00 gains a dated amendment and keeps the 2026-12-03 one as
+  history, and the README's family table says the frozen editor
+  extension is not qualified with 0.127. The README's pin example reads
+  engine v0.127.0, and its first two commands print `cf296b9`.
+- The release keeps machine protocol 2. Its `SPEC_PIN` moves from
+  `93188b7` to `cf296b9`. It embeds every entry from the one after the
+  next down to the 0.126.1 record, and the entry on the gated examples'
+  effects (2026-12-08): remote MCP servers over Streamable HTTP, project
+  connections, what an MCP call costs and what its record says, the
+  reference images an agent on a seat looks at and the image tool the
+  engine serves it, an agent application's own profile, each `for_each`
+  item's own seat evidence, standing consent and the `world_changed`
+  cause, and the fixes of those days. The next entry, a standing consent
+  record that may admit the runs an agent starts, landed after `cf296b9`
+  and is not embedded. With 0.127.0, a workflow calls remote MCP
+  servers, an `agent:` task runs on Google Antigravity, and a person can
+  keep the yes typed at a gate for later runs of the unchanged workflow;
+  the engine is under Apache-2.0 from this release.
+- `timeline/timeline.yaml` gains `current-release-line-0-127` and
+  `release-0-127-0` (published `2026-12-09T17:10:36Z` as release
+  `475532900`, from engine commit `39f48250e`), proved live by
+  `timeline/verify.py`. The timeline README names
+  `current-release-line-0-127` as the entry that opened the current line.
+- `CONFORMANT_IMPLEMENTATIONS.md` gains a 0.127.0 row, measured at
+  `cf296b9` with the released macOS arm64 binary. Two runs from fresh
+  checkouts gave identical verdicts. The static sweep gives 507/515: the
+  eight reds of 0.126.1, with their codes, and the 55 fixtures added
+  since `93188b7` all pass. The runtime differential gives 154 agree and
+  10 diverge of 223 fixtures, 59 UNSUPPORTED: the ten divergences of
+  0.126.1 remain with their results, and of the 34 fixtures added since
+  `93188b7`, 21 agree and 13 are UNSUPPORTED. The lints differential
+  keeps 7/7. `run.sh` judges 152 files, 36 more than at `93188b7`, and
+  gives 138 PASS, 10 DRIFT, 0 DIVERGENT and 4 BUG: the 36 connection
+  cases pass, and the four BUGs are those of 0.126.1.
+
 ### Added · a standing consent record may admit the runs an agent starts (2026-12-09)
 
 - A standing consent record until now applied only in a run the operator

@@ -332,8 +332,8 @@ declaring it.
 ## Reference implementation
 
 [nika-open/nika](https://github.com/nika-open/nika) is the reference
-engine: one Rust binary, Apache-2.0. Its latest release is 0.126.1.
-0.126 is the current release line. Work stays focused on maintenance,
+engine: one Rust binary, Apache-2.0. Its latest release is 0.127.0.
+0.127 is the current release line. Work stays focused on maintenance,
 security and the media capabilities workflows need; native video is planned
 for a later release. Install it with `brew install nika-open/tap/nika` (or
 `curl -LsSf https://nika.sh/install.sh | sh`), then check and run any
@@ -462,19 +462,19 @@ flowchart LR
 | provenance | [`ESTATE_PIN`](ESTATE_PIN) here, and in the engine, the docs, the site and the registry | the shared provenance verifier is mirrored byte for byte from a published spec commit; the CI `mirror` job compares against exactly that commit |
 
 An engine release names its spec commit twice, and the two must agree. For
-example, at engine v0.126.1, the current release (the last line runs in
+example, at engine v0.127.0, the current release (the last line runs in
 your clone of this repository):
 
 ```sh
-curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.126.1/SPEC_PIN | grep -v '^#'
-curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.126.1/crates/nika-pack/pack/SPEC_SHA
-git log -1 --format='%h %ad %s' --date=short 93188b7ef3f777707775815dece4f5efb5d1e265
+curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.127.0/SPEC_PIN | grep -v '^#'
+curl -sS https://raw.githubusercontent.com/nika-open/nika/v0.127.0/crates/nika-pack/pack/SPEC_SHA
+git log -1 --format='%h %ad %s' --date=short cf296b9e0156d7f02a102a9139b317fd56ecf293
 ```
 
 ```
-93188b7ef3f777707775815dece4f5efb5d1e265
-93188b7ef3f777707775815dece4f5efb5d1e265
-93188b7 2026-12-02 fix(conformance): access-harness task failures record the canonical code (#434)
+cf296b9e0156d7f02a102a9139b317fd56ecf293
+cf296b9e0156d7f02a102a9139b317fd56ecf293
+cf296b9 2026-12-08 fix(examples): every effect of the gated examples reads the answer (#478)
 ```
 
 </details>
@@ -556,18 +556,20 @@ Not sure an idea deserves a proposal? Pressure-test it first in the engine's
 
 ## Status
 
-- **The current release.** Engine 0.126.1 (2026-12-03) embeds this spec
+- **The current release.** Engine 0.127.0 (2026-12-09) embeds this spec
   at commit
-  [`93188b7`](https://github.com/nika-open/nika-spec/commit/93188b7ef3f777707775815dece4f5efb5d1e265),
-  the commit its `SPEC_PIN` names, as 0.126.0 (2026-12-03) does. 0.126 is
-  the current release line. Work
+  [`cf296b9`](https://github.com/nika-open/nika-spec/commit/cf296b9e0156d7f02a102a9139b317fd56ecf293),
+  the commit its `SPEC_PIN` names. 0.127 is the current release line. Work
   stays focused on maintenance, security and the media capabilities
-  workflows need; native video is planned for a later release. The 0.125.x
-  line is the previous one: 0.125.2 (2026-11-26) embeds
+  workflows need; native video is planned for a later release. The 0.126.x
+  line is the previous one: 0.126.1 (2026-12-03) and 0.126.0 (2026-12-03)
+  embed
+  [`93188b7`](https://github.com/nika-open/nika-spec/commit/93188b7ef3f777707775815dece4f5efb5d1e265).
+  The 0.125.x line came before it: 0.125.2 (2026-11-26) embeds
   [`810bb19`](https://github.com/nika-open/nika-spec/commit/810bb194a6bdbf3d7e4a5d3c4339a53edf47cac5),
   and 0.125.1 (2026-11-25) and 0.125.0 (2026-11-24) embed
   [`2edc285`](https://github.com/nika-open/nika-spec/commit/2edc285a3f376c24990898baf5b37b161e5e638a).
-  The 0.124.x line came before it: 0.124.5 (2026-11-20) embeds
+  The 0.124.x line came before that: 0.124.5 (2026-11-20) embeds
   [`25078e7`](https://github.com/nika-open/nika-spec/commit/25078e7cbab3fd3388ba60708b52dbb9244138b9),
   0.124.4 (2026-11-12) embeds
   [`66dbdd6`](https://github.com/nika-open/nika-spec/commit/66dbdd647b08d7c8594d966fa27e680ffb3fa11f),
@@ -578,7 +580,7 @@ Not sure an idea deserves a proposal? Pressure-test it first in the engine's
   and 0.124.0 (2026-10-27) and 0.124.1 (2026-10-28) embed
   [`5cd95cd`](https://github.com/nika-open/nika-spec/commit/5cd95cd25c0ff453be266794a03666e5e3f2d7a8).
   The 0.123.x line, opened by the open-source reference release 0.123.0
-  (2026-10-23, spec `6390b08`), came before that. No 1.0 release is
+  (2026-10-23, spec `6390b08`), came earlier still. No 1.0 release is
   scheduled.
 - **Spec version.** [`VERSION`](VERSION) reads `0.2.0-draft`, and the
   spec badge above reads it live. [CHANGELOG.md](CHANGELOG.md) marks what
@@ -637,7 +639,7 @@ Not sure an idea deserves a proposal? Pressure-test it first in the engine's
 | 🦋 | [nika](https://github.com/nika-open/nika) | The engine and CLI: write, check, run and verify AI workflows |
 | 📖 | [nika-docs](https://github.com/nika-open/nika-docs) | The documentation, live at [docs.nika.sh](https://docs.nika.sh) |
 | 📜 | **[nika-spec](https://github.com/nika-open/nika-spec)** | **The language specification and the suite that proves an engine follows it** |
-| 🧩 | [nika-vscode](https://github.com/nika-open/nika-vscode) | The editor extension, frozen at 0.120 and not qualified with 0.126: use `nika lsp` and the JSON Schema |
+| 🧩 | [nika-vscode](https://github.com/nika-open/nika-vscode) | The editor extension, frozen at 0.120 and not qualified with 0.127: use `nika lsp` and the JSON Schema |
 | 🟦 | [nika-client](https://github.com/nika-open/nika-client) | Run and verify workflows from TypeScript |
 | ✅ | [nika-action](https://github.com/nika-open/nika-action) | A GitHub Action that posts a `nika check` verdict on your pull requests |
 | 🚀 | [nika-actions-starter](https://github.com/nika-open/nika-actions-starter) | A ready template: workflows, editor setup and CI from the first push |
@@ -694,7 +696,7 @@ under Apache-2.0 from 0.127.0; earlier versions stay under AGPL-3.0-or-later.
 > **Status** · authoring, static checking AND execution all work TODAY:
 > `brew install nika-open/tap/nika`, then `nika check` + `nika run` on
 > any file in this page. The spec text itself is v0.2.0-draft, the version
-> engine 0.126.1 embeds; the language family v1 is already frozen — there is
+> engine 0.127.0 embeds; the language family v1 is already frozen — there is
 > no `nika: v2`, ever.
 
 ---
@@ -1016,6 +1018,16 @@ These 5 pillars are **locked forever** at v1. Everything else (providers · buil
 ---
 
 ## Pre-1.0 stability contract
+
+> **Amended 2026-12-09 · the current release line.**
+> Engine 0.127.0 (2026-12-09) embeds this spec at commit `cf296b9`. 0.127
+> is the current release line, and 0.126.x is the previous one; engines
+> 0.126.1 and 0.126.0 (2026-12-03) embed this spec at `93188b7`.
+> Work stays focused on maintenance, security and the media capabilities
+> workflows need; native video is planned for a later release. No engine
+> 1.0.0 is scheduled, so the freeze this section waits for is still not
+> planned, and each change to the grammar lands with its conformance
+> fixtures and its [CHANGELOG.md](../CHANGELOG.md) entry, as below.
 
 > **Amended 2026-12-03 · the current release line.**
 > Engines 0.126.1 and 0.126.0 (2026-12-03) embed this spec at commit
@@ -13409,7 +13421,8 @@ this same suite to validate conformance · open a PR on
 
 | Implementation | Language | Core | Runtime | Stdlib | Spec commit | Verified |
 |---|---|---|---|---|---|---|
-| [nika](https://github.com/nika-open/nika) (reference engine · **0.126.1**, the current release) | Rust | ⚠️ **277/278** core fixtures by command (`NIKA_BIN=… sh scripts/parity-sweep.sh` · full static sweep **452/460**: core 277/278 · deep 50/50 · stdlib 108/115 · values 10/10 · types 4/4 · gates 3/3). The one core red: `core/envelope/055-secret-source-vault-withdrawn-refused`, a `source: vault` secret the engine still admits after 01 withdrew it | ⚠️ **133/143 measured agree** · 10 diverge · 0 engine errors (`NIKA_BIN=… python3 scripts/runtime-differential.py` · the run, trace and access doors). Nine are `runtime/access-harness` fixtures on staged routes. `003 · 006 · 013 · 020` run an `agent:` task on the scripted codex-acp seat. The engine runs an agent task on that seat only in its measured asking mode, `read-only`, which the fixtures' route world cannot offer, so the task fails with `NIKA-INFER-001` before the first prompt (`020` declares no service tier and meets the same refusal). `004` runs on a `legacy` session, which advertises a model list and only acknowledges a model request; the engine selects a model on that seat only through a session model option, so it finds no model `gpt-5.5` on offer, and the task fails with `NIKA-INFER-001` before the first prompt. `018 · 019 · 022` declare a service tier the staged session offers. The engine applies a tier on that seat only at the release where it measured the seat's speed control, codex-acp 1.13.1; the scripted seat answers as release 0.16.2, so the task fails with `NIKA-INFER-001` before the first prompt. `027` declares a tier on the `openai` API route and expects `NIKA-1800` at admission; the engine refuses the staged plain-HTTP endpoint earlier, at its unknown-cost admission, with no code. The tenth is `stdlib/behavioral/012-write-base64-refused`: the write is refused with `NIKA-BUILTIN-WRITE-001`, as the fixture expects, but the run door reports the upstream task's object with its bytes withheld (`bytes_base64: null` and `bytes_withheld: {}`), where the fixture expects the object the `nika:jq` task returned, `{ bytes_base64: "not valid!" }`; no chapter at `93188b7` names that marker. 46 of the 189 behavioral fixtures are UNSUPPORTED by this runner (no qualified adapter yet), named and never counted as passes | ⚠️ static surface **108/115**: `stdlib/001` and `stdlib/providers/001 · 002 · 006` (a bare `NIKA-PROVIDER` code with no number, which the runner's matching rule cannot match to the expected namespace; 006 is also refused with `NIKA-AUTH-006`: its agent names `nika:read`, which no `permits.tools` grants), `stdlib/hash/002 · 003` (the signing arguments of `nika:hash`, spec-ahead of this engine, refused with `NIKA-BUILTIN-001`: `key` and `op` in 002, `op`, `public_key` and `signature` in 003; 002 is also refused with `NIKA-SEC-006`: its secret key reaches `nika:hash` with no `egress:` sanction, which [01 §egress](spec/01-envelope.md#egress--optional--sanctioned-destinations-declassification) refuses, so that cause is the fixture's), `stdlib/builtins/009` (the engine judges a `multipart:` file part against `permits.fs.read` at check and reads an entry without a wildcard as that one path, so the fixture's entry `./out` does not admit `./out/background.png`, refused with `NIKA-SEC-004`; 01 calls an entry a gitignore-style path glob and does not say whether an entry that names a folder admits the paths under it) · lints **7/7** at the only door + 25 NO-DOOR (`NIKA_BIN=… python3 scripts/lints-differential.py`) | `93188b7` | 2026-12-03 |
+| [nika](https://github.com/nika-open/nika) (reference engine · **0.127.0**, the current release) | Rust | ⚠️ **329/330** core fixtures by command (`NIKA_BIN=… sh scripts/parity-sweep.sh` · full static sweep **507/515**: core 329/330 · deep 53/53 · stdlib 108/115 · values 10/10 · types 4/4 · gates 3/3). The one core red: `core/envelope/055-secret-source-vault-withdrawn-refused`, where the engine's result differs from the fixture's | ⚠️ **154/164 measured agree** · 10 diverge · 0 engine errors (`NIKA_BIN=… python3 scripts/runtime-differential.py` · the run, trace and access doors). Nine are `runtime/access-harness` fixtures on staged routes. On `003 · 006 · 013 · 020`, the engine's result differs from the fixture's. `004` runs on a `legacy` session, which advertises a model list and only acknowledges a model request; the engine selects a model on that seat only through a session model option, so it finds no model `gpt-5.5` on offer, and the task fails with `NIKA-INFER-001` before the first prompt. `018 · 019 · 022` declare a service tier the staged session offers. The engine applies a tier on that seat only at the release where it measured the seat's speed control, codex-acp 1.13.1; the scripted seat answers as release 0.16.2, so the task fails with `NIKA-INFER-001` before the first prompt. `027` declares a tier on the `openai` API route and expects `NIKA-1800` at admission; the engine refuses the staged plain-HTTP endpoint earlier, at its unknown-cost admission, with no code. The tenth is `stdlib/behavioral/012-write-base64-refused`: the write is refused with `NIKA-BUILTIN-WRITE-001`, as the fixture expects, but the run door reports the upstream task's object with its bytes withheld (`bytes_base64: null` and `bytes_withheld: {}`), where the fixture expects the object the `nika:jq` task returned, `{ bytes_base64: "not valid!" }`; no chapter at `cf296b9` names that marker. 59 of the 223 behavioral fixtures are UNSUPPORTED by this runner (no qualified adapter yet), named and never counted as passes | ⚠️ static surface **108/115**: `stdlib/001` and `stdlib/providers/001 · 002` (a bare `NIKA-PROVIDER` code with no number, which the runner's matching rule cannot match to the expected namespace), `stdlib/hash/003` (the signing arguments of `nika:hash`, spec-ahead of this engine, refused with `NIKA-BUILTIN-001`: `op`, `public_key` and `signature`), and `stdlib/providers/006`, `stdlib/hash/002` and `stdlib/builtins/009`, where the engine's result differs from the fixture's · lints **7/7** at the only door + 25 NO-DOOR (`NIKA_BIN=… python3 scripts/lints-differential.py`) | `cf296b9` | 2026-12-09 |
+| [nika](https://github.com/nika-open/nika) (reference engine · 0.126.1 · superseded by the row above) | Rust | ⚠️ **277/278** core fixtures by command (`NIKA_BIN=… sh scripts/parity-sweep.sh` · full static sweep **452/460**: core 277/278 · deep 50/50 · stdlib 108/115 · values 10/10 · types 4/4 · gates 3/3). The one core red: `core/envelope/055-secret-source-vault-withdrawn-refused`, a `source: vault` secret the engine still admits after 01 withdrew it | ⚠️ **133/143 measured agree** · 10 diverge · 0 engine errors (`NIKA_BIN=… python3 scripts/runtime-differential.py` · the run, trace and access doors). Nine are `runtime/access-harness` fixtures on staged routes. `003 · 006 · 013 · 020` run an `agent:` task on the scripted codex-acp seat. The engine runs an agent task on that seat only in its measured asking mode, `read-only`, which the fixtures' route world cannot offer, so the task fails with `NIKA-INFER-001` before the first prompt (`020` declares no service tier and meets the same refusal). `004` runs on a `legacy` session, which advertises a model list and only acknowledges a model request; the engine selects a model on that seat only through a session model option, so it finds no model `gpt-5.5` on offer, and the task fails with `NIKA-INFER-001` before the first prompt. `018 · 019 · 022` declare a service tier the staged session offers. The engine applies a tier on that seat only at the release where it measured the seat's speed control, codex-acp 1.13.1; the scripted seat answers as release 0.16.2, so the task fails with `NIKA-INFER-001` before the first prompt. `027` declares a tier on the `openai` API route and expects `NIKA-1800` at admission; the engine refuses the staged plain-HTTP endpoint earlier, at its unknown-cost admission, with no code. The tenth is `stdlib/behavioral/012-write-base64-refused`: the write is refused with `NIKA-BUILTIN-WRITE-001`, as the fixture expects, but the run door reports the upstream task's object with its bytes withheld (`bytes_base64: null` and `bytes_withheld: {}`), where the fixture expects the object the `nika:jq` task returned, `{ bytes_base64: "not valid!" }`; no chapter at `93188b7` names that marker. 46 of the 189 behavioral fixtures are UNSUPPORTED by this runner (no qualified adapter yet), named and never counted as passes | ⚠️ static surface **108/115**: `stdlib/001` and `stdlib/providers/001 · 002 · 006` (a bare `NIKA-PROVIDER` code with no number, which the runner's matching rule cannot match to the expected namespace; 006 is also refused with `NIKA-AUTH-006`: its agent names `nika:read`, which no `permits.tools` grants), `stdlib/hash/002 · 003` (the signing arguments of `nika:hash`, spec-ahead of this engine, refused with `NIKA-BUILTIN-001`: `key` and `op` in 002, `op`, `public_key` and `signature` in 003; 002 is also refused with `NIKA-SEC-006`: its secret key reaches `nika:hash` with no `egress:` sanction, which [01 §egress](spec/01-envelope.md#egress--optional--sanctioned-destinations-declassification) refuses, so that cause is the fixture's), `stdlib/builtins/009` (the engine judges a `multipart:` file part against `permits.fs.read` at check and reads an entry without a wildcard as that one path, so the fixture's entry `./out` does not admit `./out/background.png`, refused with `NIKA-SEC-004`; 01 calls an entry a gitignore-style path glob and does not say whether an entry that names a folder admits the paths under it) · lints **7/7** at the only door + 25 NO-DOOR (`NIKA_BIN=… python3 scripts/lints-differential.py`) | `93188b7` | 2026-12-03 |
 | [nika](https://github.com/nika-open/nika) (reference engine · 0.125.2 · superseded by the row above) | Rust | ⚠️ **277/278** core fixtures by command (`NIKA_BIN=… sh scripts/parity-sweep.sh` · full static sweep **453/460**: core 277/278 · deep 50/50 · stdlib 109/115 · values 10/10 · types 4/4 · gates 3/3). The one core red: `core/envelope/055-secret-source-vault-withdrawn-refused`, a `source: vault` secret the engine still admits after 01 withdrew it | ⚠️ **126/135 measured agree** · 9 diverge · 0 engine errors (`NIKA_BIN=… python3 scripts/runtime-differential.py` · the run, trace and access doors). All nine are `runtime/access-harness` fixtures on staged routes. `003 · 004 · 006 · 013 · 020` run an `agent:` task on the scripted codex-acp seat. The engine runs an agent task on that seat only in its measured asking mode, `read-only`, which the fixtures' route world cannot offer, so it refuses with `NIKA-1805` before the first prompt (0.125.1 gives the same five; `020` declares no service tier and meets the same refusal). `018 · 019 · 022` declare a service tier the staged session offers. The engine applies a tier on that seat only at the release where it measured the seat's speed control, codex-acp 1.13.1; the scripted seat answers as release 0.16.2, so it refuses with `NIKA-1805` before the first prompt. `027` declares a tier on the `openai` API route and expects `NIKA-1800` at admission; the engine refuses the staged plain-HTTP endpoint earlier, at its unknown-cost admission, with no code. 46 of the 181 behavioral fixtures are UNSUPPORTED by this runner (no qualified adapter yet), named and never counted as passes | ⚠️ static surface **109/115**: `stdlib/001` and `stdlib/providers/001 · 002 · 006` (a bare `NIKA-PROVIDER` code with no number, which the runner's matching rule cannot match to the expected namespace; 006 is also refused with `NIKA-AUTH-006`: its agent names `nika:read`, which no `permits.tools` grants), `stdlib/hash/002 · 003` (the signing arguments of `nika:hash`, spec-ahead of this engine, refused with `NIKA-BUILTIN-001`: `key` and `op` in 002, `op`, `public_key` and `signature` in 003; 002 is also refused with `NIKA-SEC-006`: its secret key reaches `nika:hash` with no `egress:` sanction, which [01 §egress](spec/01-envelope.md#egress--optional--sanctioned-destinations-declassification) refuses, so that cause is the fixture's) · lints **7/7** at the only door + 25 NO-DOOR (`NIKA_BIN=… python3 scripts/lints-differential.py`) | `810bb19` | 2026-11-26 |
 | [nika](https://github.com/nika-open/nika) (reference engine · 0.125.1 · superseded by the row above) | Rust | ⚠️ **277/278** core fixtures by command (`NIKA_BIN=… sh scripts/parity-sweep.sh` · full static sweep **453/460**: core 277/278 · deep 50/50 · stdlib 109/115 · values 10/10 · types 4/4 · gates 3/3). The one core red: `core/envelope/055-secret-source-vault-withdrawn-refused`, a `source: vault` secret the engine still admits after 01 withdrew it | ⚠️ **126/135 measured agree** · 9 diverge · 0 engine errors (`NIKA_BIN=… python3 scripts/runtime-differential.py` · the run, trace and access doors). All nine are `runtime/access-harness` fixtures on staged routes. `003 · 004 · 006 · 013 · 020` run an `agent:` task on the scripted codex-acp seat. The engine runs an agent task on that seat only in its measured asking mode, `read-only`, which the fixtures' route world cannot offer, so it refuses with `NIKA-1805` before the first prompt (0.125.0 gives the same five; `020` declares no service tier and meets the same refusal). `018 · 019 · 022` declare a service tier the staged session offers. The engine applies a tier on that seat only at the release where it measured the seat's speed control, codex-acp 1.13.1; the scripted seat answers as release 0.16.2, so it refuses with `NIKA-1805` before the first prompt. `027` declares a tier on the `openai` API route and expects `NIKA-1800` at admission; the engine refuses the staged plain-HTTP endpoint earlier, at its unknown-cost admission, with no code. 46 of the 181 behavioral fixtures are UNSUPPORTED by this runner (no qualified adapter yet), named and never counted as passes | ⚠️ static surface **109/115**: `stdlib/001` and `stdlib/providers/001 · 002 · 006` (a bare `NIKA-PROVIDER` code with no number, which the runner's matching rule cannot match to the expected namespace; 006 is also refused with `NIKA-AUTH-006`: its agent names `nika:read`, which no `permits.tools` grants), `stdlib/hash/002 · 003` (the signing arguments of `nika:hash`, spec-ahead of this engine, refused with `NIKA-BUILTIN-001`: `key` and `op` in 002, `op`, `public_key` and `signature` in 003; 002 is also refused with `NIKA-SEC-006`: its secret key reaches `nika:hash` with no `egress:` sanction, which [01 §egress](spec/01-envelope.md#egress--optional--sanctioned-destinations-declassification) refuses, so that cause is the fixture's) · lints **7/7** at the only door + 25 NO-DOOR (`NIKA_BIN=… python3 scripts/lints-differential.py`) | `2edc285` | 2026-11-25 |
 | [nika](https://github.com/nika-open/nika) (reference engine · 0.125.0 · superseded by the row above) | Rust | ⚠️ **277/278** core fixtures by command (`NIKA_BIN=… sh scripts/parity-sweep.sh` · full static sweep **453/460**: core 277/278 · deep 50/50 · stdlib 109/115 · values 10/10 · types 4/4 · gates 3/3). The one core red: `core/envelope/055-secret-source-vault-withdrawn-refused`, a `source: vault` secret the engine still admits after 01 withdrew it | ⚠️ **126/135 measured agree** · 9 diverge · 0 engine errors (`NIKA_BIN=… python3 scripts/runtime-differential.py` · the run, trace and access doors). All nine are `runtime/access-harness` fixtures on staged routes. `003 · 004 · 006 · 013 · 020` run an `agent:` task on the scripted codex-acp seat. The engine runs an agent task on that seat only in its measured asking mode, `read-only`, which the fixtures' route world cannot offer, so it refuses with `NIKA-1805` before the first prompt (0.124.5 gives the same five; `020` declares no service tier and meets the same refusal). `018 · 019 · 022` declare a service tier the staged session offers. The engine applies a tier on that seat only at the release where it measured the seat's speed control, codex-acp 1.13.1; the scripted seat answers as release 0.16.2, so it refuses with `NIKA-1805` before the first prompt. `027` declares a tier on the `openai` API route and expects `NIKA-1800` at admission; the engine refuses the staged plain-HTTP endpoint earlier, at its unknown-cost admission, with no code. 46 of the 181 behavioral fixtures are UNSUPPORTED by this runner (no qualified adapter yet), named and never counted as passes | ⚠️ static surface **109/115**: `stdlib/001` and `stdlib/providers/001 · 002 · 006` (a bare `NIKA-PROVIDER` code with no number, which the runner's matching rule cannot match to the expected namespace; 006 is also refused with `NIKA-AUTH-006`: its agent names `nika:read`, which no `permits.tools` grants), `stdlib/hash/002 · 003` (the signing arguments of `nika:hash`, spec-ahead of this engine, refused with `NIKA-BUILTIN-001`: `key` and `op` in 002, `op`, `public_key` and `signature` in 003; 002 is also refused with `NIKA-SEC-006`: its secret key reaches `nika:hash` with no `egress:` sanction, which [01 §egress](spec/01-envelope.md#egress--optional--sanctioned-destinations-declassification) refuses, so that cause is the fixture's) · lints **7/7** at the only door + 25 NO-DOOR (`NIKA_BIN=… python3 scripts/lints-differential.py`) | `2edc285` | 2026-11-24 |
@@ -13421,6 +13434,41 @@ this same suite to validate conformance · open a PR on
 | [nika](https://github.com/supernovae-st/nika) (reference engine · 0.124.0 · superseded by the row above) | Rust | ⚠️ **267/268** core fixtures by command (`NIKA_BIN=… sh scripts/parity-sweep.sh` · full static sweep **443/450**: core 267/268 · deep 50/50 · stdlib 109/115 · values 10/10 · types 4/4 · gates 3/3). The one core red: `core/envelope/055-secret-source-vault-withdrawn-refused`, a `source: vault` secret the engine still admits after 01 withdrew it | ⚠️ **121/125 measured agree** · 4 diverge · 0 engine errors (`NIKA_BIN=… python3 scripts/runtime-differential.py` · the run, trace and access doors). The 4 that diverge, `runtime/access-harness/003 · 004 · 006 · 013`, run an `agent:` task on the scripted codex-acp seat. The engine runs an agent task on that seat only in its measured asking mode, `read-only`, which the fixtures' route world cannot offer, so it refuses with `NIKA-1805` before the first prompt (0.123.2 gives the same four). 46 of the 171 behavioral fixtures are UNSUPPORTED by this runner (no qualified adapter yet), named and never counted as passes | ⚠️ static surface **109/115**: `stdlib/001` and `stdlib/providers/001 · 002 · 006` (a bare `NIKA-PROVIDER` code with no number, which the runner's matching rule cannot match to the expected namespace; 006 is also refused with `NIKA-AUTH-006`: its agent names `nika:read`, which no `permits.tools` grants), `stdlib/hash/002 · 003` (the signing arguments of `nika:hash`, spec-ahead of this engine, refused with `NIKA-BUILTIN-001`: `key` and `op` in 002, `op`, `public_key` and `signature` in 003; 002 is also refused with `NIKA-SEC-006`: its secret key reaches `nika:hash` with no `egress:` sanction, which [01 §egress](spec/01-envelope.md#egress--optional--sanctioned-destinations-declassification) refuses, so that cause is the fixture's) · lints **7/7** at the only door + 25 NO-DOOR (`NIKA_BIN=… python3 scripts/lints-differential.py`) | `5cd95cd` | 2026-10-27 |
 | [nika](https://github.com/supernovae-st/nika) (reference engine · 0.123.0, the open-source reference release · superseded by the row above) | Rust | ⚠️ **247/248** core fixtures by command (`NIKA_BIN=… sh scripts/parity-sweep.sh` · full static sweep **414/421**: core 247/248 · deep 50/50 · stdlib 100/106 · values 10/10 · types 4/4 · gates 3/3). The one core red: `core/envelope/055-secret-source-vault-withdrawn-refused`, a `source: vault` secret the engine still admits after 01 withdrew it | **124/124 measured agree** · 0 diverge · 0 engine errors (`NIKA_BIN=… python3 scripts/runtime-differential.py` · the run, trace and access doors); 46 of the 170 behavioral fixtures are UNSUPPORTED by this runner (no qualified adapter yet), named and never counted as passes | ⚠️ static surface **100/106**: `stdlib/001` and `stdlib/providers/001 · 002 · 006` (a bare `NIKA-PROVIDER` code with no number, which the runner's matching rule cannot match to the expected namespace), `stdlib/hash/002 · 003` (the signing arguments of `nika:hash`, spec-ahead of this engine, refused with `NIKA-BUILTIN-001`: `key` and `op` in 002, `op`, `public_key` and `signature` in 003; 002 is also refused with `NIKA-SEC-006`: its secret key reaches `nika:hash` with no `egress:` sanction, which [01 §egress](spec/01-envelope.md#egress--optional--sanctioned-destinations-declassification) refuses, so that cause is the fixture's) · lints **7/7** at the only door + 25 NO-DOOR (`NIKA_BIN=… python3 scripts/lints-differential.py`) | `6390b08` | 2026-10-24 |
 | [nika](https://github.com/supernovae-st/nika) (reference engine · 0.106.1 · superseded by the row above) | Rust | ✅ **131/131** core fixtures — BY COMMAND, never linkage (the Bowtie adapter · `NIKA_BIN=… sh scripts/parity-sweep.sh` · full static sweep 213/217, every remaining divergence a NAMED engine owe: the codeless rungs [nika#761](https://github.com/supernovae-st/nika/issues/761)) | ✅ **56/56** behavioral fixtures by command (`NIKA_BIN=… python3 scripts/runtime-differential.py` · the run + trace doors) | ✅ static surface 28/32 (the 4 reds are the [#761](https://github.com/supernovae-st/nika/issues/761) codeless MODELS rung) · lints 4/4 at the only door + 25 NO-DOOR ([#763](https://github.com/supernovae-st/nika/issues/763)) · behavioral half pending | `63a6295` | 2026-07-30 |
+
+The 0.127.0 row was replayed with the released binary (`nika 0.127.0
+(39f48250e)`, the macOS arm64 archive of the v0.127.0 release, checked
+against its `SHA256SUMS` and its build attestation) on fixtures at
+`cf296b9`, the commit engine 0.127.0 embeds. Two runs from fresh
+checkouts gave identical verdicts; the runtime differential's notes
+differ only in the loopback ports of its staged endpoints.
+
+Against the 0.126.1 row, the core red, the seven stdlib reds with their
+codes, the ten runtime divergences with their results and the lints
+verdicts are unchanged, and the runtime fixtures `93188b7` already held
+give 133 agree, 10 diverge and 46 UNSUPPORTED, as in that row. The
+counts move with the fixtures added since `93188b7`. The static sweep
+judges 515 fixtures, 55 more, and all 55 pass: 52 core fixtures (an
+agent's reference images, the image tool the engine serves a seat, an
+agent application's own profile under `run.access`, MCP tool names,
+agents under the order law and the trifecta, and a tools grant read by
+the ids its glob can match) and `deep/composition/018` to `020` (child
+calls under the order law). The runtime differential measures 223
+fixtures, 34 more. 21 agree: `runtime/trace/033` to `045` (a seat's
+session folder, each `for_each` item's own seat evidence, the image
+request records and the image tool the engine serves a seat) and
+`runtime/access-harness/028`, `029` and `032` to `037` (an agent
+application's own profile). 13 are UNSUPPORTED:
+`runtime/access-harness/030` and `031`, a session that reports the
+profile it runs, which no route of the reference binding table realizes,
+and `runtime/approval/008` to `018`, which this runner measures only
+through a qualified command adapter for `standing-consent-v1`.
+`runtime/trace/007` to `009`, whose pricing witnesses were refreshed
+after `93188b7`, agree. `conformance/run.sh nika` gives 138 PASS · 10
+DRIFT · 0 DIVERGENT · 4 BUG, the four BUGs named below. The corpus at
+`cf296b9` judges 152 files, 36 more than at `93188b7`, and all 36 pass:
+the static cases of the project's connections, in
+`conformance/connections/` and four refused-project folders. 0.127.0
+earns no level claim at `cf296b9`, for the reasons given for 0.124.0.
 
 The 0.126.1 row was replayed with the released binary (`nika 0.126.1
 (26662fda8)`, the macOS arm64 archive of the v0.126.1 release, checked
