@@ -745,8 +745,9 @@ folder is not a private read for the lethal-trifecta law ([05](./05-errors.md)
 **The folder is reserved.** A `.nika/state` folder is reserved at any depth of the project.
 No grant reaches one, or anything in it, except a literal `permits.fs.read` or
 `permits.fs.write` entry naming the workflow's own folder: `./.nika/state/<name>/` or
-`.nika/state/<name>/`, with or without its last `/`, or a path or glob under it, matched byte
-for byte, with no empty, `.` or `..` part, no expression and no symbolic link on the way. A wide glob (`./**`, `.nika/**`)
+`.nika/state/<name>/`, or a path or glob under it, each with or without a last `/`, matched
+byte for byte, with no other empty part, no `.` or `..` part, no expression and no symbolic link
+on the way. A wide glob (`./**`, `.nika/**`)
 never reaches into one. Case folding decides what is reserved, not the workflow's own entry: a
 path whose parts match `.nika/state` in any letter case, under full Unicode case folding, is a
 state folder, and an entry that spells one other than byte for byte as above is refused. At
@@ -756,7 +757,9 @@ it launches and the folder it gives a stdio MCP server leave every state folder 
 reading and for writing. A parent never holds a grant to a child's state folder
 ([14](./14-composition.md)), so a workflow that names its state folder is never called as a
 child workflow. A grant that reaches a state folder in any other way, another workflow's
-included, and such a call are refused with `NIKA-AUTH-013`.
+included, and such a call are refused with `NIKA-AUTH-013`: at check where the child resolves
+statically, and otherwise by the run, which refuses such a call at admission, before any task
+runs.
 
 **Only a closed workflow names its folder.** A workflow whose `permits:` names its state folder
 is refused with `NIKA-AUTH-013` unless it is closed. A workflow is closed when all of these
@@ -772,9 +775,13 @@ hold:
 - its tasks invoke only `nika:fetch`, `nika:read`, `nika:write`, `nika:jq`, `nika:json_diff`,
   `nika:json_merge_patch`, `nika:date`, `nika:uuid`, `nika:assert`, `nika:wait`,
   `nika:notify`, `nika:log` and `nika:emit`, `nika:edit` only on a path in its own state
-  folder, since an edit reads the file it changes, or `infer:` through a model provider's API
-  or on a seat the engine has established loads no instructions of the operator's own. No
-  `nika:prompt`: an answer is a person's value;
+  folder, since an edit reads the file it changes, a `nika:write` whose `overwrite:` is set to
+  anything but a literal `true` only in its own state folder, since its refusal tells whether a
+  file exists, or `infer:` through a
+  model provider's API or on a seat the engine has established loads no instructions of the
+  operator's own. Which route an `infer:` takes is known at run: the run refuses an `infer:` on
+  any other seat with `NIKA-AUTH-013` before the seat starts. No `nika:prompt`: an answer is a
+  person's value;
 - only a `nika:notify` task receives a secret, and such a task is a leaf: no task reads its
   output, its status or its error, waits on it or recovers from it. The workflow's `outputs:`
   MAY read it: they go to the run's record, never to a send or a write. A fetch and a write
@@ -1066,9 +1073,11 @@ to give.
   honest way to not judge one is to not accept it.
 - **No runtime law in the check.** Every v1 rule `nika check` judges is
   decidable on the graph; a rule whose truth needs runtime data is the
-  engine's, at run, and this chapter names it as such (standing consent,
-  the state folder's run-time rules). The check never judges one: it
-  stays the pre-token audit.
+  engine's, at run, and this chapter names it as such, for example
+  standing consent, a connection's credential judged by file identity,
+  the engine's own folder, and the state folder's run-time rules (the
+  digest record, a resumed run, a child resolved only at run, the seat of
+  an `infer:`). The check never judges one: it stays the pre-token audit.
 - **No new verbs, no `approve:`.** The human gate rides the existing
   `nika:prompt` pause; a dedicated approval surface (delegation ·
   quorum · `via:`) is future work with its own chapter.

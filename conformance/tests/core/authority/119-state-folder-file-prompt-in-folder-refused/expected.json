@@ -1,0 +1,14 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    },
+    {
+      "code": "NIKA-FILE-001",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 02-verbs.md §Project files · 05 NIKA-FILE-001 · the { file: } prompt read from the workflow's own state folder: its only closedness breach is the file read into a prompt (NIKA-AUTH-013), and the path law refuses the hidden .nika part of the path on its own (NIKA-FILE-001), so no { file: } prompt breaks the closedness rule alone."
+}

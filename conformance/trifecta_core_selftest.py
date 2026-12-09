@@ -652,6 +652,27 @@ law("a nika:edit outside its state folder (an edit reads) → not closed, refuse
     len(judge(_WATCH_EDITS + _EDIT.replace("PATH", "./notes.md"))) == 1)
 law("a templated nika:edit path is judged outside, fail-closed → refused",
     len(judge(_WATCH_EDITS + _EDIT.replace("PATH", "${{ const.api }}"))) == 1)
+_KEEP = ("  probe:\n    after: { keep: success }\n    invoke:\n      tool: \"nika:write\"\n"
+         "      args: { path: \"PATH\", content: \"x\", overwrite: OVER }\n")
+_WATCH_OUT = STATE_WATCH.replace(
+    'write: ["./.nika/state/cursor-watch/**"]',
+    'write: ["./.nika/state/cursor-watch/**", "./out/**"]', 1)
+
+
+def _probe(path: str, over: str) -> list[dict]:
+    return judge(_WATCH_OUT + _KEEP.replace("PATH", path).replace("OVER", over))
+
+
+law("overwrite: false in its own state folder keeps it closed → clean",
+    _probe("./.nika/state/cursor-watch/lock.txt", "false") == [])
+law("overwrite: false outside it (its refusal tells a file exists) → refused",
+    len(_probe("./out/x.txt", "false")) == 1)
+law("overwrite: true, or a write with no overwrite:, may reach ./out → clean",
+    _probe("./out/x.txt", "true") == []
+    and judge(_WATCH_OUT + _KEEP.replace("PATH", "./out/x.txt")
+              .replace(", overwrite: OVER", "")) == [])
+law("an overwrite: that is not the literal true is judged false → refused",
+    len(_probe("./out/x.txt", '"${{ const.api }}"')) == 1)
 law("the own entry without ./ nor its last / → closed, clean",
     judge(STATE_WATCH.replace('["./.nika/state/cursor-watch/**"]',
                               '[".nika/state/cursor-watch"]')) == [])
@@ -661,11 +682,13 @@ _OWN = deep_static.own_state_entry
 law("own entry · ./ and bare forms, with or without the last /",
     all(_OWN(e, "w") for e in ("./.nika/state/w/", "./.nika/state/w",
                                ".nika/state/w/", ".nika/state/w")))
-law("own entry · a path or a glob under the folder",
-    all(_OWN(e, "w") for e in ("./.nika/state/w/a.json", ".nika/state/w/**")))
+law("own entry · a path or a glob under the folder, with or without a last /",
+    all(_OWN(e, "w") for e in ("./.nika/state/w/a.json", ".nika/state/w/**",
+                               "./.nika/state/w/sub/", ".nika/state/w/sub")))
 law("own entry · never another spelling, part or folder",
     not any(_OWN(e, "w") for e in (
         "././.nika/state/w/", "./.nika/state/w//a", "./.nika/state/w/./a",
+        "./.nika/state/w//", "./.nika/state/w/sub//",
         "./.nika/state/w/../w/", ".NIKA/State/w/", ".nika/ſtate/w/",
         "./.nika/state/W/", "./sub/.nika/state/w/", "/abs/.nika/state/w/",
         "./.nika/state/${{ const.n }}/", "./.nika/state/w-2/", "./.nika/state/")))

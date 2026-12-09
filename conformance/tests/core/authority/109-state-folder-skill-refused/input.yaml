@@ -8,14 +8,14 @@ permits:
     read: ["./.nika/state/skill-watch/**"]
     write: ["./.nika/state/skill-watch/**"]
 tasks:
-  review:
+  summarize:
     agent:
-      prompt: "Review the kept page"
+      prompt: "Summarize the kept page"
       tools: ["nika:jq"]
       skills:
-        - "./.nika/state/skill-watch/skills/review/SKILL.md"
+        - "./.nika/state/skill-watch/skills/summarize/SKILL.md"
   keep:
-    with: { verdict: "${{ tasks.review.output }}" }
+    with: { verdict: "${{ tasks.summarize.output }}" }
     invoke:
       tool: "nika:write"
       args: { path: "./.nika/state/skill-watch/verdict.txt", content: "${{ with.verdict }}" }

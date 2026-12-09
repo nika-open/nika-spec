@@ -1758,8 +1758,8 @@ def lift_that_lifts_nothing_errors(doc: dict, tasks: list) -> list[dict]:
 # ── STATE FOLDER · 10 §The state folder (NIKA-AUTH-013) ─────────────────
 # A `.nika/state` folder is reserved at any depth. Only a literal fs entry
 # naming the workflow's own folder, `./.nika/state/<name>/` or
-# `.nika/state/<name>/` (last `/` optional) or a path or glob under it,
-# matched byte for byte, reaches one; a wide glob never does
+# `.nika/state/<name>/` or a path or glob under it, each with or without a
+# last `/`, matched byte for byte, reaches one; a wide glob never does
 # (`_taint_globbed` leaves every reserved path out of a grant that spells no
 # state folder). Case folding decides only what is reserved (`str.casefold`:
 # `.NIKA/State` and `.nika/ſtate` are state folders, never the own entry). A
@@ -1798,14 +1798,14 @@ def names_state_folder(entry: str) -> bool:
 
 def own_state_entry(entry, name) -> bool:
     """The one grant that reaches a state folder: `./.nika/state/<name>/` or
-    `.nika/state/<name>/`, its last `/` optional, or a path or glob under
-    it, matched byte for byte, with no empty, `.` or `..` part and no
-    expression."""
+    `.nika/state/<name>/`, or a path or glob under it, each with or without
+    a last `/`, matched byte for byte, with no other empty part, no `.` or
+    `..` part and no expression."""
     if not (isinstance(entry, str) and isinstance(name, str) and name) or "${{" in entry:
         return False
     parts = (entry[2:] if entry.startswith("./") else entry).split("/")
     if parts[-1] == "":
-        parts = parts[:-1]  # the folder's own trailing slash
+        parts = parts[:-1]  # one last `/`, on the folder or a path under it
     return (parts[:3] == [".nika", "state", name]
             and not any(p in ("", ".", "..") for p in parts))
 
@@ -1844,14 +1844,28 @@ def _is_loopback_host(entry: str) -> bool:
             or entry.strip().rstrip(".").lower().endswith(".localhost"))
 
 
+def _outside_own_folder(t: dict, name) -> bool:
+    """The task's `path` is not a literal path in its own state folder (a
+    templated path is judged outside it, fail-closed)."""
+    return not own_state_entry(_as_dict(t["invoke"].get("args")).get("path"), name)
+
+
 def _edits_outside_own_folder(t: dict, name) -> bool:
     """A `nika:edit` reads the file it changes, so a closed workflow edits
-    only a literal path in its own state folder (a templated path is judged
-    outside it, fail-closed)."""
-    if _task_tool(t) != "nika:edit":
+    only a path in its own state folder."""
+    return _task_tool(t) == "nika:edit" and _outside_own_folder(t, name)
+
+
+def _probes_existence_outside_own_folder(t: dict, name) -> bool:
+    """A `nika:write` with `overwrite: false` tells by its refusal whether a
+    file exists, so a closed workflow writes so only in its own state
+    folder. An `overwrite:` that is not the literal `true` may be false
+    (fail-closed); an absent one is the default, true."""
+    if _task_tool(t) != "nika:write":
         return False
-    path = _as_dict(t["invoke"].get("args")).get("path")
-    return not own_state_entry(path, name)
+    args = _as_dict(t["invoke"].get("args"))
+    return ("overwrite" in args and args["overwrite"] is not True
+            and _outside_own_folder(t, name))
 
 
 def _task_closed_breaches(t: dict, name) -> list[str]:
@@ -1873,6 +1887,9 @@ def _task_closed_breaches(t: dict, name) -> list[str]:
     if _edits_outside_own_folder(t, name):
         out.append("edits a path outside its own state folder (an edit reads the file "
                    "it changes)")
+    if _probes_existence_outside_own_folder(t, name):
+        out.append("writes with `overwrite: false` outside its own state folder (its "
+                   "refusal tells whether a file exists)")
     if "connection" in _as_dict(inv.get("args")):
         out.append("uses a project connection")
     if _vision_files(t) or _project_file_refs(t) or _as_dict(t.get("agent")).get("skills"):
@@ -1954,9 +1971,9 @@ def state_folder_errors(doc: dict) -> list[dict]:
                       f"folder (a path whose parts match `.nika/state` under full "
                       f"Unicode case folding) · only a literal entry naming this "
                       f"workflow's own folder, `./.nika/state/{name}/` or "
-                      f"`.nika/state/{name}/` or a path or glob under it, matched "
-                      f"byte for byte with no empty, `.` or `..` part and no "
-                      f"expression, reaches one")
+                      f"`.nika/state/{name}/` or a path or glob under it, each with "
+                      f"or without a last `/`, matched byte for byte with no other "
+                      f"empty part, no `.` or `..` part and no expression, reaches one")
             for kind, g in _fs_entries(doc["permits"])
             if names_state_folder(g) and not own_state_entry(g, name)]
     if _names_own_state_folder(doc):
