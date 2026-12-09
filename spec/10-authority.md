@@ -737,46 +737,52 @@ No write grant reaches it.
 
 A workflow MAY keep what it fetched for its next run in a folder of its own, its **state
 folder**: `.nika/state/<name>/` under the project root it resolves against, where `<name>` is
-its `nika:` name. Only a **closed** workflow names it, and a closed run holds nothing private
-to write there. So, in a closed workflow only, a read of its own state folder is not a private
-read for the lethal-trifecta law ([05](./05-errors.md) `NIKA-SEC-009`). Everywhere else the
-laws read as if this section were absent.
+its `nika:` name. Only a **closed** workflow names it, and a closed run that is not resumed
+holds nothing private to write there. So, in a closed workflow only, a read of its own state
+folder is not a private read for the lethal-trifecta law ([05](./05-errors.md)
+`NIKA-SEC-009`). Everywhere else the laws read as if this section were absent.
 
 **The folder is reserved.** A `.nika/state` folder is reserved at any depth of the project.
 No grant reaches one, or anything in it, except a literal `permits.fs.read` or
-`permits.fs.write` entry naming the workflow's own folder, spelled exactly
-`./.nika/state/<name>/`, or a path or glob under it, with no `..` part, no expression and no
-symbolic link on the way. A wide glob
-(`./**`, `.nika/**`) never reaches into one. Names are compared in any letter case, under full
-Unicode case folding. At run, the engine judges a path by file identity: a path that reaches a
-file in a state folder by another name, a link included, is that folder. The confinement the
-engine applies to a program it launches and the folder it gives a stdio MCP server leave every
-state folder out, for reading and for writing. A child workflow is contained by the same rule
-([14](./14-composition.md)): a parent never holds a grant to a child's state folder. A grant
-that reaches a state folder in any other way, another workflow's included, is refused with
-`NIKA-AUTH-013`.
+`permits.fs.write` entry naming the workflow's own folder: `./.nika/state/<name>/` or
+`.nika/state/<name>/`, with or without its last `/`, or a path or glob under it, matched byte
+for byte, with no empty, `.` or `..` part, no expression and no symbolic link on the way. A wide glob (`./**`, `.nika/**`)
+never reaches into one. Case folding decides what is reserved, not the workflow's own entry: a
+path whose parts match `.nika/state` in any letter case, under full Unicode case folding, is a
+state folder, and an entry that spells one other than byte for byte as above is refused. At
+run, the engine judges a path by file identity: a path that reaches a file in a state folder by
+another name, a link included, is that folder. The confinement the engine applies to a program
+it launches and the folder it gives a stdio MCP server leave every state folder out, for
+reading and for writing. A parent never holds a grant to a child's state folder
+([14](./14-composition.md)), so a workflow that names its state folder is never called as a
+child workflow. A grant that reaches a state folder in any other way, another workflow's
+included, and such a call are refused with `NIKA-AUTH-013`.
 
 **Only a closed workflow names its folder.** A workflow whose `permits:` names its state folder
 is refused with `NIKA-AUTH-013` unless it is closed. A workflow is closed when all of these
 hold:
 
 - every `permits.fs.read` entry names its own state folder. Its write grants MAY reach
-  elsewhere: a closed run holds nothing private to write there either;
+  elsewhere: a closed run that is not resumed holds nothing private to write there either;
 - it has no `inputs:` key, not even an empty one, so a value it watches, such as a URL, is a
   `const:`;
 - it uses no project connection, holds no `exec:` grant, calls no `mcp:` tool, has no `agent:`
-  task and calls no child workflow, and reads no file into a prompt (a `vision:` entry, a skill,
-  a `{ file: }` prompt);
-- its tasks invoke only `nika:fetch`, `nika:read`, `nika:write`, `nika:edit`, `nika:jq`,
-  `nika:json_diff`, `nika:json_merge_patch`, `nika:date`, `nika:uuid`,
-  `nika:assert`, `nika:wait`, `nika:notify`, `nika:log` and `nika:emit`, or `infer:` through a
-  model provider's API or on a seat the engine has established loads no instructions of the
-  operator's own. No `nika:prompt`: an answer is a person's value;
+  task and calls no child workflow, and reads no file into a prompt (a `source: file` entry of
+  `vision:`, a skill, a `{ file: }` prompt);
+- its tasks invoke only `nika:fetch`, `nika:read`, `nika:write`, `nika:jq`, `nika:json_diff`,
+  `nika:json_merge_patch`, `nika:date`, `nika:uuid`, `nika:assert`, `nika:wait`,
+  `nika:notify`, `nika:log` and `nika:emit`, `nika:edit` only on a path in its own state
+  folder, since an edit reads the file it changes, or `infer:` through a model provider's API
+  or on a seat the engine has established loads no instructions of the operator's own. No
+  `nika:prompt`: an answer is a person's value;
 - only a `nika:notify` task receives a secret, and such a task is a leaf: no task reads its
-  output, its status or its error, waits on it or recovers from it. A fetch and a write never
-  receive one;
-- no `net.http` entry names a loopback host;
-- no expression reads a task's error other than its `.error.code`.
+  output, its status or its error, waits on it or recovers from it. The workflow's `outputs:`
+  MAY read it: they go to the run's record, never to a send or a write. A fetch and a write
+  never receive a secret;
+- no `net.http` entry names a host the exact-loopback declassification of
+  [01](./01-envelope.md) clears (`localhost`, a `127.x.y.z` literal, `::1`), nor a
+  `*.localhost` name;
+- no expression, `outputs:` included, reads a task's error other than its `.error.code`.
 
 **What the engine keeps at run.** The engine keeps, in its own folder
 ([§The engine's own folder](#the-engines-own-folder-normative)), the digest of every file a
@@ -787,10 +793,12 @@ never read as state. A resumed run never writes a state folder; such a write is 
 `NIKA-AUTH-013`.
 
 **What it does not claim.** Content kept in a state folder is content the run fetched: it stays
-untrusted, and a later run that acts on it acts on untrusted text. A process running as the
-same operating-system user can write the engine's record, remove a state file, or choose
-whether a run starts at all. An `agent:` task on a seat is a program nothing confines, which is
-one reason a closed workflow has none.
+untrusted, and a later run that acts on it acts on untrusted text. A granted host's answer is
+fetched content, whoever can reach that host. Whether a run keeps a state file can follow how
+its tasks settle. A workflow's own text, its `const:` included, is the author's. The record and
+the folders are kept from workflows, not from a process running as the same operating-system
+user. An `agent:` task on a seat is a program nothing confines, which is one reason a closed
+workflow has none.
 
 ## The permit-parameterization taint (normative)
 
@@ -1056,9 +1064,11 @@ to give.
   `check --json` sha256 was identical with opposite values). A
   constraint that cannot be judged must never look judged, and the
   honest way to not judge one is to not accept it.
-- **No runtime law.** Every v1 rule is decidable at `nika check` on
-  the graph; rules whose truth needs runtime data are out of scope,
-  deliberately (the check stays the pre-token audit).
+- **No runtime law in the check.** Every v1 rule `nika check` judges is
+  decidable on the graph; a rule whose truth needs runtime data is the
+  engine's, at run, and this chapter names it as such (standing consent,
+  the state folder's run-time rules). The check never judges one: it
+  stays the pre-token audit.
 - **No new verbs, no `approve:`.** The human gate rides the existing
   `nika:prompt` pause; a dedicated approval surface (delegation ·
   quorum · `via:`) is future work with its own chapter.

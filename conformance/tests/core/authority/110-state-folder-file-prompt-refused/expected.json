@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a closed workflow reads no file into a prompt: a { file: } prompt is one. A lawful prompt file has no hidden part (02 §Project files), so it never lies in a state folder and its read grant is also an fs.read entry outside the folder: both reasons are refused."
+}

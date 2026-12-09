@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# A closed workflow has a model summarize the page through a provider's API and keeps
+# the summary in its own state folder.
+nika: summary-watch
+model: anthropic/claude-haiku-4-5
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/summary-watch/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  sum:
+    with: { body: "${{ tasks.page.output }}" }
+    infer:
+      prompt: "Summarize this status page in one line: ${{ with.body }}"
+      max_tokens: 200
+  keep:
+    with: { body: "${{ tasks.sum.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/summary-watch/last.json", content: "${{ with.body }}" }

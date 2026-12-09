@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: Apache-2.0
+# The workflow's outputs report the status of the webhook ping.
+nika: snapshot-outputs-leaf
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+secrets:
+  hook:
+    source: env
+    key: WATCH_WEBHOOK_URL
+    egress:
+      - to: "nika:notify"
+        host_from_self: true
+permits:
+  tools: ["nika:fetch", "nika:write", "nika:notify"]
+  net: { http: ["status.example.com", "hooks.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-outputs-leaf/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-outputs-leaf/last.json", content: "${{ with.body }}" }
+  ping:
+    after: { keep: success }
+    invoke:
+      tool: "nika:notify"
+      args:
+        channel: webhook
+        target: "${{ secrets.hook }}"
+        message: "Snapshot kept"
+        severity: info
+outputs:
+  pinged: ${{ tasks.ping.status }}

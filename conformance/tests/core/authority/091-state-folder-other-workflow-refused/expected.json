@@ -6,5 +6,5 @@
       "category": "security_error"
     }
   ],
-  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a grant that reaches another workflow's state folder (./.nika/state/page-watch/ from `snapshot-other`) is refused, a parent's grant to a child's folder included."
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a grant that reaches another workflow's state folder (./.nika/state/page-watch/ from `snapshot-other`) is refused."
 }

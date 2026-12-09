@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# A closed workflow asks a model about an image the provider fetches by URL.
+nika: vision-url-watch
+model: mock/echo
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/vision-url-watch/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  look:
+    infer:
+      prompt: "What does this status badge say?"
+      max_tokens: 200
+      vision:
+        - { source: url, url: "https://status.example.com/badge.png" }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/vision-url-watch/last.json", content: "${{ with.body }}" }

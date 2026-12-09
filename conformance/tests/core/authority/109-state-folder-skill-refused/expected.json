@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-013",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · a closed workflow reads no file into a prompt, and a skill is one, even in its own state folder (a skill rides an agent: task, which a closed workflow has none of either; precondition, explicit: the skill file sits under this fixture's .nika/state/skill-watch/skills/review/)."
+}

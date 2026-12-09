@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# A parent with a wide write grant calls a child that names its own state folder.
+nika: watch-parent
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./**"] }
+tasks:
+  watch:
+    invoke:
+      workflow: "./child.nika"

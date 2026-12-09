@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The snapshot also grants a *.localhost name.
+nika: snapshot-localhost-name
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com", "api.localhost"] }
+  fs: { write: ["./.nika/state/snapshot-localhost-name/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-localhost-name/last.json", content: "${{ with.body }}" }

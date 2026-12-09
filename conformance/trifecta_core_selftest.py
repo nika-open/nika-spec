@@ -641,6 +641,40 @@ law("the folder spelled .NIKA/State is no own entry: the read counts",
 law("a secret received by a fetch → not closed, refused",
     len(judge(STATE_WATCH.replace(
         "method: POST,", 'method: POST, headers: { x-key: "${{ secrets.k }}" },'))) == 1)
+_EDIT = ("  note:\n    after: { keep: success }\n    invoke:\n      tool: \"nika:edit\"\n"
+         "      args: { path: \"PATH\", find: \"a\", replace: \"b\" }\n")
+_WATCH_EDITS = STATE_WATCH.replace('"nika:write"]', '"nika:write", "nika:edit"]', 1).replace(
+    'write: ["./.nika/state/cursor-watch/**"]',
+    'write: ["./.nika/state/cursor-watch/**", "./notes.md"]', 1)
+law("a nika:edit in its own state folder keeps it closed → clean",
+    judge(_WATCH_EDITS + _EDIT.replace("PATH", "./.nika/state/cursor-watch/cursor.json")) == [])
+law("a nika:edit outside its state folder (an edit reads) → not closed, refused",
+    len(judge(_WATCH_EDITS + _EDIT.replace("PATH", "./notes.md"))) == 1)
+law("a templated nika:edit path is judged outside, fail-closed → refused",
+    len(judge(_WATCH_EDITS + _EDIT.replace("PATH", "${{ const.api }}"))) == 1)
+law("the own entry without ./ nor its last / → closed, clean",
+    judge(STATE_WATCH.replace('["./.nika/state/cursor-watch/**"]',
+                              '[".nika/state/cursor-watch"]')) == [])
+
+# The own entry, byte for byte; case folding decides only what is reserved.
+_OWN = deep_static.own_state_entry
+law("own entry · ./ and bare forms, with or without the last /",
+    all(_OWN(e, "w") for e in ("./.nika/state/w/", "./.nika/state/w",
+                               ".nika/state/w/", ".nika/state/w")))
+law("own entry · a path or a glob under the folder",
+    all(_OWN(e, "w") for e in ("./.nika/state/w/a.json", ".nika/state/w/**")))
+law("own entry · never another spelling, part or folder",
+    not any(_OWN(e, "w") for e in (
+        "././.nika/state/w/", "./.nika/state/w//a", "./.nika/state/w/./a",
+        "./.nika/state/w/../w/", ".NIKA/State/w/", ".nika/ſtate/w/",
+        "./.nika/state/W/", "./sub/.nika/state/w/", "/abs/.nika/state/w/",
+        "./.nika/state/${{ const.n }}/", "./.nika/state/w-2/", "./.nika/state/")))
+law("reserved · a path whose parts fold to .nika/state, any depth",
+    all(deep_static.names_state_folder(e) for e in (
+        ".NIKA/State/w/", ".nika/ſtate/w", "./sub/.nika/state/x/**", "./.nika/x/../state/y")))
+law("reserved · a wide glob or a near name spells no state folder",
+    not any(deep_static.names_state_folder(e) for e in (
+        "./**", ".nika/**", "./.nika/*/w/**", "./.nika/stateful/w/")))
 
 # Each guard is load-bearing: neuter the closed reading and exactly its side flips.
 _closed = deep_static.state_folder_closed

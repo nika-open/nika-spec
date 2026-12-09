@@ -1757,14 +1757,17 @@ def lift_that_lifts_nothing_errors(doc: dict, tasks: list) -> list[dict]:
 
 # ── STATE FOLDER · 10 §The state folder (NIKA-AUTH-013) ─────────────────
 # A `.nika/state` folder is reserved at any depth. Only a literal fs entry
-# naming the workflow's own folder, `./.nika/state/<name>/` or a path under
-# it, reaches one; a wide glob never does (`_taint_globbed` leaves every
-# reserved path out of a grant that spells no state folder). Names compare
-# under full Unicode case folding (`str.casefold`: `.NIKA/State` and
-# `.nika/ſtate` are the reserved folder). A workflow that names its own
-# folder must be closed, and only then is its own folder no private read
-# (trifecta_core). Judged at run, never here: file identity and links, the
-# digest record of closed writes, a resumed run, the seat an `infer:` uses.
+# naming the workflow's own folder, `./.nika/state/<name>/` or
+# `.nika/state/<name>/` (last `/` optional) or a path or glob under it,
+# matched byte for byte, reaches one; a wide glob never does
+# (`_taint_globbed` leaves every reserved path out of a grant that spells no
+# state folder). Case folding decides only what is reserved (`str.casefold`:
+# `.NIKA/State` and `.nika/ſtate` are state folders, never the own entry). A
+# workflow that names its own folder must be closed, and only then is its
+# own folder no private read (trifecta_core); it is never called as a child
+# workflow (composition_core). Judged at run, never here: file identity and
+# links, the digest record of closed writes, a resumed run, the seat an
+# `infer:` uses.
 _STATE_ROOT = [".nika", "state"]
 _CLOSED_TOOLS = frozenset({
     "nika:fetch", "nika:read", "nika:write", "nika:edit", "nika:jq",
@@ -1795,7 +1798,9 @@ def names_state_folder(entry: str) -> bool:
 
 def own_state_entry(entry, name) -> bool:
     """The one grant that reaches a state folder: `./.nika/state/<name>/` or
-    a path under it, spelled literally, with no `..` part and no expression."""
+    `.nika/state/<name>/`, its last `/` optional, or a path or glob under
+    it, matched byte for byte, with no empty, `.` or `..` part and no
+    expression."""
     if not (isinstance(entry, str) and isinstance(name, str) and name) or "${{" in entry:
         return False
     parts = (entry[2:] if entry.startswith("./") else entry).split("/")
@@ -1839,7 +1844,17 @@ def _is_loopback_host(entry: str) -> bool:
             or entry.strip().rstrip(".").lower().endswith(".localhost"))
 
 
-def _task_closed_breaches(t: dict) -> list[str]:
+def _edits_outside_own_folder(t: dict, name) -> bool:
+    """A `nika:edit` reads the file it changes, so a closed workflow edits
+    only a literal path in its own state folder (a templated path is judged
+    outside it, fail-closed)."""
+    if _task_tool(t) != "nika:edit":
+        return False
+    path = _as_dict(t["invoke"].get("args")).get("path")
+    return not own_state_entry(path, name)
+
+
+def _task_closed_breaches(t: dict, name) -> list[str]:
     """What one task does that a closed workflow never does."""
     inv = _as_dict(t.get("invoke"))
     tool = inv.get("tool")
@@ -1855,6 +1870,9 @@ def _task_closed_breaches(t: dict) -> list[str]:
                 else "`nika:prompt` (an answer is a person's value)"
                 if tool == "nika:prompt" else f"{tool!r}")
         out.append(f"invokes {what}, outside the closed list")
+    if _edits_outside_own_folder(t, name):
+        out.append("edits a path outside its own state folder (an edit reads the file "
+                   "it changes)")
     if "connection" in _as_dict(inv.get("args")):
         out.append("uses a project connection")
     if _vision_files(t) or _project_file_refs(t) or _as_dict(t.get("agent")).get("skills"):
@@ -1871,14 +1889,19 @@ def _notify_leaf_breaches(tasks: list) -> list[str]:
               if _task_tool(t) == "nika:notify" and _reads_secret(t)}
     out: list[str] = []
     for tid, t in tasks:
+        recover = _expr_bodies_of(_as_dict(t.get("on_error")).get("recover"))
         for leaf in sorted(leaves - {tid}):
+            ref = re.compile(rf"(?<![.\w])tasks\.{leaf}\b")
             if leaf in _after_keys(t):
-                out.append(f"task '{tid}' waits on the `nika:notify` leaf '{leaf}' "
-                           "that receives a secret")
-            elif any(re.search(rf"(?<![.\w])tasks\.{leaf}\b", b)
-                     for b in _expr_bodies_of(t)):
-                out.append(f"task '{tid}' reads the `nika:notify` leaf '{leaf}' "
-                           "that receives a secret")
+                how = "waits on"
+            elif any(ref.search(b) for b in recover):
+                how = "recovers from"
+            elif any(ref.search(b) for b in _expr_bodies_of(t)):
+                how = "reads"
+            else:
+                continue
+            out.append(f"task '{tid}' {how} the `nika:notify` leaf '{leaf}' "
+                       "that receives a secret")
     return out
 
 
@@ -1894,7 +1917,7 @@ def _closed_breaches(doc: dict) -> list[str]:
     if permits.get("exec"):
         why.append("it holds an `exec:` grant")
     for tid, t in tasks:
-        why.extend(f"task '{tid}' {w}" for w in _task_closed_breaches(t))
+        why.extend(f"task '{tid}' {w}" for w in _task_closed_breaches(t, doc.get("nika")))
     why.extend(_notify_leaf_breaches(tasks))
     http = _as_dict(permits.get("net")).get("http")
     why.extend(f"net.http entry {h!r} names a loopback host"
@@ -1928,10 +1951,12 @@ def state_folder_errors(doc: dict) -> list[dict]:
         return []
     name = doc.get("nika")
     errs = [_auth_013(f"permits.fs.{kind} entry {g!r} reaches a `.nika/state` "
-                      f"folder · only a literal entry naming this workflow's own "
-                      f"folder, `./.nika/state/{name}/` or a path under it, with no "
-                      f"`..` part and no expression, reaches one, names compared "
-                      f"under full Unicode case folding")
+                      f"folder (a path whose parts match `.nika/state` under full "
+                      f"Unicode case folding) · only a literal entry naming this "
+                      f"workflow's own folder, `./.nika/state/{name}/` or "
+                      f"`.nika/state/{name}/` or a path or glob under it, matched "
+                      f"byte for byte with no empty, `.` or `..` part and no "
+                      f"expression, reaches one")
             for kind, g in _fs_entries(doc["permits"])
             if names_state_folder(g) and not own_state_entry(g, name)]
     if _names_own_state_folder(doc):

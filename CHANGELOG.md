@@ -24,13 +24,15 @@ engine at its next `SPEC_PIN` bump.
   folder: its only read grants are its own state folder, it declares no
   `inputs:`, uses no connection, `exec:`, `mcp:` tool, `agent:` task, child
   workflow or file read into a prompt, invokes only a closed list of
-  built-ins and `infer:`, lets a secret reach only a `nika:notify` leaf, names
-  no loopback host and reads no task error but its `.error.code`. In such a
-  workflow a read of its own state folder is not a private read for
-  `NIKA-SEC-009`.
+  built-ins (`nika:edit` only inside its own folder) and `infer:`, lets a
+  secret reach only a `nika:notify` leaf, names no loopback host and reads
+  no task error but its `.error.code`. In such a workflow a read of its own
+  state folder is not a private read for `NIKA-SEC-009`. A workflow that
+  names its state folder is never called as a child workflow.
 - A `.nika/state` folder is reserved at any depth. A wide glob never reaches
-  it, names are compared under full Unicode case folding and, at run, by file
-  identity. Program confinement and the folder a stdio MCP server gets leave
+  it, the workflow's own entry matches byte for byte, a path that matches
+  `.nika/state` under full Unicode case folding is reserved, and at run
+  paths are judged by file identity. Program confinement and the folder a stdio MCP server gets leave
   it out.
 - At run, the engine keeps the digest of every file a closed run wrote there
   and refuses to read bytes it does not hold. A resumed run never writes a

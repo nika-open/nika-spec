@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · the workflow's outputs: MAY read the nika:notify leaf that receives a secret: they go to the run's record, never to a send or a write."
+}

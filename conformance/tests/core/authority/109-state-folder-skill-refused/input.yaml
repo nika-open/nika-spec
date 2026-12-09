@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# An agent reads a skill the workflow keeps in its own state folder.
+nika: skill-watch
+model: mock/echo
+permits:
+  tools: ["nika:jq", "nika:write"]
+  fs:
+    read: ["./.nika/state/skill-watch/**"]
+    write: ["./.nika/state/skill-watch/**"]
+tasks:
+  review:
+    agent:
+      prompt: "Review the kept page"
+      tools: ["nika:jq"]
+      skills:
+        - "./.nika/state/skill-watch/skills/review/SKILL.md"
+  keep:
+    with: { verdict: "${{ tasks.review.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/skill-watch/verdict.txt", content: "${{ with.verdict }}" }

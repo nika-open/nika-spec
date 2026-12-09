@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# The workflow's outputs report the fetch's error message.
+nika: snapshot-outputs-error
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/snapshot-outputs-error/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/snapshot-outputs-error/last.json", content: "${{ with.body }}" }
+outputs:
+  why: ${{ tasks.page.error.message }}
