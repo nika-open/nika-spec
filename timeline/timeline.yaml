@@ -27,7 +27,7 @@
 # silently rewrites.
 
 schema_version: 1
-last_updated: "2026-12-03"
+last_updated: "2026-12-09"
 verifier: timeline/verify.py
 
 evidence_classes:
@@ -678,6 +678,36 @@ entries:
       from engine commit `26662fda81cfe721b8813b1a9ff0e885640ad2db`.
     component: engine
     evidence: { class: github-release, repo: nika-open/nika, tag: v0.126.1 }
+
+  - id: current-release-line-0-127
+    date: "2026-12-09"
+    type: milestone
+    title: "0.127 is the current release line"
+    detail: >-
+      Engine 0.127.0 lets a workflow call remote MCP servers, and a project
+      connection keeps an API credential in the transport, never as a
+      workflow value. An `agent:` task can run on Google Antigravity, send
+      reference images to an agent application, and use an image tool the
+      engine serves its seat. A person can keep the yes typed at a gate:
+      later runs of the unchanged workflow pass that gate while it shows the
+      same thing, and runs an agent host starts still ask. The engine is
+      under Apache-2.0 from this release; earlier releases stay under
+      AGPL-3.0-or-later. It embeds this specification at commit `cf296b9`.
+      0.127 is the current release line. No gate below is scheduled, and no
+      1.0 release is.
+    component: standard
+    evidence: { class: github-release, repo: nika-open/nika, tag: v0.127.0 }
+
+  - id: release-0-127-0
+    date: "2026-12-09"
+    type: release
+    version: "0.127.0"
+    title: "0.127.0 · engine release published"
+    detail: >-
+      Published on GitHub at `2026-12-09T17:10:36Z` as release `475532900`,
+      from engine commit `39f48250ef65fb105356d9b154570bd1f30886ca`.
+    component: engine
+    evidence: { class: github-release, repo: nika-open/nika, tag: v0.127.0 }
 
 gates:
   # The future · conditions, never dates. A gate flips when its
