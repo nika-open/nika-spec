@@ -17,7 +17,7 @@
 # is a PROJECTION · pages/components import { CANON } and interpolate —
 # they NEVER hand-type a volatile language fact. Sister of the engine's
 # scripts/mintlify-snapshot.sh (ENGINE facts → _status-snapshot.mdx as
-# STATUS). Two SSOTs · spec facts ⊥ engine facts (mirrors Apache/AGPL).
+# STATUS). Two SSOTs · spec facts ⊥ engine facts.
 # Live proof of the drift class · the website still said « 13 providers »
 # (pre-openrouter) in 3 src sites while llms.txt said 14.
 #

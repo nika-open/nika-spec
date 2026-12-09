@@ -53,7 +53,7 @@ anything runs, `nika check` shows what the workflow will do, which models
 and tools it uses, what it is allowed to touch and what it can cost,
 without calling a model. You run it when you decide, with the model you
 choose, local or cloud, and every run leaves a tamper-evident record you
-can verify. One Rust binary, local-first, open source (AGPL-3.0).
+can verify. One Rust binary, local-first, open source (Apache-2.0).
 
 | 1 · Say it | 2 · Check it | 3 · Run it | 4 · Prove it |
 |:---:|:---:|:---:|:---:|
@@ -326,7 +326,7 @@ declaring it.
 ## Reference implementation
 
 [nika-open/nika](https://github.com/nika-open/nika) is the reference
-engine: one Rust binary, AGPL-3.0-or-later. Its latest release is 0.126.1.
+engine: one Rust binary, Apache-2.0. Its latest release is 0.126.1.
 0.126 is the current release line. Work stays focused on maintenance,
 security and the media capabilities workflows need; native video is planned
 for a later release. Install it with `brew install nika-open/tap/nika` (or
@@ -667,8 +667,8 @@ security@supernovae.studio. You get an acknowledgement within 72 hours;
 
 The specification, its examples, its conformance tests and its JSON Schemas
 are licensed **Apache-2.0**, with its patent grant: use them freely
-([LICENSE](LICENSE)). The reference engine, in its own repository, is
-AGPL-3.0-or-later.
+([LICENSE](LICENSE)). The reference engine is in its own repository: Nika is
+under Apache-2.0 from 0.127.0; earlier versions stay under AGPL-3.0-or-later.
 
 [Security policy](SECURITY.md) · [Contributing](CONTRIBUTING.md) ·
 [Code of conduct](CODE_OF_CONDUCT.md) · [Docs](https://docs.nika.sh)
