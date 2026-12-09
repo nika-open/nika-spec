@@ -363,7 +363,7 @@ patterns:
 - glob: "scripts/**"
   class: authored
   match_count: 45
-  aggregate_sha256: be0fb45224ae7fb5e022ee3f4ce2f204aa09635431619050daa843617638f580
+  aggregate_sha256: a9dc1622b695f5f3ceb737f0379278882bd44c0c702b84afeda265e29a02640a
   evidence: "the compiler + projectors humans wrote (ssot-compiler · canon/showcase/llms/starters/authoring/design projectors · gen-gate-matrix · gen-type-corpus · check-md-refs) — the tools that WRITE the generated surfaces; estate.py excepted in files: (the self row)"
 - glob: "timeline/**"
   class: authored

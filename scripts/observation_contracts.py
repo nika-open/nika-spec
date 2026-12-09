@@ -25,6 +25,8 @@ LAWS = {
     "secret-export-v1": "spec/01-envelope.md#egress--optional--sanctioned-destinations-declassification",
 }
 SURFACES = ["stdout", "stderr", "journal", "trace-outputs"]
+# Split so that a licence linter never reads the rest of a line as an expression.
+SPDX_TAG = "# SPDX-" "License-Identifier:"
 # The world a standing consent record is granted in, and the one member each
 # named change replaces in the tested leg.
 GRANTED_WORLD = {"workflow": "input.nika", "model": "mock/echo", "subject": "alpha",
@@ -396,7 +398,7 @@ def export(given, observed):
 def read_grant(path):
     """`permits.fs.read` of a consent input: one SPDX comment line, then JSON."""
     first, _, body = path.read_text(encoding="utf-8").partition("\n")
-    require(first.startswith("# SPDX-License-Identifier:"), "consent input lacks its SPDX line")
+    require(first.startswith(SPDX_TAG), "consent input lacks its SPDX line")
     try:
         workflow = json.loads(body, object_pairs_hook=unique_pairs)
     except ValueError:
