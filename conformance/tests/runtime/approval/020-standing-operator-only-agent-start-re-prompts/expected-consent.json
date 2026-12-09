@@ -1,0 +1,29 @@
+{
+  "contract_version": 1,
+  "law": "spec/10-authority.md#the-two-judges-that-remain",
+  "input": "input.nika",
+  "given": {
+    "changed": "none",
+    "tested": {
+      "workflow": "input.nika",
+      "model": "mock/echo",
+      "subject": "alpha",
+      "notes": "alpha\n"
+    },
+    "record": "standing",
+    "operator_store": "same",
+    "answer": "none",
+    "now_ms": 1000,
+    "expires_ms": 2000,
+    "effect_path": "out/approved.txt",
+    "started_by": "agent"
+  },
+  "observations": {
+    "reuse": "not-applied",
+    "re_prompted": true,
+    "new_decisions": 0,
+    "reuse_attested": 0,
+    "gated_effects": 0
+  },
+  "note": "The seed leg grants the record on the granted world; it does not admit agents, and an agent starts the tested leg, which supplies no answer. The stores and the project are isolated fixture locations. No ambient approval, record, real user or home directory is used."
+}

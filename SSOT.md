@@ -19,13 +19,13 @@ rule, and knowing which is which is the point of the document.
 ```
 ① THE LANGUAGE FACTS                    ② THE ENGINE FACTS
    spec/canon/ registries                  the binary itself
-   (hub projection: canon.yaml)            AGPL-3.0
+   (hub projection: canon.yaml)            Apache-2.0
    Apache-2.0                              "N crates · N tests · N vectors"
    "4 verbs · 28 builtins · 17 providers"  changes when the CODE changes
    changes when the LANGUAGE changes
 ```
 
-They are orthogonal on purpose, and the licence split mirrors it. A number that
+They are orthogonal on purpose, and each has its own repository. A number that
 describes the language never comes from the engine, and a number that describes
 the engine never enters the spec. Conflating them is how a doc ends up claiming
 a language guarantee that is really an implementation detail.
@@ -227,7 +227,7 @@ refused by `--check` (exit 5), the same contract every projection has.
 | `tools/estate/scripts/estate.py` | `Import the declared public source files and generated provenance with their recorded file modes` | `python3 scripts/check-estate-projection.py · .github/workflows/estate-projection.yml` |
 | `tools/estate/scripts/selftest.py` | `Import the declared public source files and generated provenance with their recorded file modes` | `python3 scripts/check-estate-projection.py · .github/workflows/estate-projection.yml` |
 
-Provenance floor: 2889 tracked files classified · authored 2554 · generated 137 · pinned-copy 4 · testimonial 193 (estate schema 2 · mode observation).
+Provenance floor: 2899 tracked files classified · authored 2564 · generated 137 · pinned-copy 4 · testimonial 193 (estate schema 2 · mode observation).
 
 <!-- /estate:map -->
 

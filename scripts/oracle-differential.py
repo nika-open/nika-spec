@@ -4,8 +4,8 @@
 """The two oracles of one law, diffed over the whole corpus.
 
 Two independent implementations judge every Nika file: the engine
-(`nika check` · Rust · AGPL) and this repo's reference runner (python ·
-Apache-2.0). Same laws, zero shared code — which is the point, and the
+(`nika check` · Rust) and this repo's reference runner
+(python). Same laws, zero shared code — which is the point, and the
 risk: on 2026-07-29 they diverged on `ceo-monday-brief` (a bound authored
 `./x` read as an escape by the reference and as in-bound by the engine),
 and the corpus rode red on main while every engine gate stayed green.

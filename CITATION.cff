@@ -28,11 +28,11 @@ abstract: >-
   conformance suite, a canonical JSON Schema, and a governed evolution
   process (NEPs). The reference
   engine is a separate repository (nika-open/nika,
-  AGPL-3.0-or-later).
+  Apache-2.0).
 references:
   - type: software
     title: "Nika reference engine (nika)"
     repository-code: "https://github.com/nika-open/nika"
-    license: AGPL-3.0-or-later
+    license: Apache-2.0
     authors:
       - name: "SuperNovae Studio"
