@@ -178,7 +178,8 @@ reference engine 0.118) beside the cost fields (`total_cost_usd` ·
 `elapsed_ms` (the run clock, read through the engine's clock seam) ·
 `tasks_total` · `tasks_ok` · `tasks_failed` · `tasks_recovered` ·
 `tasks_skipped` · `tasks_cancelled` · what a human card computes, so a
-machine reader never re-derives it from the task frames.
+machine reader never re-derives it from the task frames. `workflow_paused`
+carries the cost fields too, for the leg it ends.
 
 ### Per-item evidence (additive)
 
@@ -1052,7 +1053,8 @@ frame fields: the outcome record (13) is unchanged.
    error's `code`, `message` and `transient`, `attempts`, `def_hash`,
    `def_hash_core`, `input_hash` and `cost_usd`, never its rendered
    `with:`. The task's spend is that row's `cost_usd`, and it is counted
-   in `workflow_paused.total_cost_usd`; no other frame carries it. The
+   in `workflow_paused.total_cost_usd`; no other frame carries it, and a
+   reader that re-sums a leg's spend reads each `parked[].cost_usd`. The
    task has no terminal frame in that leg. The leg that resumes settles
    the recovery by rule 2 and journals it by rule 4, its
    `recovered_from` built from the `parked` row, and that frame carries
