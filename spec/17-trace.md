@@ -852,7 +852,10 @@ the journal alone. The opening frame carries either `standing_world` (the
 keyed digest of the world's members other than the inventory),
 `standing_inventory` (the sha256 of an inventory sidecar) and
 `standing_workflow` (the workflow's path from the project root: its parts
-joined by `/`, no `.` part, never climbing), or
+joined by `/`, no `.` part, never climbing), with `standing_env` (the names
+of the environment values a record that admits agents would bind, sorted
+and joined by `,`, written only when the run can name them all: never for a
+run that reads a secret or a connection's credential from a file), or
 `standing_unavailable`: why the world could not be established, one fixed
 reason, never an error's text (`child_workflow` · `workflow_outside` ·
 `workflow_name` ·

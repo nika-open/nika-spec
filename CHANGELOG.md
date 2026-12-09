@@ -16,6 +16,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · standing consent names what a record with agents cannot bind (2026-12-09)
+
+- [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
+  (b) says that the inventory never holds the engine's own store: the
+  project's `.nika/` folder and the operator's `~/.nika`.
+- (l) no longer offers agents for a workflow with any task on a seat, an
+  `infer:` on a seat included, nor for one that reads a secret or a
+  connection's credential from a file, whose bytes the record does not bind.
+- [17](./spec/17-trace.md) names the opening frame's `standing_env`: the
+  environment values a record that admits agents would bind, written only
+  when the run can name them all.
+
 ### Added · a closed workflow keeps its own state between runs (2026-12-09)
 
 - [10 §The state folder](./spec/10-authority.md#the-state-folder-normative) is

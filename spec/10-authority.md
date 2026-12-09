@@ -343,7 +343,9 @@ MCP server it calls · the resolved model of each task, with the
 endpoint it reaches (an overridden base address included) · an
 inventory of every file its `permits.fs.read` can reach, its children's
 included, with a checksum each, where a file added or removed is a
-difference. A child workflow resolved only while the run runs cannot
+difference. The inventory never holds the engine's own store, the
+project's `.nika/` folder and the operator's `~/.nika`: the journal, its
+sidecars and the records live there. A child workflow resolved only while the run runs cannot
 be bound: the record does not apply. Any difference in the step or in
 either hash means the record does not apply and the gate re-prompts.
 Once a gate has passed on a record, a file the run reads that the
@@ -472,7 +474,9 @@ without anyone looking, the number N, the cost ceiling of each run,
 that past N every run the operator or an agent starts asks again, and
 that the engine cannot check whether a person or the agent answers that
 question. Agents are not
-offered for a workflow with an `agent:` task on a seat, nor for one
+offered for a workflow with any task on a seat (an `agent:` task, an
+`infer:` on a seat), nor for one that reads a secret or a connection's
+credential from a file, whose bytes the record does not bind, nor for one
 that launches programs unless the engine confines every program it
 launches to the folders the workflow declares, which it checks again at
 each run (where it cannot, the record does not apply to a run an agent
