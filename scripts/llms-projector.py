@@ -83,7 +83,7 @@ def build_llms_txt(c: dict) -> str:
 > Intent as Code · a workflow language for AI. Four verbs (`infer` · `exec` ·
 > `invoke` · `agent`), a YAML envelope whose `nika:` key is the mark AND the file name, a closed
 > stdlib ({c["builtins"]} builtins · {c["providers"]} providers), and a conformance suite. Apache-2.0
-> spec · AGPL-3.0 reference engine in Rust (single static binary).
+> spec · Apache-2.0 reference engine in Rust (single static binary).
 
 Workflow files are `*.nika`. The JSON Schema gives any editor
 autocomplete + validation via a `yaml-language-server` modeline at its own
@@ -141,7 +141,7 @@ one claim form, one governance door.
 - [Extract modes]({RAW}/stdlib/extract-modes-v0.1.md): the {c["extract_modes"]} `nika:fetch` extract modes
 - [Registry contract]({RAW}/registry/registry-v0.1.md): how artifacts are shared — entries, trust model, advisories
 - [Changelog]({RAW}/CHANGELOG.md): spec evolution log
-- [Reference engine](https://github.com/nika-open/nika): Rust · AGPL-3.0 · `brew install nika-open/tap/nika`
+- [Reference engine](https://github.com/nika-open/nika): Rust · Apache-2.0 · `brew install nika-open/tap/nika`
 """
 
 
