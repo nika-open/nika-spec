@@ -16,6 +16,32 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · a standing consent record may admit the runs an agent starts (2026-12-09)
+
+- [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
+  let a standing consent record apply only in a run the operator starts.
+  The offer to keep a yes now names two ways to keep it: for the operator's
+  runs, or for those and the command runs an agent starts on the operator's
+  machine. Declining stays the default, and the card says that only a
+  person answers it.
+- A record that admits agents carries a number of runs, 1 to 100, 20 by
+  default, and lets through at most that many runs in any 24 hours. The
+  count is kept in the operator's copy and written before the gate passes;
+  at the limit the gate asks again. The record also binds a keyed digest
+  of each environment value the run can read or pass on. Agents are not
+  offered for a workflow with an `agent:` task on a seat, nor for one that
+  launches programs the engine cannot confine to its declared folders, nor
+  where the granting run wrote a file the run can read again.
+- The engine reads who started a run from the declarations agent hosts
+  make in the environment: the operator, an agent, or neither (an
+  application on a seat, a continuous-integration run). A record never
+  applies where neither started the run. A beat fired on request at a
+  chosen slot is no longer a run a record applies to.
+- Text the workflow supplies is shown on the card as data, escaped and set
+  apart, and the record names how the person's yes was proved.
+- [17](./spec/17-trace.md) adds `started_by`, and `runs_used` and
+  `runs_limit` for a record that admits agents, to `consent_reused`.
+
 ### Fixed · the trifecta oracle reads a tools grant by the ids it can match (2026-12-07)
 
 - The reference oracle of `NIKA-SEC-009` reads a `permits.tools` grant as

@@ -159,7 +159,7 @@ def consent(given, observed):
         consent_after_gate(given, observed)
         return
     fields(given, {"changed", "tested", "record", "operator_store", "answer", "now_ms",
-                   "expires_ms", "effect_path"})
+                   "expires_ms", "effect_path"}, {"started_by", "runs_counted", "runs_limit"})
     choice(given["changed"], {"none", *WORLD_CHANGES})
     fields(given["tested"], set(GRANTED_WORLD))
     for value in given["tested"].values():
@@ -169,7 +169,7 @@ def consent(given, observed):
         member, value = WORLD_CHANGES[given["changed"]]
         world[member] = value
     require(given["tested"] == world, "the tested world differs only in the named member")
-    choice(given["record"], {"standing", "revoked"})
+    choice(given["record"], {"standing", "standing-agents", "revoked"})
     choice(given["operator_store"], {"same", "other"})
     choice(given["answer"], {"none", "denied"})
     integer(given["now_ms"]); integer(given["expires_ms"])
@@ -178,11 +178,39 @@ def consent(given, observed):
     premises = [given["changed"] != "none", given["record"] == "revoked",
                 given["operator_store"] == "other", given["now_ms"] > given["expires_ms"]]
     require(sum(premises) <= 1, "one case varies one premise of the record")
-    fields(observed, {"reuse", "re_prompted", "new_decisions", "reuse_attested", "gated_effects"})
+    agents = given["record"] == "standing-agents"
+    who = "started_by" in given
+    require(("runs_counted" in given) == agents and ("runs_limit" in given) == agents,
+            "a count is given exactly where the record admits agents")
+    require(who or not agents, "a record that admits agents names who starts the tested leg")
+    if who:
+        choice(given["started_by"], {"operator", "agent", "seat"})
+        require(not any(premises) and given["answer"] == "none",
+                "who starts the run and the count are the only premises such a case varies")
+    if agents:
+        integer(given["runs_limit"], 1)
+        require(given["runs_limit"] <= 100, "a record admits at most 100 runs a day")
+        integer(given["runs_counted"])
+        require(given["runs_counted"] <= given["runs_limit"], "the count never passes the limit")
+        premises += [given["started_by"] == "seat",
+                     given["runs_counted"] == given["runs_limit"]]
+    elif who:
+        premises += [given["started_by"] != "operator"]
+    attested = {"started_by", "runs_used"} if agents else {"started_by"}
+    reused = who and not any(premises)
+    fields(observed, {"reuse", "re_prompted", "new_decisions", "reuse_attested", "gated_effects"}
+           | (attested if reused else set()))
     choice(observed["reuse"], {"applied", "not-applied"})
     boolean(observed["re_prompted"])
     integer(observed["new_decisions"]); integer(observed["reuse_attested"])
     integer(observed["gated_effects"])
+    if reused:
+        require(observed["started_by"] == given["started_by"],
+                "the reuse attests who started the run")
+        if agents:
+            require(observed["runs_used"] == given["runs_counted"] + 1,
+                    "the reuse attests the runs counted, this one included")
+        observed = {k: v for k, v in observed.items() if k not in attested}
     if given["answer"] == "denied":
         require(not any(premises), "a refusal case refuses over a record that applies")
         require(observed == {"reuse": "not-applied", "re_prompted": False, "new_decisions": 1,
@@ -191,7 +219,8 @@ def consent(given, observed):
     elif any(premises):
         require(observed == {"reuse": "not-applied", "re_prompted": True, "new_decisions": 0,
                              "reuse_attested": 0, "gated_effects": 0},
-                "a changed world or a revoked, expired or half-copied record re-prompts")
+                "a changed world, a revoked, expired or half-copied record, a run the record "
+                "does not admit or a full count re-prompts")
     else:
         require(observed == {"reuse": "applied", "re_prompted": False, "new_decisions": 0,
                              "reuse_attested": 1, "gated_effects": 1},
