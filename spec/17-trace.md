@@ -985,6 +985,48 @@ plan and called it a resume. The declared compatibility is journaled on
 the new run's boot manifest, so the attestation says under whose
 authority the versions were crossed.
 
+## A recovered task on resume (normative)
+
+A resume serves a settled task from the journal only where the task and
+its inputs are unchanged. A task the journal records as
+`success`/`recovered` ([13](./13-outcomes.md)) is judged by these rules
+on every resume, the answer to a gate included:
+
+1. **Its action never runs again while it is unchanged.** Unchanged
+   means its definition, the text of `recover:` alone left out, and its
+   `input_hash` both equal the journal's. Any other change (the task
+   edited, `on_error` removed, `on_codes` narrowed, a `for_each` list
+   changed, an input changed) runs the task again, as any changed task.
+2. **Its `recover:` is evaluated again**, against the resumed run's
+   records, whatever it holds, a constant included. A `for_each` task
+   evaluates it per recovered row, with that row's `item`, `index` and
+   `with:`. Where the render's identity equals the journal's
+   `recover_identity`, the journaled value is served; where it differs,
+   the task settles with the new value. A recovered value the journal
+   holds only by its length and digest is evaluated again the same way.
+3. **That evaluation is judged as a live recovery is**: its labels come
+   from what it reads, secrets are masked as in a live recovery, and a
+   recovered `nika:prompt` gate still holds no approval.
+4. **Each leg journals the mark**: `task_recovered` with the recorded
+   `code` and `reevaluated: true` (additive), then `task_completed` with
+   outcome `success`/`recovered`, the recorded `recovered_from`,
+   `duration_ms: 0`, `def_hash`, `input_hash`, and `recover_identity`
+   when there is one. No `task_started` precedes it, and it carries no
+   cost, usage or tokens: the leg that ran the action counted them. A
+   run view therefore counts the recovery once per leg.
+5. **`recover_identity`** (additive) is the JCS+blake3 digest of the
+   render of `recover:`, taken over the journal's projection of what it
+   read, clocks left out. It is absent where the render would carry a
+   secret value; a resume then evaluates again and settles.
+6. **A leg that pauses before a recovery settles** journals that task's
+   evidence at the pause, with the kinds above: its `task_started`,
+   retries, permit decisions, receipts and spend, its error, and both
+   hashes, never its rendered `with:`. The leg that resumes settles the
+   recovery by rule 2.
+7. Under a declared compatibility (§the fold law), a mark the engine
+   cannot match is evaluated again and settles: it is never refused, and
+   the action never runs again.
+
 ## Conformance
 
 A v1-conformant engine MUST ·
@@ -996,6 +1038,7 @@ A v1-conformant engine MUST ·
 5. Emit a `permit_checked` frame for every permit decision, granted and refused alike (NEP-0007 · the witness)
 6. Tolerate unknown members, fields, and kinds when READING a journal (the additive law · report « unrecorded », never guess)
 7. Classify a journal reaching no lifecycle-terminal frame as `incomplete` when READING it — never as success, never as forgery (§the end of the run)
+8. On resume, never run again the action of a task the journal records as `success`/`recovered` while it is unchanged, and never serve its recorded value without evaluating its `recover:` again (§a recovered task on resume)
 
 ---
 
