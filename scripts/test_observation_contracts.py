@@ -234,6 +234,50 @@ class ObservationAdmission(unittest.TestCase):
         del document['given']['after_gate']
         self.rejected(directory, 'expected-consent.json', document)
 
+    def test_a_record_lets_through_only_the_starts_it_admits(self):
+        # The published agent cases are valid as they stand.
+        for fragment in ['agents-agent-start-reuses', 'operator-only-agent-start',
+                         'agents-seat-start', 'agents-limit-reached', 'agents-operator-start']:
+            directory, _ = self.copy_fixture('expected-consent.json', fragment)
+            with self.subTest(case=fragment):
+                with self.assertRaises(runner.UnsupportedFixture):
+                    runner.fixture_door(directory)
+        # A start the record does not admit, or a full count, never passes on it.
+        for fragment in ['operator-only-agent-start', 'agents-seat-start', 'agents-limit-reached']:
+            for field, value in [('reuse', 'applied'), ('re_prompted', False),
+                                 ('reuse_attested', 1), ('gated_effects', 1)]:
+                directory, document = self.copy_fixture('expected-consent.json', fragment)
+                document['observations'][field] = value
+                with self.subTest(case=fragment, field=field):
+                    self.rejected(directory, 'expected-consent.json', document)
+        # A reuse attests who started the run and the count, this run included.
+        for field, value in [('started_by', 'operator'), ('runs_used', 0), ('runs_used', 2)]:
+            directory, document = self.copy_fixture('expected-consent.json', 'agents-agent-start')
+            document['observations'][field] = value
+            with self.subTest(field=field, value=value):
+                self.rejected(directory, 'expected-consent.json', document)
+        directory, document = self.copy_fixture('expected-consent.json', 'agents-agent-start')
+        del document['observations']['runs_used']
+        self.rejected(directory, 'expected-consent.json', document)
+        # The count belongs to a record that admits agents, stays within its limit, and such a
+        # case varies no other premise.
+        for path, value in [(('runs_counted',), 3), (('runs_limit',), 0), (('runs_limit',), 101),
+                            (('started_by',), 'service'), (('record',), 'revoked'),
+                            (('operator_store',), 'other'), (('now_ms',), 3000),
+                            (('answer',), 'denied'), (('changed',), 'input')]:
+            directory, document = self.copy_fixture('expected-consent.json', 'agents-agent-start')
+            document['given'][path[0]] = value
+            with self.subTest(path=path, value=value):
+                self.rejected(directory, 'expected-consent.json', document)
+        for key in ['started_by', 'runs_counted', 'runs_limit']:
+            directory, document = self.copy_fixture('expected-consent.json', 'agents-agent-start')
+            del document['given'][key]
+            with self.subTest(missing=key):
+                self.rejected(directory, 'expected-consent.json', document)
+        directory, document = self.copy_fixture('expected-consent.json', 'operator-only-agent-start')
+        document['given']['runs_counted'] = 0
+        self.rejected(directory, 'expected-consent.json', document)
+
     def test_a_changed_workflow_is_a_file_premise(self):
         for fragment in ['workflow-change', 'permits-change']:
             directory, document = self.copy_fixture('expected-consent.json', fragment)

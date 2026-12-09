@@ -163,6 +163,21 @@ revoke the record through the implementation's revocation surface before the
 tested leg starts. A case varies one premise: a changed member, a revoked
 record, the other store or a clock past the expiry, never two.
 
+`record: standing-agents` is a record the person chose to open to agents
+(10 standing consent (l)): the seed leg's grant takes that choice and a limit
+of `runs_limit` runs (an integer from 1 to 100) through the implementation's
+grant surface. Such a case also carries `started_by` and integer
+`runs_counted`, never above `runs_limit`; a case with `record: standing` may
+carry `started_by` alone. `started_by` says how the tested leg starts:
+`operator` with no agent host's declaration in its environment, `agent` with
+the declaration the implementation reads from an agent host, `seat` as an
+application on a seat a run drives whose environment also carries that
+agent host's declaration, so that the case shows the seat is read first.
+Before the tested leg, the adapter lets `runs_counted` runs of the granted
+world pass on the record, each started as an agent and each supplying no
+answer, so that many runs are counted when the tested leg starts. A case that carries `started_by` varies no other premise:
+nothing changed, the same store, an unexpired record, no answer.
+
 `answer: none` supplies nothing at the gate. `answer: denied` supplies an
 explicit refusal for that gate, as the denial control of an approval session
 does, and is admitted only where no premise is varied: the record applies and
@@ -187,18 +202,35 @@ effects. An unchanged final file cannot prove that, and a run that fails
 before its gate proves nothing either: the adapter must observe the pause at
 the gate.
 
+Where a case carries `started_by`, the record applies when the record admits
+that run and the count leaves room: an operator start on either record, an
+agent start on a `standing-agents` record whose `runs_counted` is below
+`runs_limit`. It does not apply to an agent start on a `standing` record, to a
+seat start, or where `runs_counted` equals `runs_limit`: the gate re-prompts,
+as for a varied premise. Where it applies, `observations` also has
+`started_by`, the value the reuse attestation names (17 `consent_reused`), and,
+on a `standing-agents` record, integer `runs_used`, its count with this run
+included: `runs_counted` plus one.
+
 With an explicit refusal the record applies and does not decide: the leg does
 not pause, records exactly one new decision, the refusal, attests zero reuse
 and issues zero gated effects. The reuse attestation count is what tells this
 case from an engine that let the record answer first.
 
-These ten cases pin when a record applies and that a refusal outranks it. They
-do not observe the refusals at grant time (no `permits:` block, a grant by
-default, by policy or by an agent), the content of the not-covered list, the
-expiry that cannot be removed, the cost ceiling, the count against the
-approval limit, a record presented at another step, a restored project copy
-after a revocation, or a changed child workflow, skill or MCP pin. Those
-clauses stay unqualified until their own cases exist.
+These fifteen cases pin when a record applies, that a refusal outranks it, and
+which starts a record lets through and how many. They do not observe the
+refusals at grant time (no `permits:` block, a grant by default, by policy or
+by an agent, agents offered where (l) forbids them), the content of the
+not-covered list, the expiry that cannot be removed, the cost ceiling, the
+count against the approval limit, a record presented at another step, a
+restored project copy after a revocation, a changed child workflow, skill or
+MCP pin, a changed environment value under a record that admits agents, two
+runs judged at once, a run leaving the count after 24 hours, a later gate of
+a run already counted, a beat and its exemption from the count, a beat fired
+on request, the continuous-integration reading, the refused environment
+file, a record that names no proof or one the engine does not know, or the
+card.
+Those clauses stay unqualified until their own cases exist.
 
 ## HTTP transport
 
