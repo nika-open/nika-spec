@@ -347,7 +347,8 @@ difference. The inventory holds nothing outside the project root, never
 a symbolic link, a special file or a file reached through a linked folder,
 never what a hidden folder holds (a folder below the project root whose
 name starts with `.`) unless the read reach starts inside that folder (the
-parts of the read entry before its first wildcard name a path inside it),
+parts of the read entry before its first wildcard name that folder or a
+path inside it),
 and never the engine's own folders, the
 project's `.nika/` and the operator's `~/.nika`, where the journal, its
 sidecars and the records live, whatever the reach. A read the run makes
