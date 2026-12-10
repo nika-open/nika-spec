@@ -1044,7 +1044,14 @@ unchanged.
    fails, the task settles `task_failed` with the render's error, no
    `task_started`, no spend and the recorded `attempts`; `on_error` and `retry:` do not
    apply again, as for a live recovery whose render fails
-   ([05](./05-errors.md#recover-reference-resolution-normative)).
+   ([05](./05-errors.md#recover-reference-resolution-normative)). That
+   `task_failed` journals the mark on that frame, as rule 4 names it, its
+   value withheld: `reevaluated: true` (additive), the recorded
+   `recovered_from` as one error object, `def_hash`, `def_hash_core` and
+   `input_hash`, and a `for_each` task's recorded `items` rows as rule 4
+   carries them; never an `output` or a `recover_identity`. A resume of
+   that leg judges the task by this section, as a recovery whose journal
+   holds no value. So does a task that settles `failure` by rule 6.
 3. **That evaluation is judged as a live recovery is**: its labels come
    from what it reads, secrets are masked as in a live recovery, and a
    recovered `nika:prompt` gate still holds no approval.
