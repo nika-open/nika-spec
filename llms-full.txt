@@ -12940,7 +12940,7 @@ carries two additive fields beside `def_hash` and `input_hash`:
 
 The projection reads each `tasks.<id>` the render reads as a resume
 rebuilds it, when the recovery first settles and on every resume alike:
-a task a resume serves reads as `success`/`normal` with no `error`; a
+a task a resume would serve reads as `success`/`normal` with no `error`; a
 task evaluated again by this section reads as `success`/`recovered` with
 its `recovered_from` as its `error`; any other task reads with the
 `output`, `status`, `cause` and `error` its terminal frame's outcome
@@ -12960,7 +12960,8 @@ unchanged.
 2. **Its `recover:` is evaluated again**, against the resumed run's
    records, whatever it holds, a constant included. A `for_each` task
    evaluates it per recovered row, with that row's `item`, `index` and
-   `with:`. Where the render's identity equals the journal's
+   `with:`; a row whose evaluation would wait for a task fails at once,
+   as a live iteration does. Where the render's identity equals the journal's
    `recover_identity`, the journaled value is served; where it differs,
    or the journal has none, the task settles with the evaluated value.
    A recovered value the journal holds only by its length and digest is
@@ -12968,8 +12969,8 @@ unchanged.
    was not recovered and whose bytes the journal withholds is an action
    output the journal does not hold: the task runs again, as any settled
    task whose output the journal withholds. Where the evaluation itself
-   fails, the task settles `task_failed` with no `task_started`, no
-   spend and the recorded `attempts`; `on_error` and `retry:` do not
+   fails, the task settles `task_failed` with the render's error, no
+   `task_started`, no spend and the recorded `attempts`; `on_error` and `retry:` do not
    apply again, as for a live recovery whose render fails
    ([05](./05-errors.md#recover-reference-resolution-normative)).
 3. **That evaluation is judged as a live recovery is**: its labels come
