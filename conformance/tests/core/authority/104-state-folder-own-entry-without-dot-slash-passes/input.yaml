@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # The own folder is spelled .nika/state/<name> without ./ and without its last /:
-# the other byte-for-byte form of the own entry.
+# the other byte-for-byte form of the own entry. The entry names the folder, so a
+# glob under it grants the file the workflow reads.
 nika: cursor-bare
 const:
   api: "https://api.example.com/v1/changes"
@@ -8,7 +9,7 @@ permits:
   tools: ["nika:fetch", "nika:read", "nika:write"]
   net: { http: ["api.example.com"] }
   fs:
-    read: [".nika/state/cursor-bare"]
+    read: [".nika/state/cursor-bare", ".nika/state/cursor-bare/**"]
     write: [".nika/state/cursor-bare/**"]
 tasks:
   last:

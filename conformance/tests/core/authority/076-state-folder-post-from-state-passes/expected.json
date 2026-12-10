@@ -1,5 +1,5 @@
 {
   "valid": true,
   "errors": [],
-  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 05 NIKA-SEC-009 (its private-read leg) · the control of the exception: fs.read names only the workflow's own folder (`./.nika/state/cursor-post/`, a path under it in fs.write), there is no inputs:, no secret, no connection and only nika:read · nika:fetch · nika:write, so it is closed. The fetched answer reaches the egress write `keep` with no gate; read as if the section were absent this is NIKA-SEC-009 on `keep`, and in a closed workflow the state-folder read is not the private-read leg."
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · 05 NIKA-SEC-009 (its private-read leg) · the control of the exception: fs.read names only the workflow's own folder (`./.nika/state/cursor-post/` and a glob under it, which grants the file it reads; a path under it in fs.write), there is no inputs:, no secret, no connection and only nika:read · nika:fetch · nika:write, so it is closed. The fetched answer reaches the egress write `keep` with no gate; read as if the section were absent this is NIKA-SEC-009 on `keep`, and in a closed workflow the state-folder read is not the private-read leg."
 }
