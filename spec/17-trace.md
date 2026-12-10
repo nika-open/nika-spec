@@ -993,8 +993,9 @@ A resume serves a settled task from the journal only where the task and
 its inputs are unchanged. This section judges a task the journal
 records as `success`/`recovered` ([13](./13-outcomes.md)) whose
 `on_error` holds `recover:`, or as failed by its re-evaluation (rule 2)
-or by rule 6, on every resume, the answer to a gate included. A task recorded `recovered` by `on_error: skip` (a `for_each`
-row) is served as any settled task.
+or by rule 6, on every resume, the answer to a gate included. A task
+recorded `recovered` by `on_error: skip` (a `for_each` row) is served as
+any settled task.
 
 **What a recovery journals.** The `task_completed` frame of such a task
 carries two additive fields beside `def_hash` and `input_hash`:
@@ -1095,9 +1096,9 @@ unchanged.
    evaluated again and the task settles by rule 2; otherwise it settles
    `failure` with the recorded error. Its action never runs again. That
    `task_failed` carries the fields of a failed re-evaluation (rule 2)
-   without `reevaluated`. A later resume evaluates its `recover:` only
-   where its `on_error` recovers the recorded `code`, and settles
-   `failure` otherwise.
+   without `reevaluated`; its `recovered_from` marks it. A later resume
+   evaluates its `recover:` only where its `on_error` recovers the
+   recorded `code`, and settles `failure` otherwise.
 
 ## Conformance
 
@@ -1110,7 +1111,7 @@ A v1-conformant engine MUST ·
 5. Emit a `permit_checked` frame for every permit decision, granted and refused alike (NEP-0007 · the witness)
 6. Tolerate unknown members, fields, and kinds when READING a journal (the additive law · report « unrecorded », never guess)
 7. Classify a journal reaching no lifecycle-terminal frame as `incomplete` when READING it — never as success, never as forgery (§the end of the run)
-8. On resume, for a task the journal records as `success`/`recovered` by `recover:`, or as failed by its re-evaluation, and that is unchanged: settle it with the value of its `recover:` evaluated over the resumed run's records, or `task_failed` where that evaluation fails; journal `task_recovered` with `reevaluated: true` for it in each leg where it settles with a value, and the mark on its `task_failed` otherwise; and journal no `task_started` and no spend for it in that leg (§a recovered task on resume)
+8. On resume, for a task the journal records as `success`/`recovered` by `recover:`, or as failed by its re-evaluation, and that is unchanged, unless rule 2 runs it again: settle it with the value of its `recover:` evaluated over the resumed run's records, or `task_failed` where that evaluation fails; journal `task_recovered` with `reevaluated: true` for it in each leg where it settles with a value, and the mark on its `task_failed` otherwise; and journal no `task_started` and no spend for it in that leg (§a recovered task on resume)
 
 ---
 
