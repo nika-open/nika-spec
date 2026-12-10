@@ -685,9 +685,9 @@ law("overwrite: on, a string in YAML 1.2 → refused",
     len(_probe("./out/x.txt", "on")) == 1)
 law("an overwrite: that is not the literal true is judged false → refused",
     len(_probe("./out/x.txt", '"${{ const.api }}"')) == 1)
-law("the own entry without ./ nor its last / → closed, clean",
+law("the own entry without ./ nor its last /, with a glob under it → closed, clean",
     judge(STATE_WATCH.replace('["./.nika/state/cursor-watch/**"]',
-                              '[".nika/state/cursor-watch"]')) == [])
+                              '[".nika/state/cursor-watch", ".nika/state/cursor-watch/**"]')) == [])
 
 # The own entry, byte for byte; case folding decides only what is reserved.
 _OWN = deep_static.own_state_entry

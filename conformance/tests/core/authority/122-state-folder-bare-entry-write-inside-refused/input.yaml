@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# The write grant is the state folder itself, with no glob under it, and the
+# workflow writes a file inside the folder.
+nika: bare-entry
+permits:
+  tools: ["nika:write"]
+  fs: { write: [".nika/state/bare-entry"] }
+tasks:
+  keep:
+    invoke:
+      tool: "nika:write"
+      args: { path: ".nika/state/bare-entry/a.json", content: "{}" }

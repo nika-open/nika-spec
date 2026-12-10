@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The state folder · 01 §permits · 05 NIKA-SEC-004 · the entry that is the folder itself names that folder alone, as any entry with no wildcard names one path, so the write's path inside it is outside permits.fs.write (NIKA-SEC-004, the existing fit law). No NIKA-AUTH-013: the entry is the workflow's own folder, byte for byte."
+}
