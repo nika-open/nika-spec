@@ -843,7 +843,10 @@ No grant reaches one, or anything in it, except a literal `permits.fs.read` or
 `permits.fs.write` entry naming the workflow's own folder: `./.nika/state/<name>/` or
 `.nika/state/<name>/`, or a path or glob under it, each with or without a last `/`, matched
 byte for byte, with no other empty part, no `.` or `..` part, no expression and no symbolic link
-on the way. A wide glob (`./**`, `.nika/**`)
+on the way. An entry that is the folder itself (`./.nika/state/<name>/` or
+`.nika/state/<name>/`, with or without its last `/`) names that folder alone, as any entry with
+no wildcard names one path: a file in it is granted by a path or a glob under it. A wide glob
+(`./**`, `.nika/**`)
 never reaches into one. Case folding decides what is reserved, not the workflow's own entry: a
 path whose parts match `.nika/state` in any letter case, under full Unicode case folding, is a
 state folder, and an entry that spells one other than byte for byte as above is refused. At

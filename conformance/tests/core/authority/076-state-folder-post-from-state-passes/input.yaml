@@ -9,7 +9,7 @@ permits:
   tools: ["nika:fetch", "nika:read", "nika:write"]
   net: { http: ["api.example.com"] }
   fs:
-    read: ["./.nika/state/cursor-post/"]
+    read: ["./.nika/state/cursor-post/", "./.nika/state/cursor-post/**"]
     write: ["./.nika/state/cursor-post/cursor.json"]
 tasks:
   last:

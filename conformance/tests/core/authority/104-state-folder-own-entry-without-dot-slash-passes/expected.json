@@ -1,5 +1,5 @@
 {
   "valid": true,
   "errors": [],
-  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · the own entry is `./.nika/state/<name>/` or `.nika/state/<name>/`, with or without its last `/`, or a path or glob under it, matched byte for byte: both entries here name the workflow's own folder, so it is closed and its state-folder read is no private read (05 NIKA-SEC-009). 094 and 095 stay refused: case folding decides only what is reserved."
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · the own entry is `./.nika/state/<name>/` or `.nika/state/<name>/`, with or without its last `/`, or a path or glob under it, matched byte for byte: every entry here names the workflow's own folder, and the glob under it grants the file it reads, since the entry that is the folder itself names the folder alone, so it is closed and its state-folder read is no private read (05 NIKA-SEC-009). 094 and 095 stay refused: case folding decides only what is reserved."
 }
