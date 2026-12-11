@@ -16,6 +16,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · a failed re-evaluation of a recovered task journals its mark (2026-12-11)
+
+- [17 §A recovered task on resume](./spec/17-trace.md#a-recovered-task-on-resume-normative):
+  where the evaluation of a recovered task's `recover:` fails on resume, no
+  `task_recovered` precedes its `task_failed`, which journals the mark with
+  no value: `reevaluated: true`, the recorded `recovered_from`, `def_hash`,
+  `def_hash_core` and `input_hash`, and a `for_each` task's recorded `items`
+  rows. A resume of that leg judges the task by the same section. A failure
+  under a declared compatibility carries the same fields without
+  `reevaluated`, and a later resume evaluates its `recover:` only where its
+  `on_error` recovers the recorded `code`. The scope and conformance item 8
+  name the failed re-evaluation.
+
 ### Changed · standing consent names what a record with agents cannot bind (2026-12-09)
 
 - [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
