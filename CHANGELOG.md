@@ -16,6 +16,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · a project whose root is or lies in a state folder (2026-12-11)
+
+- [10 §The state folder](./spec/10-authority.md#the-state-folder-normative):
+  at run, the judgment takes the whole path, from the root of the file
+  system. In a project whose root is or lies in a state folder, every path
+  under that root, the workflow's own folder included, is in that folder,
+  which is never its own.
+
 ### Changed · standing consent names what a record with agents cannot bind (2026-12-09)
 
 - [10 §The two judges that remain](./spec/10-authority.md#the-two-judges-that-remain)
