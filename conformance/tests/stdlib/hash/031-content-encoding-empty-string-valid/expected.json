@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:hash · Binary content · an empty string decodes to zero bytes and is valid content."
+}

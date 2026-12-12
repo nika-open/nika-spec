@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:hash · Binary content · a standard base64 string is decoded and its bytes are hashed (abc)."
+}

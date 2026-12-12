@@ -16,6 +16,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `nika:hash` hashes the bytes a value carries, and names its algorithm (2026-12-12)
+
+- [stdlib §nika:hash](./stdlib/builtins-v0.1.md#nikahash):
+  `content_encoding: base64 | hex` digests the decoded bytes, so the value
+  of a binary read (`{bytes_base64, len}`, its `len` checked) gives the
+  digest `shasum -a 256` prints for the file. Without it nothing changes.
+  A string that does not decode is `NIKA-BUILTIN-HASH-001`.
+- `algo: sha384` joins the set, and `encoding: sri` (`<algo>-<base64>`,
+  W3C Subresource Integrity: sha256 · sha384 · sha512) and `encoding: oci`
+  (`<algo>:<hex>`, OCI image-spec: sha256 · sha512 · blake3) give digests
+  that name their algorithm. A pair a form does not define is refused.
+- Fixtures `stdlib/hash/023` to `036` and `runtime/builtins/001`, `002`.
+
 ### Changed · a project whose root is or lies in a state folder holds every path in it (2026-12-11)
 
 - [10 §The state folder](./spec/10-authority.md#the-state-folder-normative):

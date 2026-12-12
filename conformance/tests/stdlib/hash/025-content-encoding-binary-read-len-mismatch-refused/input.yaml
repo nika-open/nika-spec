@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: hash-025-content-encoding-binary-read-len-mismatch-refused
+permits:
+  tools: ["nika:hash"]
+tasks:
+  digest:
+    invoke:
+      tool: nika:hash
+      args: {"content": {"bytes_base64": "YWJj", "len": 4}, "content_encoding": "base64"}

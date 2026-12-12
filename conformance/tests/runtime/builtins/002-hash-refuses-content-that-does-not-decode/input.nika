@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-hash-refuses-content-that-does-not-decode
+model: mock/echo
+run: { entropy: none, clock: virtual }
+permits: { tools: ["nika:jq", "nika:hash"] }
+tasks:
+  text:
+    invoke:
+      tool: "nika:jq"
+      args: { input: null, expression: "\"YWJ\"" }
+  digest:
+    with: { v: "${{ tasks.text.output }}" }
+    invoke:
+      tool: "nika:hash"
+      args: { content: "${{ with.v }}", content_encoding: base64, algo: sha256 }

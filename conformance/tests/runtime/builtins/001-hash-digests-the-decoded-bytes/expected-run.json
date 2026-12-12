@@ -1,0 +1,30 @@
+{
+  "workflow_state": "success",
+  "tasks": {
+    "from_base64": {
+      "status": "success",
+      "output": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "from_binary_read": {
+      "status": "success",
+      "output": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "from_hex": {
+      "status": "success",
+      "output": "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    },
+    "without_content_encoding": {
+      "status": "success",
+      "output": "bb35199277a3cbeeff99dc5cb10cafe85434398201a6f0ea41f162c8363b759b"
+    },
+    "sri": {
+      "status": "success",
+      "output": "sha256-ungWv48Bz+pBQUDeXa4iI7ADYaOWF3qctBD/YfIAFa0="
+    },
+    "oci": {
+      "status": "success",
+      "output": "blake3:6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+    }
+  },
+  "note": "builtins-v0.1.md §nika:hash · the three bytes abc carried as base64, as a binary read's value and as hex all digest to the sha256 of abc (FIPS 180-4 test vector), the value shasum -a 256 prints; without content_encoding the same object is still hashed as its compact JSON; sri and oci name the algorithm in front of the digest."
+}

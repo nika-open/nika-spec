@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: hash-030-content-encoding-object-without-binary-shape-refused
+permits:
+  tools: ["nika:hash"]
+tasks:
+  digest:
+    invoke:
+      tool: nika:hash
+      args: {"content": {"data": "YWJj"}, "content_encoding": "base64"}

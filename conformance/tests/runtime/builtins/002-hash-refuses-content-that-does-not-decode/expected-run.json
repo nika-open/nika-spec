@@ -1,0 +1,14 @@
+{
+  "workflow_state": "failure",
+  "tasks": {
+    "text": {
+      "status": "success",
+      "output": "YWJ"
+    },
+    "digest": {
+      "status": "failure",
+      "error_code": "NIKA-BUILTIN-HASH-001"
+    }
+  },
+  "note": "builtins-v0.1.md §nika:hash · a value known only at run time that does not decode under content_encoding is refused when it resolves, never hashed as its text."
+}
