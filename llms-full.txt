@@ -2822,12 +2822,10 @@ read: an ungranted path is never opened.
 | a boundary that admits the path | read when the task runs · its bytes ride the request | — |
 | a boundary that admits the path, and no file there can be read | the read's own failure, before any provider call | `NIKA-BUILTIN-READ-001` (no file at the path) · `NIKA-BUILTIN-READ-002` (any other read failure) |
 
-**When the path is judged.** A literal path, or a whole bare `const`
-reference to a declared string, is judged at check, before any token. Any
-other form is judged at run on its rendered value, in the lexical canonical
-form every fs effect is matched in (`.` and `..` resolved, separators
-collapsed), before the file is opened: an escape fails the task
-`NIKA-SEC-004`. Whatever the form, whether the boundary admits any read at
+**When the path is judged.** A path check can judge is judged at check,
+before any token, and any other form at run, before the file is opened, as
+[10 §The values check can judge](./10-authority.md#the-values-check-can-judge-normative)
+states. Whatever the form, whether the boundary admits any read at
 all is known before the run: an entry under no `permits:` block
 (`NIKA-AUTH-006`), or under a block whose `fs.read` admits no path
 (`NIKA-SEC-004`), is refused at check, since no rendered value can fit an
@@ -2864,7 +2862,7 @@ A v0.1-compliant engine MUST ·
 - **Fail an answer cut at the output cap** · when the provider reports that it stopped at `max_tokens` (Anthropic `max_tokens` · OpenAI-compatible `length` · Gemini `MAX_TOKENS`), the task fails with `NIKA-INFER-005` (`budget_error` · not transient): the visible text received is preserved at `error.details.partial_output` and the stop reason at `error.details.stop_reason`. A cut answer is never the task output and is never validated against `schema:` (it would fail `NIKA-INFER-002` and hide its cause); an empty visible answer stays `NIKA-INFER-004`. On a route that reasons by default the cap also pays for the reasoning. A partial answer that is acceptable is recovered explicitly through `on_error:`
 - **Reject** any unknown field with a clear error (`NIKA-PARSE-005`) — the choice this line used to leave open is closed by [07 §unknown key](./07-conformance.md#an-unknown-key-is-an-error-at-every-level-normative--d-2026-08-11-n20): a key can REMOVE authority, so accept-and-warn fails open
 - Resolve a `{ file: }` prompt, system or schema at compose time under [§Project files](#project-files---file--normative) · the path law (`NIKA-FILE-001`), the read boundary before the read (`NIKA-AUTH-006` · `NIKA-SEC-004`), the read law (`NIKA-FILE-002` · `NIKA-FILE-003`), then the inline templating law over a text or the schema content law over a schema (`NIKA-TYPE-007`) · never start a run with an unread or unjudged project file
-- Judge every `vision:` file against the declared `permits.fs.read` boundary BEFORE opening it ([§Vision inputs](#vision-inputs--vision-normative)) · at check for a literal or whole bare `const` path (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one), and for any form under a boundary that admits no read · at run for any other form (`NIKA-SEC-004`) · fail a granted file that cannot be read with the read's own code (`NIKA-BUILTIN-READ-001` · `-002`) before any provider call · treat every `vision:` entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · never fetch a `source: url` image
+- Judge every `vision:` file against the declared `permits.fs.read` boundary BEFORE opening it ([§Vision inputs](#vision-inputs--vision-normative)) · at check for a path check can judge ([10 §The values check can judge](./10-authority.md#the-values-check-can-judge-normative) · `NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one), and for any form under a boundary that admits no read · at run for any other form (`NIKA-SEC-004`) · fail a granted file that cannot be read with the read's own code (`NIKA-BUILTIN-READ-001` · `-002`) before any provider call · treat every `vision:` entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · never fetch a `source: url` image
 
 ### Subscription harness access (normative)
 
@@ -3686,10 +3684,11 @@ permits:
   `infer:` `vision:` file. The table and the timing of
   [§Vision inputs](#vision-inputs--vision-normative) apply unchanged: under an
   absent `permits:` block the entry is `NIKA-AUTH-006`, and outside a declared
-  `fs.read` it is `NIKA-SEC-004`. A literal path, or a whole bare `const`
-  reference, is judged at check, and so is any form under an `fs.read` that
-  admits no path. Any other form is judged at run on its rendered value,
-  before the file is opened. A granted file that cannot be read fails
+  `fs.read` it is `NIKA-SEC-004`. A path check can judge
+  ([10 §The values check can judge](./10-authority.md#the-values-check-can-judge-normative))
+  is judged at check, and so is any form under an `fs.read` that admits no
+  path. Any other form is judged at run, before the file is opened. A
+  granted file that cannot be read fails
   `NIKA-BUILTIN-READ-001` (no file at the path) or `NIKA-BUILTIN-READ-002`
   (any other read failure). Every file is judged and read before the session
   opens. At run, each read's decision, allowed or refused, writes one
@@ -4081,7 +4080,8 @@ halftone:
   again. Every path is judged against
   `permits.fs.write` before any byte is written to it (`NIKA-AUTH-006` under
   an absent block, `NIKA-SEC-004` outside a declared one). At check: all four
-  for a literal path or a whole bare `const` reference to a declared string,
+  for a path check can judge
+  ([10 §The values check can judge](./10-authority.md#the-values-check-can-judge-normative)),
   since how many images arrive is known only at run, and a save of any form
   under a boundary whose `fs.write` admits no path. At run, before the first
   write, every path the run will write, a rendered one included, is fitted
@@ -9525,11 +9525,9 @@ at `nika check` (an escape = refusal before any token) and at run time
 its exact `path:` and nothing else: it needs `permits.fs.write` for that
 path and the tool grant, never `permits.fs.read`, and it rides every law
 a write rides — the taint re-gate, the affirmative-consent law, the
-composition containment, the lethal-trifecta egress leg. The static check
-judges a literal path, or a whole bare `const` reference to a declared
-string, against `permits.fs.write`; a caller-replaceable `inputs` default is
-the taint re-gate's ground, and any other template is judged on its resolved
-value at run time.
+composition containment, the lethal-trifecta egress leg. Its path is judged
+against `permits.fs.write` at check or at run as
+[§The values check can judge](#the-values-check-can-judge-normative) states.
 
 **Same-path mutations.** `nika:write`, `nika:edit` and `nika:remove_file`
 mutate their path, and an `agent:` task's `images: { save: }` mutates every
@@ -9549,12 +9547,52 @@ to that binding (resolution and declaration rules still judge the reference
 itself). Every other expression form is unknown and never compared. A save
 whose path is known keys that path and its three siblings, so it collides
 with a mutation of any of the four; a save through a reference with no
-resolvable string keys that binding once. This key is not the write fit:
-the static fit judges a literal or a bare `const` value only, never a
-caller-replaceable `inputs` default, which remains the taint re-gate's
-ground. Ordered mutations of one path are permitted — there is no
+resolvable string keys that binding once. This key is not the write fit,
+which [§The values check can judge](#the-values-check-can-judge-normative)
+defines. Ordered mutations of one path are permitted — there is no
 one-writer rule — and graph order is a scheduling fact, never a proof of
 the filesystem state that results.
+
+### The values check can judge (normative)
+
+`nika check` judges an fs path against the declared boundary before any
+token when the file alone fixes it: outside a declared `permits:`
+block's grant such a path is `NIKA-SEC-004`, and under an absent block its
+effect is `NIKA-AUTH-006`. A value check can judge is one of three forms:
+
+- **a literal** string, with no `${{` in it;
+- **a whole bare `${{ const.<name> }}`** whose declared value is a string: a
+  constant is never caller-supplied
+  ([01 §const](./01-envelope.md#const--optional--named-constants)), so its
+  value at check is its value at run;
+- **the whole bare `${{ item }}`**, in the argument that names a builtin's
+  target ([§The effect vocabulary](#the-effect-vocabulary-normative--closed)),
+  in a `for_each` task whose collection is known before the run. The
+  collection is known when its `items:` is a literal list each of whose
+  elements is a value of the first two forms, or a whole bare
+  `${{ const.<name> }}` whose declared value is an array of strings, none of
+  them containing `${{`. Each element is judged as a literal in that argument
+  is. A `when:` cannot read `item`
+  ([03 §when](./03-dag.md#when--optional--local-business-condition--evaluated-post-gate)),
+  so no condition chooses among the elements: whenever the task runs, its
+  paths are those elements, the premise a literal path is judged on.
+
+An `inputs.*` reference is none of them, even with a default: a caller can
+replace the value, so it is the taint re-gate's ground
+([§The permit-parameterization taint](#the-permit-parameterization-taint-normative)),
+and a collection read from one is not known. A collection longer than the
+task's `for_each.max_items:` is left to the run, which refuses it before its
+first item
+([03 §for_each.max_items](./03-dag.md#for_eachmax_items--optional--refuse-a-longer-collection);
+a literal one is refused at parse). Every other form is judged at run on its
+resolved value, in the lexical canonical form every fs effect is matched in
+(`.` and `..` resolved, separators collapsed), before the file is opened: an
+escape fails the task `NIKA-SEC-004`. That includes a collection with one
+element of another form, `${{ item.<field> }}`, text around `${{ item }}`, and
+a `with:` binding that carries the item. `nika check --infer-permits` treats
+each judged element as it treats a literal path, so the round-trip law holds.
+The key of the same-path law above is unchanged: there, `${{ item }}` stays
+a form that is never compared.
 
 ## The unconditional laws · *normative · the `policy:` block is dead*
 
@@ -14538,6 +14576,10 @@ Throws · `NIKA-BUILTIN-WAIT-001` on absolute timeout · `-002` if the timestamp
 
 ## File builtins
 
+A file builtin's path is judged against `permits.fs` at check or at run as
+[10 §The values check can judge](../spec/10-authority.md#the-values-check-can-judge-normative)
+states.
+
 ### `nika:read`
 ```yaml
 invoke: { tool: "nika:read", args: { path: "./config.yaml" } }
@@ -15576,12 +15618,14 @@ columns, rows, scale, inputs: [{ path, sha256, width, height }],
 skipped_existing }` — artifact bytes NEVER ride outputs (the disk law).
 
 **Authority.** The tool grant, `permits.fs.read` for EVERY input and
-`permits.fs.write` for `out:`. A static checker judges each literal input
-path (or whole bare `const:` reference) as a read and a literal `out:` as a
-write, before anything runs: a missing read grant is a check-time
-`NIKA-SEC-004`, never a surprise at run, and a read grant an input uses is
-a use, never `declared-but-unused` advice. A templated list or element
-defers to the run's boundary (`NIKA-SEC-004` there).
+`permits.fs.write` for `out:`. A static checker judges each input path and
+the `out:` path that check can judge
+([10 §The values check can judge](../spec/10-authority.md#the-values-check-can-judge-normative)),
+an input as a read and `out:` as a write, before anything runs: a missing
+read grant is a check-time `NIKA-SEC-004`, never a surprise at run, and a
+read grant an input uses is a use, never `declared-but-unused` advice. Any
+other list, element or `out:` defers to the run's boundary (`NIKA-SEC-004`
+there).
 
 Determinism contract (normative) · no wall-clock · no randomness ·
 integer/fixed-point pixel math · identical `(input bytes, args)` MUST

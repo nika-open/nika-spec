@@ -16,6 +16,31 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · check judges the paths of a `for_each` over known values (2026-12-12)
+
+- [10 §The values check can judge](./spec/10-authority.md#the-values-check-can-judge-normative)
+  is the one definition of the paths `nika check` judges against
+  `permits.fs`: a literal, a whole bare `${{ const.<name> }}` string, and
+  now the whole bare `${{ item }}` in the argument that names a builtin's
+  target, in a `for_each` task whose collection is known before the run (a
+  literal list of literals and bare const strings, or a bare const array of
+  strings with no `${{`). Each element is judged as a literal path is:
+  `NIKA-SEC-004` outside a declared block, `NIKA-AUTH-006` under an absent
+  one. A `when:` cannot read `item`, so whenever the task runs its paths are
+  those elements. An `inputs.*` collection, an element of another form,
+  `item.<field>`, text around `${{ item }}`, a `with:` binding of the item
+  and a collection longer than `max_items:` stay the run's.
+- [02 §Vision inputs](./spec/02-verbs.md#vision-inputs--vision-normative),
+  [02 §Reference images](./spec/02-verbs.md#reference-images--vision-normative),
+  [02 §Harness images](./spec/02-verbs.md#harness-images--images-normative),
+  [10 §The effect vocabulary](./spec/10-authority.md#the-effect-vocabulary-normative--closed)
+  and [stdlib §nika:image_compose](./stdlib/builtins-v0.1.md#nikaimage_compose--deterministic-image-composition-media-graduate-5)
+  point to it instead of restating it, and
+  [stdlib §File builtins](./stdlib/builtins-v0.1.md#file-builtins) names it.
+  `nika:image_compose`'s `out:` is judged in the same forms as its inputs,
+  a whole bare const included, as the reference oracle already judged it.
+- Fixtures `core/authority/123` to `125`.
+
 ### Added · `nika:hash` hashes the bytes a value carries, and names its algorithm (2026-12-12)
 
 - [stdlib §nika:hash](./stdlib/builtins-v0.1.md#nikahash):

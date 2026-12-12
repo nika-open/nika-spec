@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# A for_each over a constant list of paths reads each one, every element
+# inside the read grant.
+nika: read-const-list-inside
+const:
+  files: ["./data/a.txt", "./data/b.txt"]
+permits:
+  tools: ["nika:read"]
+  fs: { read: ["./data/**"] }
+tasks:
+  load:
+    for_each:
+      items: "${{ const.files }}"
+    invoke:
+      tool: "nika:read"
+      args: { path: "${{ item }}" }

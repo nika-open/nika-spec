@@ -97,11 +97,9 @@ at `nika check` (an escape = refusal before any token) and at run time
 its exact `path:` and nothing else: it needs `permits.fs.write` for that
 path and the tool grant, never `permits.fs.read`, and it rides every law
 a write rides — the taint re-gate, the affirmative-consent law, the
-composition containment, the lethal-trifecta egress leg. The static check
-judges a literal path, or a whole bare `const` reference to a declared
-string, against `permits.fs.write`; a caller-replaceable `inputs` default is
-the taint re-gate's ground, and any other template is judged on its resolved
-value at run time.
+composition containment, the lethal-trifecta egress leg. Its path is judged
+against `permits.fs.write` at check or at run as
+[§The values check can judge](#the-values-check-can-judge-normative) states.
 
 **Same-path mutations.** `nika:write`, `nika:edit` and `nika:remove_file`
 mutate their path, and an `agent:` task's `images: { save: }` mutates every
@@ -121,12 +119,52 @@ to that binding (resolution and declaration rules still judge the reference
 itself). Every other expression form is unknown and never compared. A save
 whose path is known keys that path and its three siblings, so it collides
 with a mutation of any of the four; a save through a reference with no
-resolvable string keys that binding once. This key is not the write fit:
-the static fit judges a literal or a bare `const` value only, never a
-caller-replaceable `inputs` default, which remains the taint re-gate's
-ground. Ordered mutations of one path are permitted — there is no
+resolvable string keys that binding once. This key is not the write fit,
+which [§The values check can judge](#the-values-check-can-judge-normative)
+defines. Ordered mutations of one path are permitted — there is no
 one-writer rule — and graph order is a scheduling fact, never a proof of
 the filesystem state that results.
+
+### The values check can judge (normative)
+
+`nika check` judges an fs path against the declared boundary before any
+token when the file alone fixes it: outside a declared `permits:`
+block's grant such a path is `NIKA-SEC-004`, and under an absent block its
+effect is `NIKA-AUTH-006`. A value check can judge is one of three forms:
+
+- **a literal** string, with no `${{` in it;
+- **a whole bare `${{ const.<name> }}`** whose declared value is a string: a
+  constant is never caller-supplied
+  ([01 §const](./01-envelope.md#const--optional--named-constants)), so its
+  value at check is its value at run;
+- **the whole bare `${{ item }}`**, in the argument that names a builtin's
+  target ([§The effect vocabulary](#the-effect-vocabulary-normative--closed)),
+  in a `for_each` task whose collection is known before the run. The
+  collection is known when its `items:` is a literal list each of whose
+  elements is a value of the first two forms, or a whole bare
+  `${{ const.<name> }}` whose declared value is an array of strings, none of
+  them containing `${{`. Each element is judged as a literal in that argument
+  is. A `when:` cannot read `item`
+  ([03 §when](./03-dag.md#when--optional--local-business-condition--evaluated-post-gate)),
+  so no condition chooses among the elements: whenever the task runs, its
+  paths are those elements, the premise a literal path is judged on.
+
+An `inputs.*` reference is none of them, even with a default: a caller can
+replace the value, so it is the taint re-gate's ground
+([§The permit-parameterization taint](#the-permit-parameterization-taint-normative)),
+and a collection read from one is not known. A collection longer than the
+task's `for_each.max_items:` is left to the run, which refuses it before its
+first item
+([03 §for_each.max_items](./03-dag.md#for_eachmax_items--optional--refuse-a-longer-collection);
+a literal one is refused at parse). Every other form is judged at run on its
+resolved value, in the lexical canonical form every fs effect is matched in
+(`.` and `..` resolved, separators collapsed), before the file is opened: an
+escape fails the task `NIKA-SEC-004`. That includes a collection with one
+element of another form, `${{ item.<field> }}`, text around `${{ item }}`, and
+a `with:` binding that carries the item. `nika check --infer-permits` treats
+each judged element as it treats a literal path, so the round-trip law holds.
+The key of the same-path law above is unchanged: there, `${{ item }}` stays
+a form that is never compared.
 
 ## The unconditional laws · *normative · the `policy:` block is dead*
 

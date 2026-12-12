@@ -158,6 +158,10 @@ Throws · `NIKA-BUILTIN-WAIT-001` on absolute timeout · `-002` if the timestamp
 
 ## File builtins
 
+A file builtin's path is judged against `permits.fs` at check or at run as
+[10 §The values check can judge](../spec/10-authority.md#the-values-check-can-judge-normative)
+states.
+
 ### `nika:read`
 ```yaml
 invoke: { tool: "nika:read", args: { path: "./config.yaml" } }
@@ -1196,12 +1200,14 @@ columns, rows, scale, inputs: [{ path, sha256, width, height }],
 skipped_existing }` — artifact bytes NEVER ride outputs (the disk law).
 
 **Authority.** The tool grant, `permits.fs.read` for EVERY input and
-`permits.fs.write` for `out:`. A static checker judges each literal input
-path (or whole bare `const:` reference) as a read and a literal `out:` as a
-write, before anything runs: a missing read grant is a check-time
-`NIKA-SEC-004`, never a surprise at run, and a read grant an input uses is
-a use, never `declared-but-unused` advice. A templated list or element
-defers to the run's boundary (`NIKA-SEC-004` there).
+`permits.fs.write` for `out:`. A static checker judges each input path and
+the `out:` path that check can judge
+([10 §The values check can judge](../spec/10-authority.md#the-values-check-can-judge-normative)),
+an input as a read and `out:` as a write, before anything runs: a missing
+read grant is a check-time `NIKA-SEC-004`, never a surprise at run, and a
+read grant an input uses is a use, never `declared-but-unused` advice. Any
+other list, element or `out:` defers to the run's boundary (`NIKA-SEC-004`
+there).
 
 Determinism contract (normative) · no wall-clock · no randomness ·
 integer/fixed-point pixel math · identical `(input bytes, args)` MUST
