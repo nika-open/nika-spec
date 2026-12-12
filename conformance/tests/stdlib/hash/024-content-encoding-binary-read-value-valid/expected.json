@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:hash · Binary content · the {bytes_base64, len} value of a binary read is accepted whole when len is its byte count."
+}

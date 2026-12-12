@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: hash-023-content-encoding-base64-valid
+permits:
+  tools: ["nika:hash"]
+tasks:
+  digest:
+    invoke:
+      tool: nika:hash
+      args: {"content": "YWJj", "content_encoding": "base64", "algo": "sha256"}

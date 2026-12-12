@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: hash-029-content-encoding-unknown-refused
+permits:
+  tools: ["nika:hash"]
+tasks:
+  digest:
+    invoke:
+      tool: nika:hash
+      args: {"content": "abc", "content_encoding": "utf16"}

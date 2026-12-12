@@ -242,16 +242,79 @@ def _fetch_traverse_errors(where: str, args: dict) -> list[dict]:
 
 
 _HASH_OPS = ("hash", "sign", "verify")
-_HASH_ALGOS = ("blake3", "sha256", "sha512")
+_HASH_ALGOS = ("blake3", "sha256", "sha384", "sha512")
+_HASH_ENCODINGS = ("hex", "base64", "sri", "oci")
+_HASH_CONTENT_ENCODINGS = ("base64", "hex")
+# the self-describing digest forms and the algorithms each one defines
+# (W3C SRI: sha256 · sha384 · sha512 · OCI image-spec: sha256 · sha512 · blake3)
+_HASH_LABELLED = {"sri": ("sha256", "sha384", "sha512"),
+                  "oci": ("sha256", "sha512", "blake3")}
+_BASE64_STD = re.compile(r"(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?")
+_HEX_EVEN = re.compile(r"(?:[0-9A-Fa-f]{2})*")
 # per-op required args (builtins-v0.1.md §nika:hash · op-discriminated)
 _HASH_REQUIRED = {"hash": ("content",),
                   "sign": ("content", "key"),
                   "verify": ("content", "public_key", "signature")}
 # args that belong to exactly one op · naming one under another op is a
 # declaration that does not mean what it says
-_HASH_OP_ONLY = {"algo": ("hash",), "key": ("sign",),
-                 "public_key": ("verify",), "signature": ("verify",)}
+_HASH_OP_ONLY = {"algo": ("hash",), "content_encoding": ("hash",),
+                 "key": ("sign",), "public_key": ("verify",),
+                 "signature": ("verify",)}
 _SECRET_REF = re.compile(r"\$\{\{\s*secrets\.[A-Za-z_][A-Za-z0-9_]*\s*\}\}")
+
+
+def _static_tree(value) -> bool:
+    """A literal value with no `${{ }}` anywhere in it: decidable before the run."""
+    if isinstance(value, str):
+        return _is_static(value)
+    if isinstance(value, dict):
+        return all(_static_tree(v) for v in value.values())
+    if isinstance(value, list):
+        return all(_static_tree(v) for v in value)
+    return True
+
+
+def _decoded_len(content, scheme: str):
+    """The byte count `content` decodes to under `scheme`, or None when it
+    does not decode (builtins-v0.1.md §nika:hash · binary content)."""
+    if scheme == "hex":
+        return len(content) // 2 if isinstance(content, str) and _HEX_EVEN.fullmatch(content) else None
+    if isinstance(content, str):
+        if not _BASE64_STD.fullmatch(content):
+            return None
+        return len(content) // 4 * 3 - content.count("=")
+    if isinstance(content, dict) and set(content) == {"bytes_base64", "len"}:
+        size = _decoded_len(content["bytes_base64"], "base64")
+        declared = content["len"]
+        if isinstance(declared, int) and not isinstance(declared, bool) and declared == size:
+            return size
+    return None
+
+
+def _hash_content_errors(args: dict, err) -> None:
+    """`content_encoding` and the labelled digest forms (builtins-v0.1.md
+    §nika:hash) · closed sets · a literal that does not decode, and an
+    algo/encoding pair a form does not define, are refused before the run."""
+    scheme = args.get("content_encoding")
+    if "content_encoding" in args and not isinstance(scheme, str):
+        err("`content_encoding:` must be a string when present "
+            "(builtins-v0.1.md §nika:hash)")
+    elif _is_static(scheme):
+        if scheme not in _HASH_CONTENT_ENCODINGS:
+            err(f"content_encoding '{scheme}' is not a content encoding — "
+                f"{' · '.join(_HASH_CONTENT_ENCODINGS)}")
+        elif "content" in args and _static_tree(args["content"]) \
+                and _decoded_len(args["content"], scheme) is None:
+            err(f"content does not decode as {scheme} — a {scheme} string"
+                + (" or the {bytes_base64, len} value of a binary read whose"
+                   " len is its byte count" if scheme == "base64" else "")
+                + " (builtins-v0.1.md §nika:hash)")
+    enc = args.get("encoding")
+    algo = args.get("algo", "blake3")
+    if _is_static(enc) and enc in _HASH_LABELLED and _is_static(algo) \
+            and algo in _HASH_ALGOS and algo not in _HASH_LABELLED[enc]:
+        err(f"encoding: {enc} defines {' · '.join(_HASH_LABELLED[enc])} — "
+            f"not algo: {algo}" + (" (the default)" if "algo" not in args else ""))
 
 
 def _hash_op_errors(where: str, args: dict) -> list[dict]:
@@ -281,6 +344,7 @@ def _hash_op_errors(where: str, args: dict) -> list[dict]:
             if name in args and not isinstance(args[name], str):
                 err(f"`{name}:` must be a string when present "
                     "(builtins-v0.1.md §nika:hash)")
+        _hash_content_errors(args, err)
     for key, ops in _HASH_OP_ONLY.items():
         if key in args and op not in ops:
             err(f"`{key}:` belongs to op: {' · '.join(ops)} — not op: {op}")
@@ -289,8 +353,10 @@ def _hash_op_errors(where: str, args: dict) -> list[dict]:
         err(f"algo '{algo}' is not supported — {' · '.join(_HASH_ALGOS)} "
             "(md5/sha1 are cryptographically broken)")
     enc = args.get("encoding")
-    if _is_static(enc) and enc not in ("hex", "base64"):
-        err(f"encoding '{enc}' is not an encoding — hex · base64")
+    if _is_static(enc) and enc not in _HASH_ENCODINGS:
+        err(f"encoding '{enc}' is not an encoding — {' · '.join(_HASH_ENCODINGS)}")
+    elif _is_static(enc) and enc in _HASH_LABELLED and op != "hash":
+        err(f"encoding: {enc} names a digest's algorithm — op: hash only, not op: {op}")
     key = args.get("key")
     if op == "sign" and key is not None and not _SECRET_REF.fullmatch(str(key).strip()):
         err("op: sign · `key:` MUST be a `${{ secrets.<name> }}` reference — a "

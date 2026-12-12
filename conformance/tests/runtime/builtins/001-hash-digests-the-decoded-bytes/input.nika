@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-hash-digests-the-decoded-bytes
+model: mock/echo
+run: { entropy: none, clock: virtual }
+permits: { tools: ["nika:hash"] }
+tasks:
+  from_base64:
+    invoke:
+      tool: "nika:hash"
+      args: { content: "YWJj", content_encoding: base64, algo: sha256 }
+  from_binary_read:
+    invoke:
+      tool: "nika:hash"
+      args: { content: { bytes_base64: "YWJj", len: 3 }, content_encoding: base64, algo: sha256 }
+  from_hex:
+    invoke:
+      tool: "nika:hash"
+      args: { content: "616263", content_encoding: hex, algo: sha256 }
+  without_content_encoding:
+    invoke:
+      tool: "nika:hash"
+      args: { content: { bytes_base64: "YWJj", len: 3 }, algo: sha256 }
+  sri:
+    invoke:
+      tool: "nika:hash"
+      args: { content: "abc", algo: sha256, encoding: sri }
+  oci:
+    invoke:
+      tool: "nika:hash"
+      args: { content: "abc", algo: blake3, encoding: oci }
