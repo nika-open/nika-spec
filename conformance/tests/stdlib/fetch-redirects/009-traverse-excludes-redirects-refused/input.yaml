@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: fetch-redirects-009-traverse-excludes-redirects-refused
+permits:
+  tools: ["nika:fetch"]
+  net:
+    http: ["example.test"]
+tasks:
+  probe:
+    invoke:
+      tool: nika:fetch
+      args: {"url": "https://example.test/", "traverse": {"max_pages": 2}, "redirects": {}}

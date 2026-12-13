@@ -16,6 +16,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `nika:fetch` shows where a link leads, hop by hop (2026-12-13)
+
+- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): `redirects:
+  { follow?, max? }` reports every answer of the redirect chain as `hops`,
+  the final one last: the URL it came from with its query string (no
+  userinfo, no fragment), the status, `Location` and `Content-Type` as the
+  server wrote them, and the time to the answer's head. It opts into the
+  `{status_code, url, body}` shape the way `response:` does; without it the
+  output is unchanged. Every hop is judged by the permits and the SSRF floor.
+- `follow: false` makes the first answer the final one (a 3xx is data when
+  `response.accept` lists it); `max` sets how many redirects the call
+  follows, `0..=20`. A loop and a chain past `max` are told apart, both
+  `NIKA-BUILTIN-FETCH-001`, with their hops at `error.details.redirects`.
+- Fixtures `stdlib/fetch-redirects/001` to `010`; six of them fail on the
+  runner before this change.
+
 ### Changed · check judges the paths of a `for_each` over known values (2026-12-12)
 
 - [10 §The values check can judge](./spec/10-authority.md#the-values-check-can-judge-normative)
