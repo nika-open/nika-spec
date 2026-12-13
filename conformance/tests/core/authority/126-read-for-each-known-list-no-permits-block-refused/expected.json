@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-AUTH-006",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The values check can judge · 01 §permits · NEP-0003 · the collection is a whole bare const naming an array of strings, so it is known before the run: each element is judged as a literal path is, and with no permits: block the read is NIKA-AUTH-006 at check. Two elements inside the workspace are one finding, as two literal paths of one task are."
+}

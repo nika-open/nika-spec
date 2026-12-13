@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# A for_each over a constant list of paths reads each one, in a file with
+# no permits: block.
+nika: read-known-list-no-permits
+const:
+  files: ["./data/a.txt", "./notes/b.txt"]
+tasks:
+  load:
+    for_each:
+      items: "${{ const.files }}"
+    invoke:
+      tool: "nika:read"
+      args: { path: "${{ item }}" }

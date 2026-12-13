@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# A for_each over a list a caller supplies reads each one. Its default
+# names a file outside the read grant, and a caller can replace it.
+nika: read-inputs-list
+inputs:
+  files: { type: { array: string }, default: ["./notes/b.txt"] }
+permits:
+  tools: ["nika:read"]
+  fs: { read: ["./data/**"] }
+tasks:
+  load:
+    for_each:
+      items: "${{ inputs.files }}"
+    invoke:
+      tool: "nika:read"
+      args: { path: "${{ item }}" }

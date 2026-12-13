@@ -20,26 +20,52 @@ engine at its next `SPEC_PIN` bump.
 
 - [10 §The values check can judge](./spec/10-authority.md#the-values-check-can-judge-normative)
   is the one definition of the paths `nika check` judges against
-  `permits.fs`: a literal, a whole bare `${{ const.<name> }}` string, and
-  now the whole bare `${{ item }}` in the argument that names a builtin's
-  target, in a `for_each` task whose collection is known before the run (a
-  literal list of literals and bare const strings, or a bare const array of
-  strings with no `${{`). Each element is judged as a literal path is:
-  `NIKA-SEC-004` outside a declared block, `NIKA-AUTH-006` under an absent
-  one. A `when:` cannot read `item`, so whenever the task runs its paths are
-  those elements. An `inputs.*` collection, an element of another form,
-  `item.<field>`, text around `${{ item }}`, a `with:` binding of the item
-  and a collection longer than `max_items:` stay the run's.
+  `permits.fs`, in exactly three forms: a literal, a whole bare
+  `${{ const.<name> }}` string, and now the whole bare `${{ item }}` as a
+  builtin's target argument, in a `for_each` task whose collection is known
+  before the run (a literal list of literals and bare const strings, or a
+  bare const array of strings with no `${{`). Each element is judged as a
+  literal path is: `NIKA-SEC-004` outside a declared block, `NIKA-AUTH-006`
+  under an absent one. A `when:` cannot read `item`, so whenever the task
+  runs its paths are those elements.
+- The section names each target argument: the `path` of `nika:read`,
+  `nika:grep`, `nika:write`, `nika:remove_file` and `nika:edit`, the folder
+  a `nika:glob` `pattern` walks, the `out` of `nika:chart`, `nika:image_fx`
+  and `nika:image_compose`, and the `output_dir` of `nika:image_generate`
+  and `nika:tts_generate`. `nika:decide`'s `bundle` is judged at check only
+  as a literal: a `bundle` of any other form, a whole const included, is
+  left to the run. The `.vl.json` file `nika:chart` writes beside its `out`
+  under `compile_to: vega_lite` is a second write judged in the same forms
+  as `out`, beside each known element and beside an `out` that is one whole
+  bare const.
+- `${{ item }}` stays the run's in every other place a file is named: a file
+  a media tool reads (an `inputs:` element of `nika:image_compose`
+  included), a `nika:fetch` file part, `nika:decide`'s `bundle`, a
+  `vision:` file and an `images.save` path. So do an `inputs.*` collection,
+  an element of another form, `item.<field>`, text around `${{ item }}`, a
+  `with:` binding of the item and a collection longer than `max_items:`.
+- A workflow that passed check before can now be refused. A fan over a known
+  list with one element outside the grant used to pass check and meet the
+  boundary at run; it is now refused at check, even when the task recovers
+  a failed iteration (`on_error:`) or runs behind a `when:`, as the same
+  task naming that file as a literal is.
 - [02 §Vision inputs](./spec/02-verbs.md#vision-inputs--vision-normative),
   [02 §Reference images](./spec/02-verbs.md#reference-images--vision-normative),
   [02 §Harness images](./spec/02-verbs.md#harness-images--images-normative),
   [10 §The effect vocabulary](./spec/10-authority.md#the-effect-vocabulary-normative--closed)
   and [stdlib §nika:image_compose](./stdlib/builtins-v0.1.md#nikaimage_compose--deterministic-image-composition-media-graduate-5)
   point to it instead of restating it, and
-  [stdlib §File builtins](./stdlib/builtins-v0.1.md#file-builtins) names it.
-  `nika:image_compose`'s `out:` is judged in the same forms as its inputs,
-  a whole bare const included, as the reference oracle already judged it.
-- Fixtures `core/authority/123` to `125`.
+  [stdlib §File builtins](./stdlib/builtins-v0.1.md#file-builtins) and
+  [stdlib §nika:chart](./stdlib/builtins-v0.1.md#nikachart--deterministic-chart-artifacts-media-graduate-4)
+  name it. The effect vocabulary no longer says a catalog entry declares its
+  target argument: the section names it. `nika:image_compose`'s inputs are
+  judged in the first two forms and its `out:` in all three.
+- The reference oracle now also judges the targets of `nika:grep`,
+  `nika:glob`, `nika:chart` (its `.vl.json` included), `nika:image_fx`,
+  `nika:image_generate` and `nika:tts_generate` in the three forms, and a
+  `nika:glob` `pattern` under an absent block. A `${{ item }}` followed by a
+  line break stays the run's there too.
+- Fixtures `core/authority/123` to `128`.
 
 ### Added · `nika:hash` hashes the bytes a value carries, and names its algorithm (2026-12-12)
 
