@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "870777801c56f888b8e24abb8c1b57eccdcd492a",
+  "revision": "5f741fab4e536fdeecf4b1058dd514b49156dedd",
   "inputs": {
-    "schemas/workflow.schema.json": "83fdd3f547757e7645e7adecfe11ba74baaddb83096e57619162d95fef8540d3",
+    "schemas/workflow.schema.json": "91e768cf4cd7b5133ad0ca1227305ed204f5d0dbbfe225a61b6378d7aca44f4e",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
     "templates/aggregate-by-key.nika": "a7a34d9415e3187ff32607d79272da49e790500f1998593730c5047dc8a111fd",
     "templates/api-upload-and-create.nika": "d78fe72bda643e088c9e992a33b32647d083f00c772c49babe7764efc353263b",
@@ -691,6 +691,7 @@
             "cwd",
             "decode",
             "env",
+            "ok_exit",
             "shell",
             "stdin"
           ]
@@ -795,6 +796,7 @@
             "cwd",
             "decode",
             "env",
+            "ok_exit",
             "shell",
             "stdin"
           ]
@@ -1058,6 +1060,7 @@
             "command",
             "decode",
             "env",
+            "ok_exit",
             "shell",
             "stdin"
           ]
@@ -1089,6 +1092,7 @@
             "command",
             "cwd",
             "env",
+            "ok_exit",
             "shell",
             "stdin"
           ]
@@ -1483,6 +1487,7 @@
             "command",
             "cwd",
             "decode",
+            "ok_exit",
             "shell",
             "stdin"
           ]
@@ -3898,6 +3903,40 @@
       "examples": []
     },
     {
+      "id": "language:word:ok_exit",
+      "name": "ok_exit",
+      "docsPath": "reference/language/words/ok_exit",
+      "contracts": [
+        {
+          "pointer": "/$defs/exec/properties/ok_exit",
+          "context": "/$defs/exec",
+          "required": false,
+          "declaration": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "uniqueItems": true,
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 255
+            },
+            "description": "The exit codes that settle as success, in every capture mode (`structured` included) · any other exit fails the task NIKA-EXEC-001 · absent: [0], or every exit under `capture: structured` (spec 02 §exec)."
+          },
+          "siblings": [
+            "capture",
+            "command",
+            "cwd",
+            "decode",
+            "env",
+            "shell",
+            "stdin"
+          ]
+        }
+      ],
+      "examples": []
+    },
+    {
       "id": "language:word:on_codes",
       "name": "on_codes",
       "docsPath": "reference/language/words/on_codes",
@@ -5953,6 +5992,7 @@
             "cwd",
             "decode",
             "env",
+            "ok_exit",
             "stdin"
           ]
         }
@@ -6156,6 +6196,7 @@
             "cwd",
             "decode",
             "env",
+            "ok_exit",
             "shell"
           ]
         }
