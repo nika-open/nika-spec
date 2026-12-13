@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: fan-pace-030
+permits:
+  exec: ["echo"]
+tasks:
+  each:
+    for_each:
+      items: ["a", "b", "c"]
+      max_parallel: 1
+      min_interval: "1 second"
+    exec:
+      command: ["echo", "${{ item }}"]

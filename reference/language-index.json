@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "5f741fab4e536fdeecf4b1058dd514b49156dedd",
+  "revision": "b540b3e0c43772438b7531528bff5a29a84d4a0e",
   "inputs": {
-    "schemas/workflow.schema.json": "91e768cf4cd7b5133ad0ca1227305ed204f5d0dbbfe225a61b6378d7aca44f4e",
+    "schemas/workflow.schema.json": "9d884392fa0e979ffb5270dd7fbe25291bfc3ce903bd89259acdbe2d882f650c",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
     "templates/aggregate-by-key.nika": "a7a34d9415e3187ff32607d79272da49e790500f1998593730c5047dc8a111fd",
     "templates/api-upload-and-create.nika": "d78fe72bda643e088c9e992a33b32647d083f00c772c49babe7764efc353263b",
@@ -691,7 +691,6 @@
             "cwd",
             "decode",
             "env",
-            "ok_exit",
             "shell",
             "stdin"
           ]
@@ -796,7 +795,6 @@
             "cwd",
             "decode",
             "env",
-            "ok_exit",
             "shell",
             "stdin"
           ]
@@ -1060,9 +1058,33 @@
             "command",
             "decode",
             "env",
-            "ok_exit",
             "shell",
             "stdin"
+          ]
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "language:word:deadline",
+      "name": "deadline",
+      "docsPath": "reference/language/words/deadline",
+      "contracts": [
+        {
+          "pointer": "/$defs/task/properties/for_each/properties/deadline",
+          "context": "/$defs/task/properties/for_each",
+          "required": false,
+          "declaration": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h)([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))*$",
+            "description": "Bound the whole fan in time, from its start · a Go-duration string · when it passes no item starts, the running ones are cancelled, the settled ones keep their outcome, and the task fails NIKA-TIMEOUT-001, never retryable · `timeout:` bounds each item · spec/03-dag.md §for_each.deadline."
+          },
+          "siblings": [
+            "fail_fast",
+            "items",
+            "max_items",
+            "max_parallel",
+            "min_interval"
           ]
         }
       ],
@@ -1092,7 +1114,6 @@
             "command",
             "cwd",
             "env",
-            "ok_exit",
             "shell",
             "stdin"
           ]
@@ -1487,7 +1508,6 @@
             "command",
             "cwd",
             "decode",
-            "ok_exit",
             "shell",
             "stdin"
           ]
@@ -1649,9 +1669,11 @@
             "description": "Whether the fan-out abandons the batch on the first failure · default true. False finishes every item and yields null at a failed index, so the batch reports what it could."
           },
           "siblings": [
+            "deadline",
             "items",
             "max_items",
-            "max_parallel"
+            "max_parallel",
+            "min_interval"
           ]
         }
       ],
@@ -1761,7 +1783,7 @@
             "required": [
               "items"
             ],
-            "description": "Fan this task out over a collection · ONE block, so the concurrency is visible where the fan-out is declared. `max_parallel`, `max_items` and `fail_fast` live here because they have no meaning without it.",
+            "description": "Fan this task out over a collection · ONE block, so the concurrency is visible where the fan-out is declared. `max_parallel`, `max_items`, `fail_fast`, `min_interval` and `deadline` live here because they have no meaning without it.",
             "properties": {
               "items": {
                 "type": [
@@ -1779,6 +1801,16 @@
                 "type": "integer",
                 "minimum": 1,
                 "description": "The fan's hard ceiling on the count axis · a longer collection fails the task before its first item (NIKA-VAR-006, naming the count and the cap), never a truncation · a literal list longer than the cap is refused at parse · spec/03-dag.md §for_each.max_items."
+              },
+              "min_interval": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h)([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))*$",
+                "description": "The least time between the starts of two items · a Go-duration string (the `timeout:` format) · an item waiting for its start has not started (`never_started` if the batch stops) · spec/03-dag.md §for_each.min_interval."
+              },
+              "deadline": {
+                "type": "string",
+                "pattern": "^[0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h)([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))*$",
+                "description": "Bound the whole fan in time, from its start · a Go-duration string · when it passes no item starts, the running ones are cancelled, the settled ones keep their outcome, and the task fails NIKA-TIMEOUT-001, never retryable · `timeout:` bounds each item · spec/03-dag.md §for_each.deadline."
               },
               "fail_fast": {
                 "type": "boolean",
@@ -2593,9 +2625,11 @@
             "description": "The collection · a `${{ ... }}` reference OR a literal array. Evaluated EXACTLY ONCE, before the fan-out; no iteration feeds back into it (spec 03 §where this sits)."
           },
           "siblings": [
+            "deadline",
             "fail_fast",
             "max_items",
-            "max_parallel"
+            "max_parallel",
+            "min_interval"
           ]
         }
       ],
@@ -3027,9 +3061,11 @@
             "description": "The fan's hard ceiling on the count axis · a longer collection fails the task before its first item (NIKA-VAR-006, naming the count and the cap), never a truncation · a literal list longer than the cap is refused at parse · spec/03-dag.md §for_each.max_items."
           },
           "siblings": [
+            "deadline",
             "fail_fast",
             "items",
-            "max_parallel"
+            "max_parallel",
+            "min_interval"
           ]
         }
       ],
@@ -3071,9 +3107,11 @@
             "description": "Cap concurrent iterations · default unbounded · 1 = sequential."
           },
           "siblings": [
+            "deadline",
             "fail_fast",
             "items",
-            "max_items"
+            "max_items",
+            "min_interval"
           ]
         }
       ],
@@ -3354,6 +3392,31 @@
           "matchKind": "literal-key-occurrence"
         }
       ]
+    },
+    {
+      "id": "language:word:min_interval",
+      "name": "min_interval",
+      "docsPath": "reference/language/words/min_interval",
+      "contracts": [
+        {
+          "pointer": "/$defs/task/properties/for_each/properties/min_interval",
+          "context": "/$defs/task/properties/for_each",
+          "required": false,
+          "declaration": {
+            "type": "string",
+            "pattern": "^[0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h)([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))*$",
+            "description": "The least time between the starts of two items · a Go-duration string (the `timeout:` format) · an item waiting for its start has not started (`never_started` if the batch stops) · spec/03-dag.md §for_each.min_interval."
+          },
+          "siblings": [
+            "deadline",
+            "fail_fast",
+            "items",
+            "max_items",
+            "max_parallel"
+          ]
+        }
+      ],
+      "examples": []
     },
     {
       "id": "language:word:min_len",
@@ -3897,40 +3960,6 @@
             "number",
             "string",
             "union"
-          ]
-        }
-      ],
-      "examples": []
-    },
-    {
-      "id": "language:word:ok_exit",
-      "name": "ok_exit",
-      "docsPath": "reference/language/words/ok_exit",
-      "contracts": [
-        {
-          "pointer": "/$defs/exec/properties/ok_exit",
-          "context": "/$defs/exec",
-          "required": false,
-          "declaration": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 16,
-            "uniqueItems": true,
-            "items": {
-              "type": "integer",
-              "minimum": 0,
-              "maximum": 255
-            },
-            "description": "The exit codes that settle as success, in every capture mode (`structured` included) · any other exit fails the task NIKA-EXEC-001 · absent: [0], or every exit under `capture: structured` (spec 02 §exec)."
-          },
-          "siblings": [
-            "capture",
-            "command",
-            "cwd",
-            "decode",
-            "env",
-            "shell",
-            "stdin"
           ]
         }
       ],
@@ -5992,7 +6021,6 @@
             "cwd",
             "decode",
             "env",
-            "ok_exit",
             "stdin"
           ]
         }
@@ -6196,7 +6224,6 @@
             "cwd",
             "decode",
             "env",
-            "ok_exit",
             "shell"
           ]
         }
@@ -6609,7 +6636,7 @@
           "declaration": {
             "type": "string",
             "pattern": "^[0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h)([0-9]+(\\.[0-9]+)?(ns|us|µs|ms|s|m|h))*$",
-            "description": "Go-duration string · quoted · e.g. \"30s\" \"5m\" \"1h30m\" \"2.5s\". Max 24h."
+            "description": "Go-duration string · quoted · e.g. \"30s\" \"5m\" \"1h30m\" \"2.5s\". Max 24h. On a `for_each` task it bounds each iteration; `for_each.deadline` bounds the fan."
           },
           "siblings": [
             "after",

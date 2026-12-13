@@ -26,6 +26,37 @@ engine at its next `SPEC_PIN` bump.
   `grep` or a `git diff --quiet` that exits 1 is a success where it says so.
   Absent, nothing changes.
 - Fixtures `core/errors/010` to `014`; 010 and 011 pass only with this change.
+||||||| 90196c8c
+### Added · a fan can space its items and bound itself in time (2026-12-13)
+
+- [03 §for_each.min_interval](./spec/03-dag.md#for_eachmin_interval--optional--space-the-starts-of-the-items):
+  each item starts at least that long after the one that started before it,
+  whatever `max_parallel` admits. An item that waits has not started: a batch
+  that stops meanwhile records it `never_started`. A polite crawl no longer
+  needs a child workflow that waits.
+- [03 §for_each.deadline](./spec/03-dag.md#for_eachdeadline--optional--bound-the-whole-fan-in-time):
+  the whole fan's time bound, from its start. When it passes no item starts,
+  the running ones are `cancelled`, the settled ones keep their outcome, and
+  the task fails `NIKA-TIMEOUT-001`, never retryable (a downstream task
+  reads it through its `after:` edge). `timeout:` still bounds each
+  iteration, which the schema now says too.
+- Fixtures `core/dag-topology/029` to `031`.
+||||||| 90196c8c
+### Added · `nika:fetch` shows where a link leads, hop by hop (2026-12-13)
+
+- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): `redirects:
+  { follow?, max? }` reports every answer of the redirect chain as `hops`,
+  the final one last: the URL it came from with its query string (no
+  userinfo, no fragment), the status, `Location` and `Content-Type` as the
+  server wrote them, and the time to the answer's head. It opts into the
+  `{status_code, url, body}` shape the way `response:` does; without it the
+  output is unchanged. Every hop is judged by the permits and the SSRF floor.
+- `follow: false` makes the first answer the final one (a 3xx is data when
+  `response.accept` lists it); `max` sets how many redirects the call
+  follows, `0..=20`. A loop and a chain past `max` are told apart, both
+  `NIKA-BUILTIN-FETCH-001`, with their hops at `error.details.redirects`.
+- Fixtures `stdlib/fetch-redirects/001` to `010`; six of them fail on the
+  runner before this change.
 
 ### Changed · check judges the paths of a `for_each` over known values (2026-12-12)
 
