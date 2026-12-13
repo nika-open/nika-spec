@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# A for_each over a literal list of paths reads each one, every element
+# inside the read grant.
+nika: read-literal-list-inside
+permits:
+  tools: ["nika:read"]
+  fs: { read: ["./data/**", "./other/b.txt"] }
+tasks:
+  load:
+    for_each:
+      items: ["./data/a.txt", "./other/b.txt"]
+    invoke:
+      tool: "nika:read"
+      args: { path: "${{ item }}" }

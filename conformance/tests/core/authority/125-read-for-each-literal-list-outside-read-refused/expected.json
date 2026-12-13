@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The values check can judge · 01 §permits · 05 NIKA-SEC-004 · the collection is a literal list of literal paths, known before the run: each element is judged as a literal path is, and ./other/b.txt lies outside permits.fs.read."
+}

@@ -65,10 +65,16 @@
 #                 an agent's images.draw (nika:image_generate) vs
 #                 permits.tools globs · exec: presence/argv-program vs
 #                 permits.exec · static fetch hosts vs permits.net.http ·
-#                 literal / bare-const write, edit and remove paths vs
-#                 permits.fs.write · nika:image_compose's literal / bare-
-#                 const inputs vs permits.fs.read and its out vs
-#                 permits.fs.write (every input is a judged read) · an
+#                 the target of each file builtin (_FS_TARGETS: the read,
+#                 grep and edit/write/remove path, the root a glob pattern
+#                 walks, a media writer's out or output_dir, the chart's
+#                 .vl.json beside its out) vs permits.fs, each a value
+#                 check can judge (10 §The values check can judge: a
+#                 literal, a bare const string, a known for_each element
+#                 under the whole bare `${{ item }}`) · nika:edit on its
+#                 write face only · nika:image_compose's literal / bare-
+#                 const inputs vs permits.fs.read (every input is a
+#                 judged read) · an
 #                 infer's or agent's literal / bare-const vision: files vs
 #                 permits.fs.read · an agent's images.save paths (the path
 #                 and its -2..-4 siblings) vs permits.fs.write · a vision
@@ -81,8 +87,9 @@
 #                 over its own precedence graph · shared_mutation_errors)
 #   ABSENT-PERMITS when the block is ABSENT, DeclaredPermits := ∅
 #                 (NEP-0003 · LAW-AUTH-0324) · any statically visible
-#                 effect is NIKA-AUTH-006 before any token · pure compute
-#                 passes · the null spelling is refused prescriptively ·
+#                 effect is NIKA-AUTH-006 before any token (a file
+#                 builtin's target judged as PERMITS-FIT judges it) · pure
+#                 compute passes · the null spelling is refused prescriptively ·
 #                 computed resources defer to the runtime NIKA-SEC-004
 #                 (a vision file or images.save of any form is an fs
 #                 requirement: ∅ decides the category, as for exec)
@@ -417,10 +424,18 @@ def _task_required_absent(t: dict, doc: dict) -> set[str]:
                 if _static_str(args.get("url")) is not None:
                     req.add("net")
             elif tool in _ABSENT_FS_READ_TOOLS or tool in _ABSENT_FS_WRITE_TOOLS:
-                if _static_str(args.get("path")) is not None:
+                # 10 §The values check can judge · the target (a glob's walk
+                # root) as a literal, a whole bare const string, or a known
+                # for_each element.
+                if _target_paths(t, tool, args, doc):
                     req.add("fs")
             else:
                 req.add("tools")  # chart · image_* · tts · mcp:* · unknown
+        elif tool in _LITERAL_ONLY_TARGETS:
+            # A pure builtin whose literal file target is an fs read (decide's
+            # bundle path · an inline object needs no filesystem).
+            if _target_paths(t, tool, _as_dict(inv.get("args")), doc):
+                req.add("fs")
     ag = t.get("agent")
     if isinstance(ag, dict):
         for w in ag.get("tools") or []:
@@ -786,10 +801,17 @@ def _infer_permits_block(tasks: list, doc: dict) -> dict:
                     url = _static_str(args.get("url"))
                     if url is not None:
                         keep(hosts, urllib.parse.urlparse(url).hostname or url)
-                elif tool in _ABSENT_FS_READ_TOOLS:
-                    keep(reads, _static_str(args.get("path")))
-                elif tool in _ABSENT_FS_WRITE_TOOLS:
-                    keep(writes, _static_str(args.get("path")))
+                elif tool in _FS_TARGETS:
+                    # 10 §The values check can judge · each judged target,
+                    # a known for_each element included, as the fit below
+                    # judges it (a walking or filling target with what is
+                    # under it), so the block re-checks clean.
+                    for path in _target_paths(t, tool, args, doc):
+                        if _escapes_workspace(path):
+                            continue
+                        for face in _FS_TARGETS[tool][1]:
+                            keep(reads if face == "read" else writes,
+                                 f"{path}/**" if tool in _WALKING_TARGETS else path)
         ag = t.get("agent")
         if isinstance(ag, dict):
             for w in ag.get("tools") or []:
@@ -2166,12 +2188,148 @@ def _static_write_path(v, doc: dict) -> str | None:
     return _const_string(_as_dict(doc.get("const")).get(ref[1]))
 
 
-def _image_compose_fit(tid: str, args: dict, doc: dict, read_globs, write_globs) -> list:
-    """nika:image_compose's authority (builtins-v0.1.md): EVERY input is a
-    read the declared fs.read must contain, and `out` a write the declared
-    fs.write must contain. A literal or whole bare-const path is judged
-    here, before any I/O; a templated list or element is the run's
-    boundary (NIKA-SEC-004 there)."""
+# The whole value is the island and nothing else (used with fullmatch: a
+# line break after it, as a YAML `|` block leaves, is text around it).
+_BARE_ITEM = re.compile(r"\$\{\{\s*item\s*\}\}")
+
+# 10 §The values check can judge · the argument that names each builtin's
+# file target, and the faces it is judged on (the engine's effect table):
+# nika:edit reads the file, then rewrites it.
+_FS_TARGETS = {
+    "nika:read": ("path", ("read",)),
+    "nika:grep": ("path", ("read",)),
+    "nika:glob": ("pattern", ("read",)),
+    "nika:write": ("path", ("write",)),
+    "nika:edit": ("path", ("read", "write")),
+    "nika:remove_file": ("path", ("write",)),
+    "nika:chart": ("out", ("write",)),
+    "nika:image_fx": ("out", ("write",)),
+    "nika:image_compose": ("out", ("write",)),
+    "nika:image_generate": ("output_dir", ("write",)),
+    "nika:tts_generate": ("output_dir", ("write",)),
+    "nika:decide": ("bundle", ("read",)),
+}
+# The targets judged only as a literal: a decide bundle of any other form,
+# a whole const included, is the run's.
+_LITERAL_ONLY_TARGETS = {"nika:decide"}
+# The targets the run walks or fills: what is under them is touched too.
+_WALKING_TARGETS = {"nika:grep", "nika:glob", "nika:image_generate", "nika:tts_generate"}
+
+
+def _glob_walk_root(pattern: str) -> str:
+    """The folder a glob pattern opens: the pattern cut at the last `/`
+    before its first `*`, `?` or `[`, or `.` when no `/` comes before it
+    (`/` for an absolute pattern) · the engine's one definition."""
+    if not pattern.startswith("/"):
+        p = pattern[2:] if pattern.startswith("./") else pattern
+        cut = min((i for i in (p.find(c) for c in "*?[") if i >= 0), default=len(p))
+        slash = p.rfind("/", 0, cut)
+        return "." if slash < 0 else f"./{p[:slash]}"
+    cut = min((i for i in (pattern.find(c) for c in "*?[") if i >= 0), default=len(pattern))
+    slash = pattern.rfind("/", 0, cut)
+    return "/" if slash <= 0 else pattern[:slash]
+
+
+def _chart_vl_sibling(args: dict, out: str) -> str | None:
+    """The second file nika:chart writes beside `out` when `compile_to:` is
+    the literal `vega_lite`: `out` without every trailing `.svg`, then
+    `.vl.json` (the engine's derivation, byte for byte)."""
+    if args.get("compile_to") != "vega_lite":
+        return None
+    stem = out
+    while stem.endswith(".svg"):
+        stem = stem[:-len(".svg")]
+    return f"{stem}.vl.json"
+
+
+def _target_paths(t: dict, tool: str, args: dict, doc: dict) -> list[str]:
+    """10 §The values check can judge · every path check judges for the
+    target of `tool` in task `t`, each once, in the order met: the judged
+    values of its target argument (a glob's as the root it walks), and for
+    nika:chart the .vl.json beside each `out`. A literal-only target is
+    judged as a literal string and nothing else. An empty list leaves the
+    target to the run."""
+    target = _FS_TARGETS.get(tool)
+    if target is None:
+        return []
+    v = args.get(target[0])
+    if tool in _LITERAL_ONLY_TARGETS:
+        values = [v] if _static_str(v) is not None else []
+    else:
+        values = _judged_paths(t, v, doc)
+    paths: list[str] = []
+    for value in values:
+        path = _glob_walk_root(value) if tool == "nika:glob" else value
+        found = [path]
+        if tool == "nika:chart":
+            sibling = _chart_vl_sibling(args, path)
+            if sibling is not None:
+                found.append(sibling)
+        for p in found:
+            if p not in paths:
+                paths.append(p)
+    return paths
+
+
+def _const_array(decl) -> list | None:
+    """A constant's array value · a bare list, or a typed constant's list
+    `value:` (01 §const's discriminator, as in _const_string)."""
+    if isinstance(decl, list):
+        return decl
+    if isinstance(decl, dict) and "type" in decl and "value" in decl \
+            and isinstance(decl["value"], list):
+        return decl["value"]
+    return None
+
+
+def _known_collection(t: dict, doc: dict) -> list[str] | None:
+    """10 §The values check can judge · the elements of a for_each
+    collection known before the run, or None. Known: a literal list each of
+    whose elements is a literal string or a whole bare const string, or a
+    whole bare const naming an array of strings none of which holds `${{`.
+    An inputs.* collection (a caller can replace it), any other element, and
+    a collection longer than max_items: (the run refuses it before its first
+    item) are the run's."""
+    fe = t.get("for_each")
+    if not isinstance(fe, dict):
+        return None
+    items = fe.get("items")
+    if isinstance(items, list):
+        known = [_static_write_path(el, doc) for el in items]
+        if any(k is None for k in known):
+            return None
+    else:
+        ref = _bare_binding(items)
+        if ref is None or ref[0] != "const":
+            return None
+        known = _const_array(_as_dict(doc.get("const")).get(ref[1]))
+        if known is None or not all(isinstance(k, str) and "${{" not in k for k in known):
+            return None
+    cap = fe.get("max_items")
+    if isinstance(cap, int) and not isinstance(cap, bool) and len(known) > cap:
+        return None
+    return known
+
+
+def _judged_paths(t: dict, v, doc: dict) -> list[str]:
+    """10 §The values check can judge · the paths check judges for the value
+    `v` of a builtin's target argument in task `t`: a literal or a whole bare
+    const string, or, for the whole bare `${{ item }}`, each element of a known
+    collection. An empty list leaves the value to the run (NIKA-SEC-004)."""
+    one = _static_write_path(v, doc)
+    if one is not None:
+        return [one]
+    if isinstance(v, str) and _BARE_ITEM.fullmatch(v):
+        return _known_collection(t, doc) or []
+    return []
+
+
+def _image_compose_fit(tid: str, args: dict, doc: dict, read_globs) -> list:
+    """nika:image_compose's reads (builtins-v0.1.md): EVERY input is a read
+    the declared fs.read must contain. A literal or whole bare-const path is
+    judged here, before any I/O; a templated list or element, a whole
+    `${{ item }}` included, is the run's boundary (NIKA-SEC-004 there). Its
+    `out` is a file builtin's target, judged with the others (_FS_TARGETS)."""
     errs = []
     inputs = args.get("inputs")
     for k, v in enumerate(inputs if isinstance(inputs, list) else []):
@@ -2183,13 +2341,6 @@ def _image_compose_fit(tid: str, args: dict, doc: dict, read_globs, write_globs)
                                    f"(canonical {_taint_canonical_path(path)!r}) outside "
                                    f"permits.fs.read {read_globs} (every input is a read "
                                    "the boundary must contain)"})
-    out = _static_write_path(args.get("out"), doc)
-    if out is not None and not _taint_globbed(out, write_globs):
-        errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
-                     "category": "security_error",
-                     "detail": f"task '{tid}' · nika:image_compose out {out!r} "
-                               f"(canonical {_taint_canonical_path(out)!r}) outside "
-                               f"permits.fs.write {write_globs} (01 §permits)"})
     return errs
 
 
@@ -2575,24 +2726,29 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                                          "category": "security_error",
                                          "detail": f"task '{tid}' · fetch host '{host}' not in "
                                                    "permits.net.http allowlist"})
-                # The write direction of the exact-path mutators. fs.read never
-                # satisfies it, and the tool grant above stays independent. A
+                # A file builtin's target, judged as 10 §The values check can
+                # judge states (a known for_each element included): a read
+                # against fs.read, a write against fs.write, which fs.read
+                # never satisfies; the tool grant above stays independent. A
                 # removal whose shape is refused above names no file to fit.
-                if tool in _ABSENT_FS_WRITE_TOOLS and not (
+                if tool in _FS_TARGETS and not (
                         tool == "nika:remove_file"
                         and _remove_file_shape(inv.get("args"))):
-                    path = _static_write_path(_as_dict(inv.get("args")).get("path"), doc)
-                    if path is not None and not _taint_globbed(path, write_globs):
-                        errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
-                                     "category": "security_error",
-                                     "detail": f"task '{tid}' · {tool} path {path!r} "
-                                               f"(canonical {_taint_canonical_path(path)!r}) "
-                                               f"outside permits.fs.write {write_globs} "
-                                               "(01 §permits · a write grant must contain "
-                                               "the exact path)"})
+                    for path in _target_paths(t, tool, _as_dict(inv.get("args")), doc):
+                        for face in _FS_TARGETS[tool][1]:
+                            globs = read_globs if face == "read" else write_globs
+                            if _taint_globbed(path, globs):
+                                continue
+                            errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
+                                         "category": "security_error",
+                                         "detail": f"task '{tid}' · {tool} target {path!r} "
+                                                   f"(canonical {_taint_canonical_path(path)!r}) "
+                                                   f"outside permits.fs.{face} {globs} "
+                                                   "(10 §The values check can judge · the "
+                                                   f"{face} grant must contain the path)"})
                 if tool == "nika:image_compose":
                     errs.extend(_image_compose_fit(tid, _as_dict(inv.get("args")), doc,
-                                                   read_globs, write_globs))
+                                                   read_globs))
             ag = t.get("agent")
             if isinstance(ag, dict):
                 for w in (ag.get("tools") or []):
