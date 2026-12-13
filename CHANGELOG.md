@@ -35,9 +35,10 @@ engine at its next `SPEC_PIN` bump.
   and `nika:tts_generate`. `nika:decide`'s `bundle` is judged at check only
   as a literal: a `bundle` of any other form, a whole const included, is
   left to the run. The `.vl.json` file `nika:chart` writes beside its `out`
-  under `compile_to: vega_lite` is a second write judged in the same forms
-  as `out`, beside each known element and beside an `out` that is one whole
-  bare const.
+  under `compile_to: vega_lite` (the `out` path with every trailing `.svg`
+  removed) rides `permits.fs.write` as `out` does: judged at check in the
+  same forms, beside each known element and beside an `out` that is one
+  whole bare const, and at run before the file is written.
 - `${{ item }}` stays the run's in every other place a file is named: a file
   a media tool reads (an `inputs:` element of `nika:image_compose`
   included), a `nika:fetch` file part, `nika:decide`'s `bundle`, a
@@ -60,11 +61,17 @@ engine at its next `SPEC_PIN` bump.
   name it. The effect vocabulary no longer says a catalog entry declares its
   target argument: the section names it. `nika:image_compose`'s inputs are
   judged in the first two forms and its `out:` in all three.
+- [10 §The permit-parameterization taint](./spec/10-authority.md#the-permit-parameterization-taint-normative)
+  says that a value reaching an argument through `item` or a `with:` binding
+  defers to the run's re-gate, even when the `inputs.*` value it carries has
+  a default: the re-gate resolves only an `inputs.*` reference written in
+  the argument itself.
 - The reference oracle now also judges the targets of `nika:grep`,
   `nika:glob`, `nika:chart` (its `.vl.json` included), `nika:image_fx`,
-  `nika:image_generate` and `nika:tts_generate` in the three forms, and a
-  `nika:glob` `pattern` under an absent block. A `${{ item }}` followed by a
-  line break stays the run's there too.
+  `nika:image_generate` and `nika:tts_generate` in the three forms, the read
+  side of `nika:edit`, a literal `nika:decide` `bundle`, and a `nika:glob`
+  `pattern` under an absent block. A `${{ item }}` followed by a line break
+  stays the run's there too.
 - Fixtures `core/authority/123` to `128`.
 
 ### Added · `nika:hash` hashes the bytes a value carries, and names its algorithm (2026-12-12)

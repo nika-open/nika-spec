@@ -836,10 +836,11 @@ invoke:
 
 Pure compute + permit-gated writes: `out:` rides `permits.fs.write`, and
 with `compile_to: vega_lite` so does the second file written beside it, the
-`.vl.json` (the `out:` path with its `.svg` ending replaced). Both are
-judged in the forms
+`.vl.json` (the `out:` path with every trailing `.svg` removed and
+`.vl.json` added). Both are judged at check in the forms
 [10 §The values check can judge](../spec/10-authority.md#the-values-check-can-judge-normative)
-gives `out:`. A `data.path` source rides `permits.fs.read`. No network, no
+gives `out:`, and at run on their resolved paths before either file is
+written. A `data.path` source rides `permits.fs.read`. No network, no
 clock, no keys — identical `(spec, data)` produce **byte-identical SVG** on every
 platform, re-runs are idempotent (hash-equal artifacts are never
 rewritten), and `outputs:` carries the receipts: `path · sha256 ·

@@ -160,7 +160,7 @@ to no other argument:
 | Builtin | Target argument | Judged as |
 |---|---|---|
 | `nika:read` · `nika:grep` | `path` | a read |
-| `nika:glob` | the folder its `pattern` walks: the pattern cut at the last `/` before its first `*`, `?` or `[` (`./src/**/*.rs` walks `./src`) | a read |
+| `nika:glob` | the folder its `pattern` walks: the pattern cut at the last `/` before its first `*`, `?` or `[` (`./src/**/*.rs` walks `./src`). When no `/` comes before that first wildcard, the folder is `.` (`*.md` walks `.`); when only the leading `/` of an absolute pattern does, it is `/` | a read |
 | `nika:write` · `nika:remove_file` | `path` | a write |
 | `nika:edit` | `path` | a read and a write |
 | `nika:chart` · `nika:image_fx` · `nika:image_compose` | `out` | a write |
@@ -168,10 +168,12 @@ to no other argument:
 | `nika:decide` | `bundle`, when it is a literal string | a read |
 
 `nika:chart` with the literal `compile_to: vega_lite` writes a second file:
-the `.vl.json` beside its `out`, which is the `out` path with its `.svg`
-ending replaced by `.vl.json`. That file is a write, judged in the same
-forms as `out`: beside a literal `out`, beside an `out` that is one whole
-bare const, and beside each element of a known collection.
+the `.vl.json` beside its `out`, which is the `out` path with every trailing
+`.svg` removed and `.vl.json` added. That file rides `permits.fs.write`
+exactly as `out` does. Check judges it in the forms this section names:
+beside a literal `out`, beside an `out` that is one whole bare const, and
+beside each element of a known collection. The run judges it on its
+resolved path before the file is written, whatever form `out` takes.
 
 The verdict on a known element is the verdict on a literal, whatever the run
 would make of it. A task that recovers a failed iteration (`on_error:`) or
@@ -1034,7 +1036,11 @@ An untrusted value not resolvable at check (no default) **defers**: the
 file stays valid, the run-time re-gate is mandatory (an escape fails the
 task `NIKA-SEC-004` — the defense-in-depth twin of NEP-0003 law 3), and
 the check report SHOULD list the deferred re-gates informationally so CI
-sees the attack surface before launch.
+sees the attack surface before launch. A value that reaches the argument
+through `item` or a `with:` binding defers too, even when the `inputs.*`
+value it carries has a default: the re-gate resolves only an `inputs.*`
+reference written in the argument itself, and `item` and `with.*` are roots
+local to the task.
 
 The only door is the authored one — a `lift:` entry naming the **taint**
 law (see [§the authored doors](#the-authored-doors-normative) for the

@@ -431,6 +431,11 @@ def _task_required_absent(t: dict, doc: dict) -> set[str]:
                     req.add("fs")
             else:
                 req.add("tools")  # chart · image_* · tts · mcp:* · unknown
+        elif tool in _LITERAL_ONLY_TARGETS:
+            # A pure builtin whose literal file target is an fs read (decide's
+            # bundle path · an inline object needs no filesystem).
+            if _target_paths(t, tool, _as_dict(inv.get("args")), doc):
+                req.add("fs")
     ag = t.get("agent")
     if isinstance(ag, dict):
         for w in ag.get("tools") or []:
@@ -801,10 +806,12 @@ def _infer_permits_block(tasks: list, doc: dict) -> dict:
                     # a known for_each element included, as the fit below
                     # judges it (a walking or filling target with what is
                     # under it), so the block re-checks clean.
-                    face = reads if _FS_TARGETS[tool][1] == "read" else writes
                     for path in _target_paths(t, tool, args, doc):
-                        if not _escapes_workspace(path):
-                            keep(face, f"{path}/**" if tool in _WALKING_TARGETS else path)
+                        if _escapes_workspace(path):
+                            continue
+                        for face in _FS_TARGETS[tool][1]:
+                            keep(reads if face == "read" else writes,
+                                 f"{path}/**" if tool in _WALKING_TARGETS else path)
         ag = t.get("agent")
         if isinstance(ag, dict):
             for w in ag.get("tools") or []:
@@ -2185,29 +2192,34 @@ def _static_write_path(v, doc: dict) -> str | None:
 # line break after it, as a YAML `|` block leaves, is text around it).
 _BARE_ITEM = re.compile(r"\$\{\{\s*item\s*\}\}")
 
-# 10 §The values check can judge · the argument that names each file
-# builtin's target, and the face it is judged on (the engine's effect
-# table). nika:edit is judged here on its write face only.
+# 10 §The values check can judge · the argument that names each builtin's
+# file target, and the faces it is judged on (the engine's effect table):
+# nika:edit reads the file, then rewrites it.
 _FS_TARGETS = {
-    "nika:read": ("path", "read"),
-    "nika:grep": ("path", "read"),
-    "nika:glob": ("pattern", "read"),
-    "nika:write": ("path", "write"),
-    "nika:edit": ("path", "write"),
-    "nika:remove_file": ("path", "write"),
-    "nika:chart": ("out", "write"),
-    "nika:image_fx": ("out", "write"),
-    "nika:image_compose": ("out", "write"),
-    "nika:image_generate": ("output_dir", "write"),
-    "nika:tts_generate": ("output_dir", "write"),
+    "nika:read": ("path", ("read",)),
+    "nika:grep": ("path", ("read",)),
+    "nika:glob": ("pattern", ("read",)),
+    "nika:write": ("path", ("write",)),
+    "nika:edit": ("path", ("read", "write")),
+    "nika:remove_file": ("path", ("write",)),
+    "nika:chart": ("out", ("write",)),
+    "nika:image_fx": ("out", ("write",)),
+    "nika:image_compose": ("out", ("write",)),
+    "nika:image_generate": ("output_dir", ("write",)),
+    "nika:tts_generate": ("output_dir", ("write",)),
+    "nika:decide": ("bundle", ("read",)),
 }
+# The targets judged only as a literal: a decide bundle of any other form,
+# a whole const included, is the run's.
+_LITERAL_ONLY_TARGETS = {"nika:decide"}
 # The targets the run walks or fills: what is under them is touched too.
 _WALKING_TARGETS = {"nika:grep", "nika:glob", "nika:image_generate", "nika:tts_generate"}
 
 
 def _glob_walk_root(pattern: str) -> str:
     """The folder a glob pattern opens: the pattern cut at the last `/`
-    before its first `*`, `?` or `[` (the engine's one definition)."""
+    before its first `*`, `?` or `[`, or `.` when no `/` comes before it
+    (`/` for an absolute pattern) · the engine's one definition."""
     if not pattern.startswith("/"):
         p = pattern[2:] if pattern.startswith("./") else pattern
         cut = min((i for i in (p.find(c) for c in "*?[") if i >= 0), default=len(p))
@@ -2220,7 +2232,7 @@ def _glob_walk_root(pattern: str) -> str:
 
 def _chart_vl_sibling(args: dict, out: str) -> str | None:
     """The second file nika:chart writes beside `out` when `compile_to:` is
-    the literal `vega_lite`: `out` without its `.svg` ending, then
+    the literal `vega_lite`: `out` without every trailing `.svg`, then
     `.vl.json` (the engine's derivation, byte for byte)."""
     if args.get("compile_to") != "vega_lite":
         return None
@@ -2234,13 +2246,19 @@ def _target_paths(t: dict, tool: str, args: dict, doc: dict) -> list[str]:
     """10 §The values check can judge · every path check judges for the
     target of `tool` in task `t`, each once, in the order met: the judged
     values of its target argument (a glob's as the root it walks), and for
-    nika:chart the .vl.json beside each `out`. An empty list leaves the
+    nika:chart the .vl.json beside each `out`. A literal-only target is
+    judged as a literal string and nothing else. An empty list leaves the
     target to the run."""
     target = _FS_TARGETS.get(tool)
     if target is None:
         return []
+    v = args.get(target[0])
+    if tool in _LITERAL_ONLY_TARGETS:
+        values = [v] if _static_str(v) is not None else []
+    else:
+        values = _judged_paths(t, v, doc)
     paths: list[str] = []
-    for value in _judged_paths(t, args.get(target[0]), doc):
+    for value in values:
         path = _glob_walk_root(value) if tool == "nika:glob" else value
         found = [path]
         if tool == "nika:chart":
@@ -2716,10 +2734,11 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                 if tool in _FS_TARGETS and not (
                         tool == "nika:remove_file"
                         and _remove_file_shape(inv.get("args"))):
-                    face = _FS_TARGETS[tool][1]
-                    globs = read_globs if face == "read" else write_globs
                     for path in _target_paths(t, tool, _as_dict(inv.get("args")), doc):
-                        if not _taint_globbed(path, globs):
+                        for face in _FS_TARGETS[tool][1]:
+                            globs = read_globs if face == "read" else write_globs
+                            if _taint_globbed(path, globs):
+                                continue
                             errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
                                          "category": "security_error",
                                          "detail": f"task '{tid}' · {tool} target {path!r} "
