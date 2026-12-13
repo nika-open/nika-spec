@@ -1,0 +1,5 @@
+{
+  "tier": "t0",
+  "valid": true,
+  "note": "02-verbs.md §exec · ok_exit · structured capture that still fails on a non-zero exit."
+}

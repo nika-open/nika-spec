@@ -16,6 +16,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `exec.ok_exit` names the exits that succeed, in every capture mode (2026-12-13)
+
+- [02 §exec](./spec/02-verbs.md#exec--shell-command): `ok_exit:
+  [0, 1]` settles the listed exit codes as success and fails any other
+  `NIKA-EXEC-001`, in every capture mode, `capture: structured` included.
+  Keeping stdout, stderr and the code while still stopping on a failure is
+  one field, no longer a `nika:jq` and a `nika:assert` after every call; a
+  `grep` or a `git diff --quiet` that exits 1 is a success where it says so.
+  Absent, nothing changes.
+- Fixtures `core/errors/010` to `014`; 010 and 011 pass only with this change.
+||||||| 90196c8c
 ### Added · a fan can space its items and bound itself in time (2026-12-13)
 
 - [03 §for_each.min_interval](./spec/03-dag.md#for_eachmin_interval--optional--space-the-starts-of-the-items):

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: exec-ok-exit
+permits:
+  exec: ["grep"]
+tasks:
+  find:
+    exec:
+      command: ["grep", "-c", "rule", "README.md"]
+      capture: structured
+      ok_exit: [0]
