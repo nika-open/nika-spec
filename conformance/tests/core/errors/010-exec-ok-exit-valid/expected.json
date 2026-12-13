@@ -1,0 +1,5 @@
+{
+  "tier": "t0",
+  "valid": true,
+  "note": "02-verbs.md §exec · ok_exit · `grep` exits 1 when nothing matches: [0, 1] settles both as success."
+}

@@ -719,6 +719,18 @@
             "structured"
           ]
         },
+        "ok_exit": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 16,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 255
+          },
+          "description": "The exit codes that settle as success, in every capture mode (`structured` included) · any other exit fails the task NIKA-EXEC-001 · absent: [0], or every exit under `capture: structured` (spec 02 §exec)."
+        },
         "decode": {
           "type": "string",
           "enum": [
