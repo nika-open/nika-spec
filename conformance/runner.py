@@ -212,7 +212,8 @@ def _fetch_traverse_errors(where: str, args: dict) -> list[dict]:
     err = lambda detail: errs.append({"namespace": "NIKA-BUILTIN",
                                       "category": "validation_error",
                                       "detail": f"{where} · {detail}"})
-    for key in ("mode", "selector", "jq", "body", "form", "multipart", "headers", "response"):
+    for key in ("mode", "selector", "jq", "body", "form", "multipart", "headers", "response",
+                "redirects"):
         if key in args:
             err(f"traverse: excludes {key}: — the crawl emits the fixed page-digest "
                 "shape (builtins-v0.1.md §nika:fetch · traverse)")
@@ -238,6 +239,37 @@ def _fetch_traverse_errors(where: str, args: dict) -> list[dict]:
     robots = spec.get("respect_robots")
     if robots is not None and not isinstance(robots, bool) and _is_static(robots):
         err("traverse.respect_robots: must be a boolean")
+    return errs
+
+
+def _fetch_redirects_errors(where: str, args: dict) -> list[dict]:
+    """fetch redirects (builtins-v0.1.md §nika:fetch · Redirects as evidence) ·
+    a closed object `{follow?: bool, max?: 0..=20}` · `max` beside a literal
+    `follow: false` bounds what the call never does. Templated values are
+    skipped; their literal siblings are still judged."""
+    errs: list[dict] = []
+    err = lambda detail: errs.append({"namespace": "NIKA-BUILTIN",
+                                      "category": "validation_error",
+                                      "detail": f"{where} · {detail}"})
+    policy = args.get("redirects")
+    deferred = lambda value: isinstance(value, str) and not _is_static(value)
+    if deferred(policy):
+        return errs
+    if not isinstance(policy, dict):
+        err("redirects: must be an object — { follow?: bool, max?: 0..=20 }")
+        return errs
+    unknown = [k for k in policy if k not in ("follow", "max")]
+    if unknown:
+        err(f"redirects.{unknown[0]}: is not a redirects field — the shape is closed")
+    follow = policy.get("follow")
+    if "follow" in policy and not deferred(follow) and not isinstance(follow, bool):
+        err("redirects.follow: must be a boolean")
+    limit = policy.get("max")
+    if "max" in policy and not deferred(limit) and (
+            isinstance(limit, bool) or not isinstance(limit, int) or not 0 <= limit <= 20):
+        err("redirects.max: must be an integer 0..=20")
+    if "max" in policy and follow is False:
+        err("redirects.max: bounds the redirects a call follows, and follow: false follows none")
     return errs
 
 
@@ -427,10 +459,13 @@ def stdlib_surface_errors(doc: dict, canon: dict) -> list[dict]:
             errs.extend(_fetch_payload_errors(where, args))
             if "traverse" in args:
                 errs.extend(_fetch_traverse_errors(where, args))
-            elif "response" in args:
-                errs.extend({"namespace": "NIKA-BUILTIN", "category": "validation_error",
-                             "detail": f"{where} · {detail}"}
-                            for detail in http_response_findings(args["response"]))
+            else:
+                if "response" in args:
+                    errs.extend({"namespace": "NIKA-BUILTIN", "category": "validation_error",
+                                 "detail": f"{where} · {detail}"}
+                                for detail in http_response_findings(args["response"]))
+                if "redirects" in args:
+                    errs.extend(_fetch_redirects_errors(where, args))
         if isinstance(inv, dict) and inv.get("tool") == "nika:hash":
             args = inv.get("args")
             if isinstance(args, dict):
