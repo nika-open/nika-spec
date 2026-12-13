@@ -16,6 +16,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · a fan can space its items and bound itself in time (2026-12-13)
+
+- [03 §for_each.min_interval](./spec/03-dag.md#for_eachmin_interval--optional--space-the-starts-of-the-items):
+  each item starts at least that long after the one that started before it,
+  whatever `max_parallel` admits. An item that waits has not started: a batch
+  that stops meanwhile records it `never_started`. A polite crawl no longer
+  needs a child workflow that waits.
+- [03 §for_each.deadline](./spec/03-dag.md#for_eachdeadline--optional--bound-the-whole-fan-in-time):
+  the whole fan's time bound, from its start. When it passes no item starts,
+  the running ones are `cancelled`, the settled ones keep their outcome, and
+  the task fails `NIKA-TIMEOUT-001`, never retryable (a downstream task
+  reads it through its `after:` edge). `timeout:` still bounds each
+  iteration, which the schema now says too.
+- Fixtures `core/dag-topology/029` to `031`.
+||||||| 90196c8c
 ### Added · `nika:fetch` shows where a link leads, hop by hop (2026-12-13)
 
 - [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): `redirects:
