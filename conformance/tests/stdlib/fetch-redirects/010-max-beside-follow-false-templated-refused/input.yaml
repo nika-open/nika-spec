@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: fetch-redirects-010-max-beside-follow-false-templated-refused
+inputs:
+  hops: { type: integer, default: 3 }
+permits:
+  tools: ["nika:fetch"]
+  net:
+    http: ["example.test"]
+tasks:
+  probe:
+    invoke:
+      tool: nika:fetch
+      args: {"url": "https://example.test/r1", "redirects": {"follow": false, "max": "${{ inputs.hops }}"}}
