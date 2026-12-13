@@ -1,0 +1,5 @@
+{
+  "tier": "t0",
+  "valid": true,
+  "note": "03-dag.md §for_each.min_interval · §for_each.deadline · two durations in the timeout: format, beside max_parallel."
+}
