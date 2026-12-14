@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: fetch-headers-009-headers-not-boolean-beside-templated-accept-refused
+inputs:
+  codes: { type: { array: integer }, default: [200] }
+permits:
+  tools: ["nika:fetch"]
+  net:
+    http: ["example.test"]
+tasks:
+  probe:
+    invoke:
+      tool: nika:fetch
+      args: {"url": "https://example.test/page", "mode": "raw", "response": {"accept": "${{ inputs.codes }}", "headers": "yes"}}
