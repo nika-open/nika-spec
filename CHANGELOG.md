@@ -48,7 +48,7 @@ engine at its next `SPEC_PIN` bump.
   `grep` or a `git diff --quiet` that exits 1 is a success where it says so.
   Absent, nothing changes.
 - Fixtures `core/errors/010` to `014`; 010 and 011 pass only with this change.
-||||||| 90196c8c
+
 ### Added · a fan can space its items and bound itself in time (2026-12-13)
 
 - [03 §for_each.min_interval](./spec/03-dag.md#for_eachmin_interval--optional--space-the-starts-of-the-items):
@@ -63,7 +63,7 @@ engine at its next `SPEC_PIN` bump.
   reads it through its `after:` edge). `timeout:` still bounds each
   iteration, which the schema now says too.
 - Fixtures `core/dag-topology/029` to `031`.
-||||||| 90196c8c
+
 ### Added · `nika:fetch` shows where a link leads, hop by hop (2026-12-13)
 
 - [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): `redirects:
