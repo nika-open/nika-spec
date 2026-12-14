@@ -16,6 +16,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `nika:fetch` reads response headers and the links they announce (2026-12-14)
+
+- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): `response:
+  { accept, headers: true }` adds to the final answer its `headers`, a list
+  of `{name, value}` in the order received, names lowercase, a repeated
+  header kept as separate entries, and its `links`, the RFC 8288 links its
+  `Link` fields announce, each `{href, rel, anchor, type, hreflang, title,
+  params}`, `href` and `anchor` resolved against the answer's URL without
+  userinfo, query or fragment. Beside `redirects:`, every hop carries its
+  own. Without `headers: true` the output is unchanged.
+- The value of a credential header reads `"[redacted]"` (an engine MUST
+  redact `set-cookie`, `set-cookie2`, `authorization`,
+  `proxy-authorization`, `www-authenticate`, `cookie` and `cookie2`, and
+  MAY redact more). One answer keeps at most 64 headers and 16 KiB, with
+  `headers_left_out` counting the rest, and at most 64 links. `headers` is
+  a boolean, `false` when absent: any other literal is refused at check, a
+  templated one is judged again before the request, and `response` still
+  requires `accept`.
+- Fixtures `stdlib/fetch-headers/001` to `009`; four of them fail on the
+  runner before this change. `stdlib/builtins/034` now names `cookies` as
+  its unknown response key, since `headers` is a known one.
+
 ### Added · `exec.ok_exit` names the exits that succeed, in every capture mode (2026-12-13)
 
 - [02 §exec](./spec/02-verbs.md#exec--shell-command): `ok_exit:
@@ -26,7 +48,7 @@ engine at its next `SPEC_PIN` bump.
   `grep` or a `git diff --quiet` that exits 1 is a success where it says so.
   Absent, nothing changes.
 - Fixtures `core/errors/010` to `014`; 010 and 011 pass only with this change.
-||||||| 90196c8c
+
 ### Added · a fan can space its items and bound itself in time (2026-12-13)
 
 - [03 §for_each.min_interval](./spec/03-dag.md#for_eachmin_interval--optional--space-the-starts-of-the-items):
@@ -41,7 +63,7 @@ engine at its next `SPEC_PIN` bump.
   reads it through its `after:` edge). `timeout:` still bounds each
   iteration, which the schema now says too.
 - Fixtures `core/dag-topology/029` to `031`.
-||||||| 90196c8c
+
 ### Added · `nika:fetch` shows where a link leads, hop by hop (2026-12-13)
 
 - [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): `redirects:

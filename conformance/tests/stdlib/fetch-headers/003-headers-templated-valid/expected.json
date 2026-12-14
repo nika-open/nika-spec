@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:fetch · Response headers and links · a templated headers is judged again before the request; nothing about it is known at check."
+}

@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:fetch · Response headers and links · headers: false is the default written out; the answer is {status_code, url, body} as before."
+}

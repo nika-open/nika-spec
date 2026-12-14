@@ -10,4 +10,4 @@ tasks:
       args:
         url: 'https://example.com/probe'
         mode: raw
-        response: {accept: [200], headers: true}
+        response: {accept: [200], cookies: true}

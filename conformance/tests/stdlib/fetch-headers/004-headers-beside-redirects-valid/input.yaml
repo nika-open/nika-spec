@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: fetch-headers-004-headers-beside-redirects-valid
+permits:
+  tools: ["nika:fetch"]
+  net:
+    http: ["example.test"]
+tasks:
+  probe:
+    invoke:
+      tool: nika:fetch
+      args: {"url": "https://example.test/r1", "mode": "raw", "response": {"accept": [200], "headers": true}, "redirects": {}}
