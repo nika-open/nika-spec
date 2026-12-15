@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# The caller picks the seat, and one of the two the file names cannot serve draw:.
+nika: drawn-banner-picked-seat
+inputs:
+  seat:
+    type: { enum: [claude-code, codex] }
+    required: false
+    default: claude-code
+run:
+  access:
+    via: ${{ inputs.seat }}
+    protocol: acp
+permits:
+  fs: { write: ["./out/**"] }
+  tools: ["nika:image_generate"]
+tasks:
+  banner:
+    agent:
+      prompt: "Draw a release banner"
+      images:
+        draw: { model: "openai/gpt-image-2" }
+        save: "./out/banner.png"

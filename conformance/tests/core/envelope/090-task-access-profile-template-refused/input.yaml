@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-access-profile-template
+inputs:
+  who:
+    type: { enum: [draw, review] }
+    required: false
+    default: draw
+tasks:
+  paint:
+    agent:
+      access:
+        via: antigravity
+        profile: ${{ inputs.who }}
+      prompt: "draw a red fox"

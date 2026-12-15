@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-reasoning-key
+tasks:
+  greet:
+    reasoning:
+      effort: high
+    infer:
+      prompt: "hi"

@@ -25,6 +25,8 @@
 #         NIKA-VAR      unclosed `${{` delimiter (validation_error · the
 #                       substitution surface is 04-variables.md's)
 #         NIKA-PARSE    duplicate task id (03-dag.md · unique within workflow)
+#         NIKA-PARSE    an access `via:` read from an input without a closed choice
+#                       of route ids (01-envelope.md §run · access_core.py)
 #
 # PLUS the Stdlib v0.1 STATIC-SURFACE layer (names + shapes · no execution) ·
 #   NIKA-PROVIDER  a literal `model:` that is not `<provider>/<name>` OR whose
@@ -66,6 +68,7 @@ from jsonschema import Draft202012Validator
 from deep_static import (deep_static_errors, consent_errors, net_before_exec_errors,
                          compose_project_files,
                          shared_mutation_errors)
+from access_core import access_errors
 from composition_core import composition_errors
 from trifecta_core import trifecta_errors
 from type_core import type_core_errors
@@ -1290,7 +1293,8 @@ def validate_workflow(doc: dict, validator: Draft202012Validator,
                     and isinstance(b.get("required"), list) and len(b["required"]) == 1]
             if len(keys) == len(branches) and keys:
                 got = " · ".join(sorted(e.instance)) if isinstance(e.instance, dict) else "?"
-                detail = (f"{where} · must carry exactly one of: {' · '.join(keys)} "
+                how = "exactly one" if e.validator == "oneOf" else "at least one"
+                detail = (f"{where} · must carry {how} of: {' · '.join(keys)} "
                           f"(as a key) · got keys: {got}")
         errs.append({"namespace": "NIKA-PARSE", "category": "validation_error",
                      "detail": detail})
@@ -1312,6 +1316,7 @@ def validate_workflow(doc: dict, validator: Draft202012Validator,
     errs.extend(secret_output_errors(composed))
     errs.extend(composition_errors(doc, base_dir))
     errs.extend(classify_errors(composed))
+    errs.extend(access_errors(composed))
     if canon is not None:
         errs.extend(stdlib_surface_errors(composed, canon))
     return {"valid": not errs, "errors": errs}

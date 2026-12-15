@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-reasoning-template
+inputs:
+  effort:
+    type: { enum: [low, high] }
+    required: false
+    default: high
+tasks:
+  greet:
+    infer:
+      reasoning:
+        effort: ${{ inputs.effort }}
+      prompt: "hi"

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: file-input-picks-route
+model: gemini/gemini-3-pro
+inputs:
+  seat:
+    type: { enum: [codex, antigravity] }
+    required: false
+    default: codex
+run:
+  access:
+    via: ${{ inputs.seat }}
+    protocol: acp
+    fallback: none
+  reasoning:
+    effort: high
+tasks:
+  summarize:
+    agent:
+      prompt: "Summarize the supplied note in one sentence."

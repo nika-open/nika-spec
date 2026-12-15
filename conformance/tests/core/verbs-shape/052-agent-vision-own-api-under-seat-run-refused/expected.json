@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-006",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Reference images · 01 §run, a task's own route · vision: is judged against the task's route, never the run's: the task's own protocol: api is the engine's own loop, which cannot carry the request as written (NIKA-INFER-006), although the run declares a seat."
+}

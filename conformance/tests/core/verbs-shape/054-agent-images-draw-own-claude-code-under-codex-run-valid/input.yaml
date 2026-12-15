@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# The run declares the codex seat; this task selects the one seat the engine serves its image
+# tool on.
+nika: drawn-banner-own-seat
+run:
+  access: { via: codex, protocol: acp }
+permits:
+  fs: { write: ["./out/**"] }
+  tools: ["nika:image_generate"]
+tasks:
+  banner:
+    agent:
+      access: { via: claude-code, protocol: acp }
+      prompt: "Draw a release banner"
+      images:
+        draw: { model: "openai/gpt-image-2" }
+        save: "./out/banner.png"

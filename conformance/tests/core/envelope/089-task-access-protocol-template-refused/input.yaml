@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-access-protocol-template
+inputs:
+  wire:
+    type: { enum: [api, acp] }
+    required: false
+    default: acp
+tasks:
+  greet:
+    agent:
+      access:
+        via: codex
+        protocol: ${{ inputs.wire }}
+      prompt: "hi"

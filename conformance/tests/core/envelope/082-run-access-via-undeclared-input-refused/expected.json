@@ -1,0 +1,9 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-001"
+    }
+  ],
+  "note": "LAW-GRAMMAR-0502 · an input the file does not declare keeps the code every unresolved reference has (NIKA-VAR-001 · 04 §Resolution order), under run: as in a task."
+}

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# The run declares the one seat that serves draw:; this task selects another.
+nika: drawn-banner-own-codex
+run:
+  access: { via: claude-code, protocol: acp }
+permits:
+  fs: { write: ["./out/**"] }
+  tools: ["nika:image_generate"]
+tasks:
+  banner:
+    agent:
+      access: { via: codex, protocol: acp }
+      prompt: "Draw a release banner"
+      images:
+        draw: { model: "openai/gpt-image-2" }
+        save: "./out/banner.png"

@@ -1,0 +1,33 @@
+{
+  "admission": {
+    "accepted": true
+  },
+  "workflow_state": "success",
+  "tasks": {
+    "summarize": {
+      "status": "success"
+    }
+  },
+  "receipt": {
+    "access_via": "antigravity",
+    "protocol": "acp",
+    "requested_model": "gemini/gemini-3-pro",
+    "requested_effort": "high",
+    "transmitted_model": "gemini/gemini-3-pro",
+    "transmitted_effort": "high",
+    "configured_model": "gemini/gemini-3-pro",
+    "configured_effort": "high",
+    "model_evidence": "configured",
+    "responding_model": null
+  },
+  "observed": {
+    "acp_config_before_first_prompt": {
+      "model": "gemini/gemini-3-pro",
+      "effort": "high"
+    },
+    "acp_prompts": 1,
+    "api_inference_requests": 0,
+    "cli_invocations": 0
+  },
+  "note": "01 §run, a route chosen by the caller among the ones the file names · the caller picks antigravity over the declared default. The input is rendered once, before the first task, and the rendered word is the selection requested: the receipt names antigravity, never the expression nor the default, and the codex seat, available and signed in, is never asked."
+}

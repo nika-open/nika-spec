@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-run-access-via-input-profile
+inputs:
+  seat:
+    type: { enum: [claude-code, antigravity] }
+    required: false
+    default: antigravity
+run:
+  access:
+    via: ${{ inputs.seat }}
+    profile: draw
+tasks:
+  paint:
+    agent:
+      prompt: "draw a red fox"

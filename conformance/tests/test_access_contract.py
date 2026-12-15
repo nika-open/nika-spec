@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 """The access contract agrees with itself: schema, laws and fixtures.
 
-spec/01-envelope.md §run (run.access · run.reasoning) · LAW-SURFACE-0503 ·
-LAW-GRAMMAR-0502 · LAW-GRAMMAR-0503 · LAW-CONF-0501.
+spec/01-envelope.md §run (run.access · run.reasoning · a task's own route) ·
+LAW-SURFACE-0503 · LAW-GRAMMAR-0502 · LAW-GRAMMAR-0503 · LAW-CONF-0501.
 
 Offline and engine-free. This judges the CONTRACT's own consistency, never an
 implementation: a runtime fixture that is consistent here stays UNSUPPORTED
@@ -23,16 +23,18 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "conformance"))
 import runner  # noqa: E402
+from access_core import MODEL_VERBS, effective_access, effective_effort, input_of  # noqa: E402
 
 SCHEMA = json.loads((ROOT / "schemas/workflow.schema.json").read_text(encoding="utf-8"))
+ACCESS, REASONING = (SCHEMA["$defs"][name] for name in ("accessSelection", "reasoningSelection"))
 ENVELOPE = ROOT / "conformance/tests/core/envelope"
 HARNESS = ROOT / "conformance/tests/runtime/access-harness"
 FIRST_ACCESS_FIXTURE = 33
 # An access fixture is one whose document declares the `run:` block, an `access:` key, a
-# `service_tier:` key or a `profile:` key wherever it was written (a misplaced one has no
-# `run:` line): the envelope's later fixtures for other laws (the retired version tag, a
-# withdrawn secret source) are not the access contract's to cite.
-ACCESS_SUBJECT = re.compile(r"^\s*(run|access|service_tier|profile):", re.M)
+# `reasoning:` key, a `service_tier:` key or a `profile:` key wherever it was written (a
+# misplaced one has no `run:` line): the envelope's later fixtures for other laws (the
+# retired version tag, a withdrawn secret source) are not the access contract's to cite.
+ACCESS_SUBJECT = re.compile(r"^\s*(run|access|reasoning|service_tier|profile):", re.M)
 ENVELOPE_KEYS = {"nika", "model", "inputs", "const", "secrets", "permits", "run", "tasks", "outputs"}
 ACCESS_LAWS = {"LAW-SURFACE-0503", "LAW-GRAMMAR-0502", "LAW-GRAMMAR-0503", "LAW-CONF-0501"}
 # The reference engine's execution-access family (NIKA-1800..1849). An admission
@@ -43,7 +45,6 @@ ACCESS_CODE = re.compile(r"^NIKA-18[0-4][0-9]$")
 TASK_CODE = "NIKA-INFER-001"
 KEBAB = re.compile(r"^[a-z][a-z0-9-]*$")
 MODEL_ID = re.compile(r"^[a-z][a-z0-9-]*/\S+$")
-VERBS = ("infer", "exec", "invoke", "agent")
 
 ROUTE_KEYS = {"acp", "cli", "api"}
 ACP_KEYS = {"available", "config", "readback", "default_model", "models", "prompt", "profiles",
@@ -220,22 +221,77 @@ def infer_grade(attestation) -> bool:
             and isinstance(attestation.get("model_identity"), str))
 
 
-def predict(workflow: dict, run: dict) -> tuple[str, dict]:
+def rendered(workflow: dict, run: dict, via):
+    """The route requested: the literal one, or the word the input renders to once, before
+    the first task (the launch value, else the input's default · 01 §run)."""
+    name = input_of(via)
+    if name is None:
+        return via
+    launched = {**run.get("vars", {}), **run.get("inputs", {})}
+    declared = workflow["inputs"][name]
+    return launched[name] if name in launched else declared["default"]
+
+
+def selected(workflow: dict, run: dict) -> dict:
+    """The selection that serves each model task: its own, else the run's."""
+    tasks = {}
+    for name, task in workflow["tasks"].items():
+        for verb in MODEL_VERBS:
+            if verb not in task:
+                continue
+            body = task[verb]
+            access = effective_access(workflow, body)
+            tasks[name] = {"verb": verb, "model": body.get("model", workflow.get("model")),
+                           "access": dict(access, via=rendered(workflow, run, access.get("via"))),
+                           "effort": effective_effort(workflow, body)}
+    return tasks
+
+
+def predict(workflow: dict, run: dict, asserted=()) -> tuple[str, dict]:
     """The contract's verdict for these premises (01 §run · LAW-CONF-0501).
 
-    The plane is ``admission`` (the file and the probed routes decide it, no
+    The plane is ``admission`` (the files and the probed routes decide it, no
     workflow event), ``session`` (only the live session reveals it: the task
-    fails before its first prompt) or ``run`` (the selection is honored).
-    """
-    declared = workflow.get("run", {})
-    access = declared.get("access", {})
-    effort = declared.get("reasoning", {}).get("effort")
+    fails before its first prompt) or ``run`` (the selection is honored). Each
+    model task is judged on its own selection; the facts are those of the
+    asserted tasks, with the whole run's counts and the configuration its first
+    ACP prompt finds."""
+    tasks = selected(workflow, run)
+    verdicts = {name: predict_task(task, run) for name, task in tasks.items()}
+    planes = {plane for plane, _ in verdicts.values()}
+    # One selection that cannot be honored refuses the run before any inference.
+    for plane in ("static", "admission"):
+        refused = [verdict for verdict in verdicts.values() if verdict[0] == plane]
+        if refused:
+            return refused[0]
+    distinct = [task for index, task in enumerate(tasks.values())
+                if task not in list(tasks.values())[:index]]
+    if len(distinct) > 1 and (planes != {"run"}
+                              or any(facts["dies"] for _, facts in verdicts.values())):
+        raise ValueError("a fixture whose tasks take several routes honors each of them")
+    if "session" in planes:
+        return next(iter(verdicts.values()))
+    sessions = [name for name in tasks if verdicts[name][1]["protocol"] == "acp"]
+    first = [name for name in sessions if not set(workflow["tasks"][name].get("after", {}))
+             & set(sessions)]
+    if len({json.dumps(verdicts[name][1]["held"], sort_keys=True) for name in first}) > 1:
+        raise ValueError("the first ACP prompt is undecided: order the tasks with after:")
+    reading = [tasks[name] for name in asserted if name in tasks] or distinct[:1]
+    facts = dict(next(verdicts[name][1] for name, task in tasks.items() if task == reading[0]))
+    facts.update({kind: sum(one[kind] for _, one in verdicts.values())
+                  for kind in ("api", "acp", "cli")},
+                 held=verdicts[first[0]][1]["held"] if first else None,
+                 one_selection=all(task == reading[0] for task in reading))
+    return "run", facts
+
+
+def predict_task(task: dict, run: dict) -> tuple[str, dict]:
+    """One model task on the selection that serves it."""
+    access, effort, model = task["access"], task["effort"], task["model"]
     tier, profile = access.get("service_tier"), access.get("profile")
     # A profile with the protocol omitted selects acp (01 §run).
-    model, via = workflow.get("model"), access.get("via")
+    via = access.get("via")
     protocol = access.get("protocol", "acp" if profile is not None else None)
-    verbs = [verb for task in workflow["tasks"].values() for verb in VERBS if verb in task]
-    model_tasks = sum(verb in {"infer", "agent"} for verb in verbs)
     route = run["access_routes"].get(via)
     # The route's own values for the two words: a route fact, known before any session.
     binding = TIER_BINDING.get(via) if protocol == "acp" else None
@@ -253,7 +309,7 @@ def predict(workflow: dict, run: dict) -> tuple[str, dict]:
             return "admission", unbound
         return "run", {"protocol": "api", "via": via, "model": model, "effort": effort,
                        "tier": None, "profile": None, "responder": route["api"].get("responder"),
-                       "api": model_tasks, "acp": 0, "cli": 0}
+                       "dies": False, "held": None, "api": 1, "acp": 0, "cli": 0}
     if protocol != "acp":
         raise ValueError("an access-selection fixture declares api or acp")
     acp = route.get("acp")
@@ -261,7 +317,7 @@ def predict(workflow: dict, run: dict) -> tuple[str, dict]:
         return "admission", {"reason": "the route does not speak acp"}
     if not acp["available"]:
         return "admission", {"reason": "the ACP adapter is absent"}
-    if "infer" in verbs and not infer_grade(run.get("harness_attestations", {}).get(via)):
+    if task["verb"] == "infer" and not infer_grade(run.get("harness_attestations", {}).get(via)):
         return "admission", {"reason": "infer: has no attested ACP one-shot on this route"}
     if tier is not None and binding is None:
         return "admission", unbound
@@ -298,7 +354,12 @@ def predict(workflow: dict, run: dict) -> tuple[str, dict]:
         "tier": tier, "tier_offered": offered, "tier_values": binding or {},
         "configured": configured, "responder": None,  # an ACP session names no responder
         "dies": acp.get("prompt", "completes") == "session_dies",
-        "api": 0, "acp": model_tasks, "cli": 0,
+        # What the session holds when its prompt arrives. A declared tier is held in the
+        # language's word; a session default is never applied.
+        "held": {"model": model, **({"effort": effort} if effort else {}),
+                 **({"service_tier": tier} if tier else {}),
+                 **({"profile": profile} if profile else {})},
+        "api": 0, "acp": 1, "cli": 0,
     }
 
 
@@ -320,7 +381,7 @@ def failed_tasks(expected: dict) -> list[str]:
 
 def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
     """Every claim the fixture makes must follow from its premises."""
-    plane, facts = predict(workflow, run)
+    plane, facts = predict(workflow, run, tuple(expected.get("tasks", {})))
     observed = expected.get("observed", {})
     admission = expected.get("admission", {})
     zero = {"acp_prompts": 0, "api_inference_requests": 0, "cli_invocations": 0}
@@ -355,17 +416,14 @@ def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
                                      "api_inference_requests": facts["api"],
                                      "cli_invocations": facts["cli"]})
     tier = facts["tier"]
-    if facts["protocol"] == "acp":
-        # A declared tier is held in the language's word; a session default is never applied.
-        applied = {"model": facts["model"],
-                   **({"effort": facts["effort"]} if facts["effort"] else {}),
-                   **({"service_tier": tier} if tier else {}),
-                   **({"profile": facts["profile"]} if facts["profile"] else {})}
-        if observed.get("acp_config_before_first_prompt") != applied:
-            diffs.append(f"the peer holds {applied} before its first prompt")
+    if facts["held"] is not None:
+        if observed.get("acp_config_before_first_prompt") != facts["held"]:
+            diffs.append(f"the peer holds {facts['held']} before its first prompt")
     elif "acp_config_before_first_prompt" in observed:
         diffs.append("an API run configures no ACP session")
     receipt = expected.get("receipt", {})
+    if receipt and not facts["one_selection"]:
+        diffs.append("a receipt asserts one selection · the asserted tasks take several")
     # A run that declares no tier records none: every tier fact is unknown. The
     # scripted peer witnesses neither the turn nor the provider, so those two
     # stay unknown for a declared tier as well.
@@ -430,41 +488,47 @@ class SchemaShape(unittest.TestCase):
         self.assertEqual(set(run["properties"]), {"entropy", "clock", "access", "reasoning"})
         self.assertNotIn("required", run)
 
+    def test_one_shape_serves_the_run_and_a_model_task(self):
+        run = SCHEMA["properties"]["run"]["properties"]
+        for holder in (run, *(SCHEMA["$defs"][verb]["properties"] for verb in MODEL_VERBS)):
+            self.assertEqual((holder["access"]["$ref"], holder["reasoning"]["$ref"]),
+                             ("#/$defs/accessSelection", "#/$defs/reasoningSelection"))
+            self.assertEqual({*holder["access"], *holder["reasoning"]}, {"$ref", "description"})
+
     def test_access_is_closed_nonempty_and_has_two_protocols(self):
-        access = SCHEMA["properties"]["run"]["properties"]["access"]
-        self.assertIs(access["additionalProperties"], False)
-        self.assertEqual(access["minProperties"], 1)
-        self.assertNotIn("required", access)
-        self.assertEqual(set(access["properties"]),
+        self.assertIs(ACCESS["additionalProperties"], False)
+        self.assertEqual(ACCESS["minProperties"], 1)
+        self.assertNotIn("required", ACCESS)
+        self.assertEqual(set(ACCESS["properties"]),
                          {"via", "protocol", "fallback", "service_tier", "profile"})
-        self.assertEqual(access["properties"]["protocol"]["enum"], ["api", "acp"])
-        self.assertEqual(access["properties"]["fallback"]["enum"], ["none"])
-        self.assertEqual(access["properties"]["via"]["pattern"], "^[a-z][a-z0-9-]*(?![\\s\\S])")
+        self.assertEqual(ACCESS["properties"]["protocol"]["enum"], ["api", "acp"])
+        self.assertEqual(ACCESS["properties"]["fallback"]["enum"], ["none"])
+        via = ACCESS["properties"]["via"]
+        self.assertEqual(via["type"], "string")
+        self.assertFalse({"enum", "const", "default", "examples"} & set(via))
 
     def test_a_profile_is_a_kebab_name_and_acp_only(self):
-        access = SCHEMA["properties"]["run"]["properties"]["access"]
-        profile = access["properties"]["profile"]
-        # The same literal rule as the route id: an open set the application defines.
+        profile = ACCESS["properties"]["profile"]
+        # An open set the application defines, and a literal: no input picks it.
         self.assertEqual((profile["type"], profile["pattern"]),
-                         ("string", access["properties"]["via"]["pattern"]))
+                         ("string", "^[a-z][a-z0-9-]*(?![\\s\\S])"))
         self.assertFalse({"enum", "const", "default", "examples"} & set(profile))
         # The one cross-key rule of the shape: a profile never sits beside protocol: api.
         # `type: object` keeps a non-mapping access from being refused a second time.
-        self.assertEqual(access["not"], {"type": "object", "required": ["profile", "protocol"],
+        self.assertEqual(ACCESS["not"], {"type": "object", "required": ["profile", "protocol"],
                                          "properties": {"protocol": {"const": "api"}}})
 
     def test_the_service_tier_is_two_words_and_nothing_else(self):
-        tier = SCHEMA["properties"]["run"]["properties"]["access"]["properties"]["service_tier"]
+        tier = ACCESS["properties"]["service_tier"]
         self.assertEqual(tier["enum"], ["standard", "fast"])
         # A closed literal: the enum is the whole rule. A type, a pattern or a default would
         # let a route's own word, a boolean or an assumed tier through another door.
         self.assertFalse({"type", "pattern", "default", "const", "anyOf", "oneOf"} & set(tier))
 
     def test_reasoning_requires_a_native_effort_and_lists_none(self):
-        reasoning = SCHEMA["properties"]["run"]["properties"]["reasoning"]
-        self.assertIs(reasoning["additionalProperties"], False)
-        self.assertEqual(reasoning["required"], ["effort"])
-        effort = reasoning["properties"]["effort"]
+        self.assertIs(REASONING["additionalProperties"], False)
+        self.assertEqual(REASONING["required"], ["effort"])
+        effort = REASONING["properties"]["effort"]
         self.assertEqual(effort["type"], "string")
         # No universal scale: a value list here would be an invented catalog.
         self.assertFalse({"enum", "const", "examples", "default"} & set(effort))
@@ -472,8 +536,9 @@ class SchemaShape(unittest.TestCase):
     def test_literal_rules_hold_on_every_edge(self):
         """The schema implements the prose rules exactly, whatever a regex dialect does with $.
 
-        via: ASCII kebab-case, nothing after it. effort: nonempty, no surrounding
-        Unicode White_Space (inner characters kept), no template.
+        via: ASCII kebab-case, nothing after it, or exactly one `${{ inputs.<name> }}`.
+        effort: nonempty, no surrounding Unicode White_Space (inner characters kept), no
+        template. Judged under run: and in each model task, which share one shape.
         """
         from jsonschema import Draft202012Validator
         validator = Draft202012Validator(SCHEMA)
@@ -481,9 +546,13 @@ class SchemaShape(unittest.TestCase):
                                     *range(0x2000, 0x200B), 0x2028, 0x2029, 0x202F, 0x205F,
                                     0x3000]))
 
-        def admitted(run):
-            document = {"nika": "t", "tasks": {"a": {"infer": {"prompt": "hi"}}}, "run": run}
-            return not list(validator.iter_errors(document))
+        def admitted(selection):
+            verdicts = {not list(validator.iter_errors(document)) for document in [
+                {"nika": "t", "tasks": {"a": {"infer": {"prompt": "hi"}}}, "run": selection},
+                *({"nika": "t", "tasks": {"a": {verb: {"prompt": "hi", **selection}}}}
+                  for verb in MODEL_VERBS)]}
+            self.assertEqual(len(verdicts), 1, selection)
+            return verdicts.pop()
 
         def kebab(text):
             return bool(re.fullmatch(r"[a-z][a-z0-9-]*", text, flags=re.ASCII))
@@ -496,6 +565,27 @@ class SchemaShape(unittest.TestCase):
                     "co dex", "", "c\u00e9"]:
             with self.subTest(via=via):
                 self.assertEqual(admitted({"access": {"via": via}}), kebab(via))
+        for via, ok in [("${{ inputs.seat }}", True), ("${{inputs.seat}}", True),
+                        ("${{ inputs.seat }}\n", False), ("x-${{ inputs.seat }}", False),
+                        ("${{ inputs.seat }}${{ inputs.seat }}", False),
+                        ("${{ const.seat }}", False), ("${{ with.seat }}", False),
+                        ("${{ tasks.a.output }}", False), ("${{ item }}", False),
+                        ("${{ inputs.seat.id }}", False), ("${{ 'codex' }}", False)]:
+            with self.subTest(via=via):
+                self.assertEqual(admitted({"access": {"via": via, "protocol": "acp"}}), ok)
+        # A choice keeps one protocol, fixed beside it: a literal protocol, or a profile.
+        choice, literal = {"via": "${{ inputs.seat }}"}, {"via": "codex"}
+        for beside, ok in [({}, False), ({"fallback": "none"}, False),
+                           ({"service_tier": "fast"}, False), ({"protocol": "acp"}, True),
+                           ({"protocol": "api"}, True), ({"profile": "draw"}, True),
+                           ({"profile": "draw", "protocol": "acp"}, True),
+                           ({"profile": "draw", "protocol": "api"}, False),
+                           ({"protocol": "${{ inputs.wire }}"}, False)]:
+            with self.subTest(beside=beside):
+                self.assertEqual(admitted({"access": {**choice, **beside}}), ok)
+        for beside in [{}, {"fallback": "none"}, {"service_tier": "fast"}]:
+            with self.subTest(literal=beside):
+                self.assertTrue(admitted({"access": {**literal, **beside}}))
         for effort in ["high", "x", "extra high", "a\nb", "high\n", "\nhigh", " high", "high ",
                        "high\t", "high\u0085", "\u00a0high", "high\u3000", "high\u2029",
                        "\ufeffhigh", "high\x1c", "${{ inputs.e }}", "", " "]:
@@ -529,7 +619,7 @@ class SchemaShape(unittest.TestCase):
             with self.subTest(access=access):
                 self.assertEqual(admitted({"access": access}), ok)
 
-    def test_selection_is_declared_only_under_run(self):
+    def test_a_selection_is_declared_under_run_or_beside_a_model_and_nowhere_else(self):
         places = []
 
         def walk(node, pointer):
@@ -545,9 +635,13 @@ class SchemaShape(unittest.TestCase):
 
         walk(SCHEMA, "")
         self.assertEqual(sorted(places), [
+            "/$defs/accessSelection/properties/profile",
+            "/$defs/accessSelection/properties/service_tier",
+            "/$defs/agent/properties/access",
+            "/$defs/agent/properties/reasoning",
+            "/$defs/infer/properties/access",
+            "/$defs/infer/properties/reasoning",
             "/properties/run/properties/access",
-            "/properties/run/properties/access/properties/profile",
-            "/properties/run/properties/access/properties/service_tier",
             "/properties/run/properties/reasoning"])
 
 
@@ -1035,6 +1129,62 @@ class TheJudgeHasTeeth(unittest.TestCase):
             with self.subTest(case="a failed task's code", code=label):
                 self.assertTrue(self.caught(lambda w, r, e, code=code: (
                     session_refusal(w, r, e), e["tasks"]["summarize"].update(error_code=code))))
+
+    def test_task_route_mutations_are_caught_for_their_own_reason(self):
+        """Two tasks on two routes, and a route the caller picks (01 §run · A task's own route)."""
+        two = load(HARNESS / "038-file-task-route-beside-the-run-route")
+        picked = load(HARNESS / "039-file-input-picks-the-route")
+        for base in (two, picked):
+            self.assertEqual(judge(*base) + shape_errors(base[1], base[2]), [])
+        own = lambda w: w["tasks"]["illustrate"]["agent"]
+        held = lambda e: e["observed"]["acp_config_before_first_prompt"]
+        mutations = {
+            "the run's route recorded for the task that has its own": (
+                two, lambda w, r, e: e["receipt"].update(access_via="codex"),
+                "receipt.access_via: premises give 'antigravity'"),
+            "the run's model recorded for the task that has its own": (
+                two, lambda w, r, e: e["receipt"].update(requested_model="openai/gpt-5.5"),
+                "receipt.requested_model: premises give 'gemini/gemini-3-pro'"),
+            "the run's effort asked of the task's own route": (
+                two, lambda w, r, e: e["receipt"].update(requested_effort="high"),
+                "receipt.requested_effort: premises give None"),
+            "an effort the task asks for, recorded as none": (
+                two, lambda w, r, e: own(w).update(reasoning={"effort": "high"}),
+                "receipt.requested_effort: premises give 'high'"),
+            "the task's own access dropped from the file": (
+                two, lambda w, r, e: own(w).pop("access"),
+                "take several routes"),
+            "the second task never prompted": (
+                two, lambda w, r, e: e["observed"].update(acp_prompts=1),
+                "observed.acp_prompts: premises give 2"),
+            "the second task's configuration claimed at the first prompt": (
+                two, lambda w, r, e: held(e).update(model="gemini/gemini-3-pro"), "the peer holds"),
+            "one receipt over two selections": (
+                two, lambda w, r, e: e["tasks"].update(write={"status": "success"}),
+                "a receipt asserts one selection"),
+            "two sessions with no first one": (
+                two, lambda w, r, e: w["tasks"]["illustrate"].pop("after"), "order the tasks"),
+            "the task's own route absent, the run still admitted": (
+                two, lambda w, r, e: r["access_routes"].pop("antigravity"),
+                "the declared route is not staged"),
+            "the declared default served for the route the caller picked": (
+                picked, lambda w, r, e: e["receipt"].update(access_via="codex"),
+                "receipt.access_via: premises give 'antigravity'"),
+            "the expression recorded as the route": (
+                picked, lambda w, r, e: e["receipt"].update(access_via="${{ inputs.seat }}"),
+                "receipt.access_via: premises give 'antigravity'"),
+            "the launch value dropped, its route still claimed": (
+                picked, lambda w, r, e: r.pop("inputs"),
+                "the session does not advertise the model"),
+        }
+        for label, (base, change, witness) in mutations.items():
+            with self.subTest(mutation=label):
+                try:
+                    found = self.findings(change, base)
+                except ValueError as undecided:  # no verdict: the fixture itself is refused
+                    found = [str(undecided)]
+                self.assertTrue(any(witness in line for line in found),
+                                f"{witness!r} not in {found}")
 
     def test_an_api_responder_is_recorded_verbatim(self):
         workflow, run, expected = load(HARNESS / "005-file-api-attested-responder-recorded")

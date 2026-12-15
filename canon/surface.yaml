@@ -36,8 +36,11 @@ surface:
     family: run
     exposure: authorable
     notes: 'Clé IMBRIQUÉE sous la clé d''enveloppe run: (l''enveloppe garde ses neuf clés · aucune clé access:
-      en tête ni par tâche). Mapping fermé {via, protocol, fallback, service_tier, profile} : via = la route
-      (application d''agents ou id de fournisseur API · ensemble ouvert jugé par le moteur, aucun catalogue figé) ·
+      en tête). Sert toute tâche infer: ou agent: qui ne sélectionne pas sa propre route (row task_access).
+      Mapping fermé {via, protocol, fallback, service_tier, profile} : via = la route
+      (application d''agents ou id de fournisseur API · ensemble ouvert jugé par le moteur, aucun catalogue figé),
+      ou exactement un ${{ inputs.<name> }} dont l''entrée déclare un choix fermé d''ids de route, le protocole fixé à
+      côté (protocol:, ou un profile: qui sélectionne acp) ·
       protocol = api | acp (aucune troisième famille « native ») · fallback = none (aussi le sens d''un fallback
       omis) · service_tier = standard | fast (les deux mots du langage, liés par chaque route à son propre contrôle
       natif ou refusés · omis = le palier par défaut de la route, qui peut rester inconnu) · profile = le nom
@@ -61,6 +64,36 @@ surface:
       NATIVE exacte que la route sélectionnée annonce pour le modèle sélectionné · aucune échelle universelle,
       aucune traduction, aucune valeur listée par la spec · omis = l''effort par défaut de la route, qui peut
       rester inconnu · spec/01-envelope.md §run.'
+  - id: task_access
+    status: active
+    owner: spec
+    law_ids:
+      - LAW-SURFACE-0503
+      - LAW-GRAMMAR-0502
+    introduced_in: C2
+    spelling: access
+    kind: verb-field
+    family: model_task
+    exposure: authorable
+    notes: 'Champ de infer: et de agent:, à côté de model: (jamais à côté du verbe, ni sous exec: ou invoke:). La
+      même forme fermée que run.access, qu''il REMPLACE en entier pour cette tâche : une clé omise est absente,
+      jamais lue dans celle du run. Une sélection n''ajoute rien à permits: ni à tools:, et n''atteint
+      jamais un workflow enfant · spec/01-envelope.md §run, A task''s own route.'
+  - id: task_reasoning
+    status: active
+    owner: spec
+    law_ids:
+      - LAW-SURFACE-0503
+      - LAW-GRAMMAR-0503
+    introduced_in: C2
+    spelling: reasoning
+    kind: verb-field
+    family: model_task
+    exposure: authorable
+    notes: 'Champ de infer: et de agent:, à côté de model:. La même forme fermée que run.reasoning, qu''il
+      remplace pour cette tâche. Seul, il garde la route du run et lui demande cet effort ; une tâche qui déclare
+      son access: sans reasoning: ne demande aucun effort, celui du run étant la valeur native d''une autre
+      route · spec/01-envelope.md §run, A task''s own route.'
   - id: bool_primitive_spelling
     status: reserved
     owner: spec

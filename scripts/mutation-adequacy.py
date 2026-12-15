@@ -118,6 +118,8 @@ _SHADOW_PILLAR_FOSSIL = (
 PROBES = [
     ("conformance/composition_core_selftest.py", "conformance/composition_core.py",
      "def composition_errors(*a, **k):\n    return []\n"),
+    ("conformance/access_core_selftest.py", "conformance/access_core.py",
+     "def access_errors(*a, **k):\n    return []\n"),
     ("conformance/type_core_selftest.py", "conformance/type_core.py",
      "def assignable(*a, **k):\n    return True\n"),
     ("conformance/decision_core_selftest.py", "conformance/decision_core.py",

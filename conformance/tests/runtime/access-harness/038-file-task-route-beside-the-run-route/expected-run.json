@@ -1,0 +1,33 @@
+{
+  "admission": {
+    "accepted": true
+  },
+  "workflow_state": "success",
+  "tasks": {
+    "illustrate": {
+      "status": "success"
+    }
+  },
+  "receipt": {
+    "access_via": "antigravity",
+    "protocol": "acp",
+    "requested_model": "gemini/gemini-3-pro",
+    "requested_effort": null,
+    "transmitted_model": "gemini/gemini-3-pro",
+    "transmitted_effort": null,
+    "configured_model": "gemini/gemini-3-pro",
+    "configured_effort": null,
+    "model_evidence": "configured",
+    "responding_model": null
+  },
+  "observed": {
+    "acp_config_before_first_prompt": {
+      "model": "openai/gpt-5.5",
+      "effort": "high"
+    },
+    "acp_prompts": 2,
+    "api_inference_requests": 0,
+    "cli_invocations": 0
+  },
+  "note": "01 §run, a task's own route · one run, two routes: the first task takes the run's (codex, with the run's effort), the second its own (antigravity). The receipt is the second task's: its access: replaced the run's whole, so it names antigravity, and it declared no reasoning:, so it asked for no effort and none travelled, although the run declares high. The first prompt is the first task's, since the second waits for it, and holds the run's selection."
+}

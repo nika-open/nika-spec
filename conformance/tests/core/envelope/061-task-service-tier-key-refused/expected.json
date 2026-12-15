@@ -6,5 +6,5 @@
       "category": "validation_error"
     }
   ],
-  "note": "LAW-SURFACE-0503 · there is no task-level service_tier: · one run, one route, one tier · steps that need different tiers are separate child workflows."
+  "note": "LAW-SURFACE-0503 · service_tier is a key of an access: selection, never of a task · a task that needs its own tier writes it in its own access: (infer: or agent:), with the route it is asked of."
 }

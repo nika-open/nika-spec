@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-agent-access
+model: openai/gpt-5.5
+run:
+  access: { via: codex, protocol: acp }
+tasks:
+  paint:
+    agent:
+      model: gemini/gemini-3-pro
+      access: { via: antigravity, protocol: acp, profile: draw }
+      reasoning: { effort: high }
+      prompt: "draw a red fox"

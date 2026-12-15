@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-access-empty
+run:
+  access: { via: codex }
+tasks:
+  greet:
+    infer:
+      access: {}
+      prompt: "hi"

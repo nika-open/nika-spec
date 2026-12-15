@@ -16,6 +16,76 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · a model task selects its own route, and an input can pick one (2026-12-15)
+
+This reverses, on purpose, the rule « one run, one route »: until now a run
+had one access selection, written as literals, and no task could have its
+own. A workflow where one application writes, a second paints and a third
+looks at the result needed one file per application.
+
+- `infer:` and `agent:` take `access:` and `reasoning:` beside `model:`, in
+  the closed shapes of `run.access` and `run.reasoning`
+  ([01 §run](./spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
+  « A task's own route »). A task's `access:` replaces the run's whole: a key
+  it leaves out is absent, never read from the run's. A task with its own
+  `access:` and no `reasoning:` asks for no effort, since an effort is the
+  native value of one route; `reasoning:` alone keeps the run's route. A task
+  that declares neither keeps the run's selection, as before. Both keys stay
+  unknown at the task's own level, beside the verb, and under `exec:` and
+  `invoke:`.
+- `via:`, for the run or for a task, may be exactly one
+  `${{ inputs.<name> }}` whose input declares a closed choice
+  (`type: { enum: [...] }`) of route ids and always has a value: it is
+  `required: true`, or it carries a `default:`. The file still names every
+  route a run can take, and check judges each one as if it were written
+  there: a route that the file alone shows cannot carry the task is left out
+  of the choice. Check lists every route of the choice as a destination, and
+  the cost ceiling is the highest any of them can reach. The input is
+  rendered once, before the first task, and the rendered route is what the
+  record names and what a resume compares. Any other expression is refused (`NIKA-PARSE` · `validation_error`), and so is an
+  input without a closed choice, one that offers a member that is not a route
+  id, and an optional one without a `default:`. An input the file does not
+  declare stays `NIKA-VAR-001`. Every other key of a selection stays a
+  literal.
+- A choice keeps one protocol. A `via:` that reads an input has its protocol
+  fixed beside it, in the same block: a literal `protocol:`, or a `profile:`,
+  which selects `acp`; without one it is refused (`NIKA-PARSE` ·
+  `validation_error`). An agent application runs as the person who started
+  the run and reaches what an inference API cannot, and a parent's `args:`
+  can carry a task's result into a child's input: the choice stays among
+  routes of one kind, and never turns an API call into an agent's session.
+- « Before inference » is said for a run of several routes. At launch, before
+  any task runs, the engine judges every selection that serves a task on
+  what it can know without a session. What only a session reveals is refused
+  before the first prompt of the task that uses it, so an earlier task may
+  have run. A `run.access` that no task uses refuses nothing at launch.
+- Said for the first time: a child workflow reads its own file's `access:`
+  and `reasoning:`, never its parent's
+  ([14 §The route of a child](./spec/14-composition.md#the-route-of-a-child-normative)).
+- What a route can carry is judged on the task's route: `vision:` on its
+  `protocol:`, `images.draw` on its `via:`
+  ([02](./spec/02-verbs.md), `NIKA-INFER-006`), whatever the run declares.
+- What does not change: `fallback: none` is still the only value. A selection
+  adds nothing to `permits:` or to a task's `tools:`; the tools a seat brings
+  of its own stay outside them, as
+  [10 §The credited gate](./spec/10-authority.md#the-credited-gate-normative)
+  says. No new error code. A file that was valid keeps its meaning. An engine
+  that predates this change refuses the new keys and a `via:` that reads an
+  input; it never ignores them.
+- The schema holds each shape once (`$defs/accessSelection` ·
+  `$defs/reasoningSelection`), for the run and for both verbs. A reader that
+  followed `properties/run/properties/access` inline now follows a `$ref`.
+- Fixtures: `core/envelope/076` to `102`, `core/verbs-shape/051` to `057` and
+  `deep/composition/021`.
+  `050` stays refused, as the key beside the verb, and `061` and `071` stay
+  refused: a tier and a profile belong to a selection. Their notes give the
+  new reason. The reference judge is `conformance/access_core.py`.
+- Runtime fixtures: `runtime/access-harness/038`, two tasks of one run on two
+  routes, and `039`, a route the caller picks over the declared default. The
+  access adapter and the contract test judge each task on its own selection.
+  A fixture still holds one receipt and the configuration of the run's first
+  ACP prompt. LAW-CONF-0501 lists the cases that still have no fixture.
+
 ### Added · the decision provider `typesafe` (2026-12-15)
 
 - [stdlib/providers §`typesafe`](./stdlib/providers-v0.1.md#typesafe): a

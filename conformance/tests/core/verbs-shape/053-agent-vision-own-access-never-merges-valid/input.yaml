@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# The task's own access: leaves protocol: out. It is absent, never read from the run's api:
+# the codex route resolves at launch.
+nika: agent-vision-own-access-never-merges
+model: openai/gpt-5.5
+run:
+  access: { via: openai, protocol: api }
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  look:
+    agent:
+      access: { via: codex }
+      prompt: "Describe the boat in the attached image."
+      vision:
+        - source: file
+          path: "./refs/style.png"

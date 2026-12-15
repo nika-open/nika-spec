@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: file-task-own-route
+model: openai/gpt-5.5
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback: none
+  reasoning:
+    effort: high
+tasks:
+  write:
+    agent:
+      prompt: "Describe a paper boat in one sentence."
+  illustrate:
+    after: { write: success }
+    agent:
+      model: gemini/gemini-3-pro
+      access:
+        via: antigravity
+        protocol: acp
+        fallback: none
+      prompt: "Name three colors for a paper boat."

@@ -6,10 +6,10 @@ static gate (these fixtures use `input.nika`):
 | Fixtures | Contract | Owner |
 |---|---|---|
 | `001` · `002` | the infer-grade meet of a subscription seat named by a launch pin | [02 §Subscription harness access](../../../../spec/02-verbs.md#subscription-harness-access-normative) |
-| `003`+ | a selection declared in the file (`run.access` · `run.reasoning`) is honored exactly or refused before inference | [01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative) · LAW-CONF-0501 |
+| `003`+ | a selection declared in the file (`run.access` · `run.reasoning`, or a task's own `access:` · `reasoning:`) is honored exactly or refused before inference | [01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative) · LAW-CONF-0501 |
 
 The shape of a declaration is a separate, static question: its fixtures are
-`core/envelope/033`–`053` and `056`–`075`, judged by `conformance/runner.py`.
+`core/envelope/033`–`053` and `056`–`102`, judged by `conformance/runner.py`.
 A workflow that passes them proves nothing about any route.
 
 ## Access-selection fixture extension
@@ -86,6 +86,11 @@ profile is named as the application defines it; the route's binding, not
 the fixture, says how a name is applied (a launch option or a session
 selection method).
 
+A file may read its route from an input (`via: ${{ inputs.<name> }}`). The
+launch value is the fixture's ordinary `inputs` (or `vars`) of `run.json`;
+without one, the input's declared `default:` picks the route. Both the judge
+and the adapter compare the rendered route, never the expression.
+
 ### `expected-run.json` · `observed` · what the adapter saw
 
 The run's own record (`receipt`) and the adapter's independent observation
@@ -139,6 +144,16 @@ For an access-selection fixture the receipt fields are:
 | `configured_profile` | the name the session itself reported running · `null` where the session reports none |
 | `profile_evidence` | `confirmed` (the session reported the profile it runs) or `requested` (it reported none) · `null` when no profile was declared |
 
+Each model task is judged on the selection that serves it: its own `access:`
+and `reasoning:`, else the run's
+([01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)).
+A fixture holds one receipt, read on every asserted task, so the tasks it
+asserts share one selection. Where the tasks of a run take several routes
+(`038`), the fixture asserts the tasks of one of them, orders the tasks with
+`after:`, and reads the others in `observed`:
+`acp_config_before_first_prompt` is the configuration of the run's first ACP
+prompt, whichever route it reached.
+
 A requested or acknowledged value is never promoted into `configured_*` or
 `responding_model`, and a confirmed tier is never promoted into
 `turn_service_tier` or `effective_service_tier`. A run that declares no tier
@@ -150,8 +165,12 @@ the fields it judges: an absent field is not asserted, while an explicit
 
 ### Where a refusal happens
 
-Every refusal sends zero inference requests; the fixtures also pin WHERE the
-reference engine refuses, because that decides the observable shape:
+Every refusal sends zero inference requests on the selection it refuses; the
+fixtures also pin WHERE the reference engine refuses, because that decides the
+observable shape. Admission judges every selection that serves a task, before
+any task runs. The session plane belongs to one task, so in a run of several
+selections an earlier task may have run by then
+([01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)):
 
 | Plane | When | Fixture shape |
 |---|---|---|
@@ -292,15 +311,17 @@ the session's own report. Without the record every profile field reads
 `null`.
 
 The run's two records of one selection must also agree. The
-`access_requirement` restates the file's `run.access` and `run.reasoning`
-literally, a declared `service_tier` and `profile` included. Its effort,
+`access_requirement` restates the selection that serves the task (its own,
+else the file's `run.access` and `run.reasoning`) literally, a declared
+`service_tier` and `profile` included, and a `via:` read from an input as
+the route it rendered to. Its effort,
 its tier and its profile are the selection's requested ones, its protocol
 is the one travelled, and its `via` is the `access_id` that served.
 
 An asserted `transmitted_*` or `configured_*` fact is also judged on the
 routes' own records, so a truthful-looking receipt cannot cover another
 transmission. Over ACP the record comes from the session the first prompt
-reached, else the last one opened. A dimension's transmitted value is the
+of the receipt's route reached, else the last one opened there. A dimension's transmitted value is the
 last value that session received for it, accepted or refused. Its configured
 value is the session's own read-back of a dimension that was sent, and
 nothing otherwise. Both are compared verbatim. Over an API, every inference
@@ -330,10 +351,11 @@ default. An API route runs no named profile.
 
 - `FIXTURE-ERROR` · a malformed declaration or expectation, before any
   process starts: an unknown key, a mistyped value, missing `observed`
-  counts, an effort or a service tier on a legacy session, a tier offer
-  outside the language's two words, an empty or non-kebab profile map, a
-  profile report other than `applied` or `default`, a receipt on a refused
-  admission.
+  counts, a receipt over tasks that take several selections, a route read
+  from an input that nothing picks, an effort or a service tier on a legacy
+  session, a tier offer outside the language's two words, an empty or
+  non-kebab profile map, a profile report other than `applied` or
+  `default`, a receipt on a refused admission.
 - `UNSUPPORTED` · a premise this adapter has no seam to stage. Injected
   `harness_attestations` (the reference engine admits no injected
   attestation). An `infer:` task on an agent-application route, whose

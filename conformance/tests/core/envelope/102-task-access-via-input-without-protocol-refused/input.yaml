@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-access-via-input-no-protocol
+inputs:
+  seat:
+    type: { enum: [openai, codex] }
+    required: false
+    default: openai
+run:
+  access:
+    protocol: api
+tasks:
+  greet:
+    agent:
+      access:
+        via: ${{ inputs.seat }}
+      prompt: "hi"

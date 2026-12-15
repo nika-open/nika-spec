@@ -34,15 +34,19 @@
 #                 judged on the DECLARED pair (LAW-TEMPORAL-0435 · NEP-0010)
 #   AGENT-VISION-ROUTE  an agent's vision: on a declared route that
 #                 cannot carry it (02-verbs §Reference images ·
-#                 NIKA-INFER-006): run.access.protocol: api (the engine's
-#                 own loop) refuses the field, protocol: acp (a seat)
-#                 refuses a source: url entry · an undeclared protocol
-#                 resolves at launch and is judged at run
+#                 NIKA-INFER-006): protocol: api (the engine's own loop)
+#                 refuses the field, protocol: acp (a seat) refuses a
+#                 source: url entry · read on the task's effective
+#                 selection, its own access: else run.access (01 §run) ·
+#                 an undeclared protocol resolves at launch and is judged
+#                 at run
 #   AGENT-DRAW-ROUTE  an agent's images.draw on a declared seat route but
 #                 claude-code (02-verbs §Harness images · NIKA-INFER-006):
 #                 the engine serves its image tool there alone, and codex
 #                 (image bytes on the session) and antigravity (a session
-#                 folder) bring an image channel of their own · an
+#                 folder) bring an image channel of their own · read on
+#                 the task's effective selection, each route an input can
+#                 pick judged as if written there (01 §run) · an
 #                 undeclared route resolves at launch and is judged at run
 #   AGENT-SKILLS  agent.skills: paths resolve at compose time
 #                 (02-verbs §Agent Skills · check≡run) · a missing /
@@ -107,6 +111,8 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
+
+from access_core import effective_access, route_ids
 
 EXPR_BODY = re.compile(r"(?<!\\)\$\{\{(.*?)\}\}", re.DOTALL)
 
@@ -1569,24 +1575,25 @@ def agent_draw_route_errors(doc: dict, tasks: list) -> list[dict]:
     """02 §Harness images · `draw:` is served on the claude-code seat alone. On
     any other seat route the task is refused, first on one whose application
     brings an image channel of its own, where a draw would open a second
-    image path beside it: at check when the file declares run.access.via,
-    before the first prompt otherwise (judged at run, never here). Any
-    declared `via` but claude-code refuses `draw:`, whatever the route names
-    and whatever its protocol: this judges `draw:` and no other field, and
-    keeps no list of routes. The route cannot carry the
-    request as written (NIKA-INFER-006, never transient)."""
-    run = doc.get("run")
-    access = run.get("access") if isinstance(run, dict) else None
-    via = access.get("via") if isinstance(access, dict) else None
-    if not isinstance(via, str) or not via or via == _DRAW_SEAT:
-        return []
-    channel = _NATIVE_IMAGE_ROUTES.get(via)
-    why = (f"whose application brings {channel} of its own · one image path per seat"
-           if channel else "where the engine serves no image tool")
+    image path beside it: at check when the file declares the task's route,
+    its own access.via or else run.access.via, before the first prompt
+    otherwise (judged at run, never here). Any declared `via` but claude-code
+    refuses `draw:`, whatever the route names and whatever its protocol: this
+    judges `draw:` and no other field, and keeps no list of routes. Where an
+    input picks the route, each route it can pick is judged as if written
+    there (01 §run). The route cannot carry the request as written
+    (NIKA-INFER-006, never transient)."""
     errs: list[dict] = []
     for tid, t in tasks:
         agent = t.get("agent")
-        if isinstance(agent, dict) and _agent_images_draw(agent) is not None:
+        if not isinstance(agent, dict) or _agent_images_draw(agent) is None:
+            continue
+        for via in route_ids(doc, effective_access(doc, agent)):
+            if via == _DRAW_SEAT:
+                continue
+            channel = _NATIVE_IMAGE_ROUTES.get(via)
+            why = (f"whose application brings {channel} of its own · one image path per seat"
+                   if channel else "where the engine serves no image tool")
             errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
                          "category": "validation_error",
                          "detail": f"task '{tid}' declares images.draw on the {via} route, "
@@ -1597,8 +1604,9 @@ def agent_draw_route_errors(doc: dict, tasks: list) -> list[dict]:
 
 def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
     """02 §Reference images · an agent's vision: rides a seat only. The
-    file shows the route only when it declares run.access.protocol (01
-    §run.access · one run, one route): `api` is the engine's own loop,
+    file shows the task's route only when it declares its protocol, in the
+    task's own access: or else in run.access (01 §run · a task's own route
+    replaces the run's whole): `api` is the engine's own loop,
     which refuses vision: before the first request, and `acp` is a seat,
     which refuses a `source: url` entry before the session opens. Each
     is a request the route cannot carry as written (NIKA-INFER-006, never
@@ -1606,24 +1614,22 @@ def agent_vision_route_errors(doc: dict, tasks: list) -> list[dict]:
     With no protocol declared the route resolves at launch, and the
     size and type limits are read from the bytes: both are judged at
     run, never here."""
-    run = doc.get("run")
-    access = run.get("access") if isinstance(run, dict) else None
-    protocol = access.get("protocol") if isinstance(access, dict) else None
-    if protocol not in ("api", "acp"):
-        return []
     errs: list[dict] = []
     for tid, t in tasks:
         agent = t.get("agent")
         if not isinstance(agent, dict) or "vision" not in agent:
             continue
+        protocol = effective_access(doc, agent).get("protocol")
         if protocol == "api":
             errs.append({"code": "NIKA-INFER-006", "namespace": "NIKA-INFER",
                          "category": "validation_error",
                          "detail": f"task '{tid}' declares agent.vision: on the engine's "
-                                   "own loop (run.access.protocol: api) · the route has "
+                                   "own loop (protocol: api) · the route has "
                                    "no seat to send reference images to · run the task "
                                    "on a seat (protocol: acp), or drop vision: "
                                    "(02 §Reference images)"})
+            continue
+        if protocol != "acp":
             continue
         vision = agent.get("vision")
         urls = [i for i, e in enumerate(vision if isinstance(vision, list) else [])

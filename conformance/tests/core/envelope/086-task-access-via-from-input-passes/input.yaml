@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-access-via-input
+inputs:
+  seat:
+    type: { enum: [codex, antigravity] }
+    required: true
+tasks:
+  paint:
+    agent:
+      access:
+        via: ${{ inputs.seat }}
+        protocol: acp
+      prompt: "draw a red fox"

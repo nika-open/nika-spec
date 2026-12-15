@@ -6,5 +6,5 @@
       "category": "validation_error"
     }
   ],
-  "note": "LAW-SURFACE-0503 · there is no task-level access: (nor reasoning:) · one run, one route · a task keeps only its model: override."
+  "note": "LAW-SURFACE-0503 · access: is a field of infer: and agent:, beside model: · beside the verb, at the task's own level, it is an unknown key · infer: { access: … } is the spelling."
 }

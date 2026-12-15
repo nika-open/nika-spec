@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: comp-021-parent-on-an-api
+model: openai/gpt-5.5
+run:
+  access: { via: openai, protocol: api }
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  call:
+    invoke:
+      workflow: "./child.nika"
+    returns: { object: { description: string } }

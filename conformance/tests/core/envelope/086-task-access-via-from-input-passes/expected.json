@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "LAW-GRAMMAR-0502 · a task's via takes the same one expression as the run's: ${{ inputs.<name> }} over a closed choice of route ids · required: true with no default: always has a value too, the caller's."
+}
