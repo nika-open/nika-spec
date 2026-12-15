@@ -78,7 +78,7 @@ files:
   note: "hybrid by design: the 15 ledger sections (canon/EXCEPTIONS.md · SSOT-1 §18) stay AUTHORED and are carried verbatim through the regeneration — editing those sections is legal, editing an imported section is rc=5"
 - path: "canon/laws-index.json"
   class: generated
-  sha256: 0b1d49a2a10215e48d15fbeaa0acdf967a35c19b646c4c292b21665da4116a9e
+  sha256: 1a08f8bff460012f6eaa23d59e3023c5a7bb886d5abd13da6c3a75104b6b346c
   evidence: "carries the generator identity block ('ssot-compiler' + source_sha256) · scripts/ssot-compiler.py header: 'emits ONE deterministic projection (canon/laws-index.json, stable sort by law id, canonical JSON, NFC, LF)'"
   derivation:
     tool: "python3 scripts/ssot-compiler.py (write mode)"
@@ -93,7 +93,7 @@ files:
   evidence: "the providers each media builtin takes, kept out of the sealed registry documents (schemas/registries.schema.json is byte-identical to the design pack) and so outside canon/ssot.lock, which leaf-hashes the law files and the registry documents only; humans edit it, and two readers consume it: scripts/canon-projectors.py projects the workflow schema's images.draw model pattern from it (its --check fails CI on drift) and scripts/trace_media.py judges a drawn image's model against it"
 - path: "canon/ssot.lock"
   class: generated
-  sha256: 999524d3ef9624e8bde6b86984322180fdfabe3b903e905db9d936ad0cb63d4d
+  sha256: a781beecf66a1a8bb7bfa6334b693f0c34697597a81625b1d80ded5c26b5cbfb
   evidence: "single-line canonical JSON carrying generator identity ('ssot-compiler' 0.2.0-sandbox + its own source_sha256), the 27 leaf digests and law_count — no human writes a lock"
   derivation:
     tool: "python3 scripts/ssot-compiler.py (write mode · leaf digests only, digest-dag layer 1, own digest DETACHED per PAA-006)"
@@ -104,7 +104,7 @@ files:
     - "canon/laws-index.json (leaf-hashed)"
 - path: "canon/ssot.lock.sha256"
   class: generated
-  sha256: 0192487a2b2082634855c401660bb717a52370bd2e4bf9a21ee99f7a325a49db
+  sha256: eb66f5bd112d1e591ce44f4204c40d26705fa7bdf63df1abc5db5f3deea084d9
   evidence: "the lock's own digest, DETACHED into a sidecar per PAA-006 (a file cannot contain its own hash) — written by the compiler alongside the lock"
   derivation:
     tool: "python3 scripts/ssot-compiler.py (write mode · the detached-sidecar emission)"
@@ -234,7 +234,7 @@ patterns:
 - glob: "canon/laws/**"
   class: authored
   match_count: 13
-  aggregate_sha256: e3b7cab68cfacc5c1298c6eb77756023aa1635c08dbdb867b5b8b2c557636932
+  aggregate_sha256: 803552727761794d3b889c694e4cb1cb347cabd848f3a1a1ae969a0db0363fde
   evidence: "the law registries humans edit — every entry schema-validated against schemas/law.schema.json, leaf-hashed into canon/ssot.lock by the ssot-compiler (law_count lives in the lock, never typed here); the compiler CONSUMES these, nothing writes them"
 - glob: "canon/**"
   class: authored
