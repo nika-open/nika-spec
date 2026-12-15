@@ -135,7 +135,8 @@ declares neither runs as any file that declares neither
 A parent reaches a child's route by one door, the child's own `inputs:`.
 Where the child's `via:` reads an input, the parent's `args:` supply it, and
 the child's file still names every route of the choice and fixes the protocol
-beside it. Fixture: `deep/composition/021-child-reads-its-own-route-passes`.
+beside it. A child's selections are judged when the child starts, since the
+argument that picks one may be a result of its parent. Fixture: `deep/composition/021-child-reads-its-own-route-passes`.
 
 ## Agent capability closure (normative · G25)
 

@@ -167,7 +167,7 @@ the fields it judges: an absent field is not asserted, while an explicit
 
 Every refusal sends zero inference requests on the selection it refuses; the
 fixtures also pin WHERE the reference engine refuses, because that decides the
-observable shape. Admission judges every selection the file declares, before
+observable shape. Admission judges every selection that serves a task, before
 any task runs. The session plane belongs to one task, so in a run of several
 selections an earlier task may have run by then
 ([01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)):
