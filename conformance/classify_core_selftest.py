@@ -29,6 +29,7 @@ class ShapeTests(unittest.TestCase):
                       {"options": TWO, "min_confidence": 1},
                       {"options": {f"k{i}": "c" for i in range(32)}},
                       {"options": "${{ inputs.labels }}"},
+                      {"options": "${{ const.sets[\"documents\"] }}"},
                       {"options": {"ours": "sold by ${{ inputs.brand }}", "theirs": "x"}}]:
             with self.subTest(value=value):
                 self.assertEqual(findings(value), [])
@@ -49,6 +50,9 @@ class ShapeTests(unittest.TestCase):
                 ({"options": None}, "NIKA-PARSE-019"),
                 ({"options": "invoice, receipt"}, "NIKA-PARSE-019"),
                 ({"options": "kinds: ${{ inputs.labels }}"}, "NIKA-PARSE-019"),
+                ({"options": "${{ inputs.a }} ${{ inputs.b }}"}, "NIKA-PARSE-019"),
+                ({"options": "${{ inputs.a }}${{ inputs.b }}"}, "NIKA-PARSE-019"),
+                ({"options": "${{ inputs.labels }}\n"}, "NIKA-PARSE-019"),
                 ({"options": TWO, "none": "yes"}, "NIKA-PARSE-019"),
                 ({"options": TWO, "none": None}, "NIKA-PARSE-019"),
                 ({"options": TWO, "none": 1}, "NIKA-PARSE-019"),
@@ -88,7 +92,8 @@ class TaskTests(unittest.TestCase):
                                 **task(model="mock/echo")}), [])
 
     def test_every_model_of_a_decision_provider_is_a_decision_model(self):
-        for model in ("typesafe/jev-1.14.0", "typesafe/jev-1.13.0"):
+        # a model the catalog does not list takes its provider's interface
+        for model in ("typesafe/jev-1.14.0", "typesafe/jev-1.13.0", "typesafe/jev-1.15.0"):
             with self.subTest(model=model):
                 self.assertEqual(codes(task(model=model)), ["NIKA-INFER-008"])
                 self.assertEqual(codes(task(model=model, classify={"options": TWO})), [])

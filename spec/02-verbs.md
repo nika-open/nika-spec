@@ -368,6 +368,12 @@ judges a path into it: a member other than the three is `NIKA-VAR-003`, and
 so is a member of `probabilities` that is not an offered key, when the options
 are literal.
 
+The answer is model output: untrusted whenever an untrusted value reaches the
+prompt or a criterion
+([10 §The permit-parameterization taint](./10-authority.md#the-permit-parameterization-taint-normative)).
+The input can steer `choice` among the offered keys. A `when:` reads it as
+data; the floor bounds the model's uncertainty, never an adversary.
+
 The engine validates the answer before it is the output. A `choice` that is
 not an offered key (`none` under `none: false` included), a `probabilities`
 that does not map exactly the offered keys to numbers in `[0, 1]`, or a
@@ -382,16 +388,14 @@ key, never the task output.
   the prompt (after `system:` when set), the task's keys with their criteria,
   and `none` when offered, as the interface's own « none of these » answer
   where it has one, or else as an option whose criterion is « none of the
-  other options fits ». Its answer fills the three fields as it reports them.
-- A **generative model** is asked with the prompt and the closed JSON Schema
-  over the offered keys, through the structured-output lane `schema:` uses;
-  the criteria reach the model with the request, in a form the engine
-  documents. It answers `choice` alone, so `probabilities` and `confidence`
-  are `null`, unless its provider reports token log-probabilities and the
-  engine maps them: the engine then MAY fill both fields from them, by a
-  mapping it documents, and the trace record says the numbers came from
-  log-probabilities. Log-probabilities that do not cover every offered key
-  leave both fields `null` rather than a guessed number.
+  other options fits ». Its answer fills the three fields as it reports them,
+  its « none » mapped to the key `none`, its probability included, or
+  `probabilities` `null` when none is reported for it.
+- A **generative model** is asked with the prompt and exactly the schema
+  below, its `enum` in offered-key order, through the structured-output lane
+  `schema:` uses; the criteria reach the model with the request, in a form
+  the engine documents. It answers `choice` alone: `probabilities` and
+  `confidence` are `null`.
 
 ```json
 { "type": "object", "additionalProperties": false, "required": ["choice"],
@@ -404,7 +408,9 @@ model catalog, the data that already carries its rate: `generative`, a model
 that answers with text (the contract every provider of
 [stdlib/providers](../stdlib/providers-v0.1.md) implements), or `decision`, a
 model that answers a bounded choice natively and reports its probabilities. A
-model the catalog does not list, or lists with no interface, is generative.
+model the catalog does not list takes its provider's interface when every
+model of that provider has one (`typesafe`: decision); otherwise it is
+generative.
 The feature belongs to the language, never to a vendor: a provider whose
 models answer bounded choices joins the provider prefixes under their
 registration policy
@@ -421,8 +427,8 @@ answer `classify:`. `typesafe` is the first registered
 - It takes the prompt, `system:` and the options. `temperature:`, `thinking:`
   and `vision:` ask for what its interface cannot do (sampling, a reasoning
   budget, images), and beside a decision model each is refused
-  `NIKA-INFER-008`, never dropped in silence. `max_tokens:` is admitted: the
-  answer holds no text to cut, and its price bounds the call. A
+  `NIKA-INFER-008`, never dropped in silence. `max_tokens:` is admitted and
+  bounds nothing: the answer holds no text to cut. A
   `run.reasoning.effort` the route does not offer for the model is refused
   before inference, as for any model
   ([01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)).
@@ -454,10 +460,11 @@ Beside a model that reports no confidence, every answer falls short of a
 floor; a check that knows the model reports none MAY say so.
 
 **Cost.** A classification is priced like any call, from the rate the
-catalog sources for its model: by its tokens on a model priced by the
-token, at its published price per call on a model priced by the call, that
-price being the task's ceiling and its spend. A model with no sourced rate
-reads `unpriced`, never zero
+catalog sources for its model: by its tokens; on a model whose output is
+free, the ceiling is the request limit its catalog sources times the input
+rate, never `max_tokens` times a rate; at a price per call where the catalog
+sources one, that price being the task's ceiling and its spend. A model with
+no sourced rate reads `unpriced`, never zero
 ([07 §The spend-honesty law](./07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)),
 and no price is ever derived from another model's rate. A price per call
 needs no token report: `NIKA-INFER-003` judges a call priced by the token

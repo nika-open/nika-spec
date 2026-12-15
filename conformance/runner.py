@@ -399,11 +399,6 @@ def _hash_op_errors(where: str, args: dict) -> list[dict]:
     return errs
 
 
-# A provider's moving aliases are never pins (providers-v0.1.md §typesafe):
-# alias → the exact version the refusal names (the vendor's models page).
-_MOVING_ALIASES = {"typesafe": {"jev-latest": "jev-1.14.0", "jev-preview": "jev-1.14.0"}}
-
-
 def stdlib_surface_errors(doc: dict, canon: dict) -> list[dict]:
     """Stdlib v0.1 STATIC surface (names + shapes · no execution) ·
     - `model:` MUST be `<provider>/<name>` with a canonical provider prefix
@@ -433,12 +428,6 @@ def stdlib_surface_errors(doc: dict, canon: dict) -> list[dict]:
             errs.append({"namespace": "NIKA-PROVIDER", "category": "validation_error",
                          "detail": f"{where} · unknown provider prefix '{prefix}' · "
                                    f"canonical v0.1 prefixes: {valid} (canon.yaml)"})
-        elif _name in _MOVING_ALIASES.get(prefix, {}):
-            errs.append({"namespace": "NIKA-PROVIDER", "category": "validation_error",
-                         "detail": f"{where} · model '{model}' is an alias that moves from "
-                                   "one version to the next · pin the exact version "
-                                   f"({prefix}/{_MOVING_ALIASES[prefix][_name]}) "
-                                   f"(providers-v0.1.md §{prefix})"})
 
     # the ENVELOPE default model — the template slot every author fills first
     check_model("(envelope) model", doc.get("model"))

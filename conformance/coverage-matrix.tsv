@@ -48,6 +48,7 @@ envelope	NIKA-SEC-gate	check-reject	conformance/envelope/secrets-two-sinks-one-s
 envelope	NIKA-SEC-006	check-reject	conformance/envelope/secrets-route-task-model.nika
 envelope	NIKA-SEC-006	check-reject	conformance/envelope/secrets-route-exec-cwd.nika
 envelope	NIKA-SEC-006	check-reject	conformance/envelope/secrets-route-agent-images-save.nika
+envelope	NIKA-SEC-006	check-reject	conformance/envelope/secrets-leak-classify-criterion.nika
 envelope	NIKA-SEC-006	check-reject	conformance/envelope/secrets-route-media-args-model.nika
 envelope	NIKA-SEC-006	check-reject	conformance/envelope/secrets-route-builtin-path.nika
 errors	NIKA-BUILTIN	recovered	conformance/errors/foreach-recover-null-alignment.nika
@@ -306,8 +307,14 @@ verbs	NIKA-INFER-008	check-reject	conformance/tests/core/infer-classify/022-opti
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/infer-classify/023-min-confidence-templated-refused
 verbs	NIKA-VAR-003	check-reject	conformance/tests/core/infer-classify/024-binding-unknown-member-refused
 verbs	(positive)	positive-check	conformance/tests/core/infer-classify/025-single-option-with-none-valid
+verbs	(positive)	positive-check	conformance/tests/core/infer-classify/026-templated-model-valid
+verbs	NIKA-INFER-008	check-reject	conformance/tests/core/infer-classify/027-decision-model-on-agent-refused
+verbs	NIKA-INFER-008	check-reject	conformance/tests/core/infer-classify/028-decision-model-with-thinking-refused
+verbs	NIKA-INFER-008	check-reject	conformance/tests/core/infer-classify/029-decision-model-with-vision-refused
+verbs	NIKA-VAR-003	check-reject	conformance/tests/core/infer-classify/030-binding-unoffered-probability-refused
+verbs	NIKA-PARSE	check-reject	conformance/tests/core/infer-classify/031-options-two-expressions-refused
 verbs	(positive)	positive-check	conformance/tests/stdlib/providers/008-valid-decision-typesafe
-verbs	NIKA-PROVIDER	check-reject	conformance/tests/stdlib/providers/009-typesafe-moving-alias-refused
+verbs	NIKA-INFER-008	check-reject	conformance/tests/stdlib/providers/009-typesafe-unlisted-version-refused
 verbs	NIKA-INFER-008	check-reject	conformance/tests/stdlib/providers/010-typesafe-without-classify-refused
 verbs	NIKA-INFER-007	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Classification: a validated answer whose confidence is below classify.min_confidence, or null under it, fails the task, not transient, the answer at error.details.classification beside error.details.min_confidence and never the task output; mock/echo under a floor is the offline case; no runtime fixture yet)
 verbs	NIKA-INFER-008	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Classification: options that render at run to a value breaking the options law, and a model rendered at run that is a decision model on an infer: without classify:, on an agent: or beside temperature:, thinking: or vision:, each refused before any provider call; no runtime fixture yet)

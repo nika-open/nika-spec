@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# A model the check cannot read is the run's: judged before any provider call,
+# a decision model or a generative one alike.
+nika: classify-with-a-caller-model
+inputs:
+  model: { type: string, default: "mock/echo", required: false }
+tasks:
+  kind:
+    infer:
+      model: "${{ inputs.model }}"
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: "the document confirms a payment"

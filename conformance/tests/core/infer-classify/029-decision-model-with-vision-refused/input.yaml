@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# A decision model takes no images: refused, never dropped.
+nika: decision-model-with-vision
+tasks:
+  kind:
+    infer:
+      model: mock/decision
+      prompt: "Which kind of document is this?"
+      vision:
+        - source: url
+          url: "https://example.com/scan.png"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: "the document confirms a payment"

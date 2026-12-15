@@ -1,5 +1,0 @@
-{
-  "valid": false,
-  "errors": [{ "namespace": "NIKA-PROVIDER", "category": "validation_error" }],
-  "note": "providers-v0.1.md §typesafe · a model is named by its exact version · the vendor's aliases jev-latest and jev-preview move, so check refuses them and names the version to pin."
-}

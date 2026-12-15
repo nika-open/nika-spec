@@ -301,9 +301,9 @@ ignores it and still checks the chain.
 
 `infer_classified` records the answer of an `infer:` task with `classify:`
 ([02 §Classification](./02-verbs.md#classification--classify-normative)):
-one frame per answer the engine validated, per attempt, written before the
-confidence floor is judged, so an answer that falls short of the floor
-(`NIKA-INFER-007`) keeps its record. An answer that does not fit the options
+one frame per answer the engine validated, per attempt, written once the
+floor is judged, before the task fails on it, so an answer that falls short
+of the floor (`NIKA-INFER-007`) keeps its record. An answer that does not fit the options
 offered (`NIKA-INFER-002`) and a classification refused before any provider
 call (`NIKA-INFER-008`) write none. Each frame carries `task`, `attempt`,
 optional `iteration` (the item's index, inside a `for_each`), and
@@ -318,7 +318,7 @@ these keys.
 | `offered` | the offered keys, the task's own in code-point order, then `none` when offered |
 | `criteria_sha256` | the digest of the canonical JSON (sorted keys, no spaces, raw UTF-8) of the options as asked, each key mapped to its rendered criterion, `none` not included; a criterion is never copied into the frame |
 | `choice` · `probabilities` · `confidence` | the answer's three fields, as validated |
-| `reported_by` | `model` (the model reported the numbers) · `logprobs` (the engine mapped the token log-probabilities its provider reported, by its documented mapping) · `none` (both numbers are `null`) |
+| `reported_by` | `model` (the model reported the numbers) · `none` (both numbers are `null`) |
 | `min_confidence` | the task's floor · absent when the task sets none |
 | `cleared` | whether the answer cleared the floor · absent when the task sets none |
 

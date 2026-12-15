@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# probabilities lists the offered keys when the options are literal: a key the
+# task never offered is a provably invalid path.
+nika: binding-unoffered-probability
+permits:
+  tools: ["nika:log"]
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: "the document confirms a payment"
+  show:
+    with:
+      odds: ${{ tasks.kind.output.probabilities.contract }}
+    invoke:
+      tool: "nika:log"
+      args: { level: info, message: "${{ with.odds }}" }

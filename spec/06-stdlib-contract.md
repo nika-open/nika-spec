@@ -69,7 +69,7 @@ The reference engine provides these elements behind strict quality gates. Other 
 
 ## What's IN stdlib v0.1
 
-### Providers (19)
+### Providers (<!-- canon:providers -->19<!-- /canon -->)
 
 `ollama` · `lmstudio` · `llamacpp` · `localai` · `vllm` (5 local) · `mistral` · `scaleway` · `anthropic` · `openai` · `openrouter` · `groq` · `deepseek` · `gemini` · `xai` · `huggingface` · `nvidia` · `moonshot` · `typesafe` (13 cloud · `typesafe` serves decision models, answering `classify:` only) · `mock` (test)
 

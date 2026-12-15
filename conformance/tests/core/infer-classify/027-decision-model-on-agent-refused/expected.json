@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-008",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Decision models · a decision model named on an agent: is NIKA-INFER-008."
+}

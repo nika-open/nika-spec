@@ -145,19 +145,21 @@ A model answers through one of two **interfaces**, a fact of the
 implementation's catalog, recorded beside the model's rate:
 
 - **`generative`** · the model answers with text: the common contract below,
-  every provider of this page. A model the catalog does not list, or lists
-  with no interface, is generative.
+  every provider of this page but `typesafe`. A model the catalog does not
+  list takes its provider's interface when every model of that provider has
+  one (`typesafe`: decision); otherwise it is generative.
 - **`decision`** · the model answers a bounded choice natively: it receives a
   text and the options with their criteria, and returns the option it
   chose with the probabilities and the confidence it reports. It is priced
-  as its provider publishes, often a flat price per call.
+  as its provider publishes: by its tokens, often with the output free, or
+  at a price per call.
 
 A workflow reaches a decision model only through `infer:` with `classify:`
 ([02 §Classification](../spec/02-verbs.md#classification--classify-normative)),
 which every model also answers, a generative one through a closed JSON
 Schema over the option keys. A decision model named anywhere else is refused
-(`NIKA-INFER-008`). The interface is not a provider-level fact: one provider
-may serve both kinds, and a provider whose models answer bounded choices
+(`NIKA-INFER-008`). The interface is a fact of each model, and a provider
+may serve both kinds; a provider whose models answer bounded choices
 joins the prefixes under the policy above, its catalog rows saying
 `decision`. `typesafe` is the first such provider and serves decision
 models only ([§`typesafe`](#typesafe)); `mock/decision` is the decision
@@ -601,28 +603,28 @@ The **TypeSafe System One API** · decision models, the Jev family. Its
 interface is **`decision`**: every model of this prefix answers a bounded
 choice natively, through `infer:` with `classify:`
 ([02 §Classification](../spec/02-verbs.md#classification--classify-normative)),
-and nothing else. Named on an `infer:` without `classify:`, on an `agent:`, or
+and nothing else; a model of this prefix the catalog does not list takes the
+same interface. Named on an `infer:` without `classify:`, on an `agent:`, or
 beside `temperature:`, `thinking:` or `vision:`, it is refused
 (`NIKA-INFER-008`). The prefix is one seat for the classification, never its
 owner: the same `classify:` runs unchanged on every generative provider of
 this page, and a workflow moves between seats by its `model:` line. Added
 2026-12-15.
 
-**Models** · `typesafe/jev-1.14.0` (the current version, the catalog's
-default) · `typesafe/jev-1.13.0`. A model is named by its exact version. The
-vendor's aliases `jev-latest` and `jev-preview` move from one version to the
-next under a workflow that names them, so neither is a pin: check refuses
-both (`NIKA-PROVIDER`), naming the version to write. The vendor lists its
-versions and aliases on its [models page](https://docs.typesafe.ai/models).
+**Models** · `typesafe/jev-1.14.0` · `typesafe/jev-1.13.0`. As for any
+provider, an exact version is recommended: a name that moves from one
+version to the next answers a pinned workflow with another model. The vendor
+lists its versions on its [models page](https://docs.typesafe.ai/models).
 
-**Price** · each call is priced from the rate the vendor publishes, per
-million input tokens, the output free. The rate is catalog data with its
-source and its date, never language surface; without it the call reads
-`unpriced`, never zero
+**Price** · by its tokens, at the rate the vendor publishes per million
+input tokens, the output free. The rate is catalog data with its source and
+its date, never language surface; without it the call reads `unpriced`,
+never zero
 ([07 §The spend-honesty law](../spec/07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)).
 The input is billed, so the provider's token report is required
-(`NIKA-INFER-003`), and `max_tokens:` bounds nothing billed: a ceiling for
-the call reads the request limit in force times the input rate.
+(`NIKA-INFER-003`). The output being free, the ceiling is the request limit
+the catalog sources times the input rate, never `max_tokens` times a rate
+([02 §Classification](../spec/02-verbs.md#classification--classify-normative)).
 
 **Limits** · a request holds at most 64k tokens, and one question at most 32k,
 on both versions. The vendor's long-context option, which raises both
@@ -636,7 +638,7 @@ engine: the classification is sent as one choice question whose criteria are
 the task's options. The API has no « none » of its own, so the engine sends
 `none` as an option whose criterion is « none of the other options fits »
 (02 §Classification). The vendor's other question types (a score, a box)
-have no language form yet.
+have no language form.
 
 ---
 
@@ -733,8 +735,7 @@ infer:
   `confidence` is `1`. Named anywhere else it is refused like any decision
   model (`NIKA-INFER-008`).
 
-Under `classify:`, `mock/echo` answers as a generative model with no
-log-probabilities: `choice` is the first of the task's own keys in
+Under `classify:`, `mock/echo` answers as a generative model: `choice` is the first of the task's own keys in
 code-point order, `probabilities` and `confidence` are `null`, so a
 `min_confidence` always fails it (`NIKA-INFER-007`), the fallback path made
 testable offline.

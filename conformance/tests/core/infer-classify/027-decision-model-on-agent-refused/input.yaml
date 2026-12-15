@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# A decision model answers a bounded choice, never an agent loop.
+nika: decision-model-on-agent
+tasks:
+  loop:
+    agent:
+      model: mock/decision
+      prompt: "Sort the inbox."

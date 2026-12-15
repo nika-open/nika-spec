@@ -1,0 +1,9 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-003"
+    }
+  ],
+  "note": "02-verbs.md §Classification · 04 §Static binding validation · a member of probabilities that is not an offered key is NIKA-VAR-003 when the options are literal."
+}

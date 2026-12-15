@@ -232,8 +232,10 @@ never fakes it.
   the model names one of the offered options with the probabilities and
   the confidence it reports, a fact that carries its uncertainty, and any
   model answers it, a decision model natively. The decision over it is the
-  kernel's: a `when:`, a `nika:jq` or `nika:decide` reads `choice` and
-  `confidence`, and a confidence below the task's floor fails the task
+  kernel's: a `when:` or a `nika:jq` reads `choice` and `confidence`, or
+  `nika:decide` over basis points a `nika:jq` derives
+  (`.confidence * 10000 | floor`), and a confidence below the task's floor
+  fails the task
   (`NIKA-INFER-007`) so that a fallback takes over. `classify:` changes
   nothing in the hint above: an `infer:` whose prompt says « decide » is
   still hinted toward the bundle.
