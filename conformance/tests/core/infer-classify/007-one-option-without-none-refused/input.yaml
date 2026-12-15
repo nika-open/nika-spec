@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# One option is no choice: refused at parse.
-nika: one-option
+# One option with no none to set it against asks no question: refused at parse.
+nika: one-option-without-none
 tasks:
   kind:
     infer:
@@ -8,3 +8,4 @@ tasks:
       classify:
         options:
           invoice: "the document asks for payment"
+        none: false

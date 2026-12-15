@@ -140,6 +140,16 @@ providers:
     kind: cloud
     notes: Added 2026-07-17 (ADR-105 · the frontier open-weight access category · the openrouter + ADR-104
       precedent) · the Kimi family (Kimi K3 · a thinking model · weights open on the same window).
+  - id: typesafe
+    status: reserved
+    owner: spec
+    law_ids:
+      - LAW-SURFACE-0501
+    introduced_in: C1
+    kind: cloud
+    notes: Added 2026-12-15 · the first decision provider (interface decision · 02 §Classification) ·
+      the Jev family, named by exact version (jev-1.14.0 · jev-1.13.0), the vendor's moving aliases
+      refused as pins · input billed per token, output free · one seat for classify:, never its owner.
   - id: mock
     status: reserved
     owner: spec

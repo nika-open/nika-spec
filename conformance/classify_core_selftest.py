@@ -6,8 +6,8 @@ value the check cannot read is left to the run."""
 
 import unittest
 
-from classify_core import (answer_schema, classify_errors, findings, offered_keys,
-                           options_findings, output_schema)
+from classify_core import (answer_schema, classify_errors, findings, is_decision_model,
+                           offered_keys, options_findings, output_schema)
 
 TWO = {"invoice": "asks for payment", "receipt": "confirms a payment"}
 
@@ -23,6 +23,8 @@ def task(**infer):
 class ShapeTests(unittest.TestCase):
     def test_admitted_shapes(self):
         for value in [{"options": TWO}, {"options": TWO, "none": False},
+                      {"options": {"about_rust": "the text is about Rust"}},
+                      {"options": {"about_rust": "the text is about Rust"}, "none": True},
                       {"options": TWO, "none": True, "min_confidence": 0.7},
                       {"options": TWO, "min_confidence": 1},
                       {"options": {f"k{i}": "c" for i in range(32)}},
@@ -34,7 +36,8 @@ class ShapeTests(unittest.TestCase):
     def test_refused_shapes(self):
         for value, code in [
                 (None, "NIKA-PARSE-019"), ([], "NIKA-PARSE-019"), ({}, "NIKA-PARSE-019"),
-                ({"options": {"a": "x"}}, "NIKA-PARSE-019"),
+                ({"options": {"a": "x"}, "none": False}, "NIKA-PARSE-019"),
+                ({"options": {}}, "NIKA-PARSE-019"),
                 ({"options": {f"k{i}": "c" for i in range(33)}}, "NIKA-PARSE-019"),
                 ({"options": {"Invoice": "x", "b": "y"}}, "NIKA-PARSE-019"),
                 ({"options": {"product-page": "x", "b": "y"}}, "NIKA-PARSE-019"),
@@ -84,6 +87,17 @@ class TaskTests(unittest.TestCase):
         self.assertEqual(codes({"model": "mock/decision",
                                 **task(model="mock/echo")}), [])
 
+    def test_every_model_of_a_decision_provider_is_a_decision_model(self):
+        for model in ("typesafe/jev-1.14.0", "typesafe/jev-1.13.0"):
+            with self.subTest(model=model):
+                self.assertEqual(codes(task(model=model)), ["NIKA-INFER-008"])
+                self.assertEqual(codes(task(model=model, classify={"options": TWO})), [])
+                self.assertEqual(codes(task(model=model, classify={"options": TWO},
+                                            thinking={"enabled": True})), ["NIKA-INFER-008"])
+        self.assertEqual(codes(task(model="typesafe")), [])
+        self.assertEqual(codes(task(model="openai/typesafe")), [])
+        self.assertFalse(is_decision_model("${{ inputs.model }}"))
+
     def test_decision_model_refuses_what_its_interface_cannot_do(self):
         for field, value in [("temperature", 0.2), ("thinking", {"enabled": True}),
                              ("vision", [{"source": "url", "url": "https://example.com/a.png"}])]:
@@ -100,8 +114,13 @@ class TaskTests(unittest.TestCase):
 
     def test_options_through_a_constant(self):
         one = {"const": {"labels": {"a": "x"}},
-               **task(classify={"options": "${{ const.labels }}"})}
+               **task(classify={"options": "${{ const.labels }}", "none": False})}
         self.assertEqual(codes(one), ["NIKA-INFER-008"])
+        one_with_none = {"const": {"labels": {"a": "x"}},
+                         **task(classify={"options": "${{ const.labels }}"})}
+        self.assertEqual(codes(one_with_none), [])
+        empty = {"const": {"labels": {}}, **task(classify={"options": "${{ const.labels }}"})}
+        self.assertEqual(codes(empty), ["NIKA-INFER-008"])
         typed = {"const": {"labels": {"type": {"map": "string"}, "value": TWO}},
                  **task(classify={"options": "${{ const.labels }}"})}
         self.assertEqual(codes(typed), [])
@@ -134,9 +153,19 @@ class ContractTests(unittest.TestCase):
 
     def test_rendered_options_meet_the_same_law(self):
         self.assertEqual(options_findings(TWO), [])
-        for value in [None, "x", [], {"a": "x"}, {"none": "x", "b": "y"}, {"a": "", "b": "y"}]:
+        self.assertEqual(options_findings({"a": "x"}), [])
+        self.assertTrue(options_findings({"a": "x"}, offers_none=False))
+        self.assertEqual(options_findings(TWO, offers_none=False), [])
+        for value in [None, "x", [], {}, {"none": "x", "b": "y"}, {"a": "", "b": "y"},
+                      {f"k{i}": "c" for i in range(33)}]:
             with self.subTest(value=value):
                 self.assertTrue(options_findings(value))
+
+    def test_one_option_asks_against_none_only(self):
+        self.assertEqual(findings({"options": {"a": "x"}}), [])
+        self.assertEqual([c for c, _ in findings({"options": {"a": "x"}, "none": False})],
+                         ["NIKA-PARSE-019"])
+        self.assertEqual(offered_keys({"options": {"a": "x"}}), ["a", "none"])
 
 
 if __name__ == "__main__":

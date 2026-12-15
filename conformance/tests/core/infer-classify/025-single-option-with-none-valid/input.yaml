@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# « Is this about X? » · one option, set against none (offered by default):
+# the answer is about_rust or none, with the confidence the model reports.
+nika: is-this-about-rust
+inputs:
+  text: { type: string, required: true }
+tasks:
+  topic:
+    infer:
+      prompt: "${{ inputs.text }}"
+      classify:
+        options:
+          about_rust: "the text is about the Rust programming language"

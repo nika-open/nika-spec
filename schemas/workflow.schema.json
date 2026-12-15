@@ -670,11 +670,11 @@
           ],
           "properties": {
             "options": {
-              "description": "The options · 2 to 32 entries, each key an option (the task-id pattern, never `none`, the key the engine reserves), each value its criterion: what the input must be for the option to fit, a non-empty string that may interpolate `${{ }}` · or one whole `${{ }}` expression rendering to such a mapping, judged again at run before any provider call (NIKA-INFER-008).",
+              "description": "The options · 1 to 32 entries when `none` is offered (the default), 2 to 32 under `none: false`, each key an option (the task-id pattern, never `none`, the key the engine reserves), each value its criterion: what the input must be for the option to fit, a non-empty string that may interpolate `${{ }}` · or one whole `${{ }}` expression rendering to such a mapping, judged again at run before any provider call (NIKA-INFER-008).",
               "oneOf": [
                 {
                   "type": "object",
-                  "minProperties": 2,
+                  "minProperties": 1,
                   "maxProperties": 32,
                   "propertyNames": {
                     "pattern": "^[a-z][a-z0-9_]*$",
@@ -702,6 +702,23 @@
               "exclusiveMinimum": 0,
               "maximum": 1,
               "description": "The least confidence the task accepts · a literal number, 0 < x <= 1 · an answer below it, or one with no confidence, fails the task NIKA-INFER-007 so `on_error:` or a `failure` edge takes over."
+            }
+          },
+          "if": {
+            "required": [
+              "none"
+            ],
+            "properties": {
+              "none": {
+                "const": false
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "options": {
+                "minProperties": 2
+              }
             }
           }
         },

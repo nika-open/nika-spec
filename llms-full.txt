@@ -301,7 +301,7 @@ declaring it.
 |---|---|---|
 | **Core** | Parses and validates any workflow, builds the graph, resolves every reference, returns typed errors | Linters, editors, static analyzers |
 | **Runtime** | Core, plus executing the verbs | A working engine with its own providers and tools |
-| **Stdlib v0.1** | Runtime, plus the <!-- canon:providers -->18<!-- /canon --> providers, <!-- canon:extract_modes -->10<!-- /canon --> extract modes and <!-- canon:builtins -->30<!-- /canon --> builtins | A full engine, equivalent to the reference |
+| **Stdlib v0.1** | Runtime, plus the <!-- canon:providers -->19<!-- /canon --> providers, <!-- canon:extract_modes -->10<!-- /canon --> extract modes and <!-- canon:builtins -->30<!-- /canon --> builtins | A full engine, equivalent to the reference |
 
 1. **Learn the words.** [GLOSSARY.md](GLOSSARY.md) gives each term one
    meaning (oracle, gate, golden…).
@@ -371,7 +371,7 @@ travels. A language does:
 - **The language is the contract**; each runtime is an implementation.
 - **Your choice of model.** The same file runs on local and open-weight
   models (Ollama, llama.cpp, vLLM), on Mistral, Hugging Face, OpenAI, xAI,
-  Anthropic and the rest of a catalog of <!-- canon:providers -->18<!-- /canon -->
+  Anthropic and the rest of a catalog of <!-- canon:providers -->19<!-- /canon -->
   providers; `mock/echo` rehearses with no key and no model call, and a
   fetch step still reaches its host.
 
@@ -728,7 +728,7 @@ tasks:
 > `ollama/qwen3.5:4b` · zero key, nothing leaves your machine
 > (`ollama pull qwen3.5:4b` first · or `lmstudio/…` · `llamacpp/…` ·
 > `vllm/…`). Prefer cloud? Swap the one `model:` line for any of the
-> <!-- canon:providers -->18<!-- /canon --> providers ·
+> <!-- canon:providers -->19<!-- /canon --> providers ·
 > `mistral/mistral-small-latest` · `anthropic/claude-haiku-4-5` ·
 > `openai/gpt-5.2` · the rest of the file doesn't change.
 
@@ -949,7 +949,7 @@ a caller receives).
 - **[templates/](./templates/)**: writing your own? Instantiate a
   skeleton (<!-- canon:templates -->22<!-- /canon --> valid, slot-marked) instead of starting blank, the
   deterministic path agents follow ([protocol](AGENTS.md))
-- **[stdlib/](./stdlib/)**: the <!-- canon:providers -->18<!-- /canon --> providers · <!-- canon:extract_modes -->10<!-- /canon --> extract modes · <!-- canon:builtins -->30<!-- /canon --> builtins
+- **[stdlib/](./stdlib/)**: the <!-- canon:providers -->19<!-- /canon --> providers · <!-- canon:extract_modes -->10<!-- /canon --> extract modes · <!-- canon:builtins -->30<!-- /canon --> builtins
 - **[examples/](./examples/)**: the numbered path + the jobs, all shipped and CI-gated (the count lives in [examples/manifest.yaml](./examples/manifest.yaml))
 - **[README.md](./README.md)**: why a language · repo layout · governance
 
@@ -1187,7 +1187,7 @@ outputs:                              # what the workflow returns · symmetric t
 | [16 projections](./16-projections.md) | The oracle surface · one canonical projection (graph_format:3) served byte-identical across CLI · LSP · MCP · the LSP semantic document (`semantic_document_format: 1`) wraps it with spans + one-word `reason` · the additive arc (holes · actions · capabilities over the frozen IR) |
 | [17 trace](./17-trace.md) | The run journal · NDJSON frames chained by sha256 (`trace_format: 2` · the prologue manifest · the closed kind vocabulary) · the REQUIRED permit-decision witness (NEP-0007 · granted and refused alike) · the differential check ⇔ run equivalence law · graved from an observed run |
 
-**Stdlib** (versioned independently · not a spec section) · [stdlib/](../stdlib/): **<!-- canon:providers -->18<!-- /canon --> providers · <!-- canon:extract_modes -->10<!-- /canon --> extract modes · <!-- canon:builtins -->30<!-- /canon --> builtins**.
+**Stdlib** (versioned independently · not a spec section) · [stdlib/](../stdlib/): **<!-- canon:providers -->19<!-- /canon --> providers · <!-- canon:extract_modes -->10<!-- /canon --> extract modes · <!-- canon:builtins -->30<!-- /canon --> builtins**.
 
 ---
 
@@ -1468,7 +1468,7 @@ Default model for any `infer:` or `agent:` verb in this workflow, as a single
 there is no separate `provider:` field). The provider prefix selects the
 backend and decides local-vs-cloud (`ollama/` · `lmstudio/` = local · the rest
 = cloud). See [stdlib/providers-v0.1.md](../stdlib/providers-v0.1.md) for the
-<!-- canon:providers -->18<!-- /canon -->-provider catalog.
+<!-- canon:providers -->19<!-- /canon -->-provider catalog.
 
 A task may override this. If absent · each `infer:`/`agent:` task must specify
 its own `model:`.
@@ -2872,7 +2872,7 @@ tasks:
     infer:
       prompt: "${{ inputs.text }}"
       classify:
-        options:                      # 2 to 32 entries · key → criterion
+        options:                      # 1 to 32 entries with none · key → criterion
           invoice: "the document asks for payment for goods or services"
           receipt: "the document confirms a payment already made"
           contract: "the document sets terms that two parties agree to"
@@ -2891,7 +2891,7 @@ tasks:
 
 | Key | Required | Type | Meaning |
 |---|---|---|---|
-| `options` | yes | mapping, or one whole `${{ }}` expression | 2 to 32 entries · each key names an option, each value is its criterion: what the input must be for the option to fit |
+| `options` | yes | mapping, or one whole `${{ }}` expression | 1 to 32 entries when `none` is offered, 2 to 32 under `none: false` · each key names an option, each value is its criterion: what the input must be for the option to fit |
 | `none` | no | boolean · default `true` | `true` also offers the option `none`, « none of the options fits »; `false` offers the task's own keys alone |
 | `min_confidence` | no | number, `0 < x ≤ 1` | the least `confidence` the task accepts (the confidence floor, below) |
 
@@ -2901,6 +2901,10 @@ tasks:
   (`probabilities.invoice`). `none` is the key of the option `none:` adds, so
   the task's own options never use it, whatever `none:` says. A YAML mapping
   holds no key twice (`NIKA-PARSE-017`).
+- One option is a question when `none` is offered: « is this about X? » is
+  `options: { about_x: "…" }`, answered `about_x` or `none`. Under
+  `none: false` a single option leaves the model nothing to choose, so the
+  options hold 2 to 32 entries there.
 - A criterion is a non-empty string. It reaches the model with the prompt and
   may interpolate `${{ }}` as the prompt does
   ([04](./04-variables.md)); it is provider egress like the prompt
@@ -2922,8 +2926,8 @@ read: a literal mapping, its literal criteria, and a whole bare
 [10 §The values check can judge](./10-authority.md#the-values-check-can-judge-normative)
 reads a constant. Any other expression, and a criterion that interpolates, is
 judged at run on its rendered value by the same law, before any provider
-call: a value that is not a mapping of 2 to 32 entries, a key off the pattern
-or `none`, or a criterion that is not a non-empty string fails the task
+call: a value that is not a mapping of as many entries as `none:` admits, a
+key off the pattern or `none`, or a criterion that is not a non-empty string fails the task
 `NIKA-INFER-008`. A constant whose value breaks the law is refused at check
 with that code. Under `for_each:` the options render, and are judged, per
 item.
@@ -2986,12 +2990,15 @@ that answers with text (the contract every provider of
 [stdlib/providers](../stdlib/providers-v0.1.md) implements), or `decision`, a
 model that answers a bounded choice natively and reports its probabilities. A
 model the catalog does not list, or lists with no interface, is generative.
-The language names no decision provider of its own: a provider whose models
-answer bounded choices joins the provider prefixes under their registration
-policy
+The feature belongs to the language, never to a vendor: a provider whose
+models answer bounded choices joins the provider prefixes under their
+registration policy
 ([stdlib/providers §Registration policy](../stdlib/providers-v0.1.md#registration-policy--how-the-registry-grows-the-post-freeze-door)),
-and its catalog rows say `decision`. `mock/decision` is the decision model
-every engine knows ([stdlib/providers §`mock`](../stdlib/providers-v0.1.md#mock)).
+its catalog rows saying `decision`, and is one seat among the models that
+answer `classify:`. `typesafe` is the first registered
+([stdlib/providers §`typesafe`](../stdlib/providers-v0.1.md#typesafe));
+`mock/decision` is the decision model every engine knows
+([stdlib/providers §`mock`](../stdlib/providers-v0.1.md#mock)).
 
 - A decision model answers only a bounded question. Named on an `infer:`
   without `classify:`, or on an `agent:`, it is refused `NIKA-INFER-008`; the
@@ -7466,7 +7473,7 @@ these from this file alone.
 | `NIKA-INFER-005` | the provider stopped at the output cap (`max_tokens`) — the visible answer is cut: it is preserved at `error.details.partial_output` with the provider's stop reason at `error.details.stop_reason`, and is never the task output nor validated against `schema:` · raise `max_tokens` (the message says whether the task set it or a default applied), or recover the partial through `on_error:` | `budget_error` | false |
 | `NIKA-INFER-006` | the code of the agent image refusals the chosen route cannot carry as written: an `agent:` task's `vision:` on the engine's own loop, a `source: url` entry of it on a seat, or a reference image past the size limits or of another type ([02 §Reference images](./02-verbs.md#reference-images--vision-normative)), each refused before any prompt, the first two at check when the file declares the route (`run.access.protocol`) · and, under `images: { save: }`, an image whose bytes are not the type its save path's extension names (a JPEG under `.png`), refused before any write, and an `images: { draw: }` on any declared route but `claude-code` (`codex` and `antigravity` bring an image channel of their own), refused before any prompt and at check when the file declares the route (`run.access.via`) ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) · no retry makes the route carry it · a session that does not advertise what the file asks, image prompts included, keeps `NIKA-INFER-001`, as in [01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative) | `validation_error` | false |
 | `NIKA-INFER-007` | a classification fell short of its floor: the answer's `confidence` is below the task's `classify.min_confidence`, or the model reported none while the floor is set ([02 §Classification](./02-verbs.md#classification--classify-normative)) · the validated answer rides `error.details.classification` beside `error.details.min_confidence`, never the task output · asking the same model again is no cure: take it over through `on_error:` (`on_codes: [NIKA-INFER-007]`) or a task on the `failure` edge (a generative model, a person) | `validation_error` | false |
-| `NIKA-INFER-008` | the classification cannot be asked as written: a decision model on an `infer:` without `classify:` or on an `agent:`, a decision model beside `temperature:`, `thinking:` or `vision:`, or `classify.options` that break the options law once rendered or read through a constant (a value that is not a mapping of 2 to 32 entries, a key off the pattern or `none`, a criterion that is not a non-empty string) ([02 §Classification](./02-verbs.md#classification--classify-normative)) · judged at check when the model and the options are literal or a constant, before any provider call otherwise · no retry changes it | `validation_error` | false |
+| `NIKA-INFER-008` | the classification cannot be asked as written: a decision model on an `infer:` without `classify:` or on an `agent:`, a decision model beside `temperature:`, `thinking:` or `vision:`, or `classify.options` that break the options law once rendered or read through a constant (a value that is not a mapping of 1 to 32 entries, 2 to 32 under `none: false`, a key off the pattern or `none`, a criterion that is not a non-empty string) ([02 §Classification](./02-verbs.md#classification--classify-normative)) · judged at check when the model and the options are literal or a constant, before any provider call otherwise · no retry changes it | `validation_error` | false |
 | `NIKA-EXEC-001` | non-zero exit code (default capture modes · see [02 §exec](./02-verbs.md#exec--shell-command)) | `process_error` | false |
 | `NIKA-EXEC-002` | spawn failure (command not found · permission) | `process_error` | false |
 | `NIKA-INVOKE-001` | unknown tool (unresolvable `nika:`/`mcp:` id) | `validation_error` | false |
@@ -7969,7 +7976,7 @@ Three reasons ·
 
 The stdlib has **independent versioning** ·
 
-- `stdlib/providers-v0.1.md`, the <!-- canon:providers -->18<!-- /canon --> canonical providers for v0.1
+- `stdlib/providers-v0.1.md`, the <!-- canon:providers -->19<!-- /canon --> canonical providers for v0.1
 - `stdlib/extract-modes-v0.1.md`, the <!-- canon:extract_modes -->10<!-- /canon --> canonical extract modes for v0.1
 - `stdlib/builtins-v0.1.md`, the <!-- canon:builtins -->30<!-- /canon --> canonical builtins for v0.1
 
@@ -7994,9 +8001,9 @@ The reference engine provides these elements behind strict quality gates. Other 
 
 ## What's IN stdlib v0.1
 
-### Providers (17)
+### Providers (19)
 
-`ollama` · `lmstudio` · `llamacpp` · `localai` · `vllm` (5 local) · `mistral` · `anthropic` · `openai` · `openrouter` · `groq` · `deepseek` · `gemini` · `xai` · `huggingface` · `nvidia` · `moonshot` (11 cloud) · `mock` (test)
+`ollama` · `lmstudio` · `llamacpp` · `localai` · `vllm` (5 local) · `mistral` · `scaleway` · `anthropic` · `openai` · `openrouter` · `groq` · `deepseek` · `gemini` · `xai` · `huggingface` · `nvidia` · `moonshot` · `typesafe` (13 cloud · `typesafe` serves decision models, answering `classify:` only) · `mock` (test)
 
 Selected via a single `model: <provider>/<name>` field. Any other OpenAI-compatible local/remote server routes through the `openai` + `base_url` escape hatch (no new provider name). See [stdlib/providers-v0.1.md](../stdlib/providers-v0.1.md).
 
@@ -8113,7 +8120,7 @@ See [07-conformance.md](./07-conformance.md). In summary ·
 |---|---|
 | Core | None · only parse + DAG + variable + error · no execution needed |
 | Runtime | Must execute the 4 verbs · provider/tool implementations engine's choice |
-| Stdlib v0.1 | Must ship the <!-- canon:providers -->18<!-- /canon --> providers + <!-- canon:extract_modes -->10<!-- /canon --> extract modes + <!-- canon:builtins -->30<!-- /canon --> builtins |
+| Stdlib v0.1 | Must ship the <!-- canon:providers -->19<!-- /canon --> providers + <!-- canon:extract_modes -->10<!-- /canon --> extract modes + <!-- canon:builtins -->30<!-- /canon --> builtins |
 | Stdlib v0.1+media | RESERVED · enumerated when the media set publishes (stdlib v0.x · the 24 names are not yet normative) |
 
 A v0.1-compliant engine for a workflow author depends on which level they need.
@@ -8158,7 +8165,7 @@ Three nested levels · increasing scope ·
 |---|---|---|
 | **Core** | Parse + validate · DAG semantics · variable resolution · error structure | Linters · spec editors · static analyzers |
 | **Runtime** | Core + verb execution | Working engine (with own provider/tool impls) |
-| **Stdlib v0.1** | Runtime + the <!-- canon:providers -->18<!-- /canon --> providers + <!-- canon:extract_modes -->10<!-- /canon --> extract modes + <!-- canon:builtins -->30<!-- /canon --> builtins | Full reference-impl-equivalent engine |
+| **Stdlib v0.1** | Runtime + the <!-- canon:providers -->19<!-- /canon --> providers + <!-- canon:extract_modes -->10<!-- /canon --> extract modes + <!-- canon:builtins -->30<!-- /canon --> builtins | Full reference-impl-equivalent engine |
 
 A higher level **includes** the lower levels.
 
@@ -8218,7 +8225,7 @@ guarantees below) ·
 | **Energy ceiling** | the worst-case watt-hours over the same tasks, per scope class · the honesty law below | a sourced `Wh` per million OUTPUT tokens, catalog data |
 | **Secret leak** | every `secrets.X` that flows into an `exec` capture or a tool whose output is bound (the masking boundary · [04 §secrets](./04-variables.md)) | reference graph |
 | **Capability escape** | any effect outside a declared `permits:` block: a write outside `fs.write`, a fetch to an unlisted host, an `exec` under `exec: false`, an unlisted tool | `permits:` ([01](./01-envelope.md)) |
-| **Provider parity** | (`--providers`) that the workflow uses zero provider-specific fields → the same `schema:` runs identically on all <!-- canon:providers -->18<!-- /canon --> providers (incl. the 5 local) | the closed verb-field set |
+| **Provider parity** | (`--providers`) that the workflow uses zero provider-specific fields → the same `schema:` runs identically on every generative provider of the <!-- canon:providers -->19<!-- /canon --> (incl. the 5 local), and the same `classify:` on all of them, the decision provider `typesafe` included ([02 §Classification](./02-verbs.md#classification--classify-normative)) | the closed verb-field set |
 
 This is the property no other AI workflow runner gives: **GitHub Actions,
 Temporal, and LangGraph tell you nothing (and charge you nothing back)
@@ -8424,7 +8431,7 @@ Runtime-compliant engines may bring **their own** provider implementations · to
 
 An engine claims « Stdlib v0.1-compliant » if it satisfies Runtime conformance PLUS ·
 
-1. **Ships all <!-- canon:providers -->18<!-- /canon --> canonical providers** (per [stdlib/providers-v0.1.md](../stdlib/providers-v0.1.md))
+1. **Ships all <!-- canon:providers -->19<!-- /canon --> canonical providers** (per [stdlib/providers-v0.1.md](../stdlib/providers-v0.1.md))
 2. **Ships all <!-- canon:extract_modes -->10<!-- /canon --> canonical extract modes** (per [stdlib/extract-modes-v0.1.md](../stdlib/extract-modes-v0.1.md))
 3. **Ships at least all <!-- canon:builtins -->30<!-- /canon --> canonical builtins** (the remaining deferred media builtins are optional · the byte-determinism clauses of `nika:image_fx`, `nika:chart` and `nika:image_compose` are part of the bar — an engine that cannot honor them is not conformant, no waiver)
 4. **Passes** all tests in `conformance/tests/stdlib/`
@@ -9148,7 +9155,7 @@ or a non-goal, with the line that says whose job it is.
 | H11 | Observability (OTel) | **OUT (mapping recommended)** | Engine concern (§Observability) · zero telemetry by default · local-first. The canonical mapping when an engine exports · **run = trace · task = span · retry attempts = span events**, recommended so two engines' traces line up · never required. |
 | H12 | Security in-language vs runtime | **WRITTEN** | Language-visible security is now FOUR surfaces · the `exec:` blocklist (MUST · + the argv form as the structural injection fix) · the `agent:` tools whitelist (default-deny MUST) · secrets masking + no-inline-literals (`secrets:` envelope) · and the workflow-level **`permits:`** capability boundary ([01 §permits](./01-envelope.md#permits--optional--the-declared-capability-boundary) · default-deny once present · enforced statically + at runtime · NIKA-SEC-004). Everything else, trust levels · spotlighting · canaries · taint tracking (the reference engine's Shield · NIKA-SEC family), is **runtime-side** and intentionally NOT in YAML v0.1. |
 | H13 | Packaging / distribution (registries · semver · signing) | **OUT** | The language has no versioning surface in the file (v1 forever · no slot · [01 §nika](./01-envelope.md)) · machine formats version independently. Workflow registries · package manifests · signing are ecosystem/engine concerns (the reference engine plans `nika-pck`) · not spec surface. |
-| H14 | Testing workflows (dry-run · mocks · goldens) | **IN (pieces)** | The `mock/` provider is one of the <!-- canon:providers -->18<!-- /canon --> (deterministic · no LLM call): `model: mock/echo` per task or via one `inputs.model` swap turns any workflow into a test. Golden runs reuse the conformance fixture pattern. `--dry-run` (parse + plan · execute nothing) is an engine CLI concern · MAY. A workflow without a test story is a script: the test story is · swap to `mock/`, assert with `nika:assert`/`schema:`. |
+| H14 | Testing workflows (dry-run · mocks · goldens) | **IN (pieces)** | The `mock/` provider is one of the <!-- canon:providers -->19<!-- /canon --> (deterministic · no LLM call): `model: mock/echo` per task or via one `inputs.model` swap turns any workflow into a test. Golden runs reuse the conformance fixture pattern. `--dry-run` (parse + plan · execute nothing) is an engine CLI concern · MAY. A workflow without a test story is a script: the test story is · swap to `mock/`, assert with `nika:assert`/`schema:`. |
 | H15 | Concurrency / rate governance | **PARTIAL** | In-language · `for_each.max_parallel` + `for_each.fail_fast` + wave-parallel scheduling (normative · [03 §execution model](./03-dag.md#dag-execution-model)). Per-provider rate limits · engine config (the engine MUST honor declared caps · how it throttles providers is its business). Cross-run/global scheduling · NEVER (§Multi-workflow orchestration). |
 | H16 | Interop (import/export GHA · LangGraph · Temporal) | **PROUD NON-GOAL** | Nika is a source language, not a compatibility layer: no importers/exporters, ever (a translated workflow is a worse workflow). **⚠️ AMENDED 2026-08-11 — the old wording said the interop boundaries are MCP and `exec:` « anything with a CLI ». That sentence manufactured the problem it pretended to solve: everything has a CLI, so it routed the world to the escape hatch.** The reach-for order is now a LADDER, and `exec:` is its last rung — see [§the interop ladder](#the-interop-ladder-normative) below. |
 | H17 | Step caching / memoization (`cache_key:`) | **OUT (durable-adjacent)** | A v0.1 run executes every non-skipped task: no memoize field. The dominant cacheable class (deterministic `exec:`/`invoke:`) collides with side effects, and `infer:` is non-deterministic (a wrong default poisons correctness). Lands as an additive task field WITH the durable-execution waypoint (a run store exists then · H1). Until then · cache at the tool layer (`nika:read`/`nika:write` a content-keyed path · HTTP caches honor ETags). |
@@ -16289,9 +16296,11 @@ external users · before the forever-clock).
 
 # Stdlib v0.1 · Providers
 
-> The canonical <!-- canon:providers -->18<!-- /canon --> providers shipped with v0.1-compliant engines. Each
-> provider implements the same interface (LLM chat completion + optional
-> streaming + vision + structured output) against a different backend.
+> The canonical <!-- canon:providers -->19<!-- /canon --> providers shipped with v0.1-compliant engines. Each
+> generative provider implements the same interface (LLM chat completion +
+> optional streaming + vision + structured output) against a different
+> backend; the decision provider answers `classify:` through its choice
+> interface ([§Model interfaces](#model-interfaces--generative-and-decision)).
 > You select one with a single `model: <provider>/<name>` field.
 
 ---
@@ -16351,6 +16360,7 @@ tasks:
 | `huggingface` | HF Inference Providers router (100+ open-weights · 18 backends · zero markup) | cloud | `${{ secrets.* }}` |
 | `nvidia` | NVIDIA API (Nemotron 3 · Open Model License · NIM self-hostable) | cloud | `${{ secrets.* }}` |
 | `moonshot` | Moonshot AI API (Kimi K3 · frontier open-weight · thinking model · CN) | cloud | `${{ secrets.* }}` |
+| `typesafe` | TypeSafe System One API (decision models · the Jev family · answers `classify:` only) | cloud | `${{ secrets.* }}` |
 | `groq` | Groq Cloud (fastest open-weight) | cloud | `${{ secrets.* }}` |
 | `deepseek` | DeepSeek API (reasoning · cost-efficient) | cloud | `${{ secrets.* }}` |
 | `gemini` | Google Gemini API (long context · multimodal) | cloud | `${{ secrets.* }}` |
@@ -16383,7 +16393,7 @@ retain their explicit project path. Service model limits are published in
 Three different lists ride the tool/model surface, and each obeys a
 different law — naming them kills a recurring confusion:
 
-1. **The provider PREFIX list is CLOSED at <!-- canon:providers -->18<!-- /canon -->** — a
+1. **The provider PREFIX list is CLOSED at <!-- canon:providers -->19<!-- /canon -->** — a
    list may be closed in the language only because an escape hatch
    exists (§The `openai` escape hatch: any OpenAI-compatible server,
    today, without waiting for anyone). A closure with a door is a
@@ -16445,7 +16455,9 @@ Schema over the option keys. A decision model named anywhere else is refused
 (`NIKA-INFER-008`). The interface is not a provider-level fact: one provider
 may serve both kinds, and a provider whose models answer bounded choices
 joins the prefixes under the policy above, its catalog rows saying
-`decision`. `mock/decision` is the decision model every engine knows.
+`decision`. `typesafe` is the first such provider and serves decision
+models only ([§`typesafe`](#typesafe)); `mock/decision` is the decision
+model every engine knows.
 
 ## Local vs cloud · the prefix decides
 
@@ -16455,7 +16467,7 @@ no hidden config to read):
 ```
 ollama/…  lmstudio/…  llamacpp/…  localai/…  vllm/…   → LOCAL · localhost · no key · sovereign
 anthropic/…  openai/…  groq/…  mistral/…  deepseek/…   → CLOUD · remote API · key via ${{ secrets.* }}
-  …  gemini/…  xai/…  openrouter/…  huggingface/…  nvidia/…  moonshot/…
+  …  gemini/…  xai/…  openrouter/…  huggingface/…  nvidia/…  moonshot/…  typesafe/…
 mock/…                                                 → TEST  · deterministic fixture
 ```
 
@@ -16549,9 +16561,10 @@ no key). This keeps workflows portable + secrets masked.
 
 ---
 
-## Common contract · all providers
+## Common contract · all generative providers
 
-Every provider supports ·
+Every generative provider supports · (a decision provider answers only
+`infer:` with `classify:` · [§Model interfaces](#model-interfaces--generative-and-decision))
 
 ```yaml
 infer:
@@ -16868,6 +16881,61 @@ sovereignty posture in ADR-105).
 
 ---
 
+### `typesafe`
+
+```yaml
+infer:
+  model: typesafe/jev-1.14.0
+  prompt: "..."
+  classify:
+    options:
+      billing: "a payment or subscription issue"
+      technical: "a bug or an integration problem"
+```
+
+The **TypeSafe System One API** · decision models, the Jev family. Its
+interface is **`decision`**: every model of this prefix answers a bounded
+choice natively, through `infer:` with `classify:`
+([02 §Classification](../spec/02-verbs.md#classification--classify-normative)),
+and nothing else. Named on an `infer:` without `classify:`, on an `agent:`, or
+beside `temperature:`, `thinking:` or `vision:`, it is refused
+(`NIKA-INFER-008`). The prefix is one seat for the classification, never its
+owner: the same `classify:` runs unchanged on every generative provider of
+this page, and a workflow moves between seats by its `model:` line. Added
+2026-12-15.
+
+**Models** · `typesafe/jev-1.14.0` (the current version, the catalog's
+default) · `typesafe/jev-1.13.0`. A model is named by its exact version. The
+vendor's aliases `jev-latest` and `jev-preview` move from one version to the
+next under a workflow that names them, so neither is a pin: check refuses
+both (`NIKA-PROVIDER`), naming the version to write. The vendor lists its
+versions and aliases on its [models page](https://docs.typesafe.ai/models).
+
+**Price** · each call is priced from the rate the vendor publishes, per
+million input tokens, the output free. The rate is catalog data with its
+source and its date, never language surface; without it the call reads
+`unpriced`, never zero
+([07 §The spend-honesty law](../spec/07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)).
+The input is billed, so the provider's token report is required
+(`NIKA-INFER-003`), and `max_tokens:` bounds nothing billed: a ceiling for
+the call reads the request limit in force times the input rate.
+
+**Limits** · a request holds at most 64k tokens, and one question at most 32k,
+on both versions. The vendor's long-context option, which raises both
+limits, is an engine option the operator sets, never a language field: no
+workflow key reaches it.
+
+**Auth** · `TYPESAFE_API_KEY` env var.
+
+**Wire** · a dialect of its own (System One), the adapter owed to each
+engine: the classification is sent as one choice question whose criteria are
+the task's options. The API has no « none » of its own, so the engine sends
+`none` as an option whose criterion is « none of the other options fits »
+(02 §Classification). The vendor's other question types (a score, a box)
+have no language form yet.
+
+---
+
 ### `groq`
 
 ```yaml
@@ -17011,7 +17079,7 @@ The reference engine implements `provider_options:` as best-effort pass-through.
 
 ---
 
-🦋 *<!-- canon:providers -->18<!-- /canon --> providers · 1 contract · sovereignty preserved.*
+🦋 *<!-- canon:providers -->19<!-- /canon --> providers · 1 contract · sovereignty preserved.*
 
 <!-- ═══ stdlib/extract-modes-v0.1.md ═══ -->
 

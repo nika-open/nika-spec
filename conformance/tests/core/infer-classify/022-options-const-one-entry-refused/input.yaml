@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# Options read through a constant are judged at check on its value.
+# Options read through a constant are judged at check on its value: one entry
+# under none: false asks no question.
 nika: options-const-one-entry
 const:
   labels:
@@ -10,3 +11,4 @@ tasks:
       prompt: "Which kind of document is this?"
       classify:
         options: "${{ const.labels }}"
+        none: false

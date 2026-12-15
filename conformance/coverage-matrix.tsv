@@ -287,7 +287,7 @@ verbs	(positive)	positive-check	conformance/tests/core/infer-classify/003-option
 verbs	(positive)	positive-check	conformance/tests/core/infer-classify/004-templated-criterion-valid
 verbs	(positive)	positive-check	conformance/tests/core/infer-classify/005-thirty-two-options-and-floor-one-valid
 verbs	(positive)	positive-check	conformance/tests/core/infer-classify/006-confidence-read-by-jq-valid
-verbs	NIKA-PARSE	check-reject	conformance/tests/core/infer-classify/007-one-option-refused
+verbs	NIKA-PARSE	check-reject	conformance/tests/core/infer-classify/007-one-option-without-none-refused
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/infer-classify/008-thirty-three-options-refused
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/infer-classify/009-key-off-pattern-refused
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/infer-classify/010-key-none-reserved-refused
@@ -305,6 +305,10 @@ verbs	NIKA-INFER-008	check-reject	conformance/tests/core/infer-classify/021-deci
 verbs	NIKA-INFER-008	check-reject	conformance/tests/core/infer-classify/022-options-const-one-entry-refused
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/infer-classify/023-min-confidence-templated-refused
 verbs	NIKA-VAR-003	check-reject	conformance/tests/core/infer-classify/024-binding-unknown-member-refused
+verbs	(positive)	positive-check	conformance/tests/core/infer-classify/025-single-option-with-none-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/providers/008-valid-decision-typesafe
+verbs	NIKA-PROVIDER	check-reject	conformance/tests/stdlib/providers/009-typesafe-moving-alias-refused
+verbs	NIKA-INFER-008	check-reject	conformance/tests/stdlib/providers/010-typesafe-without-classify-refused
 verbs	NIKA-INFER-007	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Classification: a validated answer whose confidence is below classify.min_confidence, or null under it, fails the task, not transient, the answer at error.details.classification beside error.details.min_confidence and never the task output; mock/echo under a floor is the offline case; no runtime fixture yet)
 verbs	NIKA-INFER-008	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Classification: options that render at run to a value breaking the options law, and a model rendered at run that is a decision model on an infer: without classify:, on an agent: or beside temperature:, thinking: or vision:, each refused before any provider call; no runtime fixture yet)
 verbs	NIKA-INFER-002	run-fail	DECLARED-UNQUALIFIED (engine-runtime; 02 §Classification: an answer whose choice is not an offered key, whose probabilities do not map exactly the offered keys to numbers in [0, 1], or whose confidence is neither such a number nor null, never coerced and never the task output; no runtime fixture yet)

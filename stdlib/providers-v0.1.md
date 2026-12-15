@@ -1,8 +1,10 @@
 # Stdlib v0.1 · Providers
 
-> The canonical <!-- canon:providers -->18<!-- /canon --> providers shipped with v0.1-compliant engines. Each
-> provider implements the same interface (LLM chat completion + optional
-> streaming + vision + structured output) against a different backend.
+> The canonical <!-- canon:providers -->19<!-- /canon --> providers shipped with v0.1-compliant engines. Each
+> generative provider implements the same interface (LLM chat completion +
+> optional streaming + vision + structured output) against a different
+> backend; the decision provider answers `classify:` through its choice
+> interface ([§Model interfaces](#model-interfaces--generative-and-decision)).
 > You select one with a single `model: <provider>/<name>` field.
 
 ---
@@ -62,6 +64,7 @@ tasks:
 | `huggingface` | HF Inference Providers router (100+ open-weights · 18 backends · zero markup) | cloud | `${{ secrets.* }}` |
 | `nvidia` | NVIDIA API (Nemotron 3 · Open Model License · NIM self-hostable) | cloud | `${{ secrets.* }}` |
 | `moonshot` | Moonshot AI API (Kimi K3 · frontier open-weight · thinking model · CN) | cloud | `${{ secrets.* }}` |
+| `typesafe` | TypeSafe System One API (decision models · the Jev family · answers `classify:` only) | cloud | `${{ secrets.* }}` |
 | `groq` | Groq Cloud (fastest open-weight) | cloud | `${{ secrets.* }}` |
 | `deepseek` | DeepSeek API (reasoning · cost-efficient) | cloud | `${{ secrets.* }}` |
 | `gemini` | Google Gemini API (long context · multimodal) | cloud | `${{ secrets.* }}` |
@@ -94,7 +97,7 @@ retain their explicit project path. Service model limits are published in
 Three different lists ride the tool/model surface, and each obeys a
 different law — naming them kills a recurring confusion:
 
-1. **The provider PREFIX list is CLOSED at <!-- canon:providers -->18<!-- /canon -->** — a
+1. **The provider PREFIX list is CLOSED at <!-- canon:providers -->19<!-- /canon -->** — a
    list may be closed in the language only because an escape hatch
    exists (§The `openai` escape hatch: any OpenAI-compatible server,
    today, without waiting for anyone). A closure with a door is a
@@ -156,7 +159,9 @@ Schema over the option keys. A decision model named anywhere else is refused
 (`NIKA-INFER-008`). The interface is not a provider-level fact: one provider
 may serve both kinds, and a provider whose models answer bounded choices
 joins the prefixes under the policy above, its catalog rows saying
-`decision`. `mock/decision` is the decision model every engine knows.
+`decision`. `typesafe` is the first such provider and serves decision
+models only ([§`typesafe`](#typesafe)); `mock/decision` is the decision
+model every engine knows.
 
 ## Local vs cloud · the prefix decides
 
@@ -166,7 +171,7 @@ no hidden config to read):
 ```
 ollama/…  lmstudio/…  llamacpp/…  localai/…  vllm/…   → LOCAL · localhost · no key · sovereign
 anthropic/…  openai/…  groq/…  mistral/…  deepseek/…   → CLOUD · remote API · key via ${{ secrets.* }}
-  …  gemini/…  xai/…  openrouter/…  huggingface/…  nvidia/…  moonshot/…
+  …  gemini/…  xai/…  openrouter/…  huggingface/…  nvidia/…  moonshot/…  typesafe/…
 mock/…                                                 → TEST  · deterministic fixture
 ```
 
@@ -260,9 +265,10 @@ no key). This keeps workflows portable + secrets masked.
 
 ---
 
-## Common contract · all providers
+## Common contract · all generative providers
 
-Every provider supports ·
+Every generative provider supports · (a decision provider answers only
+`infer:` with `classify:` · [§Model interfaces](#model-interfaces--generative-and-decision))
 
 ```yaml
 infer:
@@ -579,6 +585,61 @@ sovereignty posture in ADR-105).
 
 ---
 
+### `typesafe`
+
+```yaml
+infer:
+  model: typesafe/jev-1.14.0
+  prompt: "..."
+  classify:
+    options:
+      billing: "a payment or subscription issue"
+      technical: "a bug or an integration problem"
+```
+
+The **TypeSafe System One API** · decision models, the Jev family. Its
+interface is **`decision`**: every model of this prefix answers a bounded
+choice natively, through `infer:` with `classify:`
+([02 §Classification](../spec/02-verbs.md#classification--classify-normative)),
+and nothing else. Named on an `infer:` without `classify:`, on an `agent:`, or
+beside `temperature:`, `thinking:` or `vision:`, it is refused
+(`NIKA-INFER-008`). The prefix is one seat for the classification, never its
+owner: the same `classify:` runs unchanged on every generative provider of
+this page, and a workflow moves between seats by its `model:` line. Added
+2026-12-15.
+
+**Models** · `typesafe/jev-1.14.0` (the current version, the catalog's
+default) · `typesafe/jev-1.13.0`. A model is named by its exact version. The
+vendor's aliases `jev-latest` and `jev-preview` move from one version to the
+next under a workflow that names them, so neither is a pin: check refuses
+both (`NIKA-PROVIDER`), naming the version to write. The vendor lists its
+versions and aliases on its [models page](https://docs.typesafe.ai/models).
+
+**Price** · each call is priced from the rate the vendor publishes, per
+million input tokens, the output free. The rate is catalog data with its
+source and its date, never language surface; without it the call reads
+`unpriced`, never zero
+([07 §The spend-honesty law](../spec/07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)).
+The input is billed, so the provider's token report is required
+(`NIKA-INFER-003`), and `max_tokens:` bounds nothing billed: a ceiling for
+the call reads the request limit in force times the input rate.
+
+**Limits** · a request holds at most 64k tokens, and one question at most 32k,
+on both versions. The vendor's long-context option, which raises both
+limits, is an engine option the operator sets, never a language field: no
+workflow key reaches it.
+
+**Auth** · `TYPESAFE_API_KEY` env var.
+
+**Wire** · a dialect of its own (System One), the adapter owed to each
+engine: the classification is sent as one choice question whose criteria are
+the task's options. The API has no « none » of its own, so the engine sends
+`none` as an option whose criterion is « none of the other options fits »
+(02 §Classification). The vendor's other question types (a score, a box)
+have no language form yet.
+
+---
+
 ### `groq`
 
 ```yaml
@@ -722,4 +783,4 @@ The reference engine implements `provider_options:` as best-effort pass-through.
 
 ---
 
-🦋 *<!-- canon:providers -->18<!-- /canon --> providers · 1 contract · sovereignty preserved.*
+🦋 *<!-- canon:providers -->19<!-- /canon --> providers · 1 contract · sovereignty preserved.*

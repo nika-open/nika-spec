@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# A decision model answers only a bounded question: a free-text infer: is refused.
+nika: typesafe-without-classify
+tasks:
+  summary:
+    infer:
+      model: typesafe/jev-1.13.0
+      prompt: "Summarize this ticket in one sentence."

@@ -16,6 +16,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · the decision provider `typesafe` (2026-12-15)
+
+- [stdlib/providers §`typesafe`](./stdlib/providers-v0.1.md#typesafe): a
+  named cloud prefix whose interface is `decision`. Its models answer
+  `infer:` with `classify:` and nothing else (`NIKA-INFER-008` elsewhere);
+  the prefix is one seat for the classification, never its owner, and the
+  same `classify:` runs unchanged on every generative provider.
+- Models are named by exact version, `typesafe/jev-1.14.0` (current, the
+  catalog's default) and `typesafe/jev-1.13.0`; the vendor's moving aliases
+  `jev-latest` and `jev-preview` are refused at check (`NIKA-PROVIDER`),
+  the refusal naming the version to pin. A call is priced from the vendor's
+  published rate per million input tokens, the output free; a request holds
+  64k tokens, one question 32k, and the vendor's long-context option is an
+  engine option, not a language field. The credential is `TYPESAFE_API_KEY`.
+- `canon.yaml` counts one more provider; the common contract and the
+  provider-parity guarantee now read « every generative provider »,
+  `classify:` running on all of them.
+- Fixtures `stdlib/providers/008` to `010`; 008 and 010 fail on the runner
+  before this change, and 009 fails once the prefix is registered and the
+  alias check is not.
+
 ### Added · `infer:` classifies with any model, and a decision model answers natively (2026-12-15)
 
 - [02 §Classification](./spec/02-verbs.md#classification--classify-normative):
@@ -28,9 +49,11 @@ engine at its next `SPEC_PIN` bump.
   (`NIKA-INFER-002` widened). The classification is a fact; acting on it
   stays `when:`, `nika:jq` or `nika:decide`
   ([11 §One obvious way](./spec/11-decision.md#one-obvious-way-normative-for-linters)).
-- `options` holds 2 to 32 entries, keys on the task-id pattern and never
-  `none`, criteria non-empty strings that may interpolate; a whole `${{ }}`
-  is judged again at run before any provider call. `none` and
+- `options` holds 1 to 32 entries when `none` is offered (one option
+  against `none` asks « is this about X? »), 2 to 32 under `none: false`,
+  keys on the task-id pattern and never `none`, criteria non-empty strings
+  that may interpolate; a whole `${{ }}` is judged again at run before any
+  provider call. `none` and
   `min_confidence` (`0 < x ≤ 1`) are literals; the shape is closed and a
   present `null` is refused. `schema:` beside it is refused at parse, and
   `returns:` beside it is `NIKA-TYPE-003` (widened).
@@ -56,9 +79,10 @@ engine at its next `SPEC_PIN` bump.
   gains the additive kind `infer_classified`: the offered keys, a digest of
   the criteria, the answer, where its numbers came from, and the floor with
   its verdict.
-- Fixtures `core/infer-classify/001` to `024` (6 valid, 18 refused), judged
+- Fixtures `core/infer-classify/001` to `025` (7 valid, 18 refused), judged
   by the new `conformance/classify_core.py` and its selftest; the 18 refused
-  ones fail on the runner before this change.
+  ones fail on the runner before the check, and the single-option case
+  (025) fails before options admitted one entry beside `none`.
 
 ### Added · `nika:fetch` says why a request failed (2026-12-15)
 

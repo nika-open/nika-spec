@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# An alias moves from one version to the next under the workflow: never a pin.
+nika: typesafe-moving-alias
+tasks:
+  route:
+    infer:
+      model: typesafe/jev-latest
+      prompt: "The invoice total is wrong and I was charged twice."
+      classify:
+        options:
+          billing: "a payment or subscription issue"
+          technical: "a bug or an integration problem"

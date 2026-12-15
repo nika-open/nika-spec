@@ -287,7 +287,7 @@ tasks:
     infer:
       prompt: "${{ inputs.text }}"
       classify:
-        options:                      # 2 to 32 entries · key → criterion
+        options:                      # 1 to 32 entries with none · key → criterion
           invoice: "the document asks for payment for goods or services"
           receipt: "the document confirms a payment already made"
           contract: "the document sets terms that two parties agree to"
@@ -306,7 +306,7 @@ tasks:
 
 | Key | Required | Type | Meaning |
 |---|---|---|---|
-| `options` | yes | mapping, or one whole `${{ }}` expression | 2 to 32 entries · each key names an option, each value is its criterion: what the input must be for the option to fit |
+| `options` | yes | mapping, or one whole `${{ }}` expression | 1 to 32 entries when `none` is offered, 2 to 32 under `none: false` · each key names an option, each value is its criterion: what the input must be for the option to fit |
 | `none` | no | boolean · default `true` | `true` also offers the option `none`, « none of the options fits »; `false` offers the task's own keys alone |
 | `min_confidence` | no | number, `0 < x ≤ 1` | the least `confidence` the task accepts (the confidence floor, below) |
 
@@ -316,6 +316,10 @@ tasks:
   (`probabilities.invoice`). `none` is the key of the option `none:` adds, so
   the task's own options never use it, whatever `none:` says. A YAML mapping
   holds no key twice (`NIKA-PARSE-017`).
+- One option is a question when `none` is offered: « is this about X? » is
+  `options: { about_x: "…" }`, answered `about_x` or `none`. Under
+  `none: false` a single option leaves the model nothing to choose, so the
+  options hold 2 to 32 entries there.
 - A criterion is a non-empty string. It reaches the model with the prompt and
   may interpolate `${{ }}` as the prompt does
   ([04](./04-variables.md)); it is provider egress like the prompt
@@ -337,8 +341,8 @@ read: a literal mapping, its literal criteria, and a whole bare
 [10 §The values check can judge](./10-authority.md#the-values-check-can-judge-normative)
 reads a constant. Any other expression, and a criterion that interpolates, is
 judged at run on its rendered value by the same law, before any provider
-call: a value that is not a mapping of 2 to 32 entries, a key off the pattern
-or `none`, or a criterion that is not a non-empty string fails the task
+call: a value that is not a mapping of as many entries as `none:` admits, a
+key off the pattern or `none`, or a criterion that is not a non-empty string fails the task
 `NIKA-INFER-008`. A constant whose value breaks the law is refused at check
 with that code. Under `for_each:` the options render, and are judged, per
 item.
@@ -401,12 +405,15 @@ that answers with text (the contract every provider of
 [stdlib/providers](../stdlib/providers-v0.1.md) implements), or `decision`, a
 model that answers a bounded choice natively and reports its probabilities. A
 model the catalog does not list, or lists with no interface, is generative.
-The language names no decision provider of its own: a provider whose models
-answer bounded choices joins the provider prefixes under their registration
-policy
+The feature belongs to the language, never to a vendor: a provider whose
+models answer bounded choices joins the provider prefixes under their
+registration policy
 ([stdlib/providers §Registration policy](../stdlib/providers-v0.1.md#registration-policy--how-the-registry-grows-the-post-freeze-door)),
-and its catalog rows say `decision`. `mock/decision` is the decision model
-every engine knows ([stdlib/providers §`mock`](../stdlib/providers-v0.1.md#mock)).
+its catalog rows saying `decision`, and is one seat among the models that
+answer `classify:`. `typesafe` is the first registered
+([stdlib/providers §`typesafe`](../stdlib/providers-v0.1.md#typesafe));
+`mock/decision` is the decision model every engine knows
+([stdlib/providers §`mock`](../stdlib/providers-v0.1.md#mock)).
 
 - A decision model answers only a bounded question. Named on an `infer:`
   without `classify:`, or on an `agent:`, it is refused `NIKA-INFER-008`; the
