@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# A decision model has no sampling to set: refused, never dropped.
+nika: decision-model-with-temperature
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      model: mock/decision
+      temperature: 0.2
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: "the document confirms a payment"

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# LAW-SURFACE-0501: the decision provider is a named prefix like any other,
+# its model an exact version, asked through classify: (02 §Classification).
+nika: typesafe-provider
+tasks:
+  route:
+    infer:
+      model: typesafe/jev-1.14.0
+      prompt: "The invoice total is wrong and I was charged twice."
+      classify:
+        options:
+          billing: "a payment or subscription issue"
+          technical: "a bug or an integration problem"

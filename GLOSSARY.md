@@ -162,3 +162,20 @@ Three storage words, three objects — never interchangeable:
 Direction of travel (ruled 2026-07-29): catalog rows become first-party
 registry artifacts — the in-binary catalog is a vendored projection of
 the market's shelf, one certificate model for both.
+
+## decision · decision model
+
+Two senses, never fused:
+
+- **a decision** — what the decision kernel settles: `nika:decide` over a
+  Decision Bundle, or the `when:` / `nika:jq` law a workflow writes over
+  facts ([11](./spec/11-decision.md)). « The model never decides » speaks
+  of this sense.
+- **a decision model** — a model whose catalog interface is `decision`:
+  it answers a bounded choice natively, with the probabilities it reports
+  ([02 §Classification](./spec/02-verbs.md#classification--classify-normative)).
+  What it returns is a **classification**, a fact; the decision over it
+  stays the kernel's.
+
+Never call what a decision model returns « a decision »: it is a
+classification.

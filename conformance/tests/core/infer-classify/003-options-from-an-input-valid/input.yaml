@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# The whole options mapping renders at run: check cannot read it, so the run
+# judges it again before any provider call (NIKA-INFER-008 there).
+nika: classify-with-caller-options
+inputs:
+  text: { type: string, required: true }
+  labels: { type: { map: string }, required: true }
+tasks:
+  kind:
+    infer:
+      prompt: "${{ inputs.text }}"
+      classify:
+        options: "${{ inputs.labels }}"

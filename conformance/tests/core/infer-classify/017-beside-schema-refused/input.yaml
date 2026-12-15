@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# classify: and schema: both shape the answer: refused at parse.
+nika: beside-schema
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      schema:
+        type: object
+        properties: { kind: { type: string } }
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: "the document confirms a payment"

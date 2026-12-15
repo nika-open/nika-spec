@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# The shape is closed: an unknown key is refused at parse.
+nika: unknown-key
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: "the document confirms a payment"
+        multi: true

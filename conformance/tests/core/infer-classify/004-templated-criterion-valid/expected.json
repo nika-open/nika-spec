@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "02-verbs.md §Classification · a criterion is a non-empty string and may interpolate ${{ }} as the prompt does."
+}

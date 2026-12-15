@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# One option with no none to set it against asks no question: refused at parse.
+nika: one-option-without-none
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+        none: false

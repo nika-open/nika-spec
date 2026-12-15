@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# The confidence is a fact a law reads: nika:jq routes on it, the model never does.
+nika: classify-then-law
+inputs:
+  text: { type: string, required: true }
+permits:
+  tools: ["nika:jq"]
+tasks:
+  kind:
+    infer:
+      prompt: "${{ inputs.text }}"
+      classify:
+        options:
+          invoice: "the document asks for payment for goods or services"
+          receipt: "the document confirms a payment already made"
+          contract: "the document sets terms that two parties agree to"
+  route:
+    with:
+      answer: ${{ tasks.kind.output }}
+      sure: ${{ tasks.kind.output.confidence }}
+      spread: ${{ tasks.kind.output.probabilities }}
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: ${{ with.answer }}
+        expression: 'if .confidence == null or .confidence < 0.8 then "ask" else .choice end'

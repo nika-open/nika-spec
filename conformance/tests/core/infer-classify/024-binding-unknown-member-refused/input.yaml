@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The output is the closed object {choice, probabilities, confidence}.
+nika: binding-unknown-member
+permits:
+  tools: ["nika:log"]
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: "the document confirms a payment"
+  show:
+    with:
+      label: ${{ tasks.kind.output.label }}
+    invoke:
+      tool: "nika:log"
+      args: { level: info, message: "${{ with.label }}" }

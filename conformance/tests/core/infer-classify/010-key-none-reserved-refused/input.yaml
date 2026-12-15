@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# `none` is the engine's key: refused at parse, whatever none: says.
+nika: key-none-reserved
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          none: "nothing fits"
+        none: false

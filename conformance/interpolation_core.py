@@ -78,7 +78,7 @@ def _surfaces(doc):
         if isinstance(recovery, dict):
             yield f"tasks.{name}.on_error.recover", recovery.get("recover")
         for verb, fields in {
-            "infer": ("prompt", "system", "model", "vision"),
+            "infer": ("prompt", "system", "model", "vision", "classify"),
             "agent": ("prompt", "system", "model", "vision"),
             "exec": ("command", "shell", "cwd", "stdin", "env"),
             "invoke": ("tool", "args"),

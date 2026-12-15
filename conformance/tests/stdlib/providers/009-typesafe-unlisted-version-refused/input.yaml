@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# A model the catalog does not list takes its provider's interface when every
+# model of that provider has one: a typesafe model is a decision model.
+nika: typesafe-unlisted-version
+tasks:
+  summary:
+    infer:
+      model: typesafe/jev-1.15.0
+      prompt: "Summarize this ticket in one sentence."

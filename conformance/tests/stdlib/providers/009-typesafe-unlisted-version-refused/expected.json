@@ -1,0 +1,5 @@
+{
+  "valid": false,
+  "errors": [{ "code": "NIKA-INFER-008", "category": "validation_error" }],
+  "note": "02-verbs.md §Decision models · providers-v0.1.md §typesafe · a model the catalog does not list takes its provider's interface when every model of that provider has one · on an infer: without classify: it is NIKA-INFER-008."
+}

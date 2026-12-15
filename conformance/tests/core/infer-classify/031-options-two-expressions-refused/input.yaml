@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# options is one whole ${{ }} expression or a mapping: two islands render a
+# string, never a mapping, so they are refused at parse.
+nika: options-two-expressions
+inputs:
+  first: { type: string, required: true }
+  second: { type: string, required: true }
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options: "${{ inputs.first }} ${{ inputs.second }}"

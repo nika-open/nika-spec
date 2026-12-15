@@ -1,0 +1,9 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-003"
+    }
+  ],
+  "note": "02-verbs.md §Classification · 04 §Static binding validation · a member of .output other than choice, probabilities and confidence is a provably invalid path."
+}

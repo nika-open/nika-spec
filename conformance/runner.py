@@ -71,6 +71,7 @@ from trifecta_core import trifecta_errors
 from type_core import type_core_errors
 from interpolation_core import interpolation_errors
 from http_response_core import findings as http_response_findings
+from classify_core import classify_errors, output_schema as classify_output_schema
 from secret_outputs import secret_output_errors
 from yaml_profile_core import Bool12SafeLoader
 
@@ -714,6 +715,9 @@ def _schema_path_errors(doc: dict) -> list[dict]:
             body = t.get(verb)
             if isinstance(body, dict) and isinstance(body.get("schema"), dict):
                 schemas[tid] = body["schema"]
+            # 02 §Classification · a classify: task declares its output's shape
+            if verb == "infer" and isinstance(body, dict) and isinstance(body.get("classify"), dict):
+                schemas[tid] = classify_output_schema(body["classify"])
     if not schemas:
         return errs
     for tid, t in tasks:
@@ -1307,6 +1311,7 @@ def validate_workflow(doc: dict, validator: Draft202012Validator,
     errs.extend(trifecta_errors(composed))
     errs.extend(secret_output_errors(composed))
     errs.extend(composition_errors(doc, base_dir))
+    errs.extend(classify_errors(composed))
     if canon is not None:
         errs.extend(stdlib_surface_errors(composed, canon))
     return {"valid": not errs, "errors": errs}

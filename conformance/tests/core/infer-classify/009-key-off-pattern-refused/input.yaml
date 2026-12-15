@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# A key with a hyphen is not CEL-safe: refused at parse.
+nika: key-off-pattern
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          product-page: "the text is a product page"
+          resolver: "the text is a resolver's answer"

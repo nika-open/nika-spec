@@ -1,0 +1,5 @@
+{
+  "valid": false,
+  "errors": [{ "code": "NIKA-INFER-008", "category": "validation_error" }],
+  "note": "providers-v0.1.md §typesafe · 02 §Decision models · every typesafe model is a decision model · on an infer: without classify: it is NIKA-INFER-008, its fix classify:."
+}

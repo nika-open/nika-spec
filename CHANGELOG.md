@@ -16,6 +16,86 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · the decision provider `typesafe` (2026-12-15)
+
+- [stdlib/providers §`typesafe`](./stdlib/providers-v0.1.md#typesafe): a
+  named cloud prefix whose interface is `decision`. Its models answer
+  `infer:` with `classify:` and nothing else (`NIKA-INFER-008` elsewhere),
+  and a model of the prefix the catalog does not list takes the same
+  interface;
+  the prefix is one seat for the classification, never its owner, and the
+  same `classify:` runs unchanged on every generative provider.
+- Models `typesafe/jev-1.14.0` and `typesafe/jev-1.13.0`; as for any
+  provider, an exact version is recommended. A call is priced by its input
+  tokens at the vendor's published rate, the output free, so its ceiling is
+  the request limit in force (the catalog's, or the larger one an engine
+  option sets) times the input rate; a request
+  holds 64k tokens, one question 32k, and the vendor's long-context option
+  is an engine option, not a language field. The credential is
+  `TYPESAFE_API_KEY`.
+- `canon.yaml` counts one more provider; the common contract and the
+  provider-parity guarantee now read « every generative provider »,
+  `classify:` running on all of them.
+- Fixtures `stdlib/providers/008` to `010`; 008 and 010 fail on the runner
+  before the prefix is registered, and 009 (an unlisted version, refused
+  without `classify:`) fails without the provider-interface rule.
+
+### Added · `infer:` classifies with any model, and a decision model answers natively (2026-12-15)
+
+- [02 §Classification](./spec/02-verbs.md#classification--classify-normative):
+  `infer:` gains `classify: { options, none?, min_confidence? }`. The answer
+  is `{ choice, probabilities, confidence }`: `choice` one offered key (the
+  task's own, then `none`, « none of the options fits », unless
+  `none: false`), `probabilities` and `confidence` the numbers the model
+  reported, or `null` when it reports none. The engine never makes up a
+  number, and validates the answer against the options offered
+  (`NIKA-INFER-002` widened). The classification is a fact; acting on it
+  stays `when:`, `nika:jq` or `nika:decide` over basis points a `nika:jq`
+  derives
+  ([11 §One obvious way](./spec/11-decision.md#one-obvious-way-normative-for-linters)).
+  The answer is model output, untrusted whenever an untrusted value reaches
+  the prompt or a criterion, and a secret in a criterion is `NIKA-SEC-006`
+  like one in the prompt.
+- `options` holds 1 to 32 entries when `none` is offered (one option
+  against `none` asks « is this about X? »), 2 to 32 under `none: false`,
+  keys on the task-id pattern and never `none`, criteria non-empty strings
+  that may interpolate; one whole `${{ }}` is judged again at run before
+  any provider call. `none` and `min_confidence` (`0 < x ≤ 1`) are
+  literals; the shape is closed and a present `null` is refused. `schema:` beside it is refused at parse, and
+  `returns:` beside it is `NIKA-TYPE-003` (widened).
+- Any model answers: a **decision model** through its choice interface, a
+  generative one through a closed JSON Schema over the keys, answering
+  `choice` alone with `probabilities` and `confidence` `null`. A model's
+  interface (`generative` or `decision`) is a fact of the implementation's
+  catalog, and a model the catalog does not list takes its provider's when
+  every model the catalog lists for that provider shares one interface
+  ([stdlib/providers §Model interfaces](./stdlib/providers-v0.1.md#model-interfaces--generative-and-decision));
+  `mock/decision` is the test decision model, and `mock/echo` answers a
+  classification with `null` numbers.
+- New codes: `NIKA-INFER-007` (`validation_error`, not transient), a
+  confidence below `min_confidence` or `null` under it, the answer at
+  `error.details.classification`, so `on_error:` or a `failure` edge takes
+  over; `NIKA-INFER-008` (`validation_error`, not transient), a
+  classification that cannot be asked as written: a decision model on an
+  `infer:` without `classify:` or on an `agent:`, a decision model beside
+  `temperature:`, `thinking:` or `vision:`, or options that break the law
+  once rendered or read through a constant.
+- A classification is priced from its model's sourced rate: by its tokens,
+  on a model whose output is free with a ceiling of the request limit in
+  force (the catalog's, or the larger one an engine option sets) times the
+  input rate (never `max_tokens` times a rate), at
+  a price per call where the catalog sources one, `unpriced` without a rate;
+  a price per call needs no token report. [17](./spec/17-trace.md#classification-records-additive)
+  gains the additive kind `infer_classified`: the offered keys, a digest of
+  the criteria, the answer, where its numbers came from, and the floor with
+  its verdict.
+- Fixtures `core/infer-classify/001` to `031` (8 valid, 23 refused), judged
+  by the new `conformance/classify_core.py` and its selftest; each refused
+  one fails on the runner without its check, and the single-option case
+  (025) fails before options admitted one entry beside `none`.
+  `conformance/envelope/secrets-leak-classify-criterion.nika` witnesses the
+  criterion as a secret sink for an engine check.
+
 ### Added · `nika:fetch` says why a request failed (2026-12-15)
 
 - [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): an engine
