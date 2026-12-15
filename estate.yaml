@@ -234,7 +234,7 @@ patterns:
 - glob: "canon/laws/**"
   class: authored
   match_count: 13
-  aggregate_sha256: 803552727761794d3b889c694e4cb1cb347cabd848f3a1a1ae969a0db0363fde
+  aggregate_sha256: 60dbcf1712b78c5e568653de8d4ae6f4f77371eef0750c310b2315aa9f1dc65d
   evidence: "the law registries humans edit — every entry schema-validated against schemas/law.schema.json, leaf-hashed into canon/ssot.lock by the ssot-compiler (law_count lives in the lock, never typed here); the compiler CONSUMES these, nothing writes them"
 - glob: "canon/**"
   class: authored
@@ -326,7 +326,7 @@ patterns:
 - glob: "spec/**"
   class: authored
   match_count: 18
-  aggregate_sha256: 81987d85a402088b09ec812cb1551385839c20a7de16a7b76c8560c8152e8bf3
+  aggregate_sha256: 5416884b8f4760553aac9d115b9f17b6247cf55765c031c0b06c5567bfb3a394
   evidence: "the normative prose law (00-overview → 17-trace) — THE spec; no generation markers"
   note: "spec/00-04 · 06-08 carry tool-maintained '<!-- canon:KEY -->N<!-- /canon -->' count markers inside the authored prose (canon-projectors.py TARGET 0 · --check gated) — the class stays authored"
 - glob: "stdlib/**"
@@ -393,7 +393,7 @@ patterns:
 - glob: "*"
   class: authored
   match_count: 18
-  aggregate_sha256: a9e2c5312eb9551c5f46ab78a096bad4e2f2b485ab7f1e79321dc05676a3c652
+  aggregate_sha256: 27b1cb157017341c8d68bc26563a3ae8fd6e5c2e5ab677a7c63969f1e9472f24
   evidence: "root prose + config (README · QUICKSTART · GLOSSARY · CONTRIBUTING · CHANGELOG hand-kept per Keep a Changelog · SECURITY · CITATION.cff · CONFORMANT_IMPLEMENTATIONS · PROOFS.md the receipts ledger · LICENSE · REUSE.toml · ruff.toml · .gitignore · .pre-commit-hooks.yaml · .bestpractices.json) — no generation markers; VERSION · llms*.txt · canon.yaml · CODE_OF_CONDUCT.md excepted in files:"
   note: "README · QUICKSTART · GLOSSARY · CONTRIBUTING · CHANGELOG carry the canon-projected count markers — tool-maintained blocks inside authored prose"
 - glob: "**"
