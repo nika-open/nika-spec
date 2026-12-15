@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# The twin of 056 on the task's own route: the run declares the one seat that serves draw:,
+# and the choice the task offers holds one that does not.
+nika: drawn-banner-own-picked-seat
+inputs:
+  seat:
+    type: { enum: [claude-code, codex] }
+    required: false
+    default: claude-code
+run:
+  access: { via: claude-code, protocol: acp }
+permits:
+  fs: { write: ["./out/**"] }
+  tools: ["nika:image_generate"]
+tasks:
+  banner:
+    agent:
+      access:
+        via: ${{ inputs.seat }}
+        protocol: acp
+      prompt: "Draw a release banner"
+      images:
+        draw: { model: "openai/gpt-image-2" }
+        save: "./out/banner.png"

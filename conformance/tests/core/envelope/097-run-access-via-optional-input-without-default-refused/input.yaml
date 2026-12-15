@@ -6,6 +6,7 @@ inputs:
 run:
   access:
     via: ${{ inputs.seat }}
+    protocol: acp
 tasks:
   greet:
     infer:

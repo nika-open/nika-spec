@@ -5,6 +5,7 @@ const:
 run:
   access:
     via: ${{ const.seat }}
+    protocol: acp
 tasks:
   greet:
     infer:

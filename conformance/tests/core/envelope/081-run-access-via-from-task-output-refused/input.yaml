@@ -3,6 +3,7 @@ nika: t-run-access-via-task-output
 run:
   access:
     via: ${{ tasks.pick.output }}
+    protocol: acp
 tasks:
   pick:
     invoke:

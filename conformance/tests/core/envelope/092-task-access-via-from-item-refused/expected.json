@@ -6,5 +6,5 @@
       "category": "validation_error"
     }
   ],
-  "note": "LAW-GRAMMAR-0502 · the selection is resolved before the first task, so an item of a fan cannot pick the route, not even over a literal list · one task per route says the same thing."
+  "note": "LAW-GRAMMAR-0502 · via reads an input and nothing else · the selection is resolved before the first task, so it cannot read the item of a fan in this file, not even over a literal list · one task per route says the same thing."
 }

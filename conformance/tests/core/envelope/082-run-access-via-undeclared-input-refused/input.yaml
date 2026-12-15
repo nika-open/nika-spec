@@ -3,6 +3,7 @@ nika: t-run-access-via-undeclared
 run:
   access:
     via: ${{ inputs.seat }}
+    protocol: acp
 tasks:
   greet:
     infer:

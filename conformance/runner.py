@@ -1293,7 +1293,8 @@ def validate_workflow(doc: dict, validator: Draft202012Validator,
                     and isinstance(b.get("required"), list) and len(b["required"]) == 1]
             if len(keys) == len(branches) and keys:
                 got = " · ".join(sorted(e.instance)) if isinstance(e.instance, dict) else "?"
-                detail = (f"{where} · must carry exactly one of: {' · '.join(keys)} "
+                how = "exactly one" if e.validator == "oneOf" else "at least one"
+                detail = (f"{where} · must carry {how} of: {' · '.join(keys)} "
                           f"(as a key) · got keys: {got}")
         errs.append({"namespace": "NIKA-PARSE", "category": "validation_error",
                      "detail": detail})

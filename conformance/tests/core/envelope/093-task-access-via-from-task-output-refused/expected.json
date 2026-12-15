@@ -6,5 +6,5 @@
       "category": "validation_error"
     }
   ],
-  "note": "LAW-GRAMMAR-0502 · a task's route is never a task's result, read here through the one door a body has, a with: binding · a raw tasks.* reference in the body is also outside the reference boundary (NIKA-VAR-021)."
+  "note": "LAW-GRAMMAR-0502 · via reads an input and nothing else, so it cannot read a result of its own run, here through a with: binding · a raw tasks.* reference in the body is also outside the reference boundary (NIKA-VAR-021) · a parent's args: can still carry a result into a child's input, which is why a choice keeps its protocol fixed beside it (101 · 102)."
 }

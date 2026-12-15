@@ -572,7 +572,20 @@ class SchemaShape(unittest.TestCase):
                         ("${{ tasks.a.output }}", False), ("${{ item }}", False),
                         ("${{ inputs.seat.id }}", False), ("${{ 'codex' }}", False)]:
             with self.subTest(via=via):
-                self.assertEqual(admitted({"access": {"via": via}}), ok)
+                self.assertEqual(admitted({"access": {"via": via, "protocol": "acp"}}), ok)
+        # A choice keeps one protocol, fixed beside it: a literal protocol, or a profile.
+        choice, literal = {"via": "${{ inputs.seat }}"}, {"via": "codex"}
+        for beside, ok in [({}, False), ({"fallback": "none"}, False),
+                           ({"service_tier": "fast"}, False), ({"protocol": "acp"}, True),
+                           ({"protocol": "api"}, True), ({"profile": "draw"}, True),
+                           ({"profile": "draw", "protocol": "acp"}, True),
+                           ({"profile": "draw", "protocol": "api"}, False),
+                           ({"protocol": "${{ inputs.wire }}"}, False)]:
+            with self.subTest(beside=beside):
+                self.assertEqual(admitted({"access": {**choice, **beside}}), ok)
+        for beside in [{}, {"fallback": "none"}, {"service_tier": "fast"}]:
+            with self.subTest(literal=beside):
+                self.assertTrue(admitted({"access": {**literal, **beside}}))
         for effort in ["high", "x", "extra high", "a\nb", "high\n", "\nhigh", " high", "high ",
                        "high\t", "high\u0085", "\u00a0high", "high\u3000", "high\u2029",
                        "\ufeffhigh", "high\x1c", "${{ inputs.e }}", "", " "]:

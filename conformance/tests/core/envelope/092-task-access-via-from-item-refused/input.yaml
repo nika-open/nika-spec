@@ -7,4 +7,5 @@ tasks:
     agent:
       access:
         via: ${{ item }}
+        protocol: acp
       prompt: "hi"

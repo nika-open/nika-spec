@@ -6,5 +6,5 @@
       "category": "validation_error"
     }
   ],
-  "note": "LAW-GRAMMAR-0502 · the selection is resolved before the first task, so no task output can pick the route."
+  "note": "LAW-GRAMMAR-0502 · via reads an input and nothing else · the run's selection is resolved before its first task, so it cannot read the result of one."
 }

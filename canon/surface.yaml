@@ -39,7 +39,8 @@ surface:
       en tête). Sert toute tâche infer: ou agent: qui ne sélectionne pas sa propre route (row task_access).
       Mapping fermé {via, protocol, fallback, service_tier, profile} : via = la route
       (application d''agents ou id de fournisseur API · ensemble ouvert jugé par le moteur, aucun catalogue figé),
-      ou exactement un ${{ inputs.<name> }} dont l''entrée déclare un choix fermé d''ids de route ·
+      ou exactement un ${{ inputs.<name> }} dont l''entrée déclare un choix fermé d''ids de route, le protocole fixé à
+      côté (protocol:, ou un profile: qui sélectionne acp) ·
       protocol = api | acp (aucune troisième famille « native ») · fallback = none (aussi le sens d''un fallback
       omis) · service_tier = standard | fast (les deux mots du langage, liés par chaque route à son propre contrôle
       natif ou refusés · omis = le palier par défaut de la route, qui peut rester inconnu) · profile = le nom
@@ -76,8 +77,8 @@ surface:
     exposure: authorable
     notes: 'Champ de infer: et de agent:, à côté de model: (jamais à côté du verbe, ni sous exec: ou invoke:). La
       même forme fermée que run.access, qu''il REMPLACE en entier pour cette tâche : une clé omise est absente,
-      jamais lue dans celle du run. Une sélection n''accorde rien (permits: et tools: bornent la tâche) et
-      n''atteint jamais un workflow enfant · spec/01-envelope.md §run, A task''s own route.'
+      jamais lue dans celle du run. Une sélection n''ajoute rien à permits: ni à tools:, et n''atteint
+      jamais un workflow enfant · spec/01-envelope.md §run, A task''s own route.'
   - id: task_reasoning
     status: active
     owner: spec

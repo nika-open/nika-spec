@@ -8,6 +8,7 @@ inputs:
 run:
   access:
     via: "${{ inputs.app }}-code"
+    protocol: acp
 tasks:
   greet:
     infer:

@@ -11,4 +11,5 @@ tasks:
     agent:
       access:
         via: ${{ with.seat }}
+        protocol: acp
       prompt: "hi"

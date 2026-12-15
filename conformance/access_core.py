@@ -3,8 +3,8 @@
 `run.reasoning` · §A task's own route).
 
 The closed shape is the schema's (`$defs/accessSelection` · `$defs/reasoningSelection`,
-one shape for the run and for an `infer:` or `agent:` task). Two things need the whole
-document, and live here:
+one shape for the run and for an `infer:` or `agent:` task), the protocol fixed beside a
+choice included. Two things need the whole document, and live here:
 
 - which selection serves a task. A task's `access:` takes the place of `run.access`
   whole: a key it leaves out is absent, never read from the run's. Its `reasoning:`

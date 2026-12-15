@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "LAW-GRAMMAR-0502 · a choice keeps one protocol · a profile: beside the choice fixes it as a protocol: would, since it selects acp. Whether each application defines the profile is judged for the route picked, at run."
+}

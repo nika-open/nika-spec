@@ -6,5 +6,5 @@
       "category": "validation_error"
     }
   ],
-  "note": "02-verbs.md §Harness images · draw: · 01 §run, a route chosen by the caller · every route the choice offers has to be able to carry the task as written, whatever the default is: codex cannot carry draw: (NIKA-INFER-006), so a file that draws leaves it out of the choice."
+  "note": "02-verbs.md §Harness images · draw: · 01 §run, a route chosen by the caller · check judges each member as if it were written in via:, whatever the default is, on what the file alone shows: codex cannot carry draw: (NIKA-INFER-006), so a file that draws leaves it out of the choice."
 }

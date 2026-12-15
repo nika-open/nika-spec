@@ -224,6 +224,11 @@ envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/094-invoke-acce
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/095-exec-access-refused
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/096-task-reasoning-key-refused
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/097-run-access-via-optional-input-without-default-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/098-infer-access-via-input-without-closed-choice-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/099-agent-access-via-optional-input-without-default-refused
+envelope	(positive)	positive-check	conformance/tests/core/envelope/100-run-access-via-input-profile-selects-acp-passes
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/101-run-access-via-input-without-protocol-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/102-task-access-via-input-without-protocol-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/023-agent-skill-missing-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/026-agent-skill-templated-path-refused
 verbs	NIKA-SEC-004	check-reject	conformance/tests/deep/029-skill-outside-fs-read-boundary-refused
@@ -551,6 +556,7 @@ verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/053-agent-vis
 verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/054-agent-images-draw-own-claude-code-under-codex-run-valid
 verbs	NIKA-INFER-006	check-reject	conformance/tests/core/verbs-shape/055-agent-images-draw-own-codex-under-claude-code-run-refused
 verbs	NIKA-INFER-006	check-reject	conformance/tests/core/verbs-shape/056-agent-images-draw-input-may-pick-codex-refused
+verbs	NIKA-INFER-006	check-reject	conformance/tests/core/verbs-shape/057-agent-images-draw-own-input-may-pick-codex-refused
 authority	NIKA-AUTH-006	check-reject	conformance/tests/core/authority/069-agent-images-draw-absent-permits-refused
 authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/070-agent-images-draw-outside-tools-refused
 authority	(positive)	positive-check	conformance/tests/core/authority/071-agent-images-draw-tools-glob-passes
@@ -618,6 +624,7 @@ authority	(positive)	positive-check	conformance/tests/core/authority/058-agent-h
 authority	NIKA-SEC-015	check-reject	conformance/tests/core/order/004-mcp-tool-before-exec-violation
 composition	NIKA-SEC-015	check-reject	conformance/tests/deep/composition/019-mcp-child-before-exec-refused/input.yaml
 composition	NIKA-SEC-015	check-reject	conformance/tests/deep/composition/020-child-whose-graph-does-not-analyse-refused/input.yaml
+composition	(positive)	positive-check	conformance/tests/deep/composition/021-child-reads-its-own-route-passes
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/059-agent-holding-the-three-legs-choice-gate-untested-refused
 authority	NIKA-SEC-015	check-reject	conformance/tests/core/order/005-templated-notify-channel-before-exec-violation
 verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/031-agent-vision-on-seat-valid

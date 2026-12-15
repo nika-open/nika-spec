@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-infer-access-via-open-input
+inputs:
+  provider:
+    type: string
+    required: false
+    default: openai
+tasks:
+  greet:
+    infer:
+      access:
+        via: ${{ inputs.provider }}
+        protocol: api
+      prompt: "hi"

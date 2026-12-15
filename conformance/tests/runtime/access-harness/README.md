@@ -9,7 +9,7 @@ static gate (these fixtures use `input.nika`):
 | `003`+ | a selection declared in the file (`run.access` · `run.reasoning`, or a task's own `access:` · `reasoning:`) is honored exactly or refused before inference | [01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative) · LAW-CONF-0501 |
 
 The shape of a declaration is a separate, static question: its fixtures are
-`core/envelope/033`–`053` and `056`–`097`, judged by `conformance/runner.py`.
+`core/envelope/033`–`053` and `056`–`102`, judged by `conformance/runner.py`.
 A workflow that passes them proves nothing about any route.
 
 ## Access-selection fixture extension
@@ -165,8 +165,12 @@ the fields it judges: an absent field is not asserted, while an explicit
 
 ### Where a refusal happens
 
-Every refusal sends zero inference requests; the fixtures also pin WHERE the
-reference engine refuses, because that decides the observable shape:
+Every refusal sends zero inference requests on the selection it refuses; the
+fixtures also pin WHERE the reference engine refuses, because that decides the
+observable shape. Admission judges every selection the file declares, before
+any task runs. The session plane belongs to one task, so in a run of several
+selections an earlier task may have run by then
+([01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)):
 
 | Plane | When | Fixture shape |
 |---|---|---|
