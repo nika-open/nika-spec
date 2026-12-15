@@ -15214,6 +15214,9 @@ first.
 | `extract` | the whole answer was received and its status accepted, but its body could not be read in the asked `mode` |
 | `other` | any other failure of the request |
 
+A `traverse` root refused by its robots probe is `other`: `status` describes the page's own answer
+only.
+
 - `error.details.redirects` is present only with `redirects`, as **Redirects as evidence** says,
   for `loop` and `limit` alike.
 - The code stays `NIKA-BUILTIN-FETCH-001`, so a `retry.on_codes` or a recovery that names it is

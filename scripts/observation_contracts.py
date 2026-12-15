@@ -367,6 +367,8 @@ def http(given, observed):
             status_transient = final["status"] >= 500 or final["status"] in {408, 429}
             require(transient is None or transient is status_transient,
                     "status transient assertion contradicts the normative table")
+        elif fault == "redirect-limit":
+            require(transient is not True, "a redirect limit is not transient")
         if given["sibling"]:
             require(observed["sibling"] == "quarantined", "unhandled failure retains quarantine")
     if fault == "extraction":

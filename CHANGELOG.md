@@ -19,12 +19,14 @@ engine at its next `SPEC_PIN` bump.
 ### Added · `nika:fetch` says why a request failed (2026-12-15)
 
 - [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): an engine
-  MUST set `error.details.failure` on every `NIKA-BUILTIN-FETCH-001`, one
-  word of a closed set it chooses from what it observed: `status`,
-  `timeout`, `dns`, `connect`, `tls`, `too_large`, `loop`, `limit`,
-  `extract` or `other`. A timeout, a refused connection and a redirect loop
-  no longer read alike. The code, `transient` and the security codes are
-  unchanged; a loop is detected with or without `redirects`; the engine's
+  MUST set `error.details.failure` on every `NIKA-BUILTIN-FETCH-001` that
+  follows a request attempt, one word of a closed set it chooses from what
+  it observed: `status`, `timeout`, `dns`, `connect`, `tls`, `too_large`,
+  `loop`, `limit`, `extract` or `other`. A timeout, a refused connection
+  and a redirect loop no longer read alike. The code and the security codes
+  are unchanged; `transient` is unchanged except that `loop` and `limit`
+  are not transient with or without `redirects`; a loop is detected with or
+  without `redirects`; the engine's
   own judgments are never widened, and a transport class may widen to
   `connect` (from `tls`) or `other`. A policy refused before any request
   carries none, and a task whose own `timeout:` expires settles

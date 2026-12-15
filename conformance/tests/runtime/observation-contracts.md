@@ -325,8 +325,8 @@ accepted set. Non-null `transient` is an exact boolean assertion; null makes
 no transient classification claim. A non-null assertion for an unaccepted
 received 4xx/5xx status must agree with the normative table: 5xx/408/429 are
 transient, other 4xx are not, subject to the keyless-effect carve-out. This
-status table does not invent a classification for extraction, TLS or limit
-faults. A keyless POST transport failure explicitly asserts false and has no
+status table does not invent a classification for extraction, TLS or body
+limit faults. A keyless POST transport failure explicitly asserts false and has no
 declared retry. Transport/security/limit/extraction
 failures cannot be converted into success by `response`. `failure` is the
 `error.details.failure` class (stdlib « Why a request failed »): null for a

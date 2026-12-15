@@ -162,6 +162,9 @@ class ObservationAdmission(unittest.TestCase):
         directory, document = self.copy_fixture('expected-http.json', 'unlisted-success-status')
         del document['observations']['error']['failure']
         self.rejected(directory, 'expected-http.json', document)
+        directory, document = self.copy_fixture('expected-http.json', 'redirect-limit-does-not-become')
+        document['observations']['error']['transient'] = True
+        self.rejected(directory, 'expected-http.json', document)
         self.mock_process.assert_not_called()
 
     def test_pre_transport_refusal_asserts_requests_but_no_attempt_count(self):
