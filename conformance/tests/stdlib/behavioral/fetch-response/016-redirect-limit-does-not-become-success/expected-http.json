@@ -27,7 +27,8 @@
       "code": null,
       "status_code": null,
       "accepted": null,
-      "transient": null
+      "transient": null,
+      "failure": "limit"
     },
     "sibling": "not-requested"
   },

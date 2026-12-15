@@ -260,6 +260,19 @@ def route(value):
     return urlunsplit((parsed.scheme, parsed.hostname, parsed.path, "", ""))
 
 
+# The `error.details.failure` class each fault may yield (stdlib §nika:fetch, « Why a request
+# failed »): the observed class, or a widening the law allows for a transport class (`tls` to
+# `connect`, a transport class to `other`). A `transport` fault is a refused or reset connection.
+FAILURE_CLASSES = {
+    "none": {"status"},
+    "extraction": {"extract"},
+    "transport": {"connect", "other"},
+    "tls": {"tls", "connect", "other"},
+    "redirect-limit": {"limit"},
+    "body-limit": {"too_large"},
+}
+
+
 def http(given, observed):
     fields(given, {"method", "via", "response", "mode", "retry", "keyed", "fault",
                    "responses", "sibling"})
@@ -331,7 +344,14 @@ def http(given, observed):
                 "failure cannot become an observation")
         if fault not in {"invalid-policy", "permission", "ssrf"}:
             require(observed["outcome"] == "failure", "received failure is not a pre-transport refusal")
-        fields(observed["error"], {"code", "status_code", "accepted", "transient"})
+        fields(observed["error"], {"code", "status_code", "accepted", "transient", "failure"})
+        failure = observed["error"]["failure"]
+        if fault in {"invalid-policy", "permission", "ssrf"}:
+            require(failure is None, "a security or policy refusal carries no failure class")
+        else:
+            allowed = FAILURE_CLASSES[fault]
+            require(failure is None or failure in allowed,
+                    f"failure class {failure!r} is not one this fault can yield ({sorted(allowed)})")
         require(observed["error"]["code"] == ("NIKA-BUILTIN-FETCH-001" if fault in {"none", "extraction"} else None),
                 "received status and extraction failures keep their diagnostic")
         require(observed["error"]["status_code"] == (final["status"] if final else None),
@@ -347,6 +367,8 @@ def http(given, observed):
             status_transient = final["status"] >= 500 or final["status"] in {408, 429}
             require(transient is None or transient is status_transient,
                     "status transient assertion contradicts the normative table")
+        elif fault == "redirect-limit":
+            require(transient is not True, "a redirect limit is not transient")
         if given["sibling"]:
             require(observed["sibling"] == "quarantined", "unhandled failure retains quarantine")
     if fault == "extraction":

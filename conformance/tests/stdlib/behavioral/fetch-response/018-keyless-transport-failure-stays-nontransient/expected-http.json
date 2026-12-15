@@ -27,7 +27,8 @@
       "code": null,
       "status_code": null,
       "accepted": null,
-      "transient": false
+      "transient": false,
+      "failure": "connect"
     },
     "sibling": "not-requested"
   },

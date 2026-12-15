@@ -316,7 +316,7 @@ available after success and is quarantined after an unhandled failure; the
 adapter observes the published artifact, not just a task's previous value.
 
 On failure, `output` is null and `error` has exactly `code`, `status_code`,
-`accepted` and `transient`. A non-null `code` pins that diagnostic; null means
+`accepted`, `transient` and `failure`. A non-null `code` pins that diagnostic; null means
 that this case asserts the failure class/boundary without pinning a code.
 An unlisted status or extraction failure pins `NIKA-BUILTIN-FETCH-001`.
 Null `status_code` or `accepted` asserts absence of that metadata, not invented
@@ -325,10 +325,18 @@ accepted set. Non-null `transient` is an exact boolean assertion; null makes
 no transient classification claim. A non-null assertion for an unaccepted
 received 4xx/5xx status must agree with the normative table: 5xx/408/429 are
 transient, other 4xx are not, subject to the keyless-effect carve-out. This
-status table does not invent a classification for extraction, TLS or limit
-faults. A keyless POST transport failure explicitly asserts false and has no
+status table does not invent a classification for extraction, TLS or body
+limit faults. A keyless POST transport failure explicitly asserts false and has no
 declared retry. Transport/security/limit/extraction
-failures cannot be converted into success by `response`.
+failures cannot be converted into success by `response`. `failure` is the
+`error.details.failure` class (stdlib « Why a request failed »): null for a
+pre-transport refusal, which carries none; otherwise null makes no class claim,
+and a non-null `failure` asserts that class or a widening the law allows for
+it: `status` for an unaccepted received status, `extract` for an extraction
+failure, `connect` (or `other`) for a `transport` fault, which is a refused or
+reset connection, `tls` (or `connect`, or `other`) for a TLS fault, `limit` for
+a redirect limit and `too_large` for a body limit. A redirect limit is not
+transient.
 
 ## Compose intrinsic
 

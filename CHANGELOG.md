@@ -16,6 +16,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `nika:fetch` says why a request failed (2026-12-15)
+
+- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): an engine
+  MUST set `error.details.failure` on every `NIKA-BUILTIN-FETCH-001` that
+  follows a request attempt, one word of a closed set it chooses from what
+  it observed: `status`, `timeout`, `dns`, `connect`, `tls`, `too_large`,
+  `loop`, `limit`, `extract` or `other`. A timeout, a refused connection
+  and a redirect loop no longer read alike. The code and the security codes
+  are unchanged; `transient` is unchanged except that `loop` and `limit`
+  are not transient with or without `redirects`; a loop is detected with or
+  without `redirects`; the engine's
+  own judgments are never widened, and a transport class may widen to
+  `connect` (from `tls`) or `other`. A policy refused before any request
+  carries none, and a task whose own `timeout:` expires settles
+  `NIKA-TIMEOUT-001`.
+- The fetch observation contract adds `failure` to the error it observes,
+  and its cases name the class each fault yields
+  (`stdlib/behavioral/fetch-response`).
+
 ### Added · `nika:fetch` reads response headers and the links they announce (2026-12-14)
 
 - [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): `response:

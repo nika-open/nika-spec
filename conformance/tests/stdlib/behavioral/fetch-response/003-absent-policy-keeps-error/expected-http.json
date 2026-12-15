@@ -31,7 +31,8 @@
       "code": "NIKA-BUILTIN-FETCH-001",
       "status_code": 404,
       "accepted": null,
-      "transient": false
+      "transient": false,
+      "failure": "status"
     },
     "sibling": "not-requested"
   },

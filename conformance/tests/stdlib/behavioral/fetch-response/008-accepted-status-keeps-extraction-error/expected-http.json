@@ -39,7 +39,8 @@
         200,
         404
       ],
-      "transient": null
+      "transient": null,
+      "failure": "extract"
     },
     "sibling": "not-requested"
   },
