@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "fbc8c29af2d83e2ae9d06239e64917da14d68f3f",
+  "revision": "10215438d15a7a784ab73b83b510c764486b5a35",
   "inputs": {
-    "schemas/workflow.schema.json": "dc1f839049b40a0dc0519293fdecdd05bf07b368719acb51459ceb66a292de67",
+    "schemas/workflow.schema.json": "4f4f205f7972f93daaee840080c60bf61df87008b34f3d8c0fb35aa0fa4c8fe0",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
     "templates/aggregate-by-key.nika": "a7a34d9415e3187ff32607d79272da49e790500f1998593730c5047dc8a111fd",
     "templates/api-upload-and-create.nika": "d78fe72bda643e088c9e992a33b32647d083f00c772c49babe7764efc353263b",
@@ -707,6 +707,90 @@
           "matchKind": "literal-key-occurrence"
         }
       ]
+    },
+    {
+      "id": "language:word:classify",
+      "name": "classify",
+      "docsPath": "reference/language/words/classify",
+      "contracts": [
+        {
+          "pointer": "/$defs/infer/properties/classify",
+          "context": "/$defs/infer",
+          "required": false,
+          "declaration": {
+            "description": "A bounded classification · the answer is `{ choice, probabilities, confidence }` over the offered options, a fact that carries its uncertainty: `choice` one offered key, `probabilities` and `confidence` the numbers the model reported, or null when it reports none (the engine never makes one up). Any model answers it: a decision model through its choice interface, a generative one through a closed JSON Schema over the keys. Exclusive with `schema:`; beside `returns:` it is NIKA-TYPE-003 (spec/02-verbs.md §Classification).",
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "options"
+            ],
+            "properties": {
+              "options": {
+                "description": "The options · 1 to 32 entries when `none` is offered (the default), 2 to 32 under `none: false`, each key an option (the task-id pattern, never `none`, the key the engine reserves), each value its criterion: what the input must be for the option to fit, a non-empty string that may interpolate `${{ }}` · or one whole `${{ }}` expression rendering to such a mapping, judged again at run before any provider call (NIKA-INFER-008).",
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "minProperties": 1,
+                    "maxProperties": 32,
+                    "propertyNames": {
+                      "pattern": "^[a-z][a-z0-9_]*$",
+                      "not": {
+                        "const": "none"
+                      }
+                    },
+                    "additionalProperties": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  {
+                    "type": "string",
+                    "pattern": "^\\$\\{\\{(?:[^}]|\\}[^}])*\\}\\}(?![\\s\\S])"
+                  }
+                ]
+              },
+              "none": {
+                "type": "boolean",
+                "description": "Whether the option `none`, « none of the options fits », is offered after the task's own · default true · a literal."
+              },
+              "min_confidence": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "maximum": 1,
+                "description": "The least confidence the task accepts · a literal number, 0 < x <= 1 · an answer below it, or one with no confidence, fails the task NIKA-INFER-007 so `on_error:` or a `failure` edge takes over."
+              }
+            },
+            "if": {
+              "required": [
+                "none"
+              ],
+              "properties": {
+                "none": {
+                  "const": false
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "options": {
+                  "minProperties": 2
+                }
+              }
+            }
+          },
+          "siblings": [
+            "max_tokens",
+            "model",
+            "prompt",
+            "schema",
+            "system",
+            "temperature",
+            "thinking",
+            "vision"
+          ]
+        }
+      ],
+      "examples": []
     },
     {
       "id": "language:word:clock",
@@ -3163,6 +3247,7 @@
             "description": "Max output tokens · a literal non-negative integer: a `${{ }}` reference is refused at parse (spec/02-verbs.md §infer)."
           },
           "siblings": [
+            "classify",
             "model",
             "prompt",
             "schema",
@@ -3399,6 +3484,29 @@
       ]
     },
     {
+      "id": "language:word:min_confidence",
+      "name": "min_confidence",
+      "docsPath": "reference/language/words/min_confidence",
+      "contracts": [
+        {
+          "pointer": "/$defs/infer/properties/classify/properties/min_confidence",
+          "context": "/$defs/infer/properties/classify",
+          "required": false,
+          "declaration": {
+            "type": "number",
+            "exclusiveMinimum": 0,
+            "maximum": 1,
+            "description": "The least confidence the task accepts · a literal number, 0 < x <= 1 · an answer below it, or one with no confidence, fails the task NIKA-INFER-007 so `on_error:` or a `failure` edge takes over."
+          },
+          "siblings": [
+            "none",
+            "options"
+          ]
+        }
+      ],
+      "examples": []
+    },
+    {
       "id": "language:word:min_interval",
       "name": "min_interval",
       "docsPath": "reference/language/words/min_interval",
@@ -3476,6 +3584,7 @@
             "type": "string"
           },
           "siblings": [
+            "classify",
             "max_tokens",
             "prompt",
             "schema",
@@ -3907,6 +4016,36 @@
       ]
     },
     {
+      "id": "language:word:none",
+      "name": "none",
+      "docsPath": "reference/language/words/none",
+      "contracts": [
+        {
+          "pointer": "/$defs/infer/properties/classify/properties/none",
+          "context": "/$defs/infer/properties/classify",
+          "required": false,
+          "declaration": {
+            "type": "boolean",
+            "description": "Whether the option `none`, « none of the options fits », is offered after the task's own · default true · a literal."
+          },
+          "siblings": [
+            "min_confidence",
+            "options"
+          ]
+        },
+        {
+          "pointer": "/$defs/infer/properties/classify/if/properties/none",
+          "context": "/$defs/infer/properties/classify/if",
+          "required": true,
+          "declaration": {
+            "const": false
+          },
+          "siblings": []
+        }
+      ],
+      "examples": []
+    },
+    {
       "id": "language:word:number",
       "name": "number",
       "docsPath": "reference/language/words/number",
@@ -4215,6 +4354,56 @@
           "required": true,
           "declaration": {
             "$ref": "#/$defs/typeExpr"
+          },
+          "siblings": []
+        }
+      ],
+      "examples": []
+    },
+    {
+      "id": "language:word:options",
+      "name": "options",
+      "docsPath": "reference/language/words/options",
+      "contracts": [
+        {
+          "pointer": "/$defs/infer/properties/classify/properties/options",
+          "context": "/$defs/infer/properties/classify",
+          "required": true,
+          "declaration": {
+            "description": "The options · 1 to 32 entries when `none` is offered (the default), 2 to 32 under `none: false`, each key an option (the task-id pattern, never `none`, the key the engine reserves), each value its criterion: what the input must be for the option to fit, a non-empty string that may interpolate `${{ }}` · or one whole `${{ }}` expression rendering to such a mapping, judged again at run before any provider call (NIKA-INFER-008).",
+            "oneOf": [
+              {
+                "type": "object",
+                "minProperties": 1,
+                "maxProperties": 32,
+                "propertyNames": {
+                  "pattern": "^[a-z][a-z0-9_]*$",
+                  "not": {
+                    "const": "none"
+                  }
+                },
+                "additionalProperties": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              {
+                "type": "string",
+                "pattern": "^\\$\\{\\{(?:[^}]|\\}[^}])*\\}\\}(?![\\s\\S])"
+              }
+            ]
+          },
+          "siblings": [
+            "min_confidence",
+            "none"
+          ]
+        },
+        {
+          "pointer": "/$defs/infer/properties/classify/then/properties/options",
+          "context": "/$defs/infer/properties/classify/then",
+          "required": false,
+          "declaration": {
+            "minProperties": 2
           },
           "siblings": []
         }
@@ -4896,6 +5085,7 @@
             "$ref": "#/$defs/promptText"
           },
           "siblings": [
+            "classify",
             "max_tokens",
             "model",
             "schema",
@@ -5702,6 +5892,7 @@
             "$ref": "#/$defs/schemaContract"
           },
           "siblings": [
+            "classify",
             "max_tokens",
             "model",
             "prompt",
@@ -6326,6 +6517,7 @@
             "$ref": "#/$defs/promptText"
           },
           "siblings": [
+            "classify",
             "max_tokens",
             "model",
             "prompt",
@@ -6595,6 +6787,7 @@
             "description": "Sampling temperature · 0 is the steadiest the provider offers, 2 the loosest. A literal number in 0-2: a `${{ }}` reference is refused at parse."
           },
           "siblings": [
+            "classify",
             "max_tokens",
             "model",
             "prompt",
@@ -6653,6 +6846,7 @@
             }
           },
           "siblings": [
+            "classify",
             "max_tokens",
             "model",
             "prompt",
@@ -7612,6 +7806,7 @@
             }
           },
           "siblings": [
+            "classify",
             "max_tokens",
             "model",
             "prompt",
