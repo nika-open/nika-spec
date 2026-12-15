@@ -18,7 +18,6 @@ tasks:
     with:
       answer: ${{ tasks.kind.output }}
       sure: ${{ tasks.kind.output.confidence }}
-      odds: ${{ tasks.kind.output.probabilities.invoice }}
       spread: ${{ tasks.kind.output.probabilities }}
     invoke:
       tool: "nika:jq"

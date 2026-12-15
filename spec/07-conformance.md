@@ -80,7 +80,7 @@ guarantees below) ·
 | Guarantee | What it reports · zero execution | Backed by |
 |---|---|---|
 | **Plan** | the wave topology · which tasks run in parallel · the critical path | DAG waves (Core §2) |
-| **Cost ceiling** | the worst-case spend · `Σ (max_tokens × provider price)` across `infer:`/`agent:` tasks · on a model whose output is free (a decision model's, often), the request limit its catalog sources times the input rate, never `max_tokens` times a rate · at a price per call where the catalog sources one ([02 §Classification](./02-verbs.md#classification--classify-normative)) · before one token is spent | the `nika:inspect view: cost` model, run statically |
+| **Cost ceiling** | the worst-case spend · `Σ (max_tokens × provider price)` across `infer:`/`agent:` tasks · on a model whose output is free (a decision model's, often), the request limit in force (the catalog's, or the larger one an engine option sets) times the input rate, never `max_tokens` times a rate · at a price per call where the catalog sources one ([02 §Classification](./02-verbs.md#classification--classify-normative)) · before one token is spent | the `nika:inspect view: cost` model, run statically |
 | **Energy ceiling** | the worst-case watt-hours over the same tasks, per scope class · the honesty law below | a sourced `Wh` per million OUTPUT tokens, catalog data |
 | **Secret leak** | every `secrets.X` that flows into an `exec` capture or a tool whose output is bound (the masking boundary · [04 §secrets](./04-variables.md)) | reference graph |
 | **Capability escape** | any effect outside a declared `permits:` block: a write outside `fs.write`, a fetch to an unlisted host, an `exec` under `exec: false`, an unlisted tool | `permits:` ([01](./01-envelope.md)) |

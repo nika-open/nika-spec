@@ -147,8 +147,8 @@ providers:
       - LAW-SURFACE-0501
     introduced_in: C1
     kind: cloud
-    notes: Added 2026-12-15 · the first decision provider (interface decision, which a model of the
-      prefix the catalog does not list takes too · 02 §Classification) · the Jev family (jev-1.14.0 ·
+    notes: Added 2026-12-15 · the first decision provider (interface decision, shared by every model
+      the catalog lists for it, so a model of the prefix it does not list takes it too · 02 §Classification) · the Jev family (jev-1.14.0 ·
       jev-1.13.0) · input billed per token, output free · one seat for classify:, never its owner.
   - id: mock
     status: reserved

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
-# The teaching shape: three options, the none option by default, a floor,
-# and the decision over the fact taken by when:, never by the model.
+# The teaching shape: a decision model, three options, the none option by
+# default, a floor, and the decision over the fact taken by when:, never by
+# the model.
 nika: classify-document
 inputs:
   text: { type: string, required: true }
@@ -9,6 +10,7 @@ permits:
 tasks:
   kind:
     infer:
+      model: typesafe/jev-1.14.0
       prompt: "${{ inputs.text }}"
       classify:
         options:

@@ -13,8 +13,9 @@ spelling). A decision model answers only a bounded question: named on an
 `infer:` without `classify:` or on an `agent:`, or beside `temperature:`,
 `thinking:` or `vision:`, it is NIKA-INFER-008. The reference catalog knows
 the test provider's `mock/decision` and every model of `typesafe/`: a model
-the catalog does not list takes its provider's interface when every model of
-that provider has one, so `typesafe/jev-1.15.0` is a decision model too. A
+the catalog does not list takes its provider's interface when every model the
+catalog lists for that provider shares one interface, so
+`typesafe/jev-1.15.0` is a decision model too. A
 model this oracle cannot read (a `${{ }}`) is judged at run. Options read through a whole bare
 `${{ const.<name> }}` are judged here on the constant's value, with the code
 the run gives a rendered value that breaks the law (NIKA-INFER-008); any
@@ -22,8 +23,6 @@ other expression is the run's.
 """
 
 import re
-
-from interpolation_core import _close_island
 
 KEY = re.compile(r"[a-z][a-z0-9_]*")
 NONE_KEY = "none"
@@ -35,7 +34,8 @@ FIELDS = ("options", "none", "min_confidence")
 DECISION_MODELS = frozenset({"mock/decision"})
 # Providers whose every model is a decision model (stdlib/providers-v0.1.md
 # §typesafe): a model the catalog does not list takes its provider's interface
-# when every model of that provider has one (02 §Decision models).
+# when every model the catalog lists for that provider shares one interface
+# (02 §Decision models).
 DECISION_PROVIDERS = frozenset({"typesafe"})
 # Fields that ask a decision model for what its choice interface cannot do.
 DECISION_REFUSED = ("temperature", "thinking", "vision")
@@ -58,10 +58,11 @@ def _expression(value):
 def _whole_expression(value):
     """One `${{ }}` island and nothing around it: the form that renders to a mapping.
 
-    The island closes where the reference scanner closes it (the first `}}`
-    outside a CEL string), so `${{ a }} ${{ b }}` is two islands, not one."""
-    return (isinstance(value, str) and value.startswith("${{")
-            and _close_island(value, 3) == len(value))
+    It begins with `${{`, ends with `}}` and holds no `}}` before its end, a
+    CEL string included: the line the schema pattern draws, drawn the same way
+    (`${{ a }} ${{ b }}` is two islands, `${{ "}}" }}` closes early)."""
+    return (isinstance(value, str) and value.startswith("${{") and value.endswith("}}")
+            and value.find("}}") == len(value) - 2)
 
 
 def options_findings(options, offers_none=True):

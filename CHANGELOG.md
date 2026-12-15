@@ -28,7 +28,8 @@ engine at its next `SPEC_PIN` bump.
 - Models `typesafe/jev-1.14.0` and `typesafe/jev-1.13.0`; as for any
   provider, an exact version is recommended. A call is priced by its input
   tokens at the vendor's published rate, the output free, so its ceiling is
-  the request limit the catalog sources times the input rate; a request
+  the request limit in force (the catalog's, or the larger one an engine
+  option sets) times the input rate; a request
   holds 64k tokens, one question 32k, and the vendor's long-context option
   is an engine option, not a language field. The credential is
   `TYPESAFE_API_KEY`.
@@ -67,7 +68,7 @@ engine at its next `SPEC_PIN` bump.
   `choice` alone with `probabilities` and `confidence` `null`. A model's
   interface (`generative` or `decision`) is a fact of the implementation's
   catalog, and a model the catalog does not list takes its provider's when
-  every model of that provider has one
+  every model the catalog lists for that provider shares one interface
   ([stdlib/providers §Model interfaces](./stdlib/providers-v0.1.md#model-interfaces--generative-and-decision));
   `mock/decision` is the test decision model, and `mock/echo` answers a
   classification with `null` numbers.
@@ -80,8 +81,9 @@ engine at its next `SPEC_PIN` bump.
   `temperature:`, `thinking:` or `vision:`, or options that break the law
   once rendered or read through a constant.
 - A classification is priced from its model's sourced rate: by its tokens,
-  on a model whose output is free with a ceiling of the request limit the
-  catalog sources times the input rate (never `max_tokens` times a rate), at
+  on a model whose output is free with a ceiling of the request limit in
+  force (the catalog's, or the larger one an engine option sets) times the
+  input rate (never `max_tokens` times a rate), at
   a price per call where the catalog sources one, `unpriced` without a rate;
   a price per call needs no token report. [17](./spec/17-trace.md#classification-records-additive)
   gains the additive kind `infer_classified`: the offered keys, a digest of

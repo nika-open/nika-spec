@@ -146,8 +146,9 @@ implementation's catalog, recorded beside the model's rate:
 
 - **`generative`** · the model answers with text: the common contract below,
   every provider of this page but `typesafe`. A model the catalog does not
-  list takes its provider's interface when every model of that provider has
-  one (`typesafe`: decision); otherwise it is generative.
+  list takes its provider's interface when every model the catalog lists for
+  that provider shares one interface (`typesafe`: decision); otherwise it is
+  generative.
 - **`decision`** · the model answers a bounded choice natively: it receives a
   text and the options with their criteria, and returns the option it
   chose with the probabilities and the confidence it reports. It is priced
@@ -613,7 +614,7 @@ this page, and a workflow moves between seats by its `model:` line. Added
 
 **Models** · `typesafe/jev-1.14.0` · `typesafe/jev-1.13.0`. As for any
 provider, an exact version is recommended: a name that moves from one
-version to the next answers a pinned workflow with another model. The vendor
+version to the next answers the same workflow with another model. The vendor
 lists its versions on its [models page](https://docs.typesafe.ai/models).
 
 **Price** · by its tokens, at the rate the vendor publishes per million
@@ -623,7 +624,8 @@ never zero
 ([07 §The spend-honesty law](../spec/07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)).
 The input is billed, so the provider's token report is required
 (`NIKA-INFER-003`). The output being free, the ceiling is the request limit
-the catalog sources times the input rate, never `max_tokens` times a rate
+in force (the catalog's, or the larger one an engine option sets) times the
+input rate, never `max_tokens` times a rate
 ([02 §Classification](../spec/02-verbs.md#classification--classify-normative)).
 
 **Limits** · a request holds at most 64k tokens, and one question at most 32k,

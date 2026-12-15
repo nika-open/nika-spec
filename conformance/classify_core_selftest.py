@@ -53,6 +53,8 @@ class ShapeTests(unittest.TestCase):
                 ({"options": "${{ inputs.a }} ${{ inputs.b }}"}, "NIKA-PARSE-019"),
                 ({"options": "${{ inputs.a }}${{ inputs.b }}"}, "NIKA-PARSE-019"),
                 ({"options": "${{ inputs.labels }}\n"}, "NIKA-PARSE-019"),
+                ({"options": "${{ inputs.a }}}"}, "NIKA-PARSE-019"),
+                ({"options": '${{ "}}" }}'}, "NIKA-PARSE-019"),
                 ({"options": TWO, "none": "yes"}, "NIKA-PARSE-019"),
                 ({"options": TWO, "none": None}, "NIKA-PARSE-019"),
                 ({"options": TWO, "none": 1}, "NIKA-PARSE-019"),

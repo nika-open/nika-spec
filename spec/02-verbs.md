@@ -285,6 +285,7 @@ permits:
 tasks:
   kind:
     infer:
+      model: typesafe/jev-1.14.0      # a decision model · it reports its confidence
       prompt: "${{ inputs.text }}"
       classify:
         options:                      # 1 to 32 entries with none · key → criterion
@@ -324,6 +325,9 @@ tasks:
   may interpolate `${{ }}` as the prompt does
   ([04](./04-variables.md)); it is provider egress like the prompt
   ([10](./10-authority.md)).
+- A string `options` is one whole `${{ }}` expression: it begins with `${{`,
+  ends with `}}`, and holds no `}}` before its end, inside a CEL string
+  included, so a schema pattern and a checker draw the same line.
 - `none` and `min_confidence` are literals: a `${{ }}` in either is refused,
   as in `max_tokens`. Any other key is refused (`NIKA-PARSE-005`), and so is a
   key present with `null`: an absent key is how a field says nothing.
@@ -390,7 +394,7 @@ key, never the task output.
   where it has one, or else as an option whose criterion is « none of the
   other options fits ». Its answer fills the three fields as it reports them,
   its « none » mapped to the key `none`, its probability included, or
-  `probabilities` `null` when none is reported for it.
+  `probabilities` `null` when the interface reports no probability for it.
 - A **generative model** is asked with the prompt and exactly the schema
   below, its `enum` in offered-key order, through the structured-output lane
   `schema:` uses; the criteria reach the model with the request, in a form
@@ -409,8 +413,8 @@ that answers with text (the contract every provider of
 [stdlib/providers](../stdlib/providers-v0.1.md) implements), or `decision`, a
 model that answers a bounded choice natively and reports its probabilities. A
 model the catalog does not list takes its provider's interface when every
-model of that provider has one (`typesafe`: decision); otherwise it is
-generative.
+model the catalog lists for that provider shares one interface (`typesafe`:
+decision); otherwise it is generative.
 The feature belongs to the language, never to a vendor: a provider whose
 models answer bounded choices joins the provider prefixes under their
 registration policy
@@ -456,13 +460,15 @@ which may ask a generative model or a person:
       args: { mode: choice, message: "Which kind of document is this?", choices: ["invoice", "receipt", "contract"] }
 ```
 
-Beside a model that reports no confidence, every answer falls short of a
-floor; a check that knows the model reports none MAY say so.
+A generative model reports no confidence, so beside one a floor fails every
+answer; check SHOULD say so when the model is a literal. A floor is for a
+decision model, or for `mock/echo` rehearsing the fallback.
 
 **Cost.** A classification is priced like any call, from the rate the
 catalog sources for its model: by its tokens; on a model whose output is
-free, the ceiling is the request limit its catalog sources times the input
-rate, never `max_tokens` times a rate; at a price per call where the catalog
+free, the ceiling is the request limit in force (the catalog's, or the
+larger one an engine option sets) times the input rate, never `max_tokens`
+times a rate; at a price per call where the catalog
 sources one, that price being the task's ceiling and its spend. A model with
 no sourced rate reads `unpriced`, never zero
 ([07 §The spend-honesty law](./07-conformance.md#the-spend-honesty-law--normative--cost-and-energy-alike)),
