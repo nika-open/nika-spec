@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-run-access-via-const
+const:
+  seat: codex
+run:
+  access:
+    via: ${{ const.seat }}
+tasks:
+  greet:
+    infer:
+      prompt: "hi"

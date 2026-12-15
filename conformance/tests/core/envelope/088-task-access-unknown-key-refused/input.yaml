@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-access-unknown-key
+tasks:
+  greet:
+    infer:
+      access:
+        via: codex
+        transport: acp
+      prompt: "hi"

@@ -6,5 +6,5 @@
       "category": "validation_error"
     }
   ],
-  "note": "LAW-SURFACE-0503 · there is no task-level profile: · one run, one route, one session profile · steps that need different profiles are separate child workflows."
+  "note": "LAW-SURFACE-0503 · profile is a key of an access: selection, never of a task · a task that needs its own profile writes it in its own access: (infer: or agent:), with the application that defines it."
 }

@@ -973,6 +973,72 @@ class ProfileLaws(ScriptedEngineCase):
                                    "reports the profile it runs")
 
 
+class TaskRouteLaws(ScriptedEngineCase):
+    """038 · 039: a task's own route beside the run's, and a route the caller picks."""
+
+    CODEX = session(*SELECT, ("prompt",))
+
+    def illustrate(self, *actions, effort=None, **overrides):
+        """The conformant double of 038: the run's route first, then the task's own."""
+        selected = agy_configured()
+        if effort is None:
+            selected["effort"] = dict.fromkeys(adapter.VALUE_KEYS)
+        own = agy_session(*(actions or (("model", PRO), ("prompt",))), profile=None)
+        plan = {"steps": [SIGN_IN, PROBE, *AGY_PROBES, self.CODEX, own],
+                "tasks": {**success([], task="write"),
+                          **success(receipt_fields(selected, requirement(
+                              via="antigravity", effort=effort), via="antigravity"),
+                              task="illustrate")}}
+        plan.update(overrides)
+        return plan
+
+    def picked(self, **overrides):
+        plan = {"steps": [*AGY_PROBES, agy_session(*AGY_SELECT, ("prompt",), profile=None)],
+                "tasks": success(receipt_fields(agy_configured(), requirement(via="antigravity"),
+                                                via="antigravity")),
+                "expect_argv": ["run", "input.nika", "--json", "--var", "seat=antigravity"]}
+        plan.update(overrides)
+        return plan
+
+    def test_a_conformant_double_agrees_on_each_task(self):
+        lines = self.assertVerdict("038", self.illustrate(), "AGREE")
+        for route in ("antigravity", "codex"):
+            self.assertTrue(any(f"session facts on {route}" in line for line in lines), lines)
+
+    def test_the_task_is_never_served_by_the_runs_route(self):
+        plan = self.illustrate(steps=[SIGN_IN, self.CODEX, self.CODEX])
+        self.assertVerdict("038", plan, "DIVERGE", "the ACP peer received None")
+        lie = self.illustrate()
+        lie["tasks"].update(success(receipt_fields(configured(), requirement()), task="illustrate"))
+        self.assertVerdict("038", lie, "DIVERGE", "does not restate the file's",
+                           "receipt.access_via: want 'antigravity'")
+
+    def test_the_runs_effort_never_travels_to_the_tasks_own_route(self):
+        plan = self.illustrate(*AGY_SELECT, ("prompt",))
+        self.assertVerdict("038", plan, "DIVERGE",
+                           "receipt.transmitted_effort · the ACP peer received 'high'")
+        recorded = self.illustrate(*AGY_SELECT, ("prompt",), effort="high")
+        self.assertVerdict("038", recorded, "DIVERGE", "does not restate the file's",
+                           "receipt.requested_effort: want None")
+
+    def test_a_task_that_never_prompted_is_missed(self):
+        self.assertVerdict("038", self.illustrate(steps=[SIGN_IN, self.CODEX]), "DIVERGE",
+                           "observed.acp_prompts: want 2 · got 1")
+
+    def test_the_callers_route_is_the_one_requested_and_served(self):
+        self.assertVerdict("039", self.picked(), "AGREE")
+        for label, req in {"the expression": requirement(via="${{ inputs.seat }}"),
+                           "the default": requirement(via="codex")}.items():
+            with self.subTest(recorded=label):
+                plan = self.picked(tasks=success(receipt_fields(agy_configured(), req,
+                                                                via="antigravity")))
+                self.assertVerdict("039", plan, "DIVERGE")
+        served = self.picked(steps=[SIGN_IN, self.CODEX],
+                             tasks=success(receipt_fields(configured(), requirement())))
+        self.assertVerdict("039", served, "DIVERGE", "receipt.access_via: want 'antigravity'",
+                           "the ACP peer received None")
+
+
 class AdmissionLaws(ScriptedEngineCase):
     """012 · 015–017 · 027: refused at admission with the exact code and witnesses,
     and nothing sent anywhere."""
@@ -1359,6 +1425,42 @@ class ContractLaws(unittest.TestCase):
             b"    fallback: none\n", b"    fallback: none\n    profile: draw-fast\n"))
         access = adapter.contract(directory, self.expected, self.base)
         self.assertEqual(access.declared["profile"], "draw-fast")
+
+    def test_each_task_declares_its_own_selection_or_the_runs(self):
+        """01 §run · A task's own route: the selection of the asserted tasks, their route
+        rendered from the launch value or else the input's default."""
+        directory = pathlib.Path(self.tmp.name) / "own"
+        directory.mkdir()
+
+        def declared(body, run=None, **asserted):
+            (directory / "input.nika").write_bytes(self.workflow.replace(b"    agent:\n", body))
+            world = dict(self.base, **(run or {}))
+            return adapter.contract(directory, dict(self.expected, **asserted), world).declared
+
+        self.assertEqual(declared(b"    agent:\n      access: { via: antigravity }\n"),
+                         {"via": "antigravity"})
+        self.assertEqual(declared(b"    agent:\n      reasoning: { effort: low }\n"),
+                         {"via": "codex", "protocol": "acp", "fallback": "none", "effort": "low"})
+        own = b"    agent:\n      access: { via: antigravity }\n      reasoning: { effort: low }\n"
+        self.assertEqual(declared(own), {"via": "antigravity", "effort": "low"})
+        picks = b"    agent:\n      access: { via: '${{ inputs.seat }}' }\n"
+        self.workflow += b"inputs:\n  seat: { type: { enum: [codex, openai] }, default: codex }\n"
+        self.assertEqual(declared(picks), {"via": "codex"})
+        for source in ("inputs", "vars"):
+            self.assertEqual(declared(picks, {source: {"seat": "openai"}}), {"via": "openai"})
+        self.workflow = self.workflow.replace(b", default: codex", b"")
+        with self.assertRaisesRegex(adapter.FixtureError, "nothing picks the route"):
+            declared(picks)
+        second = b"    agent:\n      access: { via: openai }\n      prompt: x\n  other:\n    agent:\n"
+        both = {"tasks": {"summarize": {"status": "success"}, "other": {"status": "success"}}}
+        with self.assertRaisesRegex(adapter.FixtureError, "a receipt asserts one selection"):
+            declared(second, **both)
+        self.assertEqual(declared(second, tasks={"other": {"status": "success"}})["via"], "codex")
+        for body in (b"    infer:\n", b"    infer:\n      access: { protocol: acp }\n"):
+            with self.assertRaises(adapter.Unsupported):
+                declared(body)
+        self.assertEqual(declared(b"    infer:\n      access: { via: openai, protocol: api }\n"),
+                         {"via": "openai", "protocol": "api"})
 
     def test_unstageable_premises_are_unsupported(self):
         infer = self.workflow.replace(b"    agent:", b"    infer:")

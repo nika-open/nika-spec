@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-exec-access
+permits:
+  exec: ["git"]
+tasks:
+  status:
+    exec:
+      command: ["git", "status"]
+      access: { via: codex }

@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-006",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Harness images · draw: · 01 §run, a task's own route · draw: is judged against the task's route, never the run's: the task's own via: codex brings an image channel of its own (NIKA-INFER-006), although the run declares claude-code."
+}

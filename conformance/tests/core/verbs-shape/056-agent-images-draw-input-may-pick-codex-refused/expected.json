@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-006",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Harness images · draw: · 01 §run · check judges each route the input can pick as if it were written in via: codex cannot carry draw: as written (NIKA-INFER-006), whatever the default is."
+}

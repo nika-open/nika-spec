@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "LAW-SURFACE-0503 · an infer: task may select its own route beside its model · it replaces run.access whole for that task. Static validity is the SHAPE only, as for run.access."
+}

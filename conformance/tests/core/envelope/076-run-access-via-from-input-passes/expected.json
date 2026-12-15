@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "LAW-GRAMMAR-0502 · via may be exactly one ${{ inputs.<name> }} whose input declares a closed choice of route ids · the file still names every route the run can take, and the caller picks among them."
+}

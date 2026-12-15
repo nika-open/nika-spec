@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-run-access-via-task-output
+run:
+  access:
+    via: ${{ tasks.pick.output }}
+tasks:
+  pick:
+    invoke:
+      tool: "nika:jq"
+      args: { input: { seat: codex }, expression: ".seat" }
+  greet:
+    infer:
+      prompt: "hi"

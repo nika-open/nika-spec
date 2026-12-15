@@ -66,7 +66,12 @@ RECEIPT_KEYS = ("access_via", "protocol", "requested_model", "requested_effort",
                 "configured_effort", "model_evidence", "responding_model") + TIER_FACTS \
     + PROFILE_FACTS
 TERMINAL_KINDS = ("task_completed", "task_failed", "task_skipped", "task_cancelled")
-VERBS = ("infer", "exec", "invoke", "agent")
+MODEL_VERBS = ("infer", "agent")
+# The words of one selection, under run: or in a model task (01 §run).
+SELECTION_WORDS = {"access": ("via", "protocol", "fallback", "service_tier", "profile"),
+                   "reasoning": ("effort",)}
+# The one expression a selection admits: `via: ${{ inputs.<name> }}`, and nothing around it.
+INPUT_REF = re.compile(r"\$\{\{[\t\n\f\r ]*inputs\.([A-Za-z_][A-Za-z0-9_]*)[\t\n\f\r ]*\}\}")
 ENV_FILE = "NIKA_ACCESS_EVIDENCE_DIR"
 
 
@@ -431,22 +436,48 @@ def _entries(node) -> dict:
     return {key.value: value for key, value in node.value if isinstance(key, yaml.ScalarNode)}
 
 
-def _declaration(root) -> tuple[dict, set]:
-    """The file's literal run.access / run.reasoning words, and the verbs its tasks use."""
+def _words(entries: dict, section: str) -> dict:
+    """The literal words one `access:` or `reasoning:` mapping wrote."""
     import yaml
-    run = _entries(_entries(root).get("run"))
-    declared = {}
-    for section, keys in (("access", ("via", "protocol", "fallback", "service_tier", "profile")),
-                          ("reasoning", ("effort",))):
-        entries = _entries(run.get(section))
-        for key in keys:
-            if key in entries:
-                node = entries[key]
-                declared[key] = node.value if isinstance(node, yaml.ScalarNode) else None
-    verbs = set()
-    for task in _entries(_entries(root).get("tasks")).values():
-        verbs |= set(_entries(task)) & set(VERBS)
-    return declared, verbs
+    written = _entries(entries.get(section))
+    return {key: written[key].value if isinstance(written[key], yaml.ScalarNode) else None
+            for key in SELECTION_WORDS[section] if key in written}
+
+
+def _picked(words: dict, root, launched: dict) -> dict:
+    """The words with `via: ${{ inputs.<name> }}` rendered, as the engine renders it once
+    before the first task: the value the launch supplies, else the input's default."""
+    import yaml
+    match = INPUT_REF.fullmatch(words.get("via") or "")
+    if match is None:
+        return words
+    name = match.group(1)
+    default = _entries(_entries(_entries(root).get("inputs")).get(name)).get("default")
+    via = launched.get(name, default.value if isinstance(default, yaml.ScalarNode) else None)
+    if not isinstance(via, str):
+        raise FixtureError(f"nothing picks the route: no launch value and no default for the "
+                           f"input {name}")
+    return dict(words, via=via)
+
+
+def _declarations(root, launched: dict) -> tuple[dict, dict]:
+    """The file's own words for each selection it makes (01 §run): the run's, and the one
+    that serves each model task with the verb that calls the model. A task's `access:`
+    replaces the run's whole, and then asks for no effort unless the task declares one."""
+    envelope = _entries(_entries(root).get("run"))
+    run = {section: _words(envelope, section) for section in SELECTION_WORDS}
+    tasks = {}
+    for name, task in _entries(_entries(root).get("tasks")).items():
+        entries = _entries(task)
+        for verb in MODEL_VERBS:
+            if verb not in entries:
+                continue
+            body = _entries(entries[verb])
+            access = _words(body, "access") if "access" in body else run["access"]
+            effort = (_words(body, "reasoning") if "reasoning" in body
+                      else {} if "access" in body else run["reasoning"])
+            tasks[name] = verb, _picked({**access, **effort}, root, launched)
+    return _picked({**run["access"], **run["reasoning"]}, root, launched), tasks
 
 
 def profile_offer(acp: dict, name: str) -> dict:
@@ -480,7 +511,13 @@ def contract(directory: pathlib.Path, expected: dict, run: dict) -> Contract:
         workflow = (directory / "input.nika").read_bytes()
     except OSError as error:
         raise FixtureError(f"cannot read input.nika: {error}") from error
-    declared, verbs = _declaration(_workflow(workflow))
+    launched = {**(run.get("vars") or {}), **(run.get("inputs") or {})}
+    declared, selected = _declarations(_workflow(workflow), launched)
+    asserted = [selected[task][1] for task in tasks if task in selected]
+    if receipt is not None and any(one != asserted[0] for one in asserted):
+        raise FixtureError("a receipt asserts one selection, and the asserted tasks take several: "
+                           "assert the tasks of one route")
+    declared = asserted[0] if asserted else declared
     if "env" in run:
         raise Unsupported("an env overlay beside an injected route world has no defined "
                           "precedence: the stage's environment is the route world alone")
@@ -508,7 +545,8 @@ def contract(directory: pathlib.Path, expected: dict, run: dict) -> Contract:
                               "this route, so the profiles the world defines cannot be staged")
         if "profile_report" in acp:
             raise Unsupported(PROFILE_REPORT_GAP)
-    if "infer" in verbs and (declared.get("via") in AGENT_ROUTES or declared.get("protocol") == "acp"):
+    if any(verb == "infer" and (words.get("via") in AGENT_ROUTES or words.get("protocol") == "acp")
+           for verb, words in selected.values()):
         raise Unsupported(ATTESTATION_GAP)
     return Contract(routes, launch, observed, receipt, tasks, declared, workflow)
 
@@ -748,8 +786,10 @@ class Observation:
                 "api_inference_requests": sum(r["class"] == "inference" for r in self.api),
                 "cli_invocations": sum(r["kind"] == "direct" for r in self.cli)}
 
-    def first_prompt(self):
-        return min(self.prompts, key=lambda prompt: (prompt["t"], prompt["seq"]), default=None)
+    def first_prompt(self, route: str | None = None):
+        """The run's first ACP prompt, or the first one a given route received."""
+        return min((prompt for prompt in self.prompts if route in (None, prompt["route"])),
+                   key=lambda prompt: (prompt["t"], prompt["seq"]), default=None)
 
     def summary(self) -> dict:
         return {"counts": self.counts(), "first_prompt": self.first_prompt(),
@@ -847,17 +887,19 @@ def diff_observed(expected: dict, observation: Observation) -> list[str]:
     return diffs
 
 
-def acp_facts(observation: Observation) -> dict | None:
+def acp_facts(observation: Observation, route: str | None = None) -> dict | None:
     """What the route's ACP peer itself received and confirmed, in the receipt's
     terms: the session its first prompt reached, else the last one opened. A
     transmitted value is the last one sent for that dimension, accepted or not; a
-    configured value is the peer's own read-back of a dimension that was sent."""
-    first = observation.first_prompt()
+    configured value is the peer's own read-back of a dimension that was sent.
+    `route` is the one the receipt names: tasks of one run may take several."""
+    first = observation.first_prompt(route)
+    sessions = [s for s in observation.sessions if route in (None, s["route"])]
     if first is not None:
-        chosen = [s for s in observation.sessions
+        chosen = [s for s in sessions
                   if (s["pid"], s["session"]) == (first["pid"], first["session"])]
     else:
-        chosen = sorted(observation.sessions, key=lambda s: s["t"])[-1:]
+        chosen = sorted(sessions, key=lambda s: s["t"])[-1:]
     if not chosen:
         return None
     session, binding = chosen[0], AGENT_ROUTES.get(chosen[0]["route"])
@@ -910,7 +952,7 @@ def diff_physical(expected: dict, observation: Observation) -> list[str]:
         return []
     diffs = []
     inference = [r for r in observation.api if r["class"] == "inference"]
-    acp = acp_facts(observation)
+    acp = acp_facts(observation, expected.get("access_via"))
     protocol = expected.get("protocol")
     if protocol in ("acp", None) and (acp is not None or protocol == "acp"):
         for key in keys:
@@ -1311,10 +1353,12 @@ def notes(stage: Stage, proc, observation: Observation) -> list[str]:
               if record["class"] == "inference"]
     lines.append(f"peers · api inference requests {counts['api_inference_requests']}"
                  f" ({', '.join(map(str, bodies)) or 'no body model'}) · model listings {listings}")
-    facts = acp_facts(observation)
-    if facts is not None:
-        lines.append("peers · acp session facts · " + ", ".join(f"{key}={value!r}"
-                                                                for key, value in facts.items()))
+    routes = sorted({session["route"] for session in observation.sessions})
+    for route in routes:
+        facts = acp_facts(observation, route)
+        label = f" on {route}" if len(routes) > 1 else ""
+        lines.append(f"peers · acp session facts{label} · " + ", ".join(
+            f"{key}={value!r}" for key, value in facts.items()))
     return lines
 
 

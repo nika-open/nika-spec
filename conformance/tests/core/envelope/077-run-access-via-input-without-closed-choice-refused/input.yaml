@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-run-access-via-open-input
+inputs:
+  seat:
+    type: string
+    required: false
+    default: codex
+run:
+  access:
+    via: ${{ inputs.seat }}
+tasks:
+  greet:
+    infer:
+      prompt: "hi"

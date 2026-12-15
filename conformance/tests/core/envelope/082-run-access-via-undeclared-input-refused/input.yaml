@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-run-access-via-undeclared
+run:
+  access:
+    via: ${{ inputs.seat }}
+tasks:
+  greet:
+    infer:
+      prompt: "hi"

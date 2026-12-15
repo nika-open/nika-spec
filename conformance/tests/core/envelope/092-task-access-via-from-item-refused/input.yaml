@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-task-access-via-item
+tasks:
+  ask:
+    for_each:
+      items: [codex, antigravity]
+    agent:
+      access:
+        via: ${{ item }}
+      prompt: "hi"
