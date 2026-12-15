@@ -24,8 +24,11 @@ engine at its next `SPEC_PIN` bump.
   `timeout`, `dns`, `connect`, `tls`, `too_large`, `loop`, `limit`,
   `extract` or `other`. A timeout, a refused connection and a redirect loop
   no longer read alike. The code, `transient` and the security codes are
-  unchanged; a loop is detected with or without `redirects`; the only
-  widenings are `tls` to `connect` and any class to `other`.
+  unchanged; a loop is detected with or without `redirects`; the engine's
+  own judgments are never widened, and a transport class may widen to
+  `connect` (from `tls`) or `other`. A policy refused before any request
+  carries none, and a task whose own `timeout:` expires settles
+  `NIKA-TIMEOUT-001`.
 - The fetch observation contract adds `failure` to the error it observes,
   and its cases name the class each fault yields
   (`stdlib/behavioral/fetch-response`).

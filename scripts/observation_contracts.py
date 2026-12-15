@@ -261,14 +261,15 @@ def route(value):
 
 
 # The `error.details.failure` class each fault may yield (stdlib §nika:fetch, « Why a request
-# failed »): the observed class, or a widening the law allows (`tls` to `connect`, any to `other`).
+# failed »): the observed class, or a widening the law allows for a transport class (`tls` to
+# `connect`, a transport class to `other`). A `transport` fault is a refused or reset connection.
 FAILURE_CLASSES = {
-    "none": {"status", "other"},
-    "extraction": {"extract", "other"},
-    "transport": {"connect", "timeout", "dns", "other"},
+    "none": {"status"},
+    "extraction": {"extract"},
+    "transport": {"connect", "other"},
     "tls": {"tls", "connect", "other"},
-    "redirect-limit": {"limit", "other"},
-    "body-limit": {"too_large", "other"},
+    "redirect-limit": {"limit"},
+    "body-limit": {"too_large"},
 }
 
 

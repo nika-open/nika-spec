@@ -331,11 +331,12 @@ declared retry. Transport/security/limit/extraction
 failures cannot be converted into success by `response`. `failure` is the
 `error.details.failure` class (stdlib « Why a request failed »): null for a
 pre-transport refusal, which carries none; otherwise null makes no class claim,
-and a class must be one the fault can yield: `status` for an unaccepted
-received status, `extract` for an extraction failure, `connect`, `timeout` or
-`dns` for a transport fault, `tls` (or its widening `connect`) for a TLS
-fault, `limit` for a redirect limit, `too_large` for a body limit, and `other`
-for any of them.
+and a non-null `failure` asserts that class or a widening the law allows for
+it: `status` for an unaccepted received status, `extract` for an extraction
+failure, `connect` (or `other`) for a `transport` fault, which is a refused or
+reset connection, `tls` (or `connect`, or `other`) for a TLS fault, `limit` for
+a redirect limit and `too_large` for a body limit. A redirect limit is not
+transient.
 
 ## Compose intrinsic
 

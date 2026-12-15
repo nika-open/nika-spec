@@ -136,12 +136,12 @@ class ObservationAdmission(unittest.TestCase):
 
     def test_failure_class_follows_the_fault(self):
         # stdlib « Why a request failed »: each fault yields its class or an allowed widening.
-        for fragment, wrong, widened in [('unlisted-success-status', 'connect', 'other'),
-                                         ('accepted-status-keeps-extraction', 'status', 'other'),
-                                         ('transport-does-not-become', 'status', 'timeout'),
+        for fragment, wrong, widened in [('unlisted-success-status', 'other', None),
+                                         ('accepted-status-keeps-extraction', 'other', None),
+                                         ('transport-does-not-become', 'status', 'other'),
                                          ('tls-does-not-become', 'limit', 'connect'),
-                                         ('redirect-limit-does-not-become', 'loop', 'other'),
-                                         ('body-limit-does-not-become', 'extract', 'other')]:
+                                         ('redirect-limit-does-not-become', 'other', None),
+                                         ('body-limit-does-not-become', 'other', None)]:
             directory, document = self.copy_fixture('expected-http.json', fragment)
             with self.subTest(case=fragment):
                 with self.assertRaises(runner.UnsupportedFixture):
