@@ -18,12 +18,17 @@ engine at its next `SPEC_PIN` bump.
 
 ### Added · `nika:fetch` says why a request failed (2026-12-15)
 
-- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): every
-  `NIKA-BUILTIN-FETCH-001` carries `error.details.failure`, one word of a
-  closed set the engine chooses: `status`, `timeout`, `dns`, `connect`,
-  `tls`, `too_large`, `loop`, `limit`, `extract` or `other`. A timeout, a
-  refused connection and a redirect loop no longer read alike. The code,
-  `transient` and the security codes are unchanged.
+- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch): an engine
+  MUST set `error.details.failure` on every `NIKA-BUILTIN-FETCH-001`, one
+  word of a closed set it chooses from what it observed: `status`,
+  `timeout`, `dns`, `connect`, `tls`, `too_large`, `loop`, `limit`,
+  `extract` or `other`. A timeout, a refused connection and a redirect loop
+  no longer read alike. The code, `transient` and the security codes are
+  unchanged; a loop is detected with or without `redirects`; the only
+  widenings are `tls` to `connect` and any class to `other`.
+- The fetch observation contract adds `failure` to the error it observes,
+  and its cases name the class each fault yields
+  (`stdlib/behavioral/fetch-response`).
 
 ### Added · `nika:fetch` reads response headers and the links they announce (2026-12-14)
 

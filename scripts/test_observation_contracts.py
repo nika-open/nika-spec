@@ -134,6 +134,36 @@ class ObservationAdmission(unittest.TestCase):
                     runner.fixture_door(directory)
         self.mock_process.assert_not_called()
 
+    def test_failure_class_follows_the_fault(self):
+        # stdlib « Why a request failed »: each fault yields its class or an allowed widening.
+        for fragment, wrong, widened in [('unlisted-success-status', 'connect', 'other'),
+                                         ('accepted-status-keeps-extraction', 'status', 'other'),
+                                         ('transport-does-not-become', 'status', 'timeout'),
+                                         ('tls-does-not-become', 'limit', 'connect'),
+                                         ('redirect-limit-does-not-become', 'loop', 'other'),
+                                         ('body-limit-does-not-become', 'extract', 'other')]:
+            directory, document = self.copy_fixture('expected-http.json', fragment)
+            with self.subTest(case=fragment):
+                with self.assertRaises(runner.UnsupportedFixture):
+                    runner.fixture_door(directory)
+                observed = document['observations']['error']
+                observed['failure'] = wrong
+                self.rejected(directory, 'expected-http.json', document)
+                for allowed in (widened, None):
+                    observed['failure'] = allowed
+                    (directory / 'expected-http.json').write_text(json.dumps(document))
+                    with self.assertRaises(runner.UnsupportedFixture):
+                        runner.fixture_door(directory)
+        for fragment in ['permission-does-not-become', 'ssrf-does-not-become']:
+            directory, document = self.copy_fixture('expected-http.json', fragment)
+            with self.subTest(case=fragment):
+                document['observations']['error']['failure'] = 'connect'
+                self.rejected(directory, 'expected-http.json', document)
+        directory, document = self.copy_fixture('expected-http.json', 'unlisted-success-status')
+        del document['observations']['error']['failure']
+        self.rejected(directory, 'expected-http.json', document)
+        self.mock_process.assert_not_called()
+
     def test_pre_transport_refusal_asserts_requests_but_no_attempt_count(self):
         directory, document = self.copy_fixture('expected-http.json', 'resolved-null')
         self.assertEqual(document['observations']['requests'], 0)

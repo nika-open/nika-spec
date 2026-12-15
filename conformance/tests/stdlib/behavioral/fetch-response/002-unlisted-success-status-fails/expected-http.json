@@ -37,7 +37,8 @@
       "accepted": [
         404
       ],
-      "transient": null
+      "transient": null,
+      "failure": "status"
     },
     "sibling": "not-requested"
   },

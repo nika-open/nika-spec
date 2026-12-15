@@ -260,6 +260,18 @@ def route(value):
     return urlunsplit((parsed.scheme, parsed.hostname, parsed.path, "", ""))
 
 
+# The `error.details.failure` class each fault may yield (stdlib §nika:fetch, « Why a request
+# failed »): the observed class, or a widening the law allows (`tls` to `connect`, any to `other`).
+FAILURE_CLASSES = {
+    "none": {"status", "other"},
+    "extraction": {"extract", "other"},
+    "transport": {"connect", "timeout", "dns", "other"},
+    "tls": {"tls", "connect", "other"},
+    "redirect-limit": {"limit", "other"},
+    "body-limit": {"too_large", "other"},
+}
+
+
 def http(given, observed):
     fields(given, {"method", "via", "response", "mode", "retry", "keyed", "fault",
                    "responses", "sibling"})
@@ -331,7 +343,14 @@ def http(given, observed):
                 "failure cannot become an observation")
         if fault not in {"invalid-policy", "permission", "ssrf"}:
             require(observed["outcome"] == "failure", "received failure is not a pre-transport refusal")
-        fields(observed["error"], {"code", "status_code", "accepted", "transient"})
+        fields(observed["error"], {"code", "status_code", "accepted", "transient", "failure"})
+        failure = observed["error"]["failure"]
+        if fault in {"invalid-policy", "permission", "ssrf"}:
+            require(failure is None, "a security or policy refusal carries no failure class")
+        else:
+            allowed = FAILURE_CLASSES[fault]
+            require(failure is None or failure in allowed,
+                    f"failure class {failure!r} is not one this fault can yield ({sorted(allowed)})")
         require(observed["error"]["code"] == ("NIKA-BUILTIN-FETCH-001" if fault in {"none", "extraction"} else None),
                 "received status and extraction failures keep their diagnostic")
         require(observed["error"]["status_code"] == (final["status"] if final else None),

@@ -316,7 +316,7 @@ available after success and is quarantined after an unhandled failure; the
 adapter observes the published artifact, not just a task's previous value.
 
 On failure, `output` is null and `error` has exactly `code`, `status_code`,
-`accepted` and `transient`. A non-null `code` pins that diagnostic; null means
+`accepted`, `transient` and `failure`. A non-null `code` pins that diagnostic; null means
 that this case asserts the failure class/boundary without pinning a code.
 An unlisted status or extraction failure pins `NIKA-BUILTIN-FETCH-001`.
 Null `status_code` or `accepted` asserts absence of that metadata, not invented
@@ -328,7 +328,14 @@ transient, other 4xx are not, subject to the keyless-effect carve-out. This
 status table does not invent a classification for extraction, TLS or limit
 faults. A keyless POST transport failure explicitly asserts false and has no
 declared retry. Transport/security/limit/extraction
-failures cannot be converted into success by `response`.
+failures cannot be converted into success by `response`. `failure` is the
+`error.details.failure` class (stdlib « Why a request failed »): null for a
+pre-transport refusal, which carries none; otherwise null makes no class claim,
+and a class must be one the fault can yield: `status` for an unaccepted
+received status, `extract` for an extraction failure, `connect`, `timeout` or
+`dns` for a transport fault, `tls` (or its widening `connect`) for a TLS
+fault, `limit` for a redirect limit, `too_large` for a body limit, and `other`
+for any of them.
 
 ## Compose intrinsic
 

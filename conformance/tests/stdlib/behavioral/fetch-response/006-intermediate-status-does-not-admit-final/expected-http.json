@@ -45,7 +45,8 @@
       "accepted": [
         302
       ],
-      "transient": true
+      "transient": true,
+      "failure": "status"
     },
     "sibling": "quarantined"
   },

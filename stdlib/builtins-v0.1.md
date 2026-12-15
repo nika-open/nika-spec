@@ -677,30 +677,36 @@ Literal malformed policies refuse at check; resolved ones, agent tool calls incl
 again before any request. Unknown keys, a present null, a `follow` that is not a boolean and a
 `max` that is not an integer in `0..=20` are errors, never coerced.
 
-**Why a request failed (normative)** · every failure of `nika:fetch` that is
-`NIKA-BUILTIN-FETCH-001` says what failed as data: `error.details.failure`, one word of a closed
-set, chosen by the engine and never taken from what the server sent.
+**Why a request failed (normative)** · an engine MUST set `error.details.failure` on every
+`NIKA-BUILTIN-FETCH-001` of `nika:fetch`: one word of the closed set below, chosen from what the
+engine observed, never taken from what the server sent. A refusal of the permits or the SSRF floor
+(`NIKA-SEC-004` · `NIKA-SEC-005` · `NIKA-SEC-017`) and a task that settles `NIKA-TIMEOUT-001` carry
+no `failure`.
 
 | `failure` | What failed |
 |---|---|
-| `status` | the final answer's status is not accepted (the default 2xx, or `response.accept`); `error.details.status_code` carries it |
-| `timeout` | no answer head before the task's `timeout:` or the engine's own bound (a name lookup included) |
-| `dns` | the host name leads to no address: it does not resolve, resolves to none, or is a reserved documentation name the engine never dials |
-| `connect` | no connection: refused, reset, unreachable, or closed before the answer's head |
-| `tls` | the TLS handshake failed: the certificate, its name or the protocol |
+| `status` | an answer was received and its status is not accepted (the default 2xx, or `response.accept`). The status is judged at the head: an unaccepted status is `status` whatever then happens to its body. `error.details.status_code` carries it |
+| `timeout` | a time bound elapsed before the whole answer arrived: during the name lookup, the connection, the handshake, the head or the body, whether the bound is the engine's own or the task's `timeout:` the engine applies to the request. It takes precedence over `dns`, `connect` and `tls` |
+| `dns` | the host name leads to no address: its lookup fails or returns none, or the engine declines by its own rule to look it up (a reserved documentation name) |
+| `connect` | no answer could be received: the connection was refused, reset, unreachable, or closed before the whole answer arrived, a body cut mid-stream included |
+| `tls` | the TLS handshake failed: the certificate, its name, or the protocol |
 | `too_large` | the body passed the engine's size cap |
-| `loop` · `limit` | the redirect chain went back to a URL it requested, or past `max` (`error.details.redirects` keeps its answers, as **Redirects as evidence** says) |
-| `extract` | the answer arrived and was accepted, but its body could not be read in the asked `mode` |
+| `loop` | the redirect chain went back to a URL it had requested. An engine MUST detect a loop with or without `redirects` |
+| `limit` | the redirect chain went past `redirects.max`, or past the engine's cap when no `max` is given |
+| `extract` | the whole answer was received and its status accepted, but its body could not be read in the asked `mode` |
 | `other` | any other failure of the request |
 
+- `error.details.redirects` is present only with `redirects`, as **Redirects as evidence** says,
+  for `loop` and `limit` alike.
 - The code stays `NIKA-BUILTIN-FETCH-001`, so a `retry.on_codes` or a recovery that names it is
-  unchanged, and `transient` keeps its rule (5xx, 408, 429, a timeout and a failed connection
-  are transient, except under the effect-safe retry law).
-- A refusal of the permits or the SSRF floor keeps its own code (`NIKA-SEC-004` · `NIKA-SEC-005`
-  · `NIKA-SEC-017`) and carries no `failure`.
-- An engine that cannot tell two classes apart reports the broader one (`connect` for a
-  handshake it cannot tell from a refused socket, `other` when it cannot tell at all), never a
-  narrower one it did not observe.
+  unchanged. `transient` is unchanged and never derived from `failure`: the status table for
+  `status`, `false` for `loop` and `limit`, the existing rules otherwise, and `false` on every
+  failure under the effect-safe retry law.
+- The only widenings allowed are `tls` to `connect`, for an engine that cannot tell a failed
+  handshake from a failed connection, and any class to `other`. An engine never reports a class
+  it did not observe.
+- The set is closed for this version of the stdlib. A class added later is an addition to this
+  table, announced in the changelog; a workflow that branches on `failure` keeps a default branch.
 
 **Response headers and links (normative)** · `response.headers: true` makes what an answer says in
 its headers an observation: its header fields, and the links its `Link` fields announce. It grants
