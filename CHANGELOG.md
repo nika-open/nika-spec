@@ -55,10 +55,10 @@ looks at the result needed one file per application.
   can carry a task's result into a child's input: the choice stays among
   routes of one kind, and never turns an API call into an agent's session.
 - « Before inference » is said for a run of several routes. At launch, before
-  any task runs, the engine judges every selection the file declares on what
-  it can know without a session. What only a session reveals is refused
+  any task runs, the engine judges every selection that serves a task on
+  what it can know without a session. What only a session reveals is refused
   before the first prompt of the task that uses it, so an earlier task may
-  have run.
+  have run. A `run.access` that no task uses refuses nothing at launch.
 - Said for the first time: a child workflow reads its own file's `access:`
   and `reasoning:`, never its parent's
   ([14 §The route of a child](./spec/14-composition.md#the-route-of-a-child-normative)).

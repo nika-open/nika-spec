@@ -916,9 +916,11 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   value and the available choices wherever the route revealed them. There are
   two moments, and « before inference » in this section names the one that
   applies. *At launch*, before any task runs, the engine judges every
-  selection the file declares, the run's and each task's, on what it can know
-  without a session: the route exists, is reachable and signed in, speaks the
-  protocol, and takes a profile or a tier at all where one is asked. *Before
+  selection that serves at least one `infer:` or `agent:` task, the run's and
+  each task's, on what it can know without a session: the route exists, is
+  reachable and signed in, speaks the protocol, and takes a profile or a tier
+  at all where one is asked. A `run.access` that no task uses refuses nothing
+  here: only its shape is judged. *Before
   the first prompt of the task that uses it*, the engine refuses what only a
   session reveals: a model, a profile, an effort or a tier the route does not
   offer. An earlier task may have run by then. An engine MAY open every
