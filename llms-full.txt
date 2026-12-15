@@ -2064,9 +2064,9 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
 - **Readable from the file alone.** Every `access:` / `reasoning:` value is
   a literal, with one exception, `via:` (the next rule). The selection is
   resolved before the first task and an ordinary run honors it with no extra
-  launch option. A launch option that contradicts a declared selection, the
-  run's or any task's, MUST be refused before inference, never silently
-  preferred.
+  launch option. A launch option that contradicts a declared selection that
+  serves a task, the run's or a task's own, MUST be refused before inference,
+  never silently preferred.
 - **A route chosen by the caller, among the ones the file names.** `via:` MAY
   be exactly one `${{ inputs.<name> }}` and nothing around it. The input MUST
   declare a closed choice (`type: { enum: [...] }`), every member MUST be a
@@ -2074,8 +2074,8 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   `required: true`, or it carries a `default:`. So the file still names every
   route a run can take, and `nika check` judges each member as if it were
   written there, whatever the default is: a member that the file alone shows
-  cannot carry what it declares (its protocol, `vision:`, `images:`) refuses
-  the file, and is left out of the choice. Whether a route serves the model,
+  cannot carry what it declares (`vision:`, `images:`) refuses the file, and
+  is left out of the choice. Whether a route serves the model,
   or offers the profile, the effort or the tier, is judged for the route
   picked, as for a literal one. Check lists every route the choice offers as
   a destination, and the cost ceiling is the highest any of them can reach.
@@ -2174,13 +2174,12 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   applies. *At launch*, before any task runs, the engine judges every
   selection that serves at least one `infer:` or `agent:` task, the run's and
   each task's, on what it can know without a session: the route exists, is
-  reachable and signed in, speaks the protocol, and takes a profile or a tier
-  at all where one is asked. A `run.access` that no task uses refuses nothing
-  here: only its shape is judged. *Before
-  the first prompt of the task that uses it*, the engine refuses what only a
-  session reveals: a model, a profile, an effort or a tier the route does not
-  offer. An earlier task may have run by then. An engine MAY open every
-  route's session at launch to refuse sooner.
+  reachable and signed in, speaks the protocol, is infer-grade where it serves
+  an `infer:` task, and takes a profile or a tier at all where one is asked. A
+  `run.access` that no task uses refuses nothing here: only its shape is
+  judged. *Before the first prompt of the task that uses it*, the engine
+  refuses what only a session reveals: a model, a profile, an effort or a tier
+  the route does not offer. An earlier task may have run by then.
 - **Applied, then confirmed.** Over `acp`, a declared profile is applied
   first, the way the route offers it; the model, the effort and the
   service tier follow, in that order, through the session's own
@@ -11822,7 +11821,8 @@ declares neither runs as any file that declares neither
 A parent reaches a child's route by one door, the child's own `inputs:`.
 Where the child's `via:` reads an input, the parent's `args:` supply it, and
 the child's file still names every route of the choice and fixes the protocol
-beside it. Fixture: `deep/composition/021-child-reads-its-own-route-passes`.
+beside it. A child's selections are judged when the child starts, since the
+argument that picks one may be a result of its parent. Fixture: `deep/composition/021-child-reads-its-own-route-passes`.
 
 ## Agent capability closure (normative · G25)
 
