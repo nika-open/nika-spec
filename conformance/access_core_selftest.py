@@ -9,8 +9,8 @@ import pathlib
 import re
 import unittest
 
-from access_core import (INPUT_REF, MODEL_VERBS, access_errors, choice_of, effective_access,
-                         effective_effort, input_of, is_route_id, route_ids)
+from access_core import (INPUT_REF, MODEL_VERBS, access_errors, always_has_a_value, choice_of,
+                         effective_access, effective_effort, input_of, is_route_id, route_ids)
 from deep_static import agent_draw_route_errors, agent_vision_route_errors, iter_tasks
 
 SCHEMA = json.loads((pathlib.Path(__file__).resolve().parents[1]
@@ -19,8 +19,10 @@ VIA = SCHEMA["$defs"]["accessSelection"]["properties"]["via"]["pattern"]
 SEAT = "${{ inputs.seat }}"
 
 
-def seat(*members):
-    return {"seat": {"type": {"enum": list(members)}}}
+def seat(*members, **declared):
+    """A closed choice that always has a value: an optional input with its default, unless
+    the case declares otherwise."""
+    return {"seat": {"type": {"enum": list(members)}, **(declared or {"default": members[0]})}}
 
 
 def places(access, **envelope):
@@ -119,6 +121,19 @@ class Refusals(unittest.TestCase):
             for place, errors in self.judged({"via": SEAT}, inputs=seat("codex", member)):
                 with self.subTest(member=member, place=place):
                     self.assertEqual(errors, ["NIKA-PARSE"])
+
+    def test_an_input_that_may_have_no_value_is_refused_at_every_place(self):
+        # An absent `required:` reads false (01 §inputs).
+        absent = {"description": "the seat"}
+        for declared, want in [
+                (absent, ["NIKA-PARSE"]), ({"required": False}, ["NIKA-PARSE"]),
+                ({"default": "codex"}, []), ({"required": False, "default": "codex"}, []),
+                ({"required": True}, []), ({"required": True, "default": "codex"}, [])]:
+            inputs = seat("codex", "antigravity", **declared)
+            self.assertIs(always_has_a_value({"inputs": inputs}, "seat"), not want)
+            for place, errors in self.judged({"via": SEAT}, inputs=inputs):
+                with self.subTest(declared=declared, place=place):
+                    self.assertEqual(errors, want)
 
     def test_an_undeclared_input_keeps_the_unresolved_reference_code(self):
         # A task body's references are resolved by the runner with the rest of the task.

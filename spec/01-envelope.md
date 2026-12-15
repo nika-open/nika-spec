@@ -813,16 +813,20 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   preferred.
 - **A route chosen by the caller, among the ones the file names.** `via:` MAY
   be exactly one `${{ inputs.<name> }}` and nothing around it. The input MUST
-  declare a closed choice (`type: { enum: [...] }`), and every member MUST be
-  a route id as `via:` takes it. So the file still names every route a run
-  can take, and `nika check` judges each member as if it were written there.
-  The input is rendered once, before the first task, and the rendered word is
-  the selection requested: it is what the record names and what a resume
-  compares. Any other expression in `via:` is refused (text around it · a
-  `const`, a task or an item reference · an input without a closed choice · a
-  member that is not a route id). `model:` and `via:` stay two choices: when
-  both vary, the caller names a pair, and a pair no route serves is refused
-  before inference.
+  declare a closed choice (`type: { enum: [...] }`), every member MUST be a
+  route id as `via:` takes it, and the input MUST always have a value: it is
+  `required: true`, or it carries a `default:`. So the file still names every
+  route a run can take, and `nika check` judges each member as if it were
+  written there: every route the choice offers has to be able to carry the
+  task as written, whatever the default is, and a route that cannot is left
+  out of the choice. The input is rendered once, before the first task, and
+  the rendered word is the selection requested: it is what the record names
+  and what a resume compares. Any other expression in `via:` is refused (text
+  around it · a `const`, a task or an item reference), and so is an input
+  without a closed choice, one that offers a member that is not a route id,
+  and an optional one without a `default:`. `model:` and `via:` stay two
+  choices: when both vary, the caller names a pair, and a pair no route
+  serves is refused before inference.
 - **ACP is the protocol, not the program.** An agent application MAY be
   reached through an ACP adapter that launches its CLI · that is the
   adapter's implementation. A direct CLI invocation that is not an ACP
@@ -883,9 +887,9 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
 - **Judged before inference.** The static contract (the schema · `nika
   check`) is the shape only: the closed key sets, string values, a
   nonempty ASCII kebab-case `via` (or one `${{ inputs.<name> }}` whose input
-  offers such ids alone), a nonempty `effort` without surrounding
-  whitespace (the Unicode White_Space property · inner characters stay as
-  written), the `protocol`, `fallback` and `service_tier` enums, a
+  offers such ids alone and always has a value), a nonempty `effort` without
+  surrounding whitespace (the Unicode White_Space property · inner characters
+  stay as written), the `protocol`, `fallback` and `service_tier` enums, a
   nonempty ASCII kebab-case `profile` that does not sit beside
   `protocol: api`, no other template · a violation is `NIKA-PARSE` ·
   `validation_error`, and an input the file does not declare stays
@@ -944,7 +948,7 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
     access: { via: codex, protocol: acp }
   tasks:
     write:
-      infer: { model: openai/gpt-6-sol, prompt: "…" }     # the run's route
+      agent: { model: openai/gpt-6-sol, prompt: "…" }     # the run's route
     paint:
       agent:
         model: gemini/gemini-4-neon

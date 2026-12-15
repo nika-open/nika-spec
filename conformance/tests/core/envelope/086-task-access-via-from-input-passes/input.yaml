@@ -3,8 +3,7 @@ nika: t-task-access-via-input
 inputs:
   seat:
     type: { enum: [codex, antigravity] }
-    required: false
-    default: codex
+    required: true
 tasks:
   paint:
     agent:

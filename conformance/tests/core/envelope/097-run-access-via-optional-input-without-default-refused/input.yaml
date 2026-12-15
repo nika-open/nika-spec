@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: t-run-access-via-optional
+inputs:
+  seat:
+    type: { enum: [codex, antigravity] }
+run:
+  access:
+    via: ${{ inputs.seat }}
+tasks:
+  greet:
+    infer:
+      prompt: "hi"

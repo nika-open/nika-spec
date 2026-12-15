@@ -35,12 +35,15 @@ looks at the result needed one file per application.
   `invoke:`.
 - `via:`, for the run or for a task, may be exactly one
   `${{ inputs.<name> }}` whose input declares a closed choice
-  (`type: { enum: [...] }`) of route ids. The file still names every route a
-  run can take, and check judges each one as if it were written there. The
-  input is rendered once, before the first task, and the rendered route is
-  what the record names and what a resume compares. Any other expression, an
-  input without a closed choice and a member that is not a route id are
-  refused (`NIKA-PARSE` · `validation_error`); an input the file does not
+  (`type: { enum: [...] }`) of route ids and always has a value: it is
+  `required: true`, or it carries a `default:`. The file still names every
+  route a run can take, and check judges each one as if it were written
+  there: a route that cannot carry the task as written is left out of the
+  choice. The input is rendered once, before the first task, and the rendered
+  route is what the record names and what a resume compares. Any other
+  expression is refused (`NIKA-PARSE` · `validation_error`), and so is an
+  input without a closed choice, one that offers a member that is not a route
+  id, and an optional one without a `default:`. An input the file does not
   declare stays `NIKA-VAR-001`. Every other key of a selection stays a
   literal.
 - What a route can carry is judged on the task's route: `vision:` on its
@@ -54,7 +57,7 @@ looks at the result needed one file per application.
 - The schema holds each shape once (`$defs/accessSelection` ·
   `$defs/reasoningSelection`), for the run and for both verbs. A reader that
   followed `properties/run/properties/access` inline now follows a `$ref`.
-- Fixtures: `core/envelope/076` to `096` and `core/verbs-shape/051` to `056`.
+- Fixtures: `core/envelope/076` to `097` and `core/verbs-shape/051` to `056`.
   `050` stays refused, as the key beside the verb, and `061` and `071` stay
   refused: a tier and a profile belong to a selection. Their notes give the
   new reason. The reference judge is `conformance/access_core.py`.
@@ -62,7 +65,7 @@ looks at the result needed one file per application.
   routes, and `039`, a route the caller picks over the declared default. The
   access adapter and the contract test judge each task on its own selection.
   A fixture still holds one receipt and the configuration of the run's first
-  ACP prompt; LAW-CONF-0501 declares what that leaves without a fixture.
+  ACP prompt. LAW-CONF-0501 lists the cases that still have no fixture.
 
 ### Added · the decision provider `typesafe` (2026-12-15)
 

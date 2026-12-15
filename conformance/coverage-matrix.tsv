@@ -223,6 +223,7 @@ envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/093-task-access
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/094-invoke-access-refused
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/095-exec-access-refused
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/096-task-reasoning-key-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/097-run-access-via-optional-input-without-default-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/023-agent-skill-missing-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/026-agent-skill-templated-path-refused
 verbs	NIKA-SEC-004	check-reject	conformance/tests/deep/029-skill-outside-fs-read-boundary-refused

@@ -12,9 +12,11 @@ document, and live here:
   `reasoning:` asks for no effort, since the run's is another route's native value.
 - which routes `via:` names. A literal names one. One `${{ inputs.<name> }}` names every
   member of the closed choice its input declares, and check judges each member as if it
-  were written there. An input without a closed choice, or a member that is not a route
-  id, is NIKA-PARSE · validation_error; an input the file does not declare keeps
-  NIKA-VAR-001, the code of every unresolved reference (04 §Resolution order).
+  were written there. The input always has a value: it is `required: true`, or it
+  carries a `default:`. An input without a closed choice, a member that is not a route
+  id, or an optional input without a default is NIKA-PARSE · validation_error; an input
+  the file does not declare keeps NIKA-VAR-001, the code of every unresolved reference
+  (04 §Resolution order).
 """
 
 import re
@@ -60,6 +62,13 @@ def choice_of(doc, name):
             and isinstance(declared["enum"], list):
         return declared["enum"]
     return None
+
+
+def always_has_a_value(doc, name):
+    """The caller MUST supply the input, or the file carries its default. An absent
+    `required:` reads false (01 §inputs), so it makes no promise of a value."""
+    declared = _mapping(_mapping(doc.get("inputs")).get(name))
+    return declared.get("required") is True or "default" in declared
 
 
 def is_route_id(value):
@@ -112,6 +121,11 @@ def access_errors(doc):
                                    "the file names every route a run can take: declare "
                                    "type: { enum: [...] } with the route ids (01 §run)"})
             continue
+        if not always_has_a_value(doc, name):
+            errs.append({"namespace": "NIKA-PARSE", "category": "validation_error",
+                         "detail": f"{where}.via · inputs.{name} is optional and has no "
+                                   "default, so a run could have no route · add a default:, "
+                                   "or required: true (01 §run)"})
         for member in members:
             if not is_route_id(member):
                 errs.append({"namespace": "NIKA-PARSE", "category": "validation_error",
