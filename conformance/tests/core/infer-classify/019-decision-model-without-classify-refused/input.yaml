@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# A decision model answers only a bounded question: refused at check, the fix
+# is classify:.
+nika: decision-model-without-classify
+tasks:
+  kind:
+    infer:
+      model: mock/decision
+      prompt: "Is this document an invoice?"

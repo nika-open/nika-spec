@@ -227,6 +227,16 @@ never fakes it.
 - A decision is `nika:decide` over a bundle — never an `infer:` whose
   prompt says « decide » (the closed-enum output would be a decision
   with no contract; linters hint toward the bundle).
+- A classification is `infer:` with `classify:`
+  ([02 §Classification](./02-verbs.md#classification--classify-normative)):
+  the model names one of the offered options with the probabilities and
+  the confidence it reports, a fact that carries its uncertainty, and any
+  model answers it, a decision model natively. The decision over it is the
+  kernel's: a `when:`, a `nika:jq` or `nika:decide` reads `choice` and
+  `confidence`, and a confidence below the task's floor fails the task
+  (`NIKA-INFER-007`) so that a fallback takes over. `classify:` changes
+  nothing in the hint above: an `infer:` whose prompt says « decide » is
+  still hinted toward the bundle.
 - Money-like weights are basis-points integers — a float weight in a
   bundle is `NIKA-DECIDE-001`, teaching the fixed-point spelling.
 

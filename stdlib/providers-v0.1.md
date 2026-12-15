@@ -136,6 +136,28 @@ IANA-registry pattern (the RFC freezes; the registry lives):
 - Removal is a tombstone, never a deletion (workflows citing a retired
   prefix must keep failing with a TAUGHT error, not an unknown one).
 
+## Model interfaces · generative and decision
+
+A model answers through one of two **interfaces**, a fact of the
+implementation's catalog, recorded beside the model's rate:
+
+- **`generative`** · the model answers with text: the common contract below,
+  every provider of this page. A model the catalog does not list, or lists
+  with no interface, is generative.
+- **`decision`** · the model answers a bounded choice natively: it receives a
+  text and the options with their criteria, and returns the option it
+  chose with the probabilities and the confidence it reports. It is priced
+  as its provider publishes, often a flat price per call.
+
+A workflow reaches a decision model only through `infer:` with `classify:`
+([02 §Classification](../spec/02-verbs.md#classification--classify-normative)),
+which every model also answers, a generative one through a closed JSON
+Schema over the option keys. A decision model named anywhere else is refused
+(`NIKA-INFER-008`). The interface is not a provider-level fact: one provider
+may serve both kinds, and a provider whose models answer bounded choices
+joins the prefixes under the policy above, its catalog rows saying
+`decision`. `mock/decision` is the decision model every engine knows.
+
 ## Local vs cloud · the prefix decides
 
 The **provider prefix IS the local/cloud signal** (no separate `local:` flag,
@@ -250,6 +272,7 @@ infer:
   temperature: 0.0 to 2.0      # optional
   max_tokens: <int>            # optional
   schema: { ... }              # optional · structured output
+  classify: { options: { ... } }  # optional · a bounded classification · exclusive with schema:
 ```
 
 The engine MUST route the request to the provider's API, format the response, and return it as task output.
@@ -642,6 +665,18 @@ infer:
 - `mock-error` · returns a configured error
 - `mock-streaming` · streams a configured response
 - `mock-json` · returns structured JSON matching a configured schema
+- **`decision` · the test DECISION model** (`model: mock/decision` · interface
+  `decision`) · answers only `infer:` with `classify:`, deterministically:
+  `choice` is the first of the task's own keys in code-point order,
+  `probabilities` maps it to `1` and every other offered key to `0`, and
+  `confidence` is `1`. Named anywhere else it is refused like any decision
+  model (`NIKA-INFER-008`).
+
+Under `classify:`, `mock/echo` answers as a generative model with no
+log-probabilities: `choice` is the first of the task's own keys in
+code-point order, `probabilities` and `confidence` are `null`, so a
+`min_confidence` always fails it (`NIKA-INFER-007`), the fallback path made
+testable offline.
 
 The configured-response forms (`mock-error` · `mock-streaming` ·
 `mock-json`) read their fixture from **engine config** (NOT workflow YAML ·
@@ -663,6 +698,7 @@ When using the same workflow with different providers ·
 - The **system message** is provider-agnostic
 - The **temperature** is normalized to 0.0-2.0 (engine maps to provider-specific scale)
 - The **structured output** uses JSON Schema (engine adapts to provider's native mechanism · JSON mode · function calling · etc.)
+- The **classification** (`classify:`) is model-agnostic · a decision model answers it through its choice interface, a generative one through the closed schema over the option keys ([02 §Classification](../spec/02-verbs.md#classification--classify-normative))
 - The **vision input** is provider-agnostic in the workflow · the engine adapts
 
 A workflow can switch providers with one line change (`model: ollama/qwen3.5:9b` → `model: mistral/mistral-large-latest`, or any other `<provider>/<name>`) for most use cases.

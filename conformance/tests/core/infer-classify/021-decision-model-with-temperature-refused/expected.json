@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-008",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Decision models · temperature:, thinking: and vision: beside a decision model are NIKA-INFER-008, never dropped in silence."
+}

@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-TYPE-003",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Classification · returns: and classify: on one task is NIKA-TYPE-003, one contract, one spelling."
+}

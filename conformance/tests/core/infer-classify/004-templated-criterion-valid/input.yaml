@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# A criterion interpolates like the prompt; the rendered text is judged again
+# at run (a criterion that renders empty fails before any provider call).
+nika: classify-with-a-templated-criterion
+inputs:
+  text: { type: string, required: true }
+  brand: { type: string, required: true }
+tasks:
+  kind:
+    infer:
+      prompt: "${{ inputs.text }}"
+      classify:
+        options:
+          ours: "the page sells a product of ${{ inputs.brand }}"
+          theirs: "the page sells a product of another brand"
+        none: true

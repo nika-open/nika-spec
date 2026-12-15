@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# A decision model answers the classification natively: prompt, system and
+# the options reach it; max_tokens is admitted (no text to cut).
+nika: classify-on-a-decision-model
+inputs:
+  text: { type: string, required: true }
+tasks:
+  kind:
+    infer:
+      model: mock/decision
+      system: "Classify the document by what it asks of its reader."
+      prompt: "${{ inputs.text }}"
+      max_tokens: 64
+      classify:
+        options:
+          invoice: "the document asks for payment for goods or services"
+          receipt: "the document confirms a payment already made"
+        none: false

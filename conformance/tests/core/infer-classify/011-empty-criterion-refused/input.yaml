@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# An empty criterion tells the model nothing: refused at parse.
+nika: empty-criterion
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: ""

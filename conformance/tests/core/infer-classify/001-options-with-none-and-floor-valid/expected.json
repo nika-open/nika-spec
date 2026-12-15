@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "02-verbs.md §Classification · options 2..=32 key → criterion, none a literal boolean, min_confidence in (0,1] · the output binds as {choice, probabilities, confidence} and when: decides over it."
+}

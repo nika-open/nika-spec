@@ -1052,7 +1052,7 @@ diagnostics:
     introduced_in: C0
     namespace: TYPE
     plane: unclassified
-    condition: 'returns: and schema: on the same task — one contract, one spelling'
+    condition: 'returns: and schema: on the same task, or returns: beside an infer classify: — one contract, one spelling'
     outcome_class: failure
     cause: validation_error
     retryable: false
@@ -1438,7 +1438,7 @@ diagnostics:
     introduced_in: C0
     namespace: INFER
     plane: unclassified
-    condition: structured output failed schema validation (after any engine-internal retries)
+    condition: 'structured output failed schema validation, or a classification answer that does not fit the options offered (02 §Classification) (after any engine-internal retries)'
     outcome_class: failure
     cause: validation_error
     retryable: false
@@ -1516,6 +1516,38 @@ diagnostics:
     span_required: true
     teaching: 'The route cannot take these images as written, and no retry changes that: run the task on a seat (run.access.protocol: acp), name each image as a source: file entry inside permits.fs.read, and keep each file a PNG, JPEG, GIF or WebP within 6 MiB, 8 MiB for the task. Under images save, give the path the extension of the type the seat writes (.jpg for a JPEG): the bytes are never converted. Under images draw, run the task on the claude-code seat, or drop draw: and keep the image path the seat has.'
     notes: 'the reference-images law (02 §Reference images) · category: validation_error · transient: false (canon.yaml verbatim) · minted with agent vision: the code of these vision refusals, so that none reads as a failed provider call · widened with the session-folder images (02 §Harness images) to a save whose extension names another type than the bytes, judged at run before any write · widened with the engine''s image tool (02 §Harness images draw:) to a draw on a route whose application brings an image channel of its own (codex · antigravity today), raised at check when the file declares run.access.via and before the first prompt otherwise · a session that does not advertise what the file asks, image prompts at initialize included, keeps NIKA-INFER-001, as in 01 §run.access and the runtime/access-harness cases · plane unclassified: the engine-loop and url refusals are raised at check when the file declares run.access.protocol and at run otherwise, and the size and type limits are judged at run · law_ids empty until the freeze batch.'
+  - id: NIKA-INFER-007
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: INFER
+    plane: run
+    condition: 'a classification fell short of its floor: the answer''s confidence is below classify.min_confidence, or the model reported none while the floor is set (02 §Classification); the validated answer rides error.details.classification, never the task output'
+    outcome_class: failure
+    cause: validation_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
+    span_required: true
+    teaching: 'The answer is valid but not sure enough, and asking the same model again is no cure: take it over through on_error: with on_codes naming NIKA-INFER-007, or a task on the failure edge that asks a generative model or a person. A model that reports no confidence never clears a floor; drop min_confidence or ask a model that reports one.'
+    notes: 'the classification law (02 §Classification) · category: validation_error · transient: false (canon.yaml verbatim) · minted with infer classify: · the floor reads confidence alone, never probabilities, and a confidence equal to it clears it · the answer at error.details.classification beside error.details.min_confidence · judged after the answer validates against the options offered (NIKA-INFER-002 otherwise) · law_ids empty until the freeze batch.'
+  - id: NIKA-INFER-008
+    status: reserved
+    owner: spec
+    law_ids: []
+    introduced_in: C2
+    namespace: INFER
+    plane: unclassified
+    condition: 'the classification cannot be asked as written: a decision model on an infer without classify: or on an agent, a decision model beside temperature:, thinking: or vision:, or classify.options that break the options law once rendered or read through a constant (02 §Classification)'
+    outcome_class: failure
+    cause: validation_error
+    retryable: false
+    terminal: true
+    payload_schema: to-mint-c1/diagnostics/payloads/validation_error.schema.json
+    span_required: true
+    teaching: 'A decision model answers only a bounded question: give the infer: a classify: with the options it chooses among, and drop temperature:, thinking: and vision:, which its choice interface cannot take; or name a generative model. Options read through a constant or rendered at run hold 2 to 32 entries, each key matching ^[a-z][a-z0-9_]*$ and never none, each criterion a non-empty string.'
+    notes: 'the classification law (02 §Classification · §Decision models) · category: validation_error · transient: false (canon.yaml verbatim) · minted with infer classify: · a model''s interface (generative or decision) is a fact of the implementation''s model catalog, mock/decision the decision model every engine knows · plane unclassified: raised at check when the model is a literal (the task''s or the workflow''s) and the options literal or a whole bare const, before any provider call otherwise · no retry changes it · law_ids empty until the freeze batch.'
   - id: NIKA-EXEC-001
     status: reserved
     owner: spec

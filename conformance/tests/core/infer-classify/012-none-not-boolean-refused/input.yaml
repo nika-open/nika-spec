@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# `none:` is a literal boolean: refused at parse.
+nika: none-not-boolean
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: "the document confirms a payment"
+        none: "yes"

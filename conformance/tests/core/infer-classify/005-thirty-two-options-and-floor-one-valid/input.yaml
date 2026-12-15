@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# The bounds: 32 options (none adds a 33rd offered key) and a floor of 1.
+nika: classify-at-the-bounds
+tasks:
+  kind:
+    infer:
+      prompt: "Which bucket?"
+      classify:
+        options:
+          k00: "criterion 0"
+          k01: "criterion 1"
+          k02: "criterion 2"
+          k03: "criterion 3"
+          k04: "criterion 4"
+          k05: "criterion 5"
+          k06: "criterion 6"
+          k07: "criterion 7"
+          k08: "criterion 8"
+          k09: "criterion 9"
+          k10: "criterion 10"
+          k11: "criterion 11"
+          k12: "criterion 12"
+          k13: "criterion 13"
+          k14: "criterion 14"
+          k15: "criterion 15"
+          k16: "criterion 16"
+          k17: "criterion 17"
+          k18: "criterion 18"
+          k19: "criterion 19"
+          k20: "criterion 20"
+          k21: "criterion 21"
+          k22: "criterion 22"
+          k23: "criterion 23"
+          k24: "criterion 24"
+          k25: "criterion 25"
+          k26: "criterion 26"
+          k27: "criterion 27"
+          k28: "criterion 28"
+          k29: "criterion 29"
+          k30: "criterion 30"
+          k31: "criterion 31"
+        min_confidence: 1

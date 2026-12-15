@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# The teaching shape: three options, the none option by default, a floor,
+# and the decision over the fact taken by when:, never by the model.
+nika: classify-document
+inputs:
+  text: { type: string, required: true }
+permits:
+  tools: ["nika:log"]
+tasks:
+  kind:
+    infer:
+      prompt: "${{ inputs.text }}"
+      classify:
+        options:
+          invoice: "the document asks for payment for goods or services"
+          receipt: "the document confirms a payment already made"
+          contract: "the document sets terms that two parties agree to"
+        none: true
+        min_confidence: 0.7
+  pay:
+    with:
+      kind: ${{ tasks.kind.output.choice }}
+    when: ${{ with.kind == "invoice" }}
+    invoke:
+      tool: "nika:log"
+      args: { level: info, message: "an invoice to pay" }

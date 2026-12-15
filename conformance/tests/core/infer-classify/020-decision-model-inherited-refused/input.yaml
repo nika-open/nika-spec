@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# The workflow's model reaches every task that names none: a task without
+# classify: under a decision model is refused at check.
+nika: decision-model-inherited
+model: mock/decision
+tasks:
+  kind:
+    infer:
+      prompt: "Summarize the document."

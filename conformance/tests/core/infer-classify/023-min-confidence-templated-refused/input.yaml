@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# The floor is a literal: check knows it before the run.
+nika: min-confidence-templated
+inputs:
+  floor: { type: number, default: 0.7, required: false }
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind of document is this?"
+      classify:
+        options:
+          invoice: "the document asks for payment"
+          receipt: "the document confirms a payment"
+        min_confidence: "${{ inputs.floor }}"
