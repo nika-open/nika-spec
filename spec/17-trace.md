@@ -613,10 +613,10 @@ The class of `left` is closed per minor.
 | `quota` | its usage quota is spent, or its first request was refused with an answer typed as a spent quota |
 | `rate_limited` | its first request was refused with an answer typed as a rate limit |
 | `region` | its first request was refused with an answer typed as a region the route does not serve |
-| `permission` | its first request was refused with an answer typed as a permission the credential lacks |
+| `permission` | its first request was refused with an answer typed as a permission the credential lacks, never a policy gate on the request |
 | `not_offered` | the protocol, profile, model, tier or effort asked is not offered, or not held once applied, or the first request was refused with an answer typed as a model the route does not serve |
 | `unavailable` | its first request was refused with an answer typed as a service unavailable that says it dispatched nothing |
-| `turn_not_run` | on a seat, its first turn was answered in a way the route documents as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) |
+| `turn_not_run` | on a seat, its first turn was answered, before any update, in a way the route documents as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) |
 | `not_infer_grade` | the infer-grade meet failed for an `infer:` task ([02 §Subscription harness access](./02-verbs.md#subscription-harness-access-normative)) |
 | `same_route` | it is an alternative equal to the selection once its `via:` was rendered from an input, so it was skipped rather than tried a second time ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative), Declared alternatives) |
 

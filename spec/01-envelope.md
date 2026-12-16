@@ -918,14 +918,15 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
        refused.
     2. On an API route, its first request was refused before any content by
        an answer the route types as one of these: a sign-in refusal, a
-       billing or quota refusal (a rate limit included), a region or a
-       permission refusal, a model it does not serve, or a service that says
+       billing or quota refusal (a rate limit included), a region refusal, a
+       permission the credential lacks (never a policy gate on the request),
+       a model it does not serve, or a service that says
        it is unavailable and that it dispatched nothing. The route's typed
        error says which; a status code alone never does. An untyped 403 or
        other 4xx, and a 503 that does not say nothing was dispatched, leave
        the outcome unknown.
-    3. On a seat, its first turn was answered in a way the route documents
-       as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative) names
+    3. On a seat, its first turn, before any update, was answered in a way
+       the route documents as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative) names
        one: an `antigravity` `end_turn` without `usage`). Any other typed
        failure once the prompt was sent fails the task on that route.
 
