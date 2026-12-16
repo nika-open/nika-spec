@@ -16,6 +16,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Fixed · the reference runner asks no `tools` grant for a pure-compute builtin (2026-12-16)
+
+[01 §permits](./spec/01-envelope.md#permits--optional--the-declared-capability-boundary)
+has said since 2026-08-11 that a pure-compute builtin requires no `tools`
+grant under any form of the block, and that an absent block and
+`permits: {}` are the same declaration. The runner applied it to an absent
+block only, and refused `nika:hash` under `permits: {}` with
+`NIKA-SEC-004`.
+
+- `conformance/deep_static.py`: `permits.tools` governs the tools that
+  carry an effect, for an `invoke:` and for an agent's whitelist. The file
+  a `nika:decide` bundle names stays judged against `permits.fs.read`.
+- Five fixtures, `core/authority/130` to `134`: three that pass without a
+  grant, and two that keep refusing (a bundle outside `fs.read`, a
+  `nika:write` with no entry of its own).
+
 ### Added · `nika:url` reads the facts of an address (2026-12-16)
 
 A workflow handed a link (a scanned code, a message, a page) had no way to

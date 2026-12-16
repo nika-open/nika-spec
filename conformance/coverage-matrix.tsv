@@ -834,4 +834,9 @@ authority	NIKA-AUTH-006	check-reject	conformance/tests/core/authority/126-read-f
 authority	(positive)	positive-check	conformance/tests/core/authority/127-read-for-each-literal-list-inside-read-passes
 authority	(positive)	positive-check	conformance/tests/core/authority/128-read-for-each-inputs-default-list-left-to-the-run
 authority	(positive)	positive-check	conformance/tests/core/authority/129-state-folder-url-passes
+authority	(positive)	positive-check	conformance/tests/core/authority/130-pure-builtin-under-empty-permits-passes
+authority	(positive)	positive-check	conformance/tests/core/authority/131-pure-builtin-beside-other-grants-passes
+authority	(positive)	positive-check	conformance/tests/core/authority/132-pure-builtin-in-agent-tools-without-grant-passes
+authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/133-decide-bundle-path-outside-fs-read-refused
+authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/134-effectful-builtin-beside-pure-without-grant-refused
 errors	(recovered-task-resume)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §A recovered task on resume: a recovered task's recover: evaluated again on each resume, its task_recovered with reevaluated: true and its mark on task_completed, and where that evaluation fails or a declared compatibility refuses it, the mark with no value on its task_failed (recovered_from, def_hash, def_hash_core, input_hash, the recorded items rows, reevaluated only where it was evaluated); a resume needs a journal of an earlier leg, owed to the engine's resume tests)

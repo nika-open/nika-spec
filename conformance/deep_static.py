@@ -2682,6 +2682,13 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
         import urllib.parse
 
         def tool_permitted(tool: str) -> bool:
+            # 01 §permits · `permits.tools` governs the tools that CARRY an
+            # effect: a pure-compute builtin requires no `tools` grant under
+            # any form of the block, so an absent block and `permits: {}`
+            # stay the same declaration. Its file read, when it has one (a
+            # decide bundle path), is judged against fs.read below.
+            if tool in _PURE_INTERNAL_TOOLS:
+                return True
             pats = permits.get("tools")
             if not isinstance(pats, list):
                 return False  # tools omitted → no invoke at all

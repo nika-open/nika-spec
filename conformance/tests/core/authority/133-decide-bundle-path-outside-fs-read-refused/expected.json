@@ -1,0 +1,11 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "namespace": "NIKA-SEC",
+      "category": "security_error"
+    }
+  ],
+  "note": "01-envelope.md §permits · 10-authority.md §The values check can judge · nika:decide needs no `tools` grant, but the bundle path is a file read and stays inside fs.read."
+}
