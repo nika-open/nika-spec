@@ -16,14 +16,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
-### Fixed · a literal argument is judged by its value against a child's closed choice (2026-12-16)
+### Fixed · a literal string argument fits a child's closed choice that has it as a member (2026-12-16)
 
 The reference judge typed a literal string argument as `string` before comparing it with
 the child's input type under the assignable relation (14 law 2), and no closed choice
 accepts `string`: `args: { seat: codex }` into `seat: { type: { enum: [codex, antigravity] } }`
 was refused `NIKA-COMP-004`. A literal string is now typed as the closed choice of its one
 value: it fits a choice that has it as a member, `nobody` is still refused, and a pattern
-or a newtype judges it as before. Engine 0.128.0 judges this pair the same way. Fixtures
+or a newtype judges it as before. The reference engine 0.128.0 accepts `codex` and refuses `nobody`
+the same way (`nika check` on this pair). Fixtures
 `deep/composition/022` and `023`.
 
 ### Changed · a model task selects its own route, and an input can pick one (2026-12-15)
