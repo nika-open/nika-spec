@@ -1,6 +1,6 @@
 # Stdlib v0.1 · Builtins
 
-> **<!-- canon:builtins -->30<!-- /canon --> canonical builtins** shipped with Stdlib v0.1-compliant engines.
+> **<!-- canon:builtins -->31<!-- /canon --> canonical builtins** shipped with Stdlib v0.1-compliant engines.
 > Invoked via `invoke: { tool: "nika:<name>" }`. Plus the remaining media
 > builtins deferred to stdlib v0.x (opt-in feature flag).
 >
@@ -37,13 +37,13 @@
 |---|---|---|
 | Core | 6 | Required for execution (log · emit · assert · prompt · done · wait) |
 | File | the `category: file` rows of [`canon/builtins.yaml`](../canon/builtins.yaml) | I/O primitives (read · write · edit · remove_file · glob · grep) |
-| Data | 8 | `jq` (THE data language) + 7 capabilities jq can't express (json_diff · validate · json_merge_patch · convert · uuid · date · hash) |
+| Data | 9 | `jq` (THE data language) + 8 capabilities jq can't express (json_diff · validate · json_merge_patch · convert · uuid · date · hash · url) |
 | Introspection | 2 | Self-awareness · `inspect` (runtime state · 4 views) · `compose` (static check of a drafted workflow · agent loops only) |
 | Network | 2 | fetch (HTTP+extraction) · notify (alerts out) |
 | Media | 5 | `chart` (§Media #4 · deterministic/attested · 2026-07-09) · `image_compose` (§Media #5 · deterministic composition · 2026-10-26) · `image_generate` (§Media · 2026-07-05) · `image_fx` (§Media #3 · deterministic ops chain · 2026-07-09) · `tts_generate` (§Audio · 2026-07-05) — the REST of the media class stays deferred to stdlib v0.x |
-| **Total v0.1** | **<!-- canon:builtins -->30<!-- /canon -->** | |
+| **Total v0.1** | **<!-- canon:builtins -->31<!-- /canon -->** | |
 
-A Stdlib v0.1-compliant engine MUST ship these <!-- canon:builtins -->30<!-- /canon -->.
+A Stdlib v0.1-compliant engine MUST ship these <!-- canon:builtins -->31<!-- /canon -->.
 
 ---
 
@@ -314,7 +314,7 @@ refusal, not evidence that the pattern has no matches.
 
 ---
 
-## Data builtins (8) · `jq` is THE data language
+## Data builtins (9) · `jq` is THE data language
 
 ### `nika:jq` · the transform + extraction primitive
 ```yaml
@@ -498,6 +498,162 @@ the classification row in `canon/builtins.yaml` follows when the engine wires
 the op (today the engine's `ARGS` gate declares `content · content_encoding ·
 algo · encoding` only, so `op:` is spec-ahead-of-engine and this file says so rather than
 implying a green that does not exist).
+
+### `nika:url` · the facts of an address
+
+> **Reference-engine availability:** spec-ahead of every engine release
+> ([nika-open/nika#2399](https://github.com/nika-open/nika/issues/2399)). The
+> contract below is normative; no engine release implements it yet.
+
+```yaml
+with: { link: "${{ tasks.scan.output.payload }}" }
+invoke:
+  tool: "nika:url"
+  args:
+    url: "${{ with.link }}"                  # REQUIRED · the address, as text
+    compare_to: ["example.com", "example"]   # OPTIONAL · 1 to 64 names
+# → { scheme, host, ascii_host, unicode_host, public_suffix, registrable_domain,
+#     ip_literal, port, path_depth, has_userinfo, mixed_scripts,
+#     confusable_skeleton, shortener, closest, versions }
+```
+
+Reads a URL as text and returns what its address says: the host in its three forms, the
+domain someone registered, whether a label mixes scripts or reads as another name, whether
+the domain is a link shortener. Before a workflow follows a link it was handed (a scanned
+code, a message, a page), it can decide on these facts without spending a model call on a
+question a model answers badly: `exаmple.com`, whose third letter is the Cyrillic `а`
+(U+0430), and `example.com` look identical to a reader and to a model, and differ by one
+code point. None of it is expressible in jq, and each fact comes from an interoperable
+standard: the WHATWG URL Standard, UTS #46 (IDNA), the Public Suffix List and UTS #39.
+
+**Pure compute (normative).** `nika:url` contacts nothing: no DNS lookup, no request, no
+redirect followed (`nika:fetch`'s `redirects:` follows one). It carries no effect and needs
+no `tools` grant ([01 §permits](../spec/01-envelope.md#permits--optional--the-declared-capability-boundary)).
+It is deterministic: the same arguments and the same `versions` give the same result.
+
+**Arguments (normative · closed).** `url` is required: a string of at most 8192 bytes in
+UTF-8, a cap that bounds the work of a comparison. `compare_to` is optional: a list of 1 to
+64 names. Any other key, and a missing `url`, are refused at check (`NIKA-BUILTIN-001`).
+
+**Parsing (normative).** `url` is parsed by the basic URL parser of the WHATWG URL Standard
+with no base URL. A validation error that is not a failure does not refuse:
+`https:example.com` and `HTTPS://EXAMPLE.COM` both read as `https://example.com/`. The call
+fails with `NIKA-BUILTIN-URL-001` (`validation_error`, not transient) when `url` is not a
+string, is longer than 8192 bytes, or the parser returns failure, and when the parsed scheme
+is not `http`, `https`, `ws`, `wss` or `ftp`: an address of another scheme (`mailto:`,
+`file:`, `data:`) has no network host to read. Its diagnostic names the reason and never
+quotes the URL's username or password.
+
+**The host (normative).** The parser reads the host as the WHATWG host parser does, so two
+engines read it alike:
+
+1. A host in brackets is an IPv6 address.
+2. Any other host is percent-decoded first (`ex%61mple.com` is `example.com`); bytes that are
+   not UTF-8 decode to U+FFFD, which no domain admits.
+3. It then passes UTS #46 processing with `Transitional_Processing=false` (non-transitional:
+   `ß` stays `ß`), `CheckHyphens=false`, `CheckBidi=true`, `CheckJoiners=true`,
+   `UseSTD3ASCIIRules=false`, `VerifyDnsLength=false` and `IgnoreInvalidPunycode=false`:
+   the WHATWG « domain to ASCII » with `beStrict` false. Its mapping lowercases the host and
+   maps compatibility forms (fullwidth letters, the ideographic full stop `。`).
+4. A result that holds a forbidden domain code point (a space, `%`, `/`, `:`, `@`, …) fails.
+5. A host whose last label is a number is an IPv4 address in any form the WHATWG IPv4
+   parser reads: `3232235777`, `0300.0250.0x1.01` and `192.168.1.1` are one address, and a
+   host that ends in a number without being one (`example.123`, `256.256.256.256`) fails.
+
+A trailing dot stays as written: `example.com.` keeps it in `host`, `ascii_host` and
+`unicode_host`. The permit re-gate's canonical host strips it
+([10 §taint](../spec/10-authority.md#the-permit-parameterization-taint-normative)); this
+builtin reports the address, not the grant it would need.
+
+**The result (normative · closed).** An object with exactly these members:
+
+| Member | Value |
+|---|---|
+| `scheme` | the parsed scheme, lowercase, without `:` |
+| `host` | a domain as written: percent-decoded, mapped and normalized by UTS #46 (so lowercase), its labels neither encoded to Punycode nor decoded from it, so `xn--` labels stay as written · an IP address as in `ascii_host` |
+| `ascii_host` | the host as WHATWG serializes it: a domain in its ASCII form (`xn--` labels) · an IPv4 address in dotted decimal · an IPv6 address in brackets, lowercase hex, its first longest run of zero pieces compressed (`[2001:db8::1]`) |
+| `unicode_host` | a domain as UTS #46 ToUnicode of `ascii_host`, with the options above · an IP address as in `ascii_host` |
+| `public_suffix` | the public suffix of the domain, ASCII form · `null` for an IP address |
+| `registrable_domain` | the public suffix and the one label in front of it, ASCII form · `null` for an IP address and for a host that is itself a public suffix |
+| `ip_literal` | `"v4"` · `"v6"` · `null` for a domain |
+| `port` | the parsed port, an integer · `null` when absent or the scheme's default (`https://example.com:443/` has none) |
+| `path_depth` | the number of segments of the parsed path, one final empty segment not counted: `/` is 0, `/a/b/` is 2, `/a//b` is 3 (dot segments are resolved by the parser) |
+| `has_userinfo` | `true` when the parsed username or password is not empty (WHATWG « includes credentials ») · `false` otherwise |
+| `mixed_scripts` | `true` when a label of `unicode_host` is mixed-script per UTS #39 §5.1 (its resolved script set is empty) · `false` otherwise and for an IP address |
+| `confusable_skeleton` | the UTS #39 `skeleton` (§4) of `registrable_domain` in Unicode form · `null` when `registrable_domain` is `null` |
+| `shortener` | `true` when `registrable_domain` is on the engine's list of link shorteners · `false` otherwise |
+| `closest` | `{ name, distance }` · `null` without `compare_to`, and when `registrable_domain` is `null` |
+| `versions` | `{ psl, shorteners, unicode }` · the data the facts were read with (below) |
+
+The username and password are never echoed: no member carries them, and `has_userinfo` says
+only that they are there. Each label is judged on its own: `пример.com`, a Cyrillic label
+beside the Latin `com`, is not mixed-script, while `exаmple.com` is.
+
+**Public suffix (normative).** `public_suffix` and `registrable_domain` are read from
+`ascii_host` with one trailing dot removed, by the formal algorithm of the Public Suffix List
+(publicsuffix.org): the prevailing rule is a matching exception rule, else the matching rule
+with the most labels, else the implicit `*`. The whole list applies, its ICANN and PRIVATE
+sections both, its rules compared in their ASCII form, label by label: `github.io` is a
+public suffix, so `alice.github.io` is a registrable domain. A single-label host is its own
+public suffix (`localhost`) and has no registrable domain. A host with an empty label
+(`example..com`, `.example.com`) has neither: both are `null`.
+
+**Skeleton and closest (normative).** The skeleton is a comparison key, not a name to read:
+in the confusable data `m` has the prototype `rn` and `1` the prototype `l`, so
+`example.com`, `exаmple.com` and `examp1e.com` share the skeleton `exarnple.corn`. With
+`compare_to`, each entry is read through UTS #46 ToASCII then ToUnicode with the options
+above (`EXAMPLE.COM` and an `xn--` entry compare as their Unicode form). An entry of one
+label is compared with the label of `registrable_domain` in front of its public suffix
+(`example` with `examp1e` in `examp1e.co.uk`); an entry of several labels with the whole
+`registrable_domain`, both in Unicode form. The distance is the Damerau–Levenshtein distance
+between the two skeletons, counted in Unicode scalar values: the fewest insertions,
+deletions, substitutions and transpositions of two adjacent characters, a substring being
+editable more than once. It is the unrestricted distance, not the optimal string alignment
+distance: from `ca` to `abc` it is 2, not 3. `closest.name` is the entry with the smallest
+distance, as written in `compare_to`; among equal distances, the earliest entry wins.
+Distance 0 says the address reads as that name. Whether it IS that name is
+`registrable_domain` equal to the entry's ASCII form.
+
+**Names (normative).** A `compare_to` entry is a name when it is a string that UTS #46 ToASCII
+with the options above accepts, whose ASCII form has no empty label (no leading, trailing or
+doubled dot), is at most 253 bytes and holds no forbidden domain code point, and whose last
+label is not a number. A URL (`https://example.com/`), a host with a port, an address with
+`@`, an IPv4 address and the empty string are not names. A `compare_to` that is not a list of
+1 to 64 names fails with `NIKA-BUILTIN-URL-002` (`validation_error`, not transient).
+
+**Versions (normative).** `versions.psl` is the `VERSION` value written in the header of the
+Public Suffix List the engine embeds (`// VERSION: 2026-12-13_18-26-49_UTC` reports
+`2026-12-13_18-26-49_UTC`). `versions.shorteners` is `sha256:` followed by the lowercase hex
+SHA-256 of the engine's shortener list in its canonical text: its registrable domains in
+ASCII form, sorted by code point, one per line, each line ended by LF. A change to the list
+changes its version, and two engines with the same list report the same one.
+`versions.unicode` is the Unicode version (`16.0.0`) of the UTS #46 mapping data and the
+UTS #39 confusable and script data; an engine reads all three from one version. Two engines
+that report the same `versions` return the same result for the same arguments.
+
+**Link shorteners (normative).** A link shortener is a service anyone can use to publish a
+short address that redirects to an address of their choosing. The engine publishes its list
+with the version it reports. `shortener` is `true` when `registrable_domain` equals an entry,
+exactly. The list holds at least `bit.ly`, `cutt.ly`, `is.gd`, `rb.gy`, `rebrand.ly`,
+`shorturl.at`, `t.ly`, `tiny.cc`, `tinyurl.com` and `v.gd`; an engine may hold more.
+
+**Check (normative).** A literal is judged at check, like a `nika:jq` expression: a literal
+`url` this section refuses, a literal `compare_to` that is not a list of 1 to 64, and a
+literal entry that is not a name refuse the file before the run, with the codes above. A
+`${{ }}` value is judged when it resolves at run, with the same codes. A templated entry
+does not exempt its literal siblings, nor the length of the list.
+
+**Taint (normative).** The result is computed from `url` and `compare_to` alone and carries
+their integrity ([10 §taint](../spec/10-authority.md#the-permit-parameterization-taint-normative)):
+when either is untrusted (an `inputs.*` value, a fetched page, another tool's result), every
+member of the result is untrusted, `registrable_domain` and `ascii_host` included. Reading
+an address never vets it. Like every tool result under 10, a result read from literals is not
+a trusted value either: no member of it sanctions a `permits.net.http` entry, a `lift:` or an
+`egress:` clause.
+
+Throws · `NIKA-BUILTIN-URL-001` (an address this section cannot read) · `NIKA-BUILTIN-URL-002`
+(a `compare_to` that is not a list of 1 to 64 names) · both `validation_error`, not transient,
+deterministic.
 
 ---
 
@@ -1508,4 +1664,4 @@ external users · before the forever-clock).
 
 ---
 
-🦋 *<!-- canon:builtins -->30<!-- /canon --> builtins canonical · jq = the data language · 5-layer Rams symmetry (fetch+extract · jq · convert · wait · inspect) · assets land on disk, never inline · clear forever.*
+🦋 *<!-- canon:builtins -->31<!-- /canon --> builtins canonical · jq = the data language · 5-layer Rams symmetry (fetch+extract · jq · convert · wait · inspect) · assets land on disk, never inline · clear forever.*

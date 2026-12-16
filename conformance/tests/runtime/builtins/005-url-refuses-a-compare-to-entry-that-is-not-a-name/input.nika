@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-url-refuses-a-compare-to-entry-that-is-not-a-name
+model: mock/echo
+run: { entropy: none, clock: virtual }
+permits: { tools: ["nika:jq", "nika:url"] }
+tasks:
+  text:
+    invoke:
+      tool: "nika:jq"
+      args: { input: null, expression: "\"https://example.com/\"" }
+  facts:
+    with: { brand: "${{ tasks.text.output }}" }
+    invoke:
+      tool: "nika:url"
+      args: { url: "https://examp1e.com/", compare_to: ["example.com", "${{ with.brand }}"] }

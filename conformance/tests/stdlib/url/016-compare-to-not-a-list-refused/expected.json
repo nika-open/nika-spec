@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-BUILTIN-URL-002",
+      "category": "validation_error"
+    }
+  ],
+  "note": "builtins-v0.1.md §nika:url · compare_to is a list of names, never one string."
+}

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-005-ipv4-octal-hex-valid
+permits:
+  tools: ["nika:url"]
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "http://0300.0250.0x1.01/"}

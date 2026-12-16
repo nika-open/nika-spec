@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:url · a host that mixes a Cyrillic a into a Latin name parses; mixed_scripts is a fact of the result, never a refusal."
+}

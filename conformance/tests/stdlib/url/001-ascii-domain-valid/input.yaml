@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-001-ascii-domain-valid
+permits:
+  tools: ["nika:url"]
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "https://Shop.Example.com:8443/a/b/?q=1#frag"}

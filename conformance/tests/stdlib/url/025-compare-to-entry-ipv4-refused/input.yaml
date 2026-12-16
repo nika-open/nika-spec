@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-025-compare-to-entry-ipv4-refused
+permits:
+  tools: ["nika:url"]
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "https://example.com/", "compare_to": ["192.168.1.1"]}

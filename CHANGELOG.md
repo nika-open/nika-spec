@@ -16,6 +16,48 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `nika:url` reads the facts of an address (2026-12-16)
+
+A workflow handed a link (a scanned code, a message, a page) had no way to
+read what its address says before following it: `exаmple.com`, with a
+Cyrillic `а`, and `example.com` look alike to a reader and to a model.
+
+- [stdlib §nika:url](./stdlib/builtins-v0.1.md#nikaurl--the-facts-of-an-address),
+  a data builtin: `args: { url, compare_to? }`, closed. It parses
+  `url` with the WHATWG URL Standard and returns a closed object: `scheme`,
+  `host` as written (percent-decoded, UTS #46 mapped, so lowercase),
+  `ascii_host` and `unicode_host` (UTS #46 non-transitional ToASCII and
+  ToUnicode), `public_suffix` and `registrable_domain` (the Public Suffix
+  List, ICANN and PRIVATE sections, `null` for an IP address or a host that
+  is itself a public suffix), `ip_literal` (`v4` for every IPv4 form WHATWG
+  reads, decimal, octal and hex included · `v6`), `port` (`null` when
+  absent or the default), `path_depth`, `has_userinfo` (the userinfo itself
+  is never echoed), `mixed_scripts` (UTS #39 §5.1, label by label),
+  `confusable_skeleton` (UTS #39 skeleton of the registrable domain),
+  `shortener` and `closest`, and `versions`: the Public Suffix List's own
+  `VERSION`, the `sha256:` of the engine's shortener list in its canonical
+  text, and the Unicode version of its data.
+- `closest` names the `compare_to` entry (1 to 64 names) with the smallest
+  unrestricted Damerau–Levenshtein distance between skeletons, a one-label
+  entry against the label in front of the public suffix; among equal
+  distances, the earliest entry.
+- Pure compute: it contacts nothing, carries no effect and needs no grant
+  ([01 §permits](./spec/01-envelope.md#permits--optional--the-declared-capability-boundary) ·
+  [10](./spec/10-authority.md)); its result carries the integrity of what it
+  read, so an untrusted URL gives an untrusted result.
+- `NIKA-BUILTIN-URL-001` (an address it cannot read: a WHATWG parse failure,
+  a scheme other than `http`, `https`, `ws`, `wss` or `ftp`, more than 8192
+  bytes) and `NIKA-BUILTIN-URL-002` (a `compare_to` that is not a list of 1
+  to 64 names), both `validation_error`, not transient: at check for a
+  literal, at run otherwise ([05](./spec/05-errors.md)). An unknown key or a
+  missing `url` is `NIKA-BUILTIN-001`.
+- 27 static fixtures (`stdlib/url`, 14 refused) and three runtime fixtures
+  (`runtime/builtins/003` to `005`, the facts of eleven addresses pinned);
+  the reference runner judges the arguments (`conformance/url_core.py` and
+  its selftest), and the 14 refused fixtures pass as valid before it does.
+- Spec-ahead of every engine release
+  ([nika-open/nika#2399](https://github.com/nika-open/nika/issues/2399)).
+
 ### Changed · a route can name the ones that take its place when it serves nothing (2026-12-16)
 
 Until now `fallback:` admitted only `none`: a route that could not serve

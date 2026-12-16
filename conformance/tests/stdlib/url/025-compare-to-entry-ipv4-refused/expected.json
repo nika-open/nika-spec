@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-BUILTIN-URL-002",
+      "category": "validation_error"
+    }
+  ],
+  "note": "builtins-v0.1.md §nika:url · a name whose last label is a number is an IPv4 address, not a name: NIKA-BUILTIN-URL-002."
+}

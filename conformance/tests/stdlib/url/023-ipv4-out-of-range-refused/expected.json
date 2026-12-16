@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-BUILTIN-URL-001",
+      "category": "validation_error"
+    }
+  ],
+  "note": "builtins-v0.1.md §nika:url · a host ending in a number is an IPv4 address; a part above 255 fails the WHATWG IPv4 parser: NIKA-BUILTIN-URL-001."
+}

@@ -392,7 +392,7 @@ _PURE_INTERNAL_TOOLS = {
     "nika:assert", "nika:compose", "nika:convert", "nika:date",
     "nika:decide", "nika:done", "nika:emit", "nika:hash", "nika:inspect",
     "nika:jq", "nika:json_diff", "nika:json_merge_patch", "nika:log",
-    "nika:prompt", "nika:uuid", "nika:validate", "nika:wait",
+    "nika:prompt", "nika:url", "nika:uuid", "nika:validate", "nika:wait",
 }
 # The external builtin's effect class is judged on its RESOURCE arg, exactly
 # like PERMITS-FIT: a static url/path/program is a check-time refusal

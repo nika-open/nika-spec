@@ -675,8 +675,9 @@ an `infer:` `vision:` URL, which the provider fetches, needs none.
 >
 > **A pure-compute builtin requires NO `tools` grant, under any form of
 > the block.** `nika:jq` · `hash` · `date` · `uuid` · `validate` ·
-> `convert` · `json_diff` · `json_merge_patch` · `decide` compute a value
-> from their arguments and reach nothing. `permits.tools` governs the
+> `convert` · `json_diff` · `json_merge_patch` · `decide` · `url` compute a
+> value from their arguments and reach nothing (`url` reads an address as
+> text and contacts nothing). `permits.tools` governs the
 > tools that CARRY an effect — `mcp:` targets, and any builtin whose
 > catalog entry declares an `fs` · `net` · `exec` category.
 >

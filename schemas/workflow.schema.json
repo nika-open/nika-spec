@@ -821,6 +821,7 @@
                 "nika:read",
                 "nika:remove_file",
                 "nika:tts_generate",
+                "nika:url",
                 "nika:uuid",
                 "nika:validate",
                 "nika:wait",

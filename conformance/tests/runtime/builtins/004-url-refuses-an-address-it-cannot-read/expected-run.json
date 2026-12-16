@@ -1,0 +1,14 @@
+{
+  "workflow_state": "failure",
+  "tasks": {
+    "text": {
+      "status": "success",
+      "output": "https://exa mple.com/"
+    },
+    "facts": {
+      "status": "failure",
+      "error_code": "NIKA-BUILTIN-URL-001"
+    }
+  },
+  "note": "builtins-v0.1.md \u00a7nika:url \u00b7 a url known only at run time that the WHATWG parser refuses (a space in the host) fails when it resolves, NIKA-BUILTIN-URL-001, never a result."
+}

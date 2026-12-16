@@ -1,0 +1,14 @@
+{
+  "workflow_state": "failure",
+  "tasks": {
+    "text": {
+      "status": "success",
+      "output": "https://example.com/"
+    },
+    "facts": {
+      "status": "failure",
+      "error_code": "NIKA-BUILTIN-URL-002"
+    }
+  },
+  "note": "builtins-v0.1.md \u00a7nika:url \u00b7 a compare_to entry known only at run time that is not a name (a URL) fails when it resolves, NIKA-BUILTIN-URL-002, never a comparison."
+}
