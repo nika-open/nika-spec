@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 nika: rule
 permits:
+  tools: ["nika:decide"]
   fs:
     read: ["./notes/**"]
 tasks:

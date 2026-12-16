@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "01-envelope.md §permits · nika:decide over an inline bundle object is pure compute: it needs no `tools` entry and no filesystem."
+}

@@ -533,7 +533,7 @@ permit-parameterization taint)** ·
 | `fs.read` / `fs.write` | only the matching path globs are allowed | **no** filesystem read / write |
 | `net.http` | only the listed hosts (**exact names only** · an entry carrying a `*` anywhere but as the whole bare-`*` entry is refused at check, `NIKA-AUTH-010` · the bare `*` stays the explicit, visible escape) · tightens the engine SSRF floor — the one loosening is the exact-loopback declassification below | **no** outbound network |
 | `exec` | `false` = no shells · `true` = any (still blocklist-gated) · array = only those program names (argv `command[0]`) | treated as `false` · **no** `exec:` |
-| `tools` | only the matching `nika:` / `mcp:` ids (globs ok) | **no** `invoke:` of any tool |
+| `tools` | only the matching `nika:` / `mcp:` ids (globs ok) | **no** `invoke:` of a tool that carries an effect (a pure-compute builtin requires no entry · below) |
 | `env` | only the named engine variables pass through to child processes (exact names · the runner env floor rides beneath) | **no** passthrough · a child sees the runner env floor plus the task `env:` map only |
 
 **A program allowlist verifies the argv form only** (normative) · when
@@ -677,9 +677,12 @@ an `infer:` `vision:` URL, which the provider fetches, needs none.
 > the block.** `nika:jq` · `hash` · `date` · `uuid` · `validate` ·
 > `convert` · `json_diff` · `json_merge_patch` · `decide` · `url` compute a
 > value from their arguments and reach nothing (`url` reads an address as
-> text and contacts nothing). `permits.tools` governs the
-> tools that CARRY an effect — `mcp:` targets, and any builtin whose
-> catalog entry declares an `fs` · `net` · `exec` category.
+> text and contacts nothing; `decide` is pure over an inline `bundle:`
+> object, while a bundle named by a path is a file read, which takes its
+> `tools` entry and its `fs.read` grant, as does `nika:decide` in an
+> agent's `tools:`, where the model picks the bundle). `permits.tools`
+> governs the tools that CARRY an effect — `mcp:` targets, and any builtin
+> whose catalog entry declares an `fs` · `net` · `exec` category.
 >
 > The consequence is the invariant NEP-0003 always claimed: **an absent
 > block and `{}` are the same declaration** — zero authority — and the
@@ -710,7 +713,7 @@ an `infer:` `vision:` URL, which the provider fetches, needs none.
 **The engine MUST enforce `permits:` on BOTH surfaces** ·
 1. **Statically** (`nika check`) · a `nika:write ./etc/x` outside `fs.write`,
    a `nika:fetch` to an unlisted host, an `exec:` under `exec: false`, an
-   `invoke:` of an unlisted tool → a **lint error** (the run is refused
+   `invoke:` of an unlisted tool that carries an effect → a **lint error** (the run is refused
    before it starts). The SSRF floor is checked statically too: a literal
    URL — or a `net.http` entry — naming a target the floor always refuses
    (loopback · private · link-local/metadata · `NIKA-SEC-005` · 05-errors)
@@ -729,7 +732,8 @@ an `infer:` `vision:` URL, which the provider fetches, needs none.
 
 `permits.net.http` and the agent `tools:` whitelist compose: the agent
 whitelist scopes ONE task's tools; `permits.tools` scopes the WHOLE workflow
-(the union ceiling). An agent may never be granted a tool outside `permits`.
+(the union ceiling). An agent may never be granted a tool that carries an
+effect outside `permits`.
 
 ### `run` · *optional · the run's entropy, clock, access and reasoning declaration*
 
