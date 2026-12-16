@@ -48,15 +48,18 @@ scheme.
   `file:///…`, `market://details`), exactly the host-derived members are
   `null`: `ascii_host`, `unicode_host`, `public_suffix`,
   `registrable_domain`, `ip_literal`, `mixed_scripts`,
-  `confusable_skeleton`, `shortener` and `closest`.
+  `confusable_skeleton`, `shortener` and `closest`. A bracketed host of
+  any scheme is an IPv6 address, never an opaque host. No value is a
+  verdict: `shortener: false` and `mixed_scripts: false` say only what they
+  measure (`аррӏе.com`, all Cyrillic, is not mixed-script).
 - `closest` names the `compare_to` entry (1 to 64 names) with the smallest
   unrestricted Damerau–Levenshtein distance between skeletons, a one-label
   entry against the label in front of the public suffix; among equal
   distances, the earliest entry.
 - Pure compute: it contacts nothing, carries no effect and needs no grant
   ([01 §permits](./spec/01-envelope.md#permits--optional--the-declared-capability-boundary) ·
-  [10](./spec/10-authority.md)); its result carries the integrity of what it
-  read, so an untrusted URL gives an untrusted result. A closed workflow may
+  [10](./spec/10-authority.md)); its result is untrusted, like every tool
+  result. A closed workflow may
   invoke it ([10 §The state folder](./spec/10-authority.md#the-state-folder-normative)).
 - `NIKA-BUILTIN-URL-001` (an address it cannot read: a string the WHATWG
   parser refuses, a value that is not a string, more than 8192 bytes) and
@@ -66,7 +69,7 @@ scheme.
   `url` is `NIKA-BUILTIN-001`.
 - 33 static fixtures (`stdlib/url`, 15 refused), a closed-workflow fixture
   (`core/authority/129`) and three runtime fixtures (`runtime/builtins/003`
-  to `005`, the facts of seventeen addresses pinned); the reference runner
+  to `005`, the facts of eighteen addresses pinned); the reference runner
   judges the arguments (`conformance/url_core.py` and its selftest), and
   the 15 refused fixtures pass as valid before it does.
 - Spec-ahead of every engine release

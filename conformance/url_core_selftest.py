@@ -80,7 +80,7 @@ class NameTests(unittest.TestCase):
         for name in [42, None, True, [], {}, "", "https://example.com/", "example.com:443",
                      "user@example.com", "example.com/", "exa mple", "example%2ecom",
                      "example.com.", ".example.com", "a..b", "example。", "192.168.1.1",
-                     "3232235777", "example.123", "example.0x1", "xn--a", "a" * 254, "%FF",
+                     "3232235777", "example.123", "example.0x1", "example.0x1f", "xn--a", "a" * 254, "%FF",
                      "�"]:
             with self.subTest(name=name):
                 self.assertTrue(name_reason(name))

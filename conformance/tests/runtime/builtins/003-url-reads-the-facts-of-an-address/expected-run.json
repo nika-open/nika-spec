@@ -52,6 +52,9 @@
     "file_host": {
       "status": "success"
     },
+    "intent_ipv6": {
+      "status": "success"
+    },
     "facts": {
       "status": "success",
       "output": {
@@ -352,6 +355,23 @@
           "confusable_skeleton": null,
           "shortener": false,
           "closest": null
+        },
+        "intent_ipv6": {
+          "scheme": "intent",
+          "special_scheme": false,
+          "host": "[::1]",
+          "ascii_host": "[::1]",
+          "unicode_host": "[::1]",
+          "public_suffix": null,
+          "registrable_domain": null,
+          "ip_literal": "v6",
+          "port": 8080,
+          "path_depth": 1,
+          "has_userinfo": false,
+          "mixed_scripts": false,
+          "confusable_skeleton": null,
+          "shortener": false,
+          "closest": null
         }
       }
     },
@@ -360,5 +380,5 @@
       "output": true
     }
   },
-  "note": "builtins-v0.1.md \u00a7nika:url \u00b7 the facts of seventeen addresses, versions aside: the three host forms, the public suffix and registrable domain (none for an IP address, a host that is itself a public suffix, or a file host), the IPv4 forms WHATWG reads, the default port as null, the path depth (null for an opaque path), userinfo as a boolean that never echoes it, mixed scripts per label, the skeleton (m reads rn, 1 reads l), a shortener, closest with its tie to the earliest entry and a one-label name against the label before the public suffix, and the schemes a printed code carries (mailto, tel, market, intent, file): no host, an opaque host or the empty host leave every host-derived member null. versions names the PSL, the shortener list and the Unicode data."
+  "note": "builtins-v0.1.md \u00a7nika:url \u00b7 the facts of eighteen addresses, versions aside: the three host forms, the public suffix and registrable domain (none for an IP address, a host that is itself a public suffix, or a file host), the IPv4 forms WHATWG reads, the default port as null, the path depth (null for an opaque path), userinfo as a boolean that never echoes it, mixed scripts per label, the skeleton (m reads rn, 1 reads l), a shortener, closest with its tie to the earliest entry and a one-label name against the label before the public suffix, and the schemes a printed code carries (mailto, tel, market, intent, file): no host, an opaque host or the empty host leave every host-derived member null, while a bracketed host of any scheme is an IPv6 address. versions names the PSL, the shortener list and the Unicode data."
 }

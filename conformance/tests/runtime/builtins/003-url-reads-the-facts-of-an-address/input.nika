@@ -72,6 +72,10 @@ tasks:
     invoke:
       tool: "nika:url"
       args: { url: "file://server.example.com/share/doc.txt", compare_to: ["example.com"] }
+  intent_ipv6:
+    invoke:
+      tool: "nika:url"
+      args: { url: "intent://[::1]:8080/x", compare_to: ["example.com"] }
   facts:
     with:
       ascii: "${{ tasks.ascii.output }}"
@@ -91,6 +95,7 @@ tasks:
       intent: "${{ tasks.intent.output }}"
       file_empty_host: "${{ tasks.file_empty_host.output }}"
       file_host: "${{ tasks.file_host.output }}"
+      intent_ipv6: "${{ tasks.intent_ipv6.output }}"
     invoke:
       tool: "nika:jq"
       args:
@@ -112,6 +117,7 @@ tasks:
           intent: "${{ with.intent }}"
           file_empty_host: "${{ with.file_empty_host }}"
           file_host: "${{ with.file_host }}"
+          intent_ipv6: "${{ with.intent_ipv6 }}"
         expression: "map_values(del(.versions))"
   versions:
     with: { v: "${{ tasks.ascii.output.versions }}" }

@@ -566,9 +566,9 @@ engines read it alike. The special schemes are `http`, `https`, `ws`, `wss`, `ft
 
 The host of any other scheme, when the URL has one, is an opaque host: the parser keeps it
 as written, percent-encoded, its letter case kept, with no UTS #46 processing; a host in
-brackets is an IPv6 address there too, and a host that holds a forbidden host code point
-fails. A URL with no `//` after a non-special scheme (`mailto:someone@example.com`,
-`tel:+15555550123`) has no host; `file:///etc/hosts`, `foo:///x` and `file://localhost/x`
+brackets is an IPv6 address, read as for a special scheme (`ip_literal: "v6"`), never an
+opaque host; and a host that holds a forbidden host code point fails. A URL with no `//`
+after a non-special scheme (`mailto:someone@example.com`, `tel:+15555550123`) has no host; `file:///etc/hosts`, `foo:///x` and `file://localhost/x`
 (the parser reads `localhost` as the empty host of a `file:` URL) have the empty host.
 
 A trailing dot stays as written: `example.com.` keeps it in `host`, `ascii_host` and
@@ -586,8 +586,8 @@ host** below says which are `null` when the URL has no domain or IP host:
 | `host` | a domain as written: percent-decoded, mapped and normalized by UTS #46 (so lowercase), its labels neither encoded to Punycode nor decoded from it, so `xn--` labels stay as written · an IP address as in `ascii_host` · an opaque host as the parser serializes it (`details` in `market://details?id=x`) · `""` for the empty host · `null` when the URL has no host |
 | `ascii_host` | the host as WHATWG serializes it: a domain in its ASCII form (`xn--` labels) · an IPv4 address in dotted decimal · an IPv6 address in brackets, lowercase hex, its first longest run of zero pieces compressed (`[2001:db8::1]`) |
 | `unicode_host` | a domain as UTS #46 ToUnicode of `ascii_host`, with the options above · an IP address as in `ascii_host` |
-| `public_suffix` | the public suffix of the domain, ASCII form · `null` for an IP address |
-| `registrable_domain` | the public suffix and the one label in front of it, ASCII form · `null` for an IP address and for a host that is itself a public suffix |
+| `public_suffix` | the public suffix of the domain, ASCII form · `null` for an IP address · `null` for a `file:` host and for a host with an empty label (§Public suffix) |
+| `registrable_domain` | the public suffix and the one label in front of it, ASCII form · `null` for an IP address and for a host that is itself a public suffix · `null` for a `file:` host and for a host with an empty label (§Public suffix) |
 | `ip_literal` | `"v4"` · `"v6"` · `null` for a domain, and with no readable host |
 | `port` | the parsed port, an integer · `null` when absent or the scheme's default (`https://example.com:443/` has none) |
 | `path_depth` | the number of segments of the parsed path, one final empty segment not counted: `/` is 0, `/a/b/` is 2, `/a//b` is 3 (dot segments are resolved by the parser) · `null` for an opaque path, which has no segments (`mailto:someone@example.com`) |
@@ -608,7 +608,10 @@ A `null` there says there is no domain to judge, never that the address is safe.
 
 The username and password are never echoed: no member carries them, and `has_userinfo` says
 only that they are there. Each label is judged on its own: `пример.com`, a Cyrillic label
-beside the Latin `com`, is not mixed-script, while `exаmple.com` is.
+beside the Latin `com`, is not mixed-script, while `exаmple.com` is. No value is a verdict
+either: `shortener: false` says only that the domain is not on this list, and
+`mixed_scripts: false` holds for a label written wholly in another script (`аррӏе.com`, all
+Cyrillic, reads as `apple.com`); a name the workflow protects belongs in `compare_to`.
 
 **Public suffix (normative).** `public_suffix` and `registrable_domain` are read from
 `ascii_host` with one trailing dot removed, by the formal algorithm of the Public Suffix List
@@ -641,20 +644,24 @@ Distance 0 says the address reads as that name. Whether it IS that name is
 
 **Names (normative).** A `compare_to` entry is a name when it is a string that UTS #46 ToASCII
 with the options above accepts, whose ASCII form has no empty label (no leading, trailing or
-doubled dot), is at most 253 bytes and holds no forbidden domain code point, and whose last
-label is not a number. A URL (`https://example.com/`), a host with a port, an address with
+doubled dot), is at most 253 bytes and holds no forbidden domain code point, and that the
+WHATWG « ends in a number » checker rejects (`example.123` and `example.0x1f` are not
+names). A URL (`https://example.com/`), a host with a port, an address with
 `@`, an IPv4 address and the empty string are not names. A `compare_to` that is not a list of
 1 to 64 names fails with `NIKA-BUILTIN-URL-002` (`validation_error`, not transient).
 
 **Versions (normative).** `versions.psl` is the `VERSION` value written in the header of the
 Public Suffix List the engine embeds (`// VERSION: 2026-12-13_18-26-49_UTC` reports
-`2026-12-13_18-26-49_UTC`). `versions.shorteners` is `sha256:` followed by the lowercase hex
-SHA-256 of the engine's shortener list in its canonical text: its registrable domains in
-ASCII form, sorted by code point, one per line, each line ended by LF. A change to the list
-changes its version, and two engines with the same list report the same one.
-`versions.unicode` is the Unicode version (`16.0.0`) of the UTS #46 mapping data and the
-UTS #39 confusable and script data; an engine reads all three from one version. Two engines
-that report the same `versions` return the same result for the same arguments.
+`2026-12-13_18-26-49_UTC`). The copy served at
+`https://publicsuffix.org/list/public_suffix_list.dat` carries that line; the file in the
+list's source repository does not. An engine embeds a copy whose header carries that line.
+`versions.shorteners` is `sha256:` followed by the lowercase hex SHA-256 of the engine's
+shortener list in its canonical text: its registrable domains in ASCII form, sorted by code
+point, one per line, each line ended by LF. A change to the list changes its version, and
+two engines with the same list report the same one. `versions.unicode` is the Unicode
+version of the UTS #46 mapping data and the UTS #39 confusable and script data, written
+MAJOR.MINOR.UPDATE (`16.0.0`, never `16.0`); an engine reads all three from one version.
+Two engines that report the same `versions` return the same result for the same arguments.
 
 **Link shorteners (normative).** A link shortener is a service anyone can use to publish a
 short address that redirects to an address of their choosing. The engine publishes its list
@@ -663,18 +670,16 @@ exactly. The list holds at least `bit.ly`, `cutt.ly`, `is.gd`, `rb.gy`, `rebrand
 `shorturl.at`, `t.ly`, `tiny.cc`, `tinyurl.com` and `v.gd`; an engine may hold more.
 
 **Check (normative).** A literal is judged at check, like a `nika:jq` expression: a literal
-`url` this section refuses, a literal `compare_to` that is not a list of 1 to 64, and a
+`url` this section refuses, a literal `compare_to` that is not a list of 1 to 64 names, and a
 literal entry that is not a name refuse the file before the run, with the codes above. A
 `${{ }}` value is judged when it resolves at run, with the same codes. A templated entry
 does not exempt its literal siblings, nor the length of the list.
 
-**Taint (normative).** The result is computed from `url` and `compare_to` alone and carries
-their integrity ([10 §taint](../spec/10-authority.md#the-permit-parameterization-taint-normative)):
-when either is untrusted (an `inputs.*` value, a fetched page, another tool's result), every
-member of the result is untrusted, `registrable_domain` and `ascii_host` included. Reading
-an address never vets it. Like every tool result under 10, a result read from literals is not
-a trusted value either: no member of it sanctions a `permits.net.http` entry, a `lift:` or an
-`egress:` clause.
+**Taint (normative).** The result is a tool result: every member is untrusted
+([10 §taint](../spec/10-authority.md#the-permit-parameterization-taint-normative)), whether
+`url` and `compare_to` are literals or not, `registrable_domain`, `ascii_host` and
+`closest.name` included. Reading an address never vets it: no member sanctions a
+`permits.net.http` entry, a `lift:` or an `egress:` clause.
 
 Throws · `NIKA-BUILTIN-URL-001` (an address this section cannot read) · `NIKA-BUILTIN-URL-002`
 (a `compare_to` that is not a list of 1 to 64 names) · both `validation_error`, not transient,
