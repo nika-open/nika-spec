@@ -326,7 +326,7 @@ patterns:
 - glob: "spec/**"
   class: authored
   match_count: 18
-  aggregate_sha256: 007a7b0751a7b15f6ba812251708dbe21ebd9341151a30bf07e3c533bb2a50c4
+  aggregate_sha256: 6eea3cd2dda18de998716e9f2d376838e49a649688ec215ca6ebc70996a36847
   evidence: "the normative prose law (00-overview → 17-trace) — THE spec; no generation markers"
   note: "spec/00-04 · 06-08 carry tool-maintained '<!-- canon:KEY -->N<!-- /canon -->' count markers inside the authored prose (canon-projectors.py TARGET 0 · --check gated) — the class stays authored"
 - glob: "stdlib/**"

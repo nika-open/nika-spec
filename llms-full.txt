@@ -2174,14 +2174,15 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
        refused.
     2. On an API route, its first request was refused before any content by
        an answer the route types as one of these: a sign-in refusal, a
-       billing or quota refusal (a rate limit included), a region or a
-       permission refusal, a model it does not serve, or a service that says
+       billing or quota refusal (a rate limit included), a region refusal, a
+       permission the credential lacks (never a policy gate on the request),
+       a model it does not serve, or a service that says
        it is unavailable and that it dispatched nothing. The route's typed
        error says which; a status code alone never does. An untyped 403 or
        other 4xx, and a 503 that does not say nothing was dispatched, leave
        the outcome unknown.
-    3. On a seat, its first turn was answered in a way the route documents
-       as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative) names
+    3. On a seat, its first turn, before any update, was answered in a way
+       the route documents as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative) names
        one: an `antigravity` `end_turn` without `usage`). Any other typed
        failure once the prompt was sent fails the task on that route.
 
@@ -13198,10 +13199,10 @@ The class of `left` is closed per minor.
 | `quota` | its usage quota is spent, or its first request was refused with an answer typed as a spent quota |
 | `rate_limited` | its first request was refused with an answer typed as a rate limit |
 | `region` | its first request was refused with an answer typed as a region the route does not serve |
-| `permission` | its first request was refused with an answer typed as a permission the credential lacks |
+| `permission` | its first request was refused with an answer typed as a permission the credential lacks, never a policy gate on the request |
 | `not_offered` | the protocol, profile, model, tier or effort asked is not offered, or not held once applied, or the first request was refused with an answer typed as a model the route does not serve |
 | `unavailable` | its first request was refused with an answer typed as a service unavailable that says it dispatched nothing |
-| `turn_not_run` | on a seat, its first turn was answered in a way the route documents as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) |
+| `turn_not_run` | on a seat, its first turn was answered, before any update, in a way the route documents as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) |
 | `not_infer_grade` | the infer-grade meet failed for an `infer:` task ([02 §Subscription harness access](./02-verbs.md#subscription-harness-access-normative)) |
 | `same_route` | it is an alternative equal to the selection once its `via:` was rendered from an input, so it was skipped rather than tried a second time ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative), Declared alternatives) |
 
