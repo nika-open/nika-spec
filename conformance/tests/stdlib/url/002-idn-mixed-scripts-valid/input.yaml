@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-002-idn-mixed-scripts-valid
+permits:
+  tools: ["nika:url"]
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "https://ex\u0430mple.com/login"}

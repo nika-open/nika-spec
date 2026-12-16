@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-011-templated-url-valid
+inputs:
+  link: { type: string, required: true }
+permits:
+  tools: ["nika:url"]
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "${{ inputs.link }}", "compare_to": ["example.com"]}

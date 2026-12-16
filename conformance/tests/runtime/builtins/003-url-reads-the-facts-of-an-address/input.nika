@@ -1,0 +1,132 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-url-reads-the-facts-of-an-address
+model: mock/echo
+run: { entropy: none, clock: virtual }
+permits: { tools: ["nika:url", "nika:jq"] }
+tasks:
+  ascii:
+    invoke:
+      tool: "nika:url"
+      args: { url: "https://Shop.Example.com:8443/a/b/?q=1#frag" }
+  mixed:
+    invoke:
+      tool: "nika:url"
+      args: { url: "https://ex\u0430mple.com/login", compare_to: ["example.com"] }
+  punycode:
+    invoke:
+      tool: "nika:url"
+      args: { url: "https://xn--exmple-4nf.com/" }
+  ipv4_decimal:
+    invoke:
+      tool: "nika:url"
+      args: { url: "http://3232235777/admin", compare_to: ["example.com"] }
+  ipv4_octal_hex:
+    invoke:
+      tool: "nika:url"
+      args: { url: "http://0300.0250.0x1.01/" }
+  ipv6:
+    invoke:
+      tool: "nika:url"
+      args: { url: "http://[2001:DB8:0:0:0:0:0:1]:8080/" }
+  suffix_only:
+    invoke:
+      tool: "nika:url"
+      args: { url: "https://co.uk/", compare_to: ["example.co.uk"] }
+  shortener:
+    invoke:
+      tool: "nika:url"
+      args: { url: "https://bit.ly/3xYz" }
+  userinfo:
+    invoke:
+      tool: "nika:url"
+      args: { url: "https://user:secret@ex%61mple.com.:443/a//b/" }
+  closest:
+    invoke:
+      tool: "nika:url"
+      args: { url: "https://examp1e.com/", compare_to: ["example.org", "example.com", "example"] }
+  own_label:
+    invoke:
+      tool: "nika:url"
+      args: { url: "https://www.examp1e.co.uk/x", compare_to: ["example"] }
+  mailto:
+    invoke:
+      tool: "nika:url"
+      args: { url: "mailto:someone@example.com?subject=hi", compare_to: ["example.com"] }
+  tel:
+    invoke:
+      tool: "nika:url"
+      args: { url: "tel:+15555550123" }
+  market:
+    invoke:
+      tool: "nika:url"
+      args: { url: "market://details?id=com.example.app" }
+  intent:
+    invoke:
+      tool: "nika:url"
+      args: { url: "intent://scan/#Intent;scheme=example;package=com.example.reader;end" }
+  file_empty_host:
+    invoke:
+      tool: "nika:url"
+      args: { url: "file:///etc/hosts" }
+  file_host:
+    invoke:
+      tool: "nika:url"
+      args: { url: "file://server.example.com/share/doc.txt", compare_to: ["example.com"] }
+  intent_ipv6:
+    invoke:
+      tool: "nika:url"
+      args: { url: "intent://[::1]:8080/x", compare_to: ["example.com"] }
+  facts:
+    with:
+      ascii: "${{ tasks.ascii.output }}"
+      mixed: "${{ tasks.mixed.output }}"
+      punycode: "${{ tasks.punycode.output }}"
+      ipv4_decimal: "${{ tasks.ipv4_decimal.output }}"
+      ipv4_octal_hex: "${{ tasks.ipv4_octal_hex.output }}"
+      ipv6: "${{ tasks.ipv6.output }}"
+      suffix_only: "${{ tasks.suffix_only.output }}"
+      shortener: "${{ tasks.shortener.output }}"
+      userinfo: "${{ tasks.userinfo.output }}"
+      closest: "${{ tasks.closest.output }}"
+      own_label: "${{ tasks.own_label.output }}"
+      mailto: "${{ tasks.mailto.output }}"
+      tel: "${{ tasks.tel.output }}"
+      market: "${{ tasks.market.output }}"
+      intent: "${{ tasks.intent.output }}"
+      file_empty_host: "${{ tasks.file_empty_host.output }}"
+      file_host: "${{ tasks.file_host.output }}"
+      intent_ipv6: "${{ tasks.intent_ipv6.output }}"
+    invoke:
+      tool: "nika:jq"
+      args:
+        input:
+          ascii: "${{ with.ascii }}"
+          mixed: "${{ with.mixed }}"
+          punycode: "${{ with.punycode }}"
+          ipv4_decimal: "${{ with.ipv4_decimal }}"
+          ipv4_octal_hex: "${{ with.ipv4_octal_hex }}"
+          ipv6: "${{ with.ipv6 }}"
+          suffix_only: "${{ with.suffix_only }}"
+          shortener: "${{ with.shortener }}"
+          userinfo: "${{ with.userinfo }}"
+          closest: "${{ with.closest }}"
+          own_label: "${{ with.own_label }}"
+          mailto: "${{ with.mailto }}"
+          tel: "${{ with.tel }}"
+          market: "${{ with.market }}"
+          intent: "${{ with.intent }}"
+          file_empty_host: "${{ with.file_empty_host }}"
+          file_host: "${{ with.file_host }}"
+          intent_ipv6: "${{ with.intent_ipv6 }}"
+        expression: "map_values(del(.versions))"
+  versions:
+    with: { v: "${{ tasks.ascii.output.versions }}" }
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: "${{ with.v }}"
+        expression: >-
+          (keys == ["psl", "shorteners", "unicode"])
+          and (.psl | test("^[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}_UTC$"))
+          and (.shorteners | test("^sha256:[0-9a-f]{64}$"))
+          and (.unicode | test("^[0-9]+\\.[0-9]+\\.[0-9]+$"))

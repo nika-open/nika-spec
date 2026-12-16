@@ -386,6 +386,23 @@ builtins:
       · classification law LAW-AUTH-0311 (chaque builtin est classé explicitement dans la SSOT). Capability mirrors
       image_generate per doc: « endpoints are engine-fixed constants … the same sanction as image_generate and infer:
       » + output_dir rides permits.fs.'
+  - id: nika:url
+    status: reserved
+    owner: spec
+    law_ids:
+      - LAW-AUTH-0311
+    introduced_in: spec-ahead
+    category: data
+    capability_classification:
+      class: pure_internal
+    args_schema: to-mint-c1/url-args
+    error_plane: NIKA-BUILTIN-URL
+    notes: The facts of an address read from its text (WHATWG URL parsing · UTS 46 host forms · Public Suffix List · UTS
+      39 skeleton and mixed-script detection · a link-shortener list) · pure compute, it contacts nothing and needs no
+      grant · args exactly {url, compare_to?} · error plane NIKA-BUILTIN-URL-001 (an address it cannot read) and -002
+      (a compare_to that is not a list of 1 to 64 names) · semantics per stdlib/builtins-v0.1.md §nika:url · spec-ahead
+      of every engine release (nika-open/nika#2399) · args_schema is a placeholder, no formal args schema is minted
+      yet · classification law LAW-AUTH-0311.
   - id: nika:uuid
     status: reserved
     owner: spec

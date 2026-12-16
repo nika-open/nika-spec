@@ -57,6 +57,7 @@ jobs:
           python conformance/type_core_selftest.py
           python conformance/interpolation_core_selftest.py
           python conformance/http_response_core_selftest.py
+          python conformance/url_core_selftest.py
           python conformance/classify_core_selftest.py
           python conformance/access_core_selftest.py
           python conformance/secret_outputs_selftest.py

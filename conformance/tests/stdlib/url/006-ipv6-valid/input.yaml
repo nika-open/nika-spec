@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-006-ipv6-valid
+permits:
+  tools: ["nika:url"]
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "http://[2001:DB8:0:0:0:0:0:1]:8080/"}

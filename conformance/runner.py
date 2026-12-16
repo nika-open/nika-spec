@@ -39,7 +39,10 @@
 #                  a `jq:` argument without `mode: jq` (builtins-v0.1.md) ·
 #                  the `nika:image_generate` static contracts (v0.1 reserved
 #                  options · closed enums · ranges · size grammar ·
-#                  transparent×jpeg — builtins-v0.1.md §nika:image_generate)
+#                  transparent×jpeg — builtins-v0.1.md §nika:image_generate) ·
+#                  the closed `nika:url` arguments, a literal url the WHATWG
+#                  parser refuses and a literal compare_to that is not 1..=64
+#                  names (builtins-v0.1.md §nika:url · url_core.py)
 # The stdlib surface lists come from canon.yaml (the SSOT) · NEVER hardcoded.
 # Behavioral Runtime/Stdlib fixtures (execution · mock provider) are separate
 # (see 07-conformance.md §Suite status).
@@ -77,6 +80,7 @@ from trifecta_core import trifecta_errors
 from type_core import type_core_errors
 from interpolation_core import interpolation_errors
 from http_response_core import findings as http_response_findings
+from url_core import findings as url_findings
 from classify_core import classify_errors, output_schema as classify_output_schema
 from secret_outputs import secret_output_errors
 from yaml_profile_core import Bool12SafeLoader
@@ -482,6 +486,14 @@ def stdlib_surface_errors(doc: dict, canon: dict) -> list[dict]:
             args = inv.get("args")
             if isinstance(args, dict):
                 errs.extend(_hash_op_errors(where, args))
+        if isinstance(inv, dict) and inv.get("tool") == "nika:url":
+            # closed args · a literal url the WHATWG parser refuses is -001 · a
+            # literal compare_to that is not 1..=64 names is -002 · a `${{ }}`
+            # value is the run's (builtins-v0.1.md §nika:url · url_core.py)
+            errs.extend({"code": code, "namespace": "NIKA-BUILTIN",
+                         "category": "validation_error",
+                         "detail": f"{where} · {detail} (builtins-v0.1.md §nika:url)"}
+                        for code, detail in url_findings(inv.get("args")))
         if isinstance(inv, dict) and inv.get("tool") == "nika:image_generate":
             args = inv.get("args")
             if not isinstance(args, dict):

@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-021-compare-to-over-sixty-four-refused
+permits:
+  tools: ["nika:url"]
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "https://example.com/", "compare_to": ["example0.com", "example1.com", "example2.com", "example3.com", "example4.com", "example5.com", "example6.com", "example7.com", "example8.com", "example9.com", "example10.com", "example11.com", "example12.com", "example13.com", "example14.com", "example15.com", "example16.com", "example17.com", "example18.com", "example19.com", "example20.com", "example21.com", "example22.com", "example23.com", "example24.com", "example25.com", "example26.com", "example27.com", "example28.com", "example29.com", "example30.com", "example31.com", "example32.com", "example33.com", "example34.com", "example35.com", "example36.com", "example37.com", "example38.com", "example39.com", "example40.com", "example41.com", "example42.com", "example43.com", "example44.com", "example45.com", "example46.com", "example47.com", "example48.com", "example49.com", "example50.com", "example51.com", "example52.com", "example53.com", "example54.com", "example55.com", "example56.com", "example57.com", "example58.com", "example59.com", "example60.com", "example61.com", "example62.com", "example63.com", "example64.com"]}

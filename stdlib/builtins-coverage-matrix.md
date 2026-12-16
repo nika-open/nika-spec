@@ -1,6 +1,6 @@
 # Stdlib v0.1 · Builtin coverage matrix
 
-> The <!-- canon:builtins -->30<!-- /canon --> builtins audited **as a SET** (2026-06-10) · capability coverage ·
+> The <!-- canon:builtins -->31<!-- /canon --> builtins audited **as a SET** (2026-06-10) · capability coverage ·
 > overlap boundaries · naming grammar · deliberate absences. Per-builtin
 > specs live in [builtins-v0.1.md](./builtins-v0.1.md); this file answers
 > the set-level questions · « can it do everything? » and « is anything
@@ -13,6 +13,7 @@
 | Capability class | Covered by | Status |
 |---|---|---|
 | data-shaping | `jq` · `json_diff` · `json_merge_patch` · `convert` · `validate` | ✅ full (jq is the one data language) |
+| addresses | `url` (the facts of an address read from its text, any absolute URL (`https:` · `mailto:` · `tel:` · `market://` · `intent://` · `file:` …) and its scheme: WHATWG URL parsing · the host as written, ASCII and Unicode (UTS #46) · public suffix and registrable domain (Public Suffix List) · mixed scripts and confusable skeleton (UTS #39) · closest of 1 to 64 names · link shorteners · contacts nothing) | ✅ data (2026-12-16) · spec-ahead of every engine release |
 | web I/O | `fetch` (<!-- canon:extract_modes -->10<!-- /canon --> extract modes · all 6 methods · headers/body/form/multipart · SSRF-guarded) · `notify` (outbound) | ✅ content AND APIs · the two residual shapes are named in §overlap boundaries |
 | files | `read` · `write` · `edit` · `remove_file` (one existing regular file · no recursion) · `glob` · `grep` | ✅ read · write · patch · exact-file removal · search · NOT every filesystem operation: no move/rename, directory removal, recursive or glob deletion, permission or link management (`exec:`/`mcp:` territory) |
 | databases | — | ✅ **deliberate** · `mcp:<server>/<tool>` (e.g. `mcp:postgres/query`) |
@@ -39,6 +40,7 @@ posture** with an escape hatch (`exec:` · `mcp:`). No silent gaps.
 | `jq` vs `json_diff` / `json_merge_patch` | both *expressible* in jq · named for their RFC contracts (merge-patch = RFC 7396) · stable semantics worth a name. |
 | **the two things `fetch` does NOT do** | ① **no response-body-to-file** · every `mode:` returns text or JSON, so a binary response (an image, an archive) has nowhere to land. ② **no failure tolerance** · a non-2xx is a normative throw (`NIKA-BUILTIN-FETCH-001`), so a call that must survive a 404 cannot. **Both are measured, not hypothetical** — a corpus sweep found 18 `exec: curl` sites and *every one* is one of these two (12 saving a binary body, 5 tolerating failure, 1 an adversarial deny-probe). Until they are closed, those two shapes are the honest `exec: curl` territory — and nothing else is. |
 | `jq` vs `convert` | jq is JSON-in/JSON-out · `convert` crosses formats (yaml↔json↔toml…). |
+| `url` vs `fetch` | `url` reads an address and contacts nothing (no effect, no grant) · `fetch` reaches it under `permits.net.http` and the SSRF floor, and `redirects:` shows where it leads. Reading a link before following it is `url` then `fetch`. |
 | `validate` vs per-task `schema:` | `schema:` gates a task's OWN output (auto-retry) · `validate` checks any value mid-flow · same JSON Schema dialect. |
 | `write` vs `edit` | whole-file vs in-place patch (mirrors agent-tool conventions). |
 | `write` vs `remove_file` | `write` creates or replaces a file and never deletes one · `remove_file` removes exactly one existing regular file and never creates one. Both are fs **write** effects under the same grant and the same-path mutation law (`NIKA-SEC-012`); a copy then a removal is two effects, never a transaction. |
@@ -87,4 +89,4 @@ already exists — not an unwritten contract.
 
 ---
 
-🦋 *<!-- canon:builtins -->30<!-- /canon --> builtins · zero duplicates · every absence written.*
+🦋 *<!-- canon:builtins -->31<!-- /canon --> builtins · zero duplicates · every absence written.*

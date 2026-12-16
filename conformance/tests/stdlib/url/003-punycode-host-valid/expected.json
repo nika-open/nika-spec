@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:url · a host written in Punycode parses; its xn-- label decodes to a valid name."
+}

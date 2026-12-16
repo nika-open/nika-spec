@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-026-templated-entry-beside-bad-literal-refused
+inputs:
+  brand: { type: string, default: "example" }
+permits:
+  tools: ["nika:url"]
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "https://example.com/", "compare_to": ["${{ inputs.brand }}", "exa mple"]}

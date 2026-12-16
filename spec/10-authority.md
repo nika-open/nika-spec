@@ -104,6 +104,12 @@ composition containment, the lethal-trifecta egress leg. Its path is judged
 against `permits.fs.write` at check or at run as
 [§The values check can judge](#the-values-check-can-judge-normative) states.
 
+**Reading an address is not reaching it.** `nika:url` parses the URL it is given and
+contacts nothing: no lookup, no request, no redirect. It carries no effect (the `net` row
+above names the builtins that reach a URL) and needs no grant; its result is a tool result,
+untrusted whatever URL it read ([§The permit-parameterization taint](#the-permit-parameterization-taint-normative) ·
+[stdlib §`nika:url`](../stdlib/builtins-v0.1.md#nikaurl--the-facts-of-an-address)).
+
 **Same-path mutations.** `nika:write`, `nika:edit` and `nika:remove_file`
 mutate their path, and an `agent:` task's `images: { save: }` mutates every
 path the save names: the path and its `-2`, `-3` and `-4` siblings
@@ -960,7 +966,7 @@ hold:
   task and calls no child workflow, and reads no file into a prompt (a `source: file` entry of
   `vision:`, a skill, a `{ file: }` prompt);
 - its tasks invoke only `nika:fetch`, `nika:read`, `nika:write`, `nika:jq`, `nika:json_diff`,
-  `nika:json_merge_patch`, `nika:date`, `nika:uuid`, `nika:assert`, `nika:wait`,
+  `nika:json_merge_patch`, `nika:date`, `nika:uuid`, `nika:url`, `nika:assert`, `nika:wait`,
   `nika:notify`, `nika:log` and `nika:emit`, `nika:edit` only on a path in its own state
   folder, since an edit reads the file it changes, a `nika:write` whose `overwrite:` is set to
   anything but a literal `true` only in its own state folder, since its refusal tells whether a

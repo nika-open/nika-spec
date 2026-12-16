@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-BUILTIN-URL-001",
+      "category": "validation_error"
+    }
+  ],
+  "note": "builtins-v0.1.md §nika:url · an xn-- label that decodes to a control character fails UTS #46: NIKA-BUILTIN-URL-001."
+}

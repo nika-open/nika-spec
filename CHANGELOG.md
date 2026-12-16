@@ -16,6 +16,65 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `nika:url` reads the facts of an address (2026-12-16)
+
+A workflow handed a link (a scanned code, a message, a page) had no way to
+read what its address says before following it: `exаmple.com`, with a
+Cyrillic `а`, and `example.com` look alike to a reader and to a model, and
+a printed code that opens a call or an app store says so only through its
+scheme.
+
+- [stdlib §nika:url](./stdlib/builtins-v0.1.md#nikaurl--the-facts-of-an-address),
+  a data builtin: `args: { url, compare_to? }`, closed. It parses `url`
+  with the WHATWG URL Standard and reads every absolute URL the parser
+  accepts, whatever its scheme (`mailto:`, `tel:`, `sms:`, `market://`,
+  `intent://`, `file:` included). It returns a closed object: `scheme`,
+  `special_scheme` (`http`, `https`, `ws`, `wss`, `ftp`, `file`), `host`
+  as written (percent-decoded, UTS #46 mapped, so lowercase · an opaque
+  host as the parser serializes it · `""` for the empty host · `null` with
+  no host), `ascii_host` and `unicode_host` (UTS #46 non-transitional
+  ToASCII and ToUnicode), `public_suffix` and `registrable_domain` (the
+  Public Suffix List, ICANN and PRIVATE sections, `null` for an IP address,
+  a host that is itself a public suffix, or a `file:` host), `ip_literal`
+  (`v4` for every IPv4 form WHATWG reads, decimal, octal and hex included ·
+  `v6`), `port` (`null` when absent or the default), `path_depth` (`null`
+  for an opaque path), `has_userinfo` (the userinfo itself is never
+  echoed), `mixed_scripts` (UTS #39 §5.1, label by label),
+  `confusable_skeleton` (UTS #39 skeleton of the registrable domain),
+  `shortener` and `closest`, and `versions`: the Public Suffix List's own
+  `VERSION`, the `sha256:` of the engine's shortener list in its canonical
+  text, and the Unicode version of its data.
+- With no host, the empty host or an opaque host (`mailto:`, `tel:`,
+  `file:///…`, `market://details`), exactly the host-derived members are
+  `null`: `ascii_host`, `unicode_host`, `public_suffix`,
+  `registrable_domain`, `ip_literal`, `mixed_scripts`,
+  `confusable_skeleton`, `shortener` and `closest`. A bracketed host of
+  any scheme is an IPv6 address, never an opaque host. No value is a
+  verdict: `shortener: false` and `mixed_scripts: false` say only what they
+  measure (`аррӏе.com`, all Cyrillic, is not mixed-script).
+- `closest` names the `compare_to` entry (1 to 64 names) with the smallest
+  unrestricted Damerau–Levenshtein distance between skeletons, a one-label
+  entry against the label in front of the public suffix; among equal
+  distances, the earliest entry.
+- Pure compute: it contacts nothing, carries no effect and needs no grant
+  ([01 §permits](./spec/01-envelope.md#permits--optional--the-declared-capability-boundary) ·
+  [10](./spec/10-authority.md)); its result is untrusted, like every tool
+  result. A closed workflow may
+  invoke it ([10 §The state folder](./spec/10-authority.md#the-state-folder-normative)).
+- `NIKA-BUILTIN-URL-001` (an address it cannot read: a string the WHATWG
+  parser refuses, a value that is not a string, more than 8192 bytes) and
+  `NIKA-BUILTIN-URL-002` (a `compare_to` that is not a list of 1 to 64
+  names), both `validation_error`, not transient: at check for a literal,
+  at run otherwise ([05](./spec/05-errors.md)). An unknown key or a missing
+  `url` is `NIKA-BUILTIN-001`.
+- 33 static fixtures (`stdlib/url`, 15 refused), a closed-workflow fixture
+  (`core/authority/129`) and three runtime fixtures (`runtime/builtins/003`
+  to `005`, the facts of eighteen addresses pinned); the reference runner
+  judges the arguments (`conformance/url_core.py` and its selftest), and
+  the 15 refused fixtures pass as valid before it does.
+- Spec-ahead of every engine release
+  ([nika-open/nika#2399](https://github.com/nika-open/nika/issues/2399)).
+
 ### Changed · a route can name the ones that take its place when it serves nothing (2026-12-16)
 
 Until now `fallback:` admitted only `none`: a route that could not serve

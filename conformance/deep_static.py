@@ -392,7 +392,7 @@ _PURE_INTERNAL_TOOLS = {
     "nika:assert", "nika:compose", "nika:convert", "nika:date",
     "nika:decide", "nika:done", "nika:emit", "nika:hash", "nika:inspect",
     "nika:jq", "nika:json_diff", "nika:json_merge_patch", "nika:log",
-    "nika:prompt", "nika:uuid", "nika:validate", "nika:wait",
+    "nika:prompt", "nika:url", "nika:uuid", "nika:validate", "nika:wait",
 }
 # The external builtin's effect class is judged on its RESOURCE arg, exactly
 # like PERMITS-FIT: a static url/path/program is a check-time refusal
@@ -1806,7 +1806,7 @@ _STATE_ROOT = [".nika", "state"]
 _CLOSED_TOOLS = frozenset({
     "nika:fetch", "nika:read", "nika:write", "nika:edit", "nika:jq",
     "nika:json_diff", "nika:json_merge_patch", "nika:date",
-    "nika:uuid", "nika:assert", "nika:wait", "nika:notify", "nika:log",
+    "nika:uuid", "nika:url", "nika:assert", "nika:wait", "nika:notify", "nika:log",
     "nika:emit"})
 _SECRET_READ = re.compile(r"(?<![.\w])secrets\.")
 _ERROR_BEYOND_CODE = re.compile(

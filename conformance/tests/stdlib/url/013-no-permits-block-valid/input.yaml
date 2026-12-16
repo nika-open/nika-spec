@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-013-no-permits-block-valid
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "https://example.com/"}

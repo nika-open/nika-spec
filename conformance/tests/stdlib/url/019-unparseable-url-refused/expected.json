@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-BUILTIN-URL-001",
+      "category": "validation_error"
+    }
+  ],
+  "note": "builtins-v0.1.md §nika:url · a space is a forbidden domain code point: the WHATWG parser fails, NIKA-BUILTIN-URL-001 before the run for a literal."
+}

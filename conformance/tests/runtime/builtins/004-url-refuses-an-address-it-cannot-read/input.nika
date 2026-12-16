@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-url-refuses-an-address-it-cannot-read
+model: mock/echo
+run: { entropy: none, clock: virtual }
+permits: { tools: ["nika:jq", "nika:url"] }
+tasks:
+  text:
+    invoke:
+      tool: "nika:jq"
+      args: { input: null, expression: "\"https://exa mple.com/\"" }
+  facts:
+    with: { link: "${{ tasks.text.output }}" }
+    invoke:
+      tool: "nika:url"
+      args: { url: "${{ with.link }}" }

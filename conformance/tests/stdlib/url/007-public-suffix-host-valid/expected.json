@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:url · a host that is itself a public suffix parses; its registrable_domain is null, never a refusal."
+}

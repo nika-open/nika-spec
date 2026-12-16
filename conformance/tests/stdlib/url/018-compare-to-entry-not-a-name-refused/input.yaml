@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: url-018-compare-to-entry-not-a-name-refused
+permits:
+  tools: ["nika:url"]
+tasks:
+  read_address:
+    invoke:
+      tool: nika:url
+      args: {"url": "https://example.com/", "compare_to": ["example.com", "https://example.com/"]}
