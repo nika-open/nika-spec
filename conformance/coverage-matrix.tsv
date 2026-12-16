@@ -297,6 +297,7 @@ envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/042-fi
 envelope	NIKA-TIMEOUT-001	run-fail	conformance/tests/runtime/access-harness/043-file-fallback-timeout-never-tries-second
 envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/044-file-fallback-session-death-never-tries-second
 envelope	NIKA-1803	admission-refuse	conformance/tests/runtime/access-harness/045-file-fallback-no-route-admissible-refused
+envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/046-file-fallback-rendered-selection-not-tried-twice
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/hash/009-content-null-refused
 verbs	(positive)	positive-check	conformance/tests/stdlib/hash/010-empty-content-valid
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/hash/011-content-missing-refused

@@ -601,7 +601,7 @@ served nothing. A route the task never reached has no entry. Each entry is an ob
 | `index` | the route's place in the declared list: `0` is the selection, `1` to `4` its alternatives |
 | `via` · `protocol` · `model` | the route, its protocol and the model asked of it, as requested: a `via:` read from an input is the route it rendered to, and a protocol the file left out is the one the route resolved to, `null` when the route was left before it resolved one |
 | `left` | why the route served nothing, one class of the table below · `null` on the route that served, and on the route the task failed on once its outcome was unknown or work had begun |
-| `at` | when the route was left: `launch` (not admitted when the run started) · `session` (refused before the task's first request on it) · `first_request` (that request refused before any content) · `known` (skipped, refused earlier in the run for a reason that holds for the whole run) · `null` exactly when `left` is |
+| `at` | when the route was left: `launch` (not admitted when the run started) · `session` (refused before the task's first request on it) · `first_request` (that request refused before any content) · `skipped` (never tried: refused earlier in the run for a reason that holds for the whole run, its `left` that reason, or equal to the rendered selection) · `null` exactly when `left` is |
 
 The class of `left` is closed per minor.
 
@@ -615,6 +615,7 @@ The class of `left` is closed per minor.
 | `not_offered` | the protocol, profile, model, tier or effort asked is not offered, or not held once applied, or the first request named a model the route does not serve (HTTP 404) |
 | `unavailable` | the service said it is unavailable (HTTP 503) |
 | `not_infer_grade` | the infer-grade meet failed for an `infer:` task ([02 §Subscription harness access](./02-verbs.md#subscription-harness-access-normative)) |
+| `same_route` | it is an alternative equal to the selection once its `via:` was rendered from an input, so it was skipped rather than tried a second time ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative), Declared alternatives) |
 
 On a seat, the typed failure is read as the class that says the same. An
 entry holds no text of the provider: the class is the record, and the

@@ -50,7 +50,10 @@ say so.
   skipped while another can be admitted; a list with no admissible route
   refuses the run as before. `--access` is judged against the selection's
   own `via:`. An engine may skip, within one run, a route already refused for
-  a reason that holds for the whole run.
+  a reason that holds for the whole run. Check compares a list as written;
+  once a `via:` that reads an input is rendered, an alternative equal to the
+  rendered selection is never tried a second time, and the record names it
+  skipped (`same_route`).
 - Check judges every alternative as if it were the selection: `vision:`,
   `images.draw`, a decision model and the model's provider
   ([02](./spec/02-verbs.md)). The cost ceiling is the highest route's.
@@ -70,7 +73,7 @@ say so.
   `$defs/accessSelection` is `none` or a list of it.
 - Fixtures: `core/envelope/103` to `120`, `core/verbs-shape/058` to `061`,
   `core/infer-classify/032`, `stdlib/providers/011`, and
-  `runtime/access-harness/040` to `045` (judged by the contract test; the
+  `runtime/access-harness/040` to `046` (judged by the contract test; the
   command adapter names them unsupported, since no engine record of the routes
   tried exists yet). Not covered yet, and declared as debt in the law: an
   answer that fails `schema:`, a resume across routes, and the refusal

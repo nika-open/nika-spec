@@ -143,7 +143,7 @@ For an access-selection fixture the receipt fields are:
 | `requested_profile` · `transmitted_profile` | the profile name the file declared · the name the engine applied through the route (`null` when it declared none) |
 | `configured_profile` | the name the session itself reported running · `null` where the session reports none |
 | `profile_evidence` | `confirmed` (the session reported the profile it runs) or `requested` (it reported none) · `null` when no profile was declared |
-| `routes_tried` | the routes a task whose selection declares a `fallback:` list reached, in order ([17 §Routes tried](../../../../spec/17-trace.md#routes-tried-additive)): each `{via, protocol, model, left, at}`, the route as requested, `left` its closed class and `at` the moment it was left (`launch` · `session` · `first_request` · `known`), both `null` on the route that served and on the route the task failed on once work began or its outcome was unknown · asserted for such a task, never for a task without a list |
+| `routes_tried` | the routes a task whose selection declares a `fallback:` list reached, in order ([17 §Routes tried](../../../../spec/17-trace.md#routes-tried-additive)): each `{via, protocol, model, left, at}`, the route as requested, `left` its closed class and `at` the moment it was left (`launch` · `session` · `first_request` · `skipped`), both `null` on the route that served and on the route the task failed on once work began or its outcome was unknown · asserted for such a task, never for a task without a list |
 
 Each model task is judged on the selection that serves it: its own `access:`
 and `reasoning:`, else the run's
@@ -205,6 +205,7 @@ one before served nothing:
 | a first prompt answered `quota_spent` | goes to the next route; this one is recorded `left: quota`, `at: first_request` (`042`) |
 | a prompt answered | succeeds there (`040` to `042`) |
 | `session_dies` or `no_answer` | fails there, and no route after it is tried (`044` · `043`, `NIKA-TIMEOUT-001`) |
+| an alternative equal to the selection once `via:` is rendered | is skipped, never tried a second time; recorded `left: same_route`, `at: skipped` (`046`) |
 
 The counts are the whole run's, and `acp_config_before_first_prompt` is the
 configuration of the first prompt, whichever route of the list received it
@@ -390,7 +391,7 @@ default. An API route runs no named profile.
   for, a `fallback:` list and the prompt premises only a list needs
   (`quota_spent` · `no_answer`): the reference engine's
   `nika/access-selection@1` record names one route and no admitted reading of
-  the routes tried exists, so `040` to `045` are judged by the contract test
+  the routes tried exists, so `040` to `046` are judged by the contract test
   alone. And a session that reports its profile (`acp.profile_report`): no
   route of the table reports one, so `030` and `031` are judged by the
   contract test alone. Also, after the run: an admitted-run

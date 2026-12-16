@@ -928,6 +928,12 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
     spent quota whose reset has not come. It records the skip with that
     reason. Each `for_each` iteration starts at the first route of the list
     not known refused.
+  - *Never the same route twice.* Check compares the routes of a list as
+    written, so a `via:` that reads an input equals no alternative there.
+    Once the input is rendered, an alternative equal to the rendered
+    selection (same route, protocol, model, profile, tier and effort, read
+    as « Its shape » reads them) is not tried a second time: the engine
+    skips it, and the record names it as skipped, for that reason.
   - *At launch.* A route of a list that cannot be admitted does not refuse
     the run while another route of the same list can. It is reported, and
     the task starts at the first admissible route. A list none of whose

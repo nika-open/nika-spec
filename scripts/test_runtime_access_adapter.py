@@ -39,7 +39,7 @@ HARNESS = HERE.parent / "conformance" / "tests" / "runtime" / "access-harness"
 MODEL, OLD = "openai/gpt-5.5", "openai/gpt-5.4"
 ZERO = {"acp_prompts": 0, "api_inference_requests": 0, "cli_invocations": 0}
 # A `fallback:` list (01 §run · Declared alternatives): judged by the contract test alone.
-FALLBACK_FIXTURES = ("040", "041", "042", "043", "044", "045")
+FALLBACK_FIXTURES = ("040", "041", "042", "043", "044", "045", "046")
 
 # A scripted engine: argv `run input.nika --json …`, a PLAN of physical steps
 # against whatever the stage put on PATH and in the environment, then the

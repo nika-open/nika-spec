@@ -80,8 +80,8 @@ PROMPT_BEHAVIORS = {"completes", "session_dies", "quota_spent", "no_answer"}
 # once work began or its outcome was unknown.
 ROUTE_TRIED_KEYS = {"via", "protocol", "model", "left", "at"}
 ROUTE_LEFT = {"unreachable", "signed_out", "account", "quota", "rate_limited", "not_offered",
-              "unavailable", "not_infer_grade"}
-ROUTE_LEFT_AT = {"launch", "session", "first_request", "known"}
+              "unavailable", "not_infer_grade", "same_route"}
+ROUTE_LEFT_AT = {"launch", "session", "first_request", "skipped"}
 TIMEOUT_CODE = "NIKA-TIMEOUT-001"
 # The language's two words (01 §run), and the native value each route of the reference binding
 # table gives them over ACP (runtime/access-harness/README.md): codex reads `fast` as its
@@ -342,6 +342,16 @@ def predict_chain(task: dict, run: dict) -> tuple[str, dict]:
                              "class": None}
     routes = [task, *task["alternatives"]]
     verdicts = [predict_task(route, run) for route in routes]
+
+    def same_route(route):
+        """Equal to the rendered selection (01 §run · Never the same route twice)."""
+        def read(one):
+            access = one["access"]
+            return (access.get("via"), access.get("protocol", "acp" if "profile" in access
+                                                  else None),
+                    one["model"], access.get("profile"), access.get("service_tier"),
+                    one["effort"])
+        return route is not task and read(route) == read(task)
     for plane, facts in verdicts:
         if plane == "static":
             return plane, facts
@@ -352,6 +362,9 @@ def predict_chain(task: dict, run: dict) -> tuple[str, dict]:
         access = route["access"]
         entry = {"via": access.get("via"), "model": route["model"],
                  "protocol": access.get("protocol", "acp" if "profile" in access else None)}
+        if same_route(route):
+            tried.append(dict(entry, left="same_route", at="skipped"))
+            continue
         if plane in ("admission", "session"):
             tried.append(dict(entry, left=facts["class"],
                               at="launch" if plane == "admission" else "session"))
@@ -1383,7 +1396,8 @@ class TheJudgeHasTeeth(unittest.TestCase):
         timeout = load(HARNESS / "043-file-fallback-timeout-never-tries-second")
         dies = load(HARNESS / "044-file-fallback-session-death-never-tries-second")
         none = load(HARNESS / "045-file-fallback-no-route-admissible-refused")
-        for base in (launch, session, quota, timeout, dies, none):
+        twice = load(HARNESS / "046-file-fallback-rendered-selection-not-tried-twice")
+        for base in (launch, session, quota, timeout, dies, none, twice):
             self.assertEqual(judge(*base) + shape_errors(base[1], base[2]), [])
         tried = lambda e: e["receipt"]["routes_tried"]
         served = {"admission": {"accepted": True}, "workflow_state": "success",
@@ -1449,6 +1463,15 @@ class TheJudgeHasTeeth(unittest.TestCase):
                      "left": None, "at": None}), "receipt.routes_tried"),
             "a lost session handed to the alternative": (
                 dies, handed_over, "the run fails and names the failed task"),
+            "the rendered selection prompted a second time as its alternative": (
+                twice, lambda w, r, e: (e["observed"].update(acp_prompts=3), tried(e)[1].update(
+                    left="quota", at="first_request")), "observed.acp_prompts: premises give 2"),
+            "the skip recorded as a refusal of its own": (
+                twice, lambda w, r, e: tried(e)[1].update(left="quota", at="skipped"),
+                "receipt.routes_tried: premises give"),
+            "the launch value dropped, the default rendered": (
+                twice, lambda w, r, e: r.pop("inputs"),
+                "receipt.routes_tried: premises give [{'via': 'antigravity'"),
             "the run admitted on no admissible route": (
                 none, lambda w, r, e: (e.clear(), e.update(dict(served, observed={
                     "acp_prompts": 1, "api_inference_requests": 0, "cli_invocations": 0}))),

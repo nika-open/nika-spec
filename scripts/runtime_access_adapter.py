@@ -72,8 +72,8 @@ PROMPT_BEHAVIORS = ("completes", "session_dies", "quota_spent", "no_answer")
 # Each route a task tried (17 §Routes tried): where it left it and why, in closed words.
 ROUTE_TRIED_KEYS = ("via", "protocol", "model", "left", "at")
 ROUTE_LEFT = ("unreachable", "signed_out", "account", "quota", "rate_limited", "not_offered",
-              "unavailable", "not_infer_grade")
-ROUTE_LEFT_AT = ("launch", "session", "first_request", "known")
+              "unavailable", "not_infer_grade", "same_route")
+ROUTE_LEFT_AT = ("launch", "session", "first_request", "skipped")
 TERMINAL_KINDS = ("task_completed", "task_failed", "task_skipped", "task_cancelled")
 MODEL_VERBS = ("infer", "agent")
 # The words of one selection, under run: or in a model task (01 §run).
