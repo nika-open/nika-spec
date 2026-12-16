@@ -4,10 +4,10 @@ nika: t-access-fallback-profile-api
 model: openai/gpt-5.5
 run:
   access:
-    via: codex
-    protocol: acp
+    via: openai
+    protocol: api
     fallback:
-      - via: openai
+      - via: openrouter
         protocol: api
         profile: brief
 tasks:

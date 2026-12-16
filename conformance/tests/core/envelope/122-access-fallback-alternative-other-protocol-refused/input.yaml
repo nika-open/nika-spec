@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# An API alternative behind an agent application's seat.
+nika: t-access-fallback-other-protocol
+model: openai/gpt-5.5
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: openai
+        protocol: api
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

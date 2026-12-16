@@ -24,7 +24,10 @@ choice included. Two things need the whole document, and live here:
   protocol, model, profile, tier and effort are, read as written (a `profile:` without
   `protocol:` selects acp, and a `via:` that reads an input equals no literal). An
   alternative equal to the selection it follows, or to an earlier alternative, is
-  NIKA-PARSE · validation_error: it would try the same route twice.
+  NIKA-PARSE · validation_error: it would try the same route twice. Every alternative
+  states the selection's protocol, a `profile:` reading acp: an alternative never turns
+  an API call into an agent application's session, nor the reverse (NIKA-PARSE ·
+  validation_error). The schema requires the selection's protocol beside a list.
 """
 
 import re
@@ -137,11 +140,34 @@ def models_of(doc, body):
     return seen
 
 
+def protocol_of(access):
+    """The protocol a route states: its `protocol:`, else acp when a `profile:` fixes it."""
+    return access.get("protocol", "acp" if "profile" in access else None)
+
+
 def _route(access, model, effort):
     """A route of a list, read as written: a profile without a protocol selects acp."""
-    protocol = access.get("protocol", "acp" if "profile" in access else None)
-    return (access.get("via"), protocol, model, access.get("profile"),
+    return (access.get("via"), protocol_of(access), model, access.get("profile"),
             access.get("service_tier"), effort)
+
+
+def protocol_errors(doc):
+    """One protocol across a list: every alternative states the selection's."""
+    errs = []
+    for where, access in selections(doc):
+        stated = protocol_of(access)
+        if stated not in ("api", "acp"):
+            continue  # the schema refuses a list without its protocol
+        for index, alt in enumerate(alternatives(access)):
+            other = protocol_of(alt)
+            if other in ("api", "acp") and other != stated:
+                errs.append({"namespace": "NIKA-PARSE", "category": "validation_error",
+                             "detail": f"{where}.fallback[{index}] · protocol {other} after a "
+                                       f"selection over {stated} · every alternative states "
+                                       "the selection's protocol: an alternative never turns an "
+                                       "API call into an agent application's session, nor the "
+                                       "reverse (01 §run)"})
+    return errs
 
 
 def _served(doc):
@@ -203,7 +229,7 @@ def access_errors(doc):
     (01 §run)."""
     if not isinstance(doc, dict):
         return []
-    errs = list_errors(doc)
+    errs = protocol_errors(doc) + list_errors(doc)
     for where, access in selections(doc):
         name = input_of(access.get("via"))
         if name is None:

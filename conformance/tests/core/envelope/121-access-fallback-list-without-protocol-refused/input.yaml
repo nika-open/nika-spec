@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# A list beside a route whose protocol the file leaves to the engine.
+nika: t-access-fallback-no-selection-protocol
+run:
+  access:
+    via: codex
+    fallback:
+      - via: claude-code
+        protocol: acp
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

@@ -874,24 +874,32 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
           protocol: acp
           fallback:
             - via: claude-code                    # tried when codex served nothing
-              protocol: acp
+              protocol: acp                       # the same protocol as the selection
               model: anthropic/claude-sonnet-4-6  # this route's own model
-            - via: openai                         # then the API, shown as one
-              protocol: api
+            - via: antigravity
+              protocol: acp
+              model: gemini/gemini-4-neon
         prompt: "…"
   ```
 
   - *Its shape.* An alternative is a closed mapping
     `{ via, protocol, service_tier, profile, model, reasoning }`, every
     value a literal. `via:` is required and names a route id, never an
-    input. `protocol:` is required unless a `profile:` fixes `acp`, so an
-    API after an agent application, or the reverse, is shown as such.
+    input. `protocol:` is required unless a `profile:` fixes `acp`.
     `service_tier:` and `profile:` follow this section's rules for that
     route. `model:` is a literal `<provider>/<name>`; omitted, it is the
     task's effective model. `reasoning: { effort }` is this route's native
     value; omitted, no effort is asked, since the selection's effort belongs
-    to another route. An alternative holds no `fallback:` of its own. A list
-    needs a `via:` beside it in the same block, a literal or one input. An
+    to another route. An alternative holds no `fallback:` of its own.
+  - *One protocol across a list.* A list needs a `via:` beside it in the
+    same block, a literal or one input, and its protocol fixed beside it,
+    as a `via:` that reads an input has: a literal `protocol:`, or a
+    `profile:`, which selects `acp`. Every alternative states that same
+    protocol. An alternative never turns an API call into an agent
+    application's session, nor the reverse: an agent application runs as the
+    person who started the run and reaches what an inference API cannot
+    ([10 §Connections carry private data](./10-authority.md#connections-carry-private-data-normative)),
+    so what a task can reach never depends on which route served. An
     alternative equal to the selection it follows, or to an earlier
     alternative, is refused: two routes are equal when their route,
     protocol, model, profile, tier and effort are, read as written (a
@@ -900,16 +908,31 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
     `validation_error`.
   - *When one takes over.* An alternative takes over only when the route
     before it served nothing, on every attempt the task made on it. A route
-    served nothing when it was refused before the task's first request on
-    it, for a reason « Judged before inference » names: not reachable, not
-    signed in, a protocol, profile, model, tier or effort it does not offer
-    or does not hold once applied (« Applied, then confirmed »), an
-    infer-grade meet that failed. It also served nothing when its first
-    request was answered by a definite refusal before any content, tool
-    call, file or permission event: a sign-in, account or policy refusal, a
-    spent usage quota or a rate limit, a model it does not serve, a service
-    that says it is unavailable (HTTP 401, 402, 403, 404, 429 and 503; on a
-    seat, the typed failure that says the same).
+    served nothing in three cases, and in no other:
+    1. It was refused before the task's first request on it, for a reason
+       « Judged before inference » names: not reachable, not signed in, a
+       protocol, profile, model, tier or effort it does not offer or does
+       not hold once applied (« Applied, then confirmed »), an infer-grade
+       meet that failed. On a seat, « before the first request » means
+       before `session/prompt` is sent: the session or its configuration was
+       refused.
+    2. On an API route, its first request was refused before any content by
+       an answer the route types as one of these: a sign-in refusal, a
+       billing or quota refusal (a rate limit included), a region or a
+       permission refusal, a model it does not serve, or a service that says
+       it is unavailable and that it dispatched nothing. The route's typed
+       error says which; a status code alone never does. An untyped 403 or
+       other 4xx, and a 503 that does not say nothing was dispatched, leave
+       the outcome unknown.
+    3. On a seat, its first turn was answered in a way the route documents
+       as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative) names
+       one: an `antigravity` `end_turn` without `usage`). Any other typed
+       failure once the prompt was sent fails the task on that route.
+
+    A refusal about the request's content (moderation, a content policy) is
+    a moderation refusal whatever its status and whatever it is typed as,
+    and never hands over: otherwise text in the prompt would choose the
+    route.
   - *When none does.* No alternative takes over once the outcome is unknown
     or work began: a timeout, a lost connection or session, a cancel, any
     other server error, a turn that emitted anything, an answer that fails
@@ -919,9 +942,8 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
     gets two partial results.
   - *Retry and time.* `retry:` stays on the route in force
     ([05 §Retry policy](./05-errors.md#retry-policy)). The next alternative
-    takes over once the declared attempts are spent on it (one, when the
-    task declares no `retry:`), or at once when the failure is not
-    transient. The task's `timeout:` bounds all its routes together: a
+    takes over once `retry:` allows no further attempt on it (one attempt,
+    when the task declares no `retry:`). The task's `timeout:` bounds all its routes together: a
     route that takes over never restarts the clock.
   - *Known refusals.* Within one run, an engine MAY skip a route already
     refused for a reason that holds for the whole run: no sign-in, or a
@@ -946,13 +968,12 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
     `images.draw`, `classify:` with a decision model ·
     [02 §Verbs](./02-verbs.md)), its model, and where the task's data goes,
     each listed. A route that cannot carry the task as written refuses the
-    file. The cost ceiling is the highest any route of the list can reach,
-    and a cost cap judges that ceiling at launch. A route that served
-    nothing spent nothing, so no two routes of one task are paid for one
-    piece of work.
+    file. Check shows the cost ceiling as the highest any route of the list
+    can reach. A route that served nothing spent nothing, so no two routes
+    of one task are paid for one piece of work.
   - *Recorded route by route.* The task records each route it tried, in
     order, with why it left it, as a closed class of the failure and never
-    the provider's text alone, and the route that served
+    the provider's text alone, and the route that served: `routes_tried`
     ([17 §Routes tried](./17-trace.md#routes-tried-additive)). The four
     facts below are kept for each route tried, apart. A session or a
     conversation never survives a change of route: the next route starts
@@ -1012,8 +1033,8 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   `profile:` beside it), a nonempty `effort` without surrounding whitespace
   (the Unicode White_Space property · inner characters stay as written), the
   `protocol` and `service_tier` enums, a `fallback` that is `none` or a
-  list of 1 to 4 alternatives of the closed shape above, beside a `via`,
-  no two routes of it equal, a
+  list of 1 to 4 alternatives of the closed shape above, beside a `via`
+  and its protocol, every route of it of that protocol and no two equal, a
   nonempty ASCII kebab-case `profile` that does not sit beside
   `protocol: api`, no other template · a violation is `NIKA-PARSE` ·
   `validation_error`, and an input the file does not declare stays

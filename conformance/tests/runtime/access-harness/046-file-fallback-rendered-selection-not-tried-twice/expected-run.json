@@ -21,13 +21,15 @@
     "responding_model": null,
     "routes_tried": [
       {
+        "index": 0,
         "via": "codex",
         "protocol": "acp",
         "model": "openai/gpt-5.5",
-        "left": "quota",
-        "at": "first_request"
+        "left": "not_offered",
+        "at": "session"
       },
       {
+        "index": 1,
         "via": "codex",
         "protocol": "acp",
         "model": "openai/gpt-5.5",
@@ -35,6 +37,7 @@
         "at": "skipped"
       },
       {
+        "index": 2,
         "via": "antigravity",
         "protocol": "acp",
         "model": "gemini/gemini-3-pro",
@@ -45,11 +48,11 @@
   },
   "observed": {
     "acp_config_before_first_prompt": {
-      "model": "openai/gpt-5.5"
+      "model": "gemini/gemini-3-pro"
     },
-    "acp_prompts": 2,
+    "acp_prompts": 1,
     "api_inference_requests": 0,
     "cli_invocations": 0
   },
-  "note": "01 §run, Declared alternatives · Never the same route twice · check compares the list as written, so the codex alternative is not the selection there. The launch picks codex: once rendered, the selection and that alternative are the same route, protocol, model and effort. The codex session refuses its first prompt with a spent quota; the equal alternative is skipped and recorded same_route, never prompted a second time, and antigravity serves. Two prompts in all."
+  "note": "01 §run, Declared alternatives · Never the same route twice · check compares the list as written, so the codex alternative is not the selection there. The launch picks codex: once rendered, the selection and that alternative are the same route, protocol, model and effort. The codex session does not advertise the task's model, so the selection is refused before its first prompt; the equal alternative is skipped and recorded same_route, never opened a second time, and antigravity serves. One prompt in all."
 }

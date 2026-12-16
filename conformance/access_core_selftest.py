@@ -11,7 +11,7 @@ import unittest
 
 from access_core import (INPUT_REF, MODEL_VERBS, access_errors, alternatives, always_has_a_value,
                          choice_of, effective_access, effective_effort, input_of, is_route_id,
-                         list_errors, models_of, route_ids, route_list)
+                         list_errors, models_of, protocol_errors, route_ids, route_list)
 from deep_static import agent_draw_route_errors, agent_vision_route_errors, iter_tasks
 
 SCHEMA = json.loads((pathlib.Path(__file__).resolve().parents[1]
@@ -251,6 +251,27 @@ class DeclaredAlternatives(unittest.TestCase):
             with self.subTest(verb=verb):
                 self.assertEqual([e["detail"].split(" · ")[0] for e in access_errors(doc)],
                                  [f"tasks.t.{verb}.access.fallback[0]"])
+
+    def test_one_protocol_across_a_list(self):
+        """Every alternative states the selection's protocol, a profile reading acp: an
+        alternative never turns an API call into an agent application's session, nor the
+        reverse. A selection whose protocol the schema refuses is not judged here."""
+        for head, alternative, want in [
+                ({"via": "codex", "protocol": "acp"}, {"via": "claude-code", "protocol": "acp"}, 0),
+                ({"via": "codex", "protocol": "acp"}, {"via": "antigravity", "profile": "b"}, 0),
+                ({"via": "antigravity", "profile": "b"}, {"via": "codex", "protocol": "acp"}, 0),
+                ({"via": "openai", "protocol": "api"}, {"via": "openrouter", "protocol": "api"}, 0),
+                ({"via": "codex", "protocol": "acp"}, {"via": "openai", "protocol": "api"}, 1),
+                ({"via": "openai", "protocol": "api"}, {"via": "codex", "protocol": "acp"}, 1),
+                ({"via": "openai", "protocol": "api"}, {"via": "antigravity", "profile": "b"}, 1),
+                ({"via": SEAT, "protocol": "acp"}, {"via": "openai", "protocol": "api"}, 1),
+                ({"via": "codex"}, {"via": "openai", "protocol": "api"}, 0),
+                ({"via": "codex", "protocol": "acp"}, {"via": "openai"}, 0)]:
+            for place, doc in places(dict(head, fallback=[alternative])):
+                with self.subTest(head=head, alternative=alternative, place=place):
+                    self.assertEqual(len(protocol_errors(doc)), want)
+                    self.assertEqual(len([e for e in access_errors(doc)
+                                          if "protocol" in e["detail"]]), want)
 
     def test_a_malformed_list_is_the_schemas_to_refuse(self):
         for fallback in [None, "none", "api", [], [None, 3, "codex"], {"via": "codex"}]:

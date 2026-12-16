@@ -71,16 +71,17 @@ RECEIPT_KEYS = {"access_via", "protocol", "requested_model", "requested_effort",
                 "configured_effort", "model_evidence", "responding_model", "routes_tried"} \
     | TIER_FACTS | PROFILE_FACTS
 # What a scripted session does with its first prompt: it answers, it dies (the outcome is
-# unknown), it refuses with a spent usage quota before any content (the route served nothing),
-# or it never answers, so only the task's timeout: ends the wait (01 §run · Declared
-# alternatives).
-PROMPT_BEHAVIORS = {"completes", "session_dies", "quota_spent", "no_answer"}
+# unknown), it answers with the typed failure of a spent quota before any update or after one,
+# or it never answers, so only the task's timeout: ends the wait. On a seat each failure comes
+# once the prompt was sent, so none hands the task over (01 §run · Declared alternatives).
+PROMPT_BEHAVIORS = {"completes", "session_dies", "quota_spent", "quota_after_update", "no_answer"}
 # Each route a task tried (17 §Routes tried): the route as requested, and why and when it was
 # left, in closed words · both null on the route that served, and on the one the task failed on
 # once work began or its outcome was unknown.
-ROUTE_TRIED_KEYS = {"via", "protocol", "model", "left", "at"}
-ROUTE_LEFT = {"unreachable", "signed_out", "account", "quota", "rate_limited", "not_offered",
-              "unavailable", "not_infer_grade", "same_route"}
+ROUTE_TRIED_KEYS = {"index", "via", "protocol", "model", "left", "at"}
+ROUTE_LEFT = {"unreachable", "signed_out", "billing", "quota", "rate_limited", "region",
+              "permission", "not_offered", "unavailable", "turn_not_run", "not_infer_grade",
+              "same_route"}
 ROUTE_LEFT_AT = {"launch", "session", "first_request", "skipped"}
 TIMEOUT_CODE = "NIKA-TIMEOUT-001"
 # The language's two words (01 §run), and the native value each route of the reference binding
@@ -206,7 +207,9 @@ def shape_errors(run: dict, expected: dict) -> list[str]:
                 if not isinstance(entry, dict):
                     continue
                 if ROUTE_TRIED_KEYS - set(entry):
-                    errors.append("a route tried names via, protocol, model, left and at")
+                    errors.append("a route tried names index, via, protocol, model, left and at")
+                elif type(entry["index"]) is not int or not 0 <= entry["index"] <= 4:
+                    errors.append("a route tried has its index in the declared list, 0 to 4")
                 if entry.get("left") not in ROUTE_LEFT | {None} \
                         or entry.get("at") not in ROUTE_LEFT_AT | {None} \
                         or (entry.get("left") is None) != (entry.get("at") is None):
@@ -331,9 +334,10 @@ def predict_chain(task: dict, run: dict) -> tuple[str, dict]:
     """One model task on the routes that can serve it, in order (01 §run · Declared
     alternatives). A route the launch cannot admit is reported and skipped while another of
     the list can be admitted; none admissible refuses the run as one route does. A route
-    refused before the task's first request on it, or whose first request is refused with a
-    spent quota before any content, served nothing: the next one takes over. A route that
-    answers serves; one whose session dies or never answers fails the task there, and no
+    refused before the task's first request on it (on a seat, before its prompt) served
+    nothing: the next one takes over. An alternative equal to the rendered selection is
+    skipped. A route that answers serves; on a seat, one whose session dies, never answers
+    or answers with a typed failure once its prompt was sent fails the task there, and no
     route after it is tried. Counts and the first prompt's configuration are the task's."""
     launch = run.get("access")
     if launch is not None and launch != task["access"].get("via"):
@@ -358,9 +362,9 @@ def predict_chain(task: dict, run: dict) -> tuple[str, dict]:
     if all(plane == "admission" for plane, _ in verdicts):
         return verdicts[0]
     tried, counts, held = [], {"api": 0, "acp": 0, "cli": 0}, None
-    for route, (plane, facts) in zip(routes, verdicts):
+    for index, (route, (plane, facts)) in enumerate(zip(routes, verdicts)):
         access = route["access"]
-        entry = {"via": access.get("via"), "model": route["model"],
+        entry = {"index": index, "via": access.get("via"), "model": route["model"],
                  "protocol": access.get("protocol", "acp" if "profile" in access else None)}
         if same_route(route):
             tried.append(dict(entry, left="same_route", at="skipped"))
@@ -373,15 +377,13 @@ def predict_chain(task: dict, run: dict) -> tuple[str, dict]:
         counts = {kind: counts[kind] + facts[kind] for kind in counts}
         held = facts["held"] if held is None else held
         entry["protocol"] = facts["protocol"]
-        if facts["prompt"] == "quota_spent":
-            tried.append(dict(entry, left="quota", at="first_request"))
-            last = dict(facts, reason="the first request was refused: the usage quota is spent")
-            continue
         tried.append(dict(entry, left=None, at=None))
         if facts["prompt"] == "no_answer" and not task["timeout"]:
             raise ValueError("a route that never answers needs the task's timeout:")
-        outcome = {"completes": "success", "session_dies": "dies",
-                   "no_answer": "timeout"}[facts["prompt"]]
+        # A seat's typed failure once its prompt was sent hands nothing over, before an
+        # update or after one: the task fails on that route.
+        outcome = {"completes": "success", "session_dies": "dies", "quota_spent": "dies",
+                   "quota_after_update": "dies", "no_answer": "timeout"}[facts["prompt"]]
         return "run", dict(facts, **counts, held=held, outcome=outcome, routes=tried,
                            listed=len(routes) > 1)
     if not any(counts.values()):
@@ -634,7 +636,7 @@ class SchemaShape(unittest.TestCase):
                          {"via", "protocol", "fallback", "service_tier", "profile"})
         self.assertEqual(ACCESS["properties"]["protocol"]["enum"], ["api", "acp"])
         # none, or a list of 1 to 4 alternatives, each a whole route (01 §run · Declared
-        # alternatives). A list needs a via beside it.
+        # alternatives). A list needs a via and its protocol beside it.
         fallback = ACCESS["properties"]["fallback"]
         self.assertEqual(fallback["else"], {"enum": ["none"]})
         self.assertEqual((fallback["if"], fallback["then"]), (
@@ -643,7 +645,8 @@ class SchemaShape(unittest.TestCase):
         self.assertEqual(ACCESS["allOf"], [{
             "if": {"type": "object", "required": ["fallback"],
                    "properties": {"fallback": {"type": "array"}}},
-            "then": {"required": ["via"]}}])
+            "then": {"required": ["via"],
+                     "anyOf": [{"required": ["protocol"]}, {"required": ["profile"]}]}}])
         via = ACCESS["properties"]["via"]
         self.assertEqual(via["type"], "string")
         self.assertFalse({"enum", "const", "default", "examples"} & set(via))
@@ -788,8 +791,9 @@ class SchemaShape(unittest.TestCase):
             with self.subTest(fallback=fallback):
                 self.assertEqual(admitted({"access": {"via": "codex", "protocol": "acp",
                                                       "fallback": fallback}}), ok)
-        for selection, ok in [({"via": "codex"}, True), ({"via": "${{ inputs.seat }}",
-                                                          "protocol": "acp"}, True),
+        for selection, ok in [({"via": "codex"}, False), ({"via": "codex", "protocol": "acp"}, True),
+                              ({"via": "codex", "profile": "draw"}, True),
+                              ({"via": "${{ inputs.seat }}", "protocol": "acp"}, True),
                               ({"protocol": "acp"}, False), ({"profile": "draw"}, False)]:
             with self.subTest(selection=selection):
                 self.assertEqual(admitted({"access": {**selection, "fallback": [spare]}}), ok)
@@ -1392,12 +1396,13 @@ class TheJudgeHasTeeth(unittest.TestCase):
         when the route before it served nothing, and the record names each route tried."""
         launch = load(HARNESS / "040-file-fallback-unreachable-at-launch-second-serves")
         session = load(HARNESS / "041-file-fallback-model-not-offered-second-serves")
-        quota = load(HARNESS / "042-file-fallback-first-request-quota-second-serves")
+        quota = load(HARNESS / "042-file-fallback-seat-quota-after-prompt-never-tries-second")
         timeout = load(HARNESS / "043-file-fallback-timeout-never-tries-second")
         dies = load(HARNESS / "044-file-fallback-session-death-never-tries-second")
         none = load(HARNESS / "045-file-fallback-no-route-admissible-refused")
         twice = load(HARNESS / "046-file-fallback-rendered-selection-not-tried-twice")
-        for base in (launch, session, quota, timeout, dies, none, twice):
+        update = load(HARNESS / "047-file-fallback-quota-after-update-never-tries-second")
+        for base in (launch, session, quota, timeout, dies, none, twice, update):
             self.assertEqual(judge(*base) + shape_errors(base[1], base[2]), [])
         tried = lambda e: e["receipt"]["routes_tried"]
         served = {"admission": {"accepted": True}, "workflow_state": "success",
@@ -1438,17 +1443,21 @@ class TheJudgeHasTeeth(unittest.TestCase):
             "the alternative's own model dropped from the file": (
                 session, lambda w, r, e: w["run"]["access"]["fallback"][0].pop("model"),
                 "the session does not advertise the model"),
-            "the alternative prompted before the selection's refusal": (
-                quota, lambda w, r, e: e["observed"]["acp_config_before_first_prompt"].update(
-                    model="gemini/gemini-3-pro"), "the peer holds"),
+            "a seat's typed refusal after the prompt handed to the alternative": (
+                quota, handed_over, "the run fails and names the failed task"),
+            "the alternative prompted after a seat's typed refusal": (
+                quota, lambda w, r, e: tried(e).append(
+                    {"index": 1, "via": "antigravity", "protocol": "acp", "model": "gemini/gemini-3-pro",
+                     "left": None, "at": None}), "receipt.routes_tried"),
             "the provider's words recorded as the class": (
-                quota, lambda w, r, e: tried(e)[0].update(left="insufficient_quota"),
+                quota, lambda w, r, e: tried(e)[0].update(left="insufficient_quota",
+                                                          at="first_request"),
                 "a closed class at a closed moment"),
-            "a quota refusal that fails the task instead of handing it over": (
-                quota, lambda w, r, e: (e.update(workflow_state="failure", tasks={
-                    "summarize": {"status": "failure", "error_code": TASK_CODE}}),
-                    e["observed"].update(acp_prompts=1)),
-                "the honored selection completes: success"),
+            "a refusal after an update handed to the alternative": (
+                update, handed_over, "the run fails and names the failed task"),
+            "a refusal after an update recorded as a refusal that hands over": (
+                update, lambda w, r, e: tried(e)[0].update(left="quota", at="first_request"),
+                "receipt.routes_tried: premises give"),
             "a timeout handed to the alternative": (
                 timeout, handed_over, "the run fails and names the failed task"),
             "a timeout recorded with the session's code": (
@@ -1459,19 +1468,19 @@ class TheJudgeHasTeeth(unittest.TestCase):
                 "needs the task's timeout"),
             "the alternative tried after the timeout": (
                 timeout, lambda w, r, e: tried(e).append(
-                    {"via": "antigravity", "protocol": "acp", "model": "gemini/gemini-3-pro",
+                    {"index": 1, "via": "antigravity", "protocol": "acp", "model": "gemini/gemini-3-pro",
                      "left": None, "at": None}), "receipt.routes_tried"),
             "a lost session handed to the alternative": (
                 dies, handed_over, "the run fails and names the failed task"),
-            "the rendered selection prompted a second time as its alternative": (
-                twice, lambda w, r, e: (e["observed"].update(acp_prompts=3), tried(e)[1].update(
-                    left="quota", at="first_request")), "observed.acp_prompts: premises give 2"),
+            "the rendered selection opened a second time as its alternative": (
+                twice, lambda w, r, e: tried(e)[1].update(left="not_offered", at="session"),
+                "receipt.routes_tried: premises give"),
             "the skip recorded as a refusal of its own": (
-                twice, lambda w, r, e: tried(e)[1].update(left="quota", at="skipped"),
+                twice, lambda w, r, e: tried(e)[1].update(left="not_offered", at="skipped"),
                 "receipt.routes_tried: premises give"),
             "the launch value dropped, the default rendered": (
                 twice, lambda w, r, e: r.pop("inputs"),
-                "receipt.routes_tried: premises give [{'via': 'antigravity'"),
+                "receipt.routes_tried: premises give [{'index': 0, 'via': 'antigravity'"),
             "the run admitted on no admissible route": (
                 none, lambda w, r, e: (e.clear(), e.update(dict(served, observed={
                     "acp_prompts": 1, "api_inference_requests": 0, "cli_invocations": 0}))),
@@ -1487,7 +1496,7 @@ class TheJudgeHasTeeth(unittest.TestCase):
                                 f"{witness!r} not in {found}")
         with self.subTest(mutation="a list recorded for a task without one"):
             self.assertTrue(self.caught(lambda w, r, e: e["receipt"].update(routes_tried=[
-                {"via": "codex", "protocol": "acp", "model": "openai/gpt-5.5", "left": None,
+                {"index": 0, "via": "codex", "protocol": "acp", "model": "openai/gpt-5.5", "left": None,
                  "at": None}])))
 
     def test_an_api_responder_is_recorded_verbatim(self):

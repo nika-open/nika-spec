@@ -247,6 +247,8 @@ envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/117-access-fall
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/118-access-fallback-duplicate-alternative-refused
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/119-access-fallback-alternative-equal-to-selection-refused
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/120-access-fallback-alternative-profile-api-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/121-access-fallback-list-without-protocol-refused
+envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/122-access-fallback-alternative-other-protocol-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/023-agent-skill-missing-refused
 verbs	NIKA-AGENT-003	check-reject	conformance/tests/core/verbs-shape/026-agent-skill-templated-path-refused
 verbs	NIKA-SEC-004	check-reject	conformance/tests/deep/029-skill-outside-fs-read-boundary-refused
@@ -293,11 +295,12 @@ envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/038-fi
 envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/039-file-input-picks-the-route
 envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/040-file-fallback-unreachable-at-launch-second-serves
 envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/041-file-fallback-model-not-offered-second-serves
-envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/042-file-fallback-first-request-quota-second-serves
+envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/042-file-fallback-seat-quota-after-prompt-never-tries-second
 envelope	NIKA-TIMEOUT-001	run-fail	conformance/tests/runtime/access-harness/043-file-fallback-timeout-never-tries-second
 envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/044-file-fallback-session-death-never-tries-second
 envelope	NIKA-1803	admission-refuse	conformance/tests/runtime/access-harness/045-file-fallback-no-route-admissible-refused
 envelope	(positive)	positive-run	conformance/tests/runtime/access-harness/046-file-fallback-rendered-selection-not-tried-twice
+envelope	NIKA-INFER-001	run-fail	conformance/tests/runtime/access-harness/047-file-fallback-quota-after-update-never-tries-second
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/hash/009-content-null-refused
 verbs	(positive)	positive-check	conformance/tests/stdlib/hash/010-empty-content-valid
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/hash/011-content-missing-refused
@@ -584,10 +587,9 @@ verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/054-agent-ima
 verbs	NIKA-INFER-006	check-reject	conformance/tests/core/verbs-shape/055-agent-images-draw-own-codex-under-claude-code-run-refused
 verbs	NIKA-INFER-006	check-reject	conformance/tests/core/verbs-shape/056-agent-images-draw-input-may-pick-codex-refused
 verbs	NIKA-INFER-006	check-reject	conformance/tests/core/verbs-shape/057-agent-images-draw-own-input-may-pick-codex-refused
-verbs	NIKA-INFER-006	check-reject	conformance/tests/core/verbs-shape/058-agent-vision-alternative-api-refused
-verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/059-agent-vision-alternatives-on-seats-valid
-verbs	NIKA-INFER-006	check-reject	conformance/tests/core/verbs-shape/060-agent-images-draw-alternative-codex-refused
-verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/061-agent-images-draw-alternatives-claude-code-valid
+verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/058-agent-vision-alternatives-on-seats-valid
+verbs	NIKA-INFER-006	check-reject	conformance/tests/core/verbs-shape/059-agent-images-draw-alternative-codex-refused
+verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/060-agent-images-draw-alternatives-claude-code-valid
 authority	NIKA-AUTH-006	check-reject	conformance/tests/core/authority/069-agent-images-draw-absent-permits-refused
 authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/070-agent-images-draw-outside-tools-refused
 authority	(positive)	positive-check	conformance/tests/core/authority/071-agent-images-draw-tools-glob-passes

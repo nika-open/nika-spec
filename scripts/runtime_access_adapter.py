@@ -65,14 +65,16 @@ RECEIPT_KEYS = ("access_via", "protocol", "requested_model", "requested_effort",
                 "transmitted_model", "transmitted_effort", "configured_model",
                 "configured_effort", "model_evidence", "responding_model") + TIER_FACTS \
     + PROFILE_FACTS + ("routes_tried",)
-# What a scripted session does with its first prompt. The last two are the premises of a
-# `fallback:` list (01 §run · Declared alternatives): a quota refusal before any content,
-# and a turn that never answers.
-PROMPT_BEHAVIORS = ("completes", "session_dies", "quota_spent", "no_answer")
+# What a scripted session does with its first prompt. The last three are the premises of a
+# `fallback:` list (01 §run · Declared alternatives): a typed quota failure before any update
+# or after one, and a turn that never answers.
+PROMPT_BEHAVIORS = ("completes", "session_dies", "quota_spent", "quota_after_update",
+                    "no_answer")
 # Each route a task tried (17 §Routes tried): where it left it and why, in closed words.
-ROUTE_TRIED_KEYS = ("via", "protocol", "model", "left", "at")
-ROUTE_LEFT = ("unreachable", "signed_out", "account", "quota", "rate_limited", "not_offered",
-              "unavailable", "not_infer_grade", "same_route")
+ROUTE_TRIED_KEYS = ("index", "via", "protocol", "model", "left", "at")
+ROUTE_LEFT = ("unreachable", "signed_out", "billing", "quota", "rate_limited", "region",
+              "permission", "not_offered", "unavailable", "turn_not_run", "not_infer_grade",
+              "same_route")
 ROUTE_LEFT_AT = ("launch", "session", "first_request", "skipped")
 TERMINAL_KINDS = ("task_completed", "task_failed", "task_skipped", "task_cancelled")
 MODEL_VERBS = ("infer", "agent")
@@ -204,7 +206,7 @@ PROFILE_REPORT_GAP = (
 FALLBACK_GAP = (
     "a fallback: list (01 §run, Declared alternatives) is judged on the routes a task tried, "
     "and the reference engine's nika/access-selection@1 record names one route: no admitted "
-    "reading of the routes tried exists, and the reference peer stages no quota refusal or "
+    "reading of the routes tried exists, and the reference peer stages no typed quota failure or "
     "unanswered prompt, so no supported seam stages or judges this premise")
 ATTESTATION_GAP = (
     "an infer: task on an agent-application route rests on the subscription-harness "
@@ -402,6 +404,8 @@ def _receipt(value):
             for entry in word:
                 _closed(entry, ROUTE_TRIED_KEYS, "receipt.routes_tried entry", ROUTE_TRIED_KEYS)
                 _word(entry["via"], "receipt.routes_tried via")
+                if type(entry["index"]) is not int or not 0 <= entry["index"] <= 4:
+                    raise FixtureError("receipt.routes_tried: an index in the declared list, 0 to 4")
                 if entry["protocol"] not in ("api", "acp", None) \
                         or entry["left"] not in (*ROUTE_LEFT, None) \
                         or entry["at"] not in (*ROUTE_LEFT_AT, None) \

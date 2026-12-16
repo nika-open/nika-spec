@@ -203,7 +203,7 @@ these from this file alone.
 | `NIKA-VALUES-001` | the pre-flip envelope `vars:` block — dead since the E-split; classify each use into the authority its role commands ([04 §values](./04-variables.md)) | `validation_error` | false |
 | `NIKA-VALUES-002` | the pre-flip envelope `env:` block — dead since the E-split; a deployment knob is an `inputs:` entry with `required: false`, `exec.env` is one subprocess's OS environment ([04 §values](./04-variables.md)) | `validation_error` | false |
 | `NIKA-VALUES-003` | a value-namespace read outside the three-authority family (`inputs` · `const` · `secrets`) (`${{ params.X }}` and friends) ([04 §values](./04-variables.md)) | `validation_error` | false |
-| `NIKA-INFER-001` | provider call failed (HTTP error · provider refusal) · on a task whose route declares a `fallback:` list, a route that served nothing (refused before the task's first request on it, or its first request answered by a definite refusal before any content: sign-in, account or policy, a spent usage quota or a rate limit, a model it does not serve, a service that says it is unavailable · HTTP 401, 402, 403, 404, 429, 503, or the seat's typed failure that says the same) hands the task to the next alternative instead of failing it, and the task fails with the code of the route in force once no route is left ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative), Declared alternatives) | `provider_error` | engine-assessed |
+| `NIKA-INFER-001` | provider call failed (HTTP error · provider refusal) · on a task whose route declares a `fallback:` list, a route that served nothing (refused before the task's first request on it, on a seat before its prompt is sent · an API route's first request refused before any content by an answer typed as sign-in, billing or quota, a rate limit, region, permission, a model it does not serve, or a service unavailable that dispatched nothing · a seat's first turn answered as the route documents a turn not run) hands the task to the next alternative instead of failing it, while an untyped refusal, a refusal about the request's content and a seat's typed failure once its prompt was sent fail the task on that route, and the task fails with the code of the route in force once no route is left ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative), Declared alternatives) | `provider_error` | engine-assessed |
 | `NIKA-INFER-003` | the provider reported no token usage for a priced model — the ledger cannot bill the call honestly (fail-closed · the usage-absence gate, R3-F1) | `validation_error` | false |
 | `NIKA-INFER-002` | structured output failed `schema:` validation, or a classification's answer does not fit the options offered: a `choice` that is not an offered key, `probabilities` that do not map exactly the offered keys to numbers in `[0, 1]`, a `confidence` that is neither such a number nor `null` ([02 §Classification](./02-verbs.md#classification--classify-normative)) (after any engine-internal retries) | `validation_error` | false |
 | `NIKA-INFER-004` | the provider spent tokens yet the visible answer is empty — a thinking model ate the budget on its reasoning trace (fail-closed · raise `max_tokens` or use a no-think variant) | `validation_error` | false |
@@ -393,12 +393,13 @@ A task MAY declare a `retry:` block. Retries apply to **transient** errors only 
 **Retry and declared alternatives.** On an `infer:` or `agent:` task whose
 route declares a `fallback:` list ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
 Declared alternatives), `retry:` stays on the route in force: `max_attempts`
-counts the attempts on that route. The next alternative takes over once those
-attempts are spent, or at once when the failure is not transient, and only
-when the route served nothing on every attempt: it was refused before the
-task's first request on it, or its first request was answered by a definite
-refusal before any content. Any other failure (a timeout, a lost session, any
-other server error, a turn that emitted anything, an answer that fails its
+counts the attempts on that route. The next alternative takes over once
+`retry:` allows no further attempt on it, and only when the route served
+nothing on every attempt, as 01 defines it: refused before the task's first
+request on it, or a first request refused before any content by an answer the
+route types as one that hands over. Any other failure (a timeout, a lost
+session, any other server error, an untyped refusal, a refusal about the
+request's content, a turn that emitted anything, an answer that fails its
 `schema:`) fails the task on the route in force once its retries are spent,
 with that route's code. `on_error:` fires once, on the last failure of the
 task, whichever route it came from. The task's `timeout:` bounds all its

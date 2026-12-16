@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Five alternatives, each a different route.
+# Five alternatives, each a different route of the selection's protocol.
 nika: t-access-fallback-five
 model: openai/gpt-5.5
 run:
@@ -9,9 +9,9 @@ run:
     fallback:
       - { via: claude-code, protocol: acp, model: anthropic/claude-sonnet-4-6 }
       - { via: antigravity, protocol: acp, model: gemini/gemini-3-pro }
-      - { via: openai, protocol: api }
-      - { via: openrouter, protocol: api, model: openrouter/openai/gpt-5.5 }
-      - { via: gemini, protocol: api, model: gemini/gemini-3-pro }
+      - { via: gemini-cli, protocol: acp, model: gemini/gemini-3-pro }
+      - { via: opencode, protocol: acp }
+      - { via: goose, protocol: acp }
 tasks:
   greet:
     agent:

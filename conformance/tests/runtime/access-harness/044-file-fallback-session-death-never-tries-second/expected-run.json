@@ -13,6 +13,7 @@
     "access_via": "codex",
     "routes_tried": [
       {
+        "index": 0,
         "via": "codex",
         "protocol": "acp",
         "model": "openai/gpt-5.5",
