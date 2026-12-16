@@ -13,7 +13,7 @@
 | Capability class | Covered by | Status |
 |---|---|---|
 | data-shaping | `jq` · `json_diff` · `json_merge_patch` · `convert` · `validate` | ✅ full (jq is the one data language) |
-| addresses | `url` (the facts of an address read from its text: WHATWG URL parsing · the host as written, ASCII and Unicode (UTS #46) · public suffix and registrable domain (Public Suffix List) · mixed scripts and confusable skeleton (UTS #39) · closest of 1 to 64 names · link shorteners · contacts nothing) | ✅ data (2026-12-16) · spec-ahead of every engine release |
+| addresses | `url` (the facts of an address read from its text, any absolute URL (`https:` · `mailto:` · `tel:` · `market://` · `intent://` · `file:` …) and its scheme: WHATWG URL parsing · the host as written, ASCII and Unicode (UTS #46) · public suffix and registrable domain (Public Suffix List) · mixed scripts and confusable skeleton (UTS #39) · closest of 1 to 64 names · link shorteners · contacts nothing) | ✅ data (2026-12-16) · spec-ahead of every engine release |
 | web I/O | `fetch` (<!-- canon:extract_modes -->10<!-- /canon --> extract modes · all 6 methods · headers/body/form/multipart · SSRF-guarded) · `notify` (outbound) | ✅ content AND APIs · the two residual shapes are named in §overlap boundaries |
 | files | `read` · `write` · `edit` · `remove_file` (one existing regular file · no recursion) · `glob` · `grep` | ✅ read · write · patch · exact-file removal · search · NOT every filesystem operation: no move/rename, directory removal, recursive or glob deletion, permission or link management (`exec:`/`mcp:` territory) |
 | databases | — | ✅ **deliberate** · `mcp:<server>/<tool>` (e.g. `mcp:postgres/query`) |

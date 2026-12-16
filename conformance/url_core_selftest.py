@@ -25,16 +25,27 @@ class UrlTests(unittest.TestCase):
                     "https://example。com/", "wss://example.com/x", "ws://example.com",
                     "ftp://example.com", "https://ab--cd.com", "https://-example-.com",
                     "https://exa_mple.com", "https://@example.com/", "https://example.com/@x",
-                    "https://example.com/" + "a" * 8000]:
+                    "https://example.com/" + "a" * 8000,
+                    # any scheme the parser reads: no host, an opaque host, the empty host
+                    "mailto:someone@example.com?subject=hi", "tel:+15555550123",
+                    "sms:+15555550123?body=hi", "market://details?id=com.example.app",
+                    "itms-apps://apps.apple.com/app/id123",
+                    "intent://scan/#Intent;scheme=example;package=com.example.reader;end",
+                    "javascript:alert(1)", "data:text/plain,x", "urn:isbn:123", "foo://bar",
+                    "foo:///x", "foo:/a/b", "foo://[::1]:8080/x", "foo://h%ZZ/",
+                    "file:///etc/hosts", "file://server.example.com/share/doc.txt",
+                    "file://localhost/x", "file:etc", "file://C:/x"]:
             with self.subTest(url=url):
                 self.assertIsNone(url_reason(url))
                 self.assertEqual(codes({"url": url}), [])
 
     def test_addresses_that_fail(self):
         for url in [42, None, True, ["https://example.com"], {"href": "https://example.com"},
-                    "", "not a url", "://example.com", "example.com", "mailto:a@example.com",
-                    "file:///etc/passwd", "javascript:alert(1)", "data:text/plain,x", "foo://bar",
+                    "", "not a url", "://example.com", "example.com", "1abc:x",
                     "https://", "https:///", "https://:80/", "https://user@/",
+                    "foo://exa mple/", "foo://exa\\mple/", "foo://:80/", "foo://user@/x",
+                    "foo://[::1/", "foo://h:99999/", "foo://^/", "file://user@host/x",
+                    "file://host:80/x", "file://exa mple/x", "file://[::1/x",
                     "https://exa mple.com/", "https://exa<mple.com", "https://exa^mple.com",
                     "https://exa|mple.com", "https://ex%2Fmple.com", "https://ex%25mple.com",
                     "https://ex%00mple.com", "https://%FF.com", "https://example.com:65536/",
@@ -115,7 +126,7 @@ class ArgumentTests(unittest.TestCase):
                 self.assertEqual(codes(args), expected)
 
     def test_every_finding_is_reported(self):
-        found = codes({"url": "mailto:a@example.com", "compare_to": ["", "example.com", "1.2.3.4"],
+        found = codes({"url": "https://exa mple.com/", "compare_to": ["", "example.com", "1.2.3.4"],
                        "extra": 1})
         self.assertEqual(sorted(found), sorted([ARG_CODE, URL_CODE, NAME_CODE, NAME_CODE]))
 

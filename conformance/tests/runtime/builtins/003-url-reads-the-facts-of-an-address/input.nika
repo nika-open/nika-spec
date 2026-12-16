@@ -48,6 +48,30 @@ tasks:
     invoke:
       tool: "nika:url"
       args: { url: "https://www.examp1e.co.uk/x", compare_to: ["example"] }
+  mailto:
+    invoke:
+      tool: "nika:url"
+      args: { url: "mailto:someone@example.com?subject=hi", compare_to: ["example.com"] }
+  tel:
+    invoke:
+      tool: "nika:url"
+      args: { url: "tel:+15555550123" }
+  market:
+    invoke:
+      tool: "nika:url"
+      args: { url: "market://details?id=com.example.app" }
+  intent:
+    invoke:
+      tool: "nika:url"
+      args: { url: "intent://scan/#Intent;scheme=example;package=com.example.reader;end" }
+  file_empty_host:
+    invoke:
+      tool: "nika:url"
+      args: { url: "file:///etc/hosts" }
+  file_host:
+    invoke:
+      tool: "nika:url"
+      args: { url: "file://server.example.com/share/doc.txt", compare_to: ["example.com"] }
   facts:
     with:
       ascii: "${{ tasks.ascii.output }}"
@@ -61,6 +85,12 @@ tasks:
       userinfo: "${{ tasks.userinfo.output }}"
       closest: "${{ tasks.closest.output }}"
       own_label: "${{ tasks.own_label.output }}"
+      mailto: "${{ tasks.mailto.output }}"
+      tel: "${{ tasks.tel.output }}"
+      market: "${{ tasks.market.output }}"
+      intent: "${{ tasks.intent.output }}"
+      file_empty_host: "${{ tasks.file_empty_host.output }}"
+      file_host: "${{ tasks.file_host.output }}"
     invoke:
       tool: "nika:jq"
       args:
@@ -76,6 +106,12 @@ tasks:
           userinfo: "${{ with.userinfo }}"
           closest: "${{ with.closest }}"
           own_label: "${{ with.own_label }}"
+          mailto: "${{ with.mailto }}"
+          tel: "${{ with.tel }}"
+          market: "${{ with.market }}"
+          intent: "${{ with.intent }}"
+          file_empty_host: "${{ with.file_empty_host }}"
+          file_host: "${{ with.file_host }}"
         expression: "map_values(del(.versions))"
   versions:
     with: { v: "${{ tasks.ascii.output.versions }}" }

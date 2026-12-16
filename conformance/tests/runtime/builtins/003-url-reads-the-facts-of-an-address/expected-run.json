@@ -34,16 +34,35 @@
     "own_label": {
       "status": "success"
     },
+    "mailto": {
+      "status": "success"
+    },
+    "tel": {
+      "status": "success"
+    },
+    "market": {
+      "status": "success"
+    },
+    "intent": {
+      "status": "success"
+    },
+    "file_empty_host": {
+      "status": "success"
+    },
+    "file_host": {
+      "status": "success"
+    },
     "facts": {
       "status": "success",
       "output": {
         "ascii": {
           "scheme": "https",
+          "special_scheme": true,
           "host": "shop.example.com",
           "ascii_host": "shop.example.com",
           "unicode_host": "shop.example.com",
-          "registrable_domain": "example.com",
           "public_suffix": "com",
+          "registrable_domain": "example.com",
           "ip_literal": null,
           "port": 8443,
           "path_depth": 2,
@@ -55,11 +74,12 @@
         },
         "mixed": {
           "scheme": "https",
+          "special_scheme": true,
           "host": "ex\u0430mple.com",
           "ascii_host": "xn--exmple-4nf.com",
           "unicode_host": "ex\u0430mple.com",
-          "registrable_domain": "xn--exmple-4nf.com",
           "public_suffix": "com",
+          "registrable_domain": "xn--exmple-4nf.com",
           "ip_literal": null,
           "port": null,
           "path_depth": 1,
@@ -74,11 +94,12 @@
         },
         "punycode": {
           "scheme": "https",
+          "special_scheme": true,
           "host": "xn--exmple-4nf.com",
           "ascii_host": "xn--exmple-4nf.com",
           "unicode_host": "ex\u0430mple.com",
-          "registrable_domain": "xn--exmple-4nf.com",
           "public_suffix": "com",
+          "registrable_domain": "xn--exmple-4nf.com",
           "ip_literal": null,
           "port": null,
           "path_depth": 0,
@@ -90,11 +111,12 @@
         },
         "ipv4_decimal": {
           "scheme": "http",
+          "special_scheme": true,
           "host": "192.168.1.1",
           "ascii_host": "192.168.1.1",
           "unicode_host": "192.168.1.1",
-          "registrable_domain": null,
           "public_suffix": null,
+          "registrable_domain": null,
           "ip_literal": "v4",
           "port": null,
           "path_depth": 1,
@@ -106,11 +128,12 @@
         },
         "ipv4_octal_hex": {
           "scheme": "http",
+          "special_scheme": true,
           "host": "192.168.1.1",
           "ascii_host": "192.168.1.1",
           "unicode_host": "192.168.1.1",
-          "registrable_domain": null,
           "public_suffix": null,
+          "registrable_domain": null,
           "ip_literal": "v4",
           "port": null,
           "path_depth": 0,
@@ -122,11 +145,12 @@
         },
         "ipv6": {
           "scheme": "http",
+          "special_scheme": true,
           "host": "[2001:db8::1]",
           "ascii_host": "[2001:db8::1]",
           "unicode_host": "[2001:db8::1]",
-          "registrable_domain": null,
           "public_suffix": null,
+          "registrable_domain": null,
           "ip_literal": "v6",
           "port": 8080,
           "path_depth": 0,
@@ -138,11 +162,12 @@
         },
         "suffix_only": {
           "scheme": "https",
+          "special_scheme": true,
           "host": "co.uk",
           "ascii_host": "co.uk",
           "unicode_host": "co.uk",
-          "registrable_domain": null,
           "public_suffix": "co.uk",
+          "registrable_domain": null,
           "ip_literal": null,
           "port": null,
           "path_depth": 0,
@@ -154,11 +179,12 @@
         },
         "shortener": {
           "scheme": "https",
+          "special_scheme": true,
           "host": "bit.ly",
           "ascii_host": "bit.ly",
           "unicode_host": "bit.ly",
-          "registrable_domain": "bit.ly",
           "public_suffix": "ly",
+          "registrable_domain": "bit.ly",
           "ip_literal": null,
           "port": null,
           "path_depth": 1,
@@ -170,11 +196,12 @@
         },
         "userinfo": {
           "scheme": "https",
+          "special_scheme": true,
           "host": "example.com.",
           "ascii_host": "example.com.",
           "unicode_host": "example.com.",
-          "registrable_domain": "example.com",
           "public_suffix": "com",
+          "registrable_domain": "example.com",
           "ip_literal": null,
           "port": null,
           "path_depth": 3,
@@ -186,11 +213,12 @@
         },
         "closest": {
           "scheme": "https",
+          "special_scheme": true,
           "host": "examp1e.com",
           "ascii_host": "examp1e.com",
           "unicode_host": "examp1e.com",
-          "registrable_domain": "examp1e.com",
           "public_suffix": "com",
+          "registrable_domain": "examp1e.com",
           "ip_literal": null,
           "port": null,
           "path_depth": 0,
@@ -205,11 +233,12 @@
         },
         "own_label": {
           "scheme": "https",
+          "special_scheme": true,
           "host": "www.examp1e.co.uk",
           "ascii_host": "www.examp1e.co.uk",
           "unicode_host": "www.examp1e.co.uk",
-          "registrable_domain": "examp1e.co.uk",
           "public_suffix": "co.uk",
+          "registrable_domain": "examp1e.co.uk",
           "ip_literal": null,
           "port": null,
           "path_depth": 1,
@@ -221,6 +250,108 @@
             "name": "example",
             "distance": 0
           }
+        },
+        "mailto": {
+          "scheme": "mailto",
+          "special_scheme": false,
+          "host": null,
+          "ascii_host": null,
+          "unicode_host": null,
+          "public_suffix": null,
+          "registrable_domain": null,
+          "ip_literal": null,
+          "port": null,
+          "path_depth": null,
+          "has_userinfo": false,
+          "mixed_scripts": null,
+          "confusable_skeleton": null,
+          "shortener": null,
+          "closest": null
+        },
+        "tel": {
+          "scheme": "tel",
+          "special_scheme": false,
+          "host": null,
+          "ascii_host": null,
+          "unicode_host": null,
+          "public_suffix": null,
+          "registrable_domain": null,
+          "ip_literal": null,
+          "port": null,
+          "path_depth": null,
+          "has_userinfo": false,
+          "mixed_scripts": null,
+          "confusable_skeleton": null,
+          "shortener": null,
+          "closest": null
+        },
+        "market": {
+          "scheme": "market",
+          "special_scheme": false,
+          "host": "details",
+          "ascii_host": null,
+          "unicode_host": null,
+          "public_suffix": null,
+          "registrable_domain": null,
+          "ip_literal": null,
+          "port": null,
+          "path_depth": 0,
+          "has_userinfo": false,
+          "mixed_scripts": null,
+          "confusable_skeleton": null,
+          "shortener": null,
+          "closest": null
+        },
+        "intent": {
+          "scheme": "intent",
+          "special_scheme": false,
+          "host": "scan",
+          "ascii_host": null,
+          "unicode_host": null,
+          "public_suffix": null,
+          "registrable_domain": null,
+          "ip_literal": null,
+          "port": null,
+          "path_depth": 0,
+          "has_userinfo": false,
+          "mixed_scripts": null,
+          "confusable_skeleton": null,
+          "shortener": null,
+          "closest": null
+        },
+        "file_empty_host": {
+          "scheme": "file",
+          "special_scheme": true,
+          "host": "",
+          "ascii_host": null,
+          "unicode_host": null,
+          "public_suffix": null,
+          "registrable_domain": null,
+          "ip_literal": null,
+          "port": null,
+          "path_depth": 2,
+          "has_userinfo": false,
+          "mixed_scripts": null,
+          "confusable_skeleton": null,
+          "shortener": null,
+          "closest": null
+        },
+        "file_host": {
+          "scheme": "file",
+          "special_scheme": true,
+          "host": "server.example.com",
+          "ascii_host": "server.example.com",
+          "unicode_host": "server.example.com",
+          "public_suffix": null,
+          "registrable_domain": null,
+          "ip_literal": null,
+          "port": null,
+          "path_depth": 2,
+          "has_userinfo": false,
+          "mixed_scripts": false,
+          "confusable_skeleton": null,
+          "shortener": false,
+          "closest": null
         }
       }
     },
@@ -229,5 +360,5 @@
       "output": true
     }
   },
-  "note": "builtins-v0.1.md \u00a7nika:url \u00b7 the facts of eleven addresses, versions aside: the three host forms, the public suffix and registrable domain (none for an IP address or a host that is itself a public suffix), the IPv4 forms WHATWG reads, the default port as null, the path depth, userinfo as a boolean that never echoes it, mixed scripts per label, the skeleton (m reads rn, 1 reads l), a shortener, and closest with its tie to the earliest entry and a one-label name against the label before the public suffix. versions names the PSL, the shortener list and the Unicode data."
+  "note": "builtins-v0.1.md \u00a7nika:url \u00b7 the facts of seventeen addresses, versions aside: the three host forms, the public suffix and registrable domain (none for an IP address, a host that is itself a public suffix, or a file host), the IPv4 forms WHATWG reads, the default port as null, the path depth (null for an opaque path), userinfo as a boolean that never echoes it, mixed scripts per label, the skeleton (m reads rn, 1 reads l), a shortener, closest with its tie to the earliest entry and a one-label name against the label before the public suffix, and the schemes a printed code carries (mailto, tel, market, intent, file): no host, an opaque host or the empty host leave every host-derived member null. versions names the PSL, the shortener list and the Unicode data."
 }

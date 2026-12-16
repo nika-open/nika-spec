@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md §The state folder · 05 NIKA-AUTH-013 · nika:url is on the closed list of built-ins: pure compute, it contacts nothing, so a closed workflow may read the facts of the address it watches."
+}

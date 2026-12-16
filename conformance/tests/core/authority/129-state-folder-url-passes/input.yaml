@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# A closed workflow reads the facts of the link it watches and keeps them in
+# its own state folder: nika:url reads an address and contacts nothing.
+nika: link-facts
+const:
+  link: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:url", "nika:write"]
+  fs: { write: ["./.nika/state/link-facts/**"] }
+tasks:
+  facts:
+    invoke:
+      tool: "nika:url"
+      args: { url: "${{ const.link }}", compare_to: ["example.com"] }
+  keep:
+    with: { facts: "${{ tasks.facts.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/link-facts/facts.json", content: "${{ with.facts }}" }

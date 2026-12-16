@@ -5,11 +5,15 @@ The arguments are closed: `url` (required) and `compare_to` (optional). A litera
 judged before the run; a `${{ }}` value is judged when it resolves, and it never hides a
 literal beside it.
 
+Any absolute URL the WHATWG parser accepts is read, whatever its scheme: `mailto:`,
+`tel:`, `market://`, `intent://` and `file:` included.
+
 This is a floor, not the engine. It refuses what the standard library alone can prove:
 a failure of the WHATWG URL parser on the scheme, the authority, the port, an IPv4 or
-IPv6 host, a forbidden domain code point, a Punycode label that cannot decode to a
-non-ASCII label, and a `compare_to` entry that is not a name. The rest of UTS #46 on a
-non-ASCII label (its mapping table, the Bidi and joiner rules) is the engine's check.
+IPv6 host, a forbidden code point in a domain or an opaque host, a Punycode label that
+cannot decode to a non-ASCII label, and a `compare_to` entry that is not a name. The rest
+of UTS #46 on a non-ASCII label (its mapping table, the Bidi and joiner rules) is the
+engine's check.
 """
 
 import ipaddress
@@ -17,7 +21,8 @@ import re
 import urllib.parse
 
 ARGS = ("url", "compare_to")
-SCHEMES = ("http", "https", "ws", "wss", "ftp")
+# the WHATWG special schemes: their host is a domain or an IP address
+SPECIAL_SCHEMES = ("http", "https", "ws", "wss", "ftp", "file")
 MAX_URL_BYTES = 8192
 MAX_NAMES = 64
 MAX_NAME_BYTES = 253
@@ -120,7 +125,9 @@ def _domain_reason(domain):
     return None
 
 
-def _host_reason(host):
+def _host_reason(host, special=True):
+    """Why the WHATWG host parser fails on `host`: a domain for a special scheme, an
+    opaque host otherwise (no decoding, no UTS #46), an IPv6 address in brackets in both."""
     if host.startswith("["):
         if not host.endswith("]"):
             return "an IPv6 host is closed by ']'"
@@ -132,8 +139,24 @@ def _host_reason(host):
         except ValueError:
             return f"'{inner}' is not an IPv6 address"
         return None
+    if not special:
+        bad = sorted({c for c in host if c in _FORBIDDEN_HOST})
+        if bad:
+            return "the host holds a forbidden host code point " + " ".join(repr(c) for c in bad)
+        return None
     decoded = urllib.parse.unquote_to_bytes(host).decode("utf-8", errors="replace")
     return _domain_reason(decoded)
+
+
+def _file_reason(rest):
+    """The WHATWG file states: after two slashes, a host that is not a Windows drive
+    letter is parsed as a special host (no userinfo, no port)."""
+    if len(rest) < 2 or rest[0] not in "/\\" or rest[1] not in "/\\":
+        return None
+    buffer = re.split(r"[/\\?#]", rest[2:], maxsplit=1)[0]
+    if buffer == "" or re.fullmatch(r"[A-Za-z][:|]", buffer):
+        return None
+    return _host_reason(buffer)
 
 
 def url_reason(url):
@@ -149,30 +172,40 @@ def url_reason(url):
     if not match:
         return "url: no scheme, and nika:url reads an absolute URL"
     scheme = match.group(0)[:-1].lower()
-    if scheme not in SCHEMES:
-        return f"url: scheme '{scheme}' has no network host to read ({' · '.join(SCHEMES)})"
-    rest = text[match.end():].lstrip("/\\")
-    authority = re.split(r"[/\\?#]", rest, maxsplit=1)[0]
+    rest = text[match.end():]
+    special = scheme in SPECIAL_SCHEMES
+    if scheme == "file":
+        reason = _file_reason(rest)
+        return f"url: {reason}" if reason else None
+    if special:
+        rest, delimiters = rest.lstrip("/\\"), r"[/\\?#]"
+    elif rest.startswith("//"):
+        rest, delimiters = rest[2:], r"[/?#]"
+    else:
+        return None  # no authority: a path, opaque or not, never fails the parser
+    authority = re.split(delimiters, rest, maxsplit=1)[0]
     host_port = authority.rsplit("@", 1)[-1]
     if "@" in authority and host_port == "":
         return "url: no host after the userinfo"
-    host, port, inside = host_port, "", False
+    host, port, inside, colon = host_port, "", False, False
     for index, char in enumerate(host_port):
         if char == "[":
             inside = True
         elif char == "]":
             inside = False
         elif char == ":" and not inside:
-            host, port = host_port[:index], host_port[index + 1:]
+            host, port, colon = host_port[:index], host_port[index + 1:], True
             break
-    if host == "":
+    if host == "" and (special or colon):
         return "url: no host"
     # the port text is never quoted: a password the author meant can sit there
     if port and not _DIGITS.fullmatch(port):
         return "url: the port is not a number"
     if port and int(port) > 65535:
         return "url: the port is above 65535"
-    reason = _host_reason(host)
+    if host == "":
+        return None  # the empty host of a non-special scheme (`foo:///x`)
+    reason = _host_reason(host, special)
     return f"url: {reason}" if reason else None
 
 

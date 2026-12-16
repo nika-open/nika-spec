@@ -966,7 +966,7 @@ hold:
   task and calls no child workflow, and reads no file into a prompt (a `source: file` entry of
   `vision:`, a skill, a `{ file: }` prompt);
 - its tasks invoke only `nika:fetch`, `nika:read`, `nika:write`, `nika:jq`, `nika:json_diff`,
-  `nika:json_merge_patch`, `nika:date`, `nika:uuid`, `nika:assert`, `nika:wait`,
+  `nika:json_merge_patch`, `nika:date`, `nika:uuid`, `nika:url`, `nika:assert`, `nika:wait`,
   `nika:notify`, `nika:log` and `nika:emit`, `nika:edit` only on a path in its own state
   folder, since an edit reads the file it changes, a `nika:write` whose `overwrite:` is set to
   anything but a literal `true` only in its own state folder, since its refusal tells whether a

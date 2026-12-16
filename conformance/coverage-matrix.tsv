@@ -408,7 +408,7 @@ verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/016-compare-to-not-
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/017-compare-to-empty-refused
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/018-compare-to-entry-not-a-name-refused
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/019-unparseable-url-refused
-verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/020-unsupported-scheme-refused
+verbs	(positive)	positive-check	conformance/tests/stdlib/url/020-mailto-scheme-valid
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/021-compare-to-over-sixty-four-refused
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/022-invalid-punycode-refused
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/023-ipv4-out-of-range-refused
@@ -416,6 +416,12 @@ verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/024-url-not-a-strin
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/025-compare-to-entry-ipv4-refused
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/026-templated-entry-beside-bad-literal-refused
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/027-port-out-of-range-refused
+verbs	(positive)	positive-check	conformance/tests/stdlib/url/028-tel-scheme-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/url/029-market-scheme-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/url/030-intent-scheme-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/url/031-file-scheme-valid
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/032-opaque-host-forbidden-code-point-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/url/033-no-scheme-refused
 verbs	(positive)	positive-run	conformance/tests/runtime/builtins/003-url-reads-the-facts-of-an-address/input.nika
 verbs	NIKA-BUILTIN	run-fail	conformance/tests/runtime/builtins/004-url-refuses-an-address-it-cannot-read/input.nika
 verbs	NIKA-BUILTIN	run-fail	conformance/tests/runtime/builtins/005-url-refuses-a-compare-to-entry-that-is-not-a-name/input.nika
@@ -827,4 +833,5 @@ authority	NIKA-SEC-004	check-reject	conformance/tests/core/authority/125-read-fo
 authority	NIKA-AUTH-006	check-reject	conformance/tests/core/authority/126-read-for-each-known-list-no-permits-block-refused
 authority	(positive)	positive-check	conformance/tests/core/authority/127-read-for-each-literal-list-inside-read-passes
 authority	(positive)	positive-check	conformance/tests/core/authority/128-read-for-each-inputs-default-list-left-to-the-run
+authority	(positive)	positive-check	conformance/tests/core/authority/129-state-folder-url-passes
 errors	(recovered-task-resume)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §A recovered task on resume: a recovered task's recover: evaluated again on each resume, its task_recovered with reevaluated: true and its mark on task_completed, and where that evaluation fails or a declared compatibility refuses it, the mark with no value on its task_failed (recovered_from, def_hash, def_hash_core, input_hash, the recorded items rows, reevaluated only where it was evaluated); a resume needs a journal of an earlier leg, owed to the engine's resume tests)

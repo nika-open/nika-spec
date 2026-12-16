@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:url · any absolute URL the WHATWG parser accepts is read: a mailto: address has no host, so every host-derived member is null, never a refusal."
+}

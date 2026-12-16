@@ -1806,7 +1806,7 @@ _STATE_ROOT = [".nika", "state"]
 _CLOSED_TOOLS = frozenset({
     "nika:fetch", "nika:read", "nika:write", "nika:edit", "nika:jq",
     "nika:json_diff", "nika:json_merge_patch", "nika:date",
-    "nika:uuid", "nika:assert", "nika:wait", "nika:notify", "nika:log",
+    "nika:uuid", "nika:url", "nika:assert", "nika:wait", "nika:notify", "nika:log",
     "nika:emit"})
 _SECRET_READ = re.compile(r"(?<![.\w])secrets\.")
 _ERROR_BEYOND_CODE = re.compile(

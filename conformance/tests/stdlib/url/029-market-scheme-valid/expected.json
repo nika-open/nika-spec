@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "builtins-v0.1.md §nika:url · a non-special scheme with an authority has an opaque host (details); the host-derived members are null."
+}

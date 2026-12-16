@@ -512,23 +512,26 @@ invoke:
   args:
     url: "${{ with.link }}"                  # REQUIRED · the address, as text
     compare_to: ["example.com", "example"]   # OPTIONAL · 1 to 64 names
-# → { scheme, host, ascii_host, unicode_host, public_suffix, registrable_domain,
-#     ip_literal, port, path_depth, has_userinfo, mixed_scripts,
-#     confusable_skeleton, shortener, closest, versions }
+# → { scheme, special_scheme, host, ascii_host, unicode_host, public_suffix,
+#     registrable_domain, ip_literal, port, path_depth, has_userinfo,
+#     mixed_scripts, confusable_skeleton, shortener, closest, versions }
 ```
 
-Reads a URL as text and returns what its address says: the host in its three forms, the
-domain someone registered, whether a label mixes scripts or reads as another name, whether
-the domain is a link shortener. Before a workflow follows a link it was handed (a scanned
-code, a message, a page), it can decide on these facts without spending a model call on a
-question a model answers badly: `exаmple.com`, whose third letter is the Cyrillic `а`
-(U+0430), and `example.com` look identical to a reader and to a model, and differ by one
-code point. None of it is expressible in jq, and each fact comes from an interoperable
+Reads a URL as text and returns what its address says: its scheme, the host in its three
+forms, the domain someone registered, whether a label mixes scripts or reads as another
+name, whether the domain is a link shortener. Any absolute URL is read, so a printed code
+that opens a mail, a call, a message or an app store (`mailto:`, `tel:`, `sms:`,
+`market://`, `itms-apps://`, `intent://`) says so through its scheme. Before a workflow
+follows a link it was handed (a scanned code, a message, a page), it can decide on these
+facts without spending a model call on a question a model answers badly: `exаmple.com`,
+whose third letter is the Cyrillic `а` (U+0430), and `example.com` look identical to a
+reader and to a model, and differ by one code point. None of it is expressible in jq, and each fact comes from an interoperable
 standard: the WHATWG URL Standard, UTS #46 (IDNA), the Public Suffix List and UTS #39.
 
 **Pure compute (normative).** `nika:url` contacts nothing: no DNS lookup, no request, no
-redirect followed (`nika:fetch`'s `redirects:` follows one). It carries no effect and needs
-no `tools` grant ([01 §permits](../spec/01-envelope.md#permits--optional--the-declared-capability-boundary)).
+redirect followed (`nika:fetch`'s `redirects:` follows one), no file opened for a `file:`
+URL. It carries no effect and needs no `tools` grant
+([01 §permits](../spec/01-envelope.md#permits--optional--the-declared-capability-boundary)).
 It is deterministic: the same arguments and the same `versions` give the same result.
 
 **Arguments (normative · closed).** `url` is required: a string of at most 8192 bytes in
@@ -536,16 +539,17 @@ UTF-8, a cap that bounds the work of a comparison. `compare_to` is optional: a l
 64 names. Any other key, and a missing `url`, are refused at check (`NIKA-BUILTIN-001`).
 
 **Parsing (normative).** `url` is parsed by the basic URL parser of the WHATWG URL Standard
-with no base URL. A validation error that is not a failure does not refuse:
-`https:example.com` and `HTTPS://EXAMPLE.COM` both read as `https://example.com/`. The call
-fails with `NIKA-BUILTIN-URL-001` (`validation_error`, not transient) when `url` is not a
-string, is longer than 8192 bytes, or the parser returns failure, and when the parsed scheme
-is not `http`, `https`, `ws`, `wss` or `ftp`: an address of another scheme (`mailto:`,
-`file:`, `data:`) has no network host to read. Its diagnostic names the reason and never
-quotes the URL's username or password.
+with no base URL, and every absolute URL it accepts is read, whatever its scheme. A
+validation error that is not a failure does not refuse: `https:example.com` and
+`HTTPS://EXAMPLE.COM` both read as `https://example.com/`. The call fails with
+`NIKA-BUILTIN-URL-001` (`validation_error`, not transient) when `url` is not a string, is
+longer than 8192 bytes, or the parser returns failure: a string with no scheme
+(`example.com/path`), a bad port, a host the host parser refuses. Its diagnostic names the
+reason and never quotes the URL's username or password.
 
 **The host (normative).** The parser reads the host as the WHATWG host parser does, so two
-engines read it alike:
+engines read it alike. The special schemes are `http`, `https`, `ws`, `wss`, `ftp` and
+`file`; the host of a special scheme is a domain or an IP address:
 
 1. A host in brackets is an IPv6 address.
 2. Any other host is percent-decoded first (`ex%61mple.com` is `example.com`); bytes that are
@@ -560,30 +564,47 @@ engines read it alike:
    parser reads: `3232235777`, `0300.0250.0x1.01` and `192.168.1.1` are one address, and a
    host that ends in a number without being one (`example.123`, `256.256.256.256`) fails.
 
+The host of any other scheme, when the URL has one, is an opaque host: the parser keeps it
+as written, percent-encoded, its letter case kept, with no UTS #46 processing; a host in
+brackets is an IPv6 address there too, and a host that holds a forbidden host code point
+fails. A URL with no `//` after a non-special scheme (`mailto:someone@example.com`,
+`tel:+15555550123`) has no host; `file:///etc/hosts`, `foo:///x` and `file://localhost/x`
+(the parser reads `localhost` as the empty host of a `file:` URL) have the empty host.
+
 A trailing dot stays as written: `example.com.` keeps it in `host`, `ascii_host` and
 `unicode_host`. The permit re-gate's canonical host strips it
 ([10 §taint](../spec/10-authority.md#the-permit-parameterization-taint-normative)); this
 builtin reports the address, not the grant it would need.
 
-**The result (normative · closed).** An object with exactly these members:
+**The result (normative · closed).** An object with exactly these members; **No readable
+host** below says which are `null` when the URL has no domain or IP host:
 
 | Member | Value |
 |---|---|
 | `scheme` | the parsed scheme, lowercase, without `:` |
-| `host` | a domain as written: percent-decoded, mapped and normalized by UTS #46 (so lowercase), its labels neither encoded to Punycode nor decoded from it, so `xn--` labels stay as written · an IP address as in `ascii_host` |
+| `special_scheme` | `true` for `http`, `https`, `ws`, `wss`, `ftp` and `file` · `false` for every other scheme |
+| `host` | a domain as written: percent-decoded, mapped and normalized by UTS #46 (so lowercase), its labels neither encoded to Punycode nor decoded from it, so `xn--` labels stay as written · an IP address as in `ascii_host` · an opaque host as the parser serializes it (`details` in `market://details?id=x`) · `""` for the empty host · `null` when the URL has no host |
 | `ascii_host` | the host as WHATWG serializes it: a domain in its ASCII form (`xn--` labels) · an IPv4 address in dotted decimal · an IPv6 address in brackets, lowercase hex, its first longest run of zero pieces compressed (`[2001:db8::1]`) |
 | `unicode_host` | a domain as UTS #46 ToUnicode of `ascii_host`, with the options above · an IP address as in `ascii_host` |
 | `public_suffix` | the public suffix of the domain, ASCII form · `null` for an IP address |
 | `registrable_domain` | the public suffix and the one label in front of it, ASCII form · `null` for an IP address and for a host that is itself a public suffix |
-| `ip_literal` | `"v4"` · `"v6"` · `null` for a domain |
+| `ip_literal` | `"v4"` · `"v6"` · `null` for a domain, and with no readable host |
 | `port` | the parsed port, an integer · `null` when absent or the scheme's default (`https://example.com:443/` has none) |
-| `path_depth` | the number of segments of the parsed path, one final empty segment not counted: `/` is 0, `/a/b/` is 2, `/a//b` is 3 (dot segments are resolved by the parser) |
+| `path_depth` | the number of segments of the parsed path, one final empty segment not counted: `/` is 0, `/a/b/` is 2, `/a//b` is 3 (dot segments are resolved by the parser) · `null` for an opaque path, which has no segments (`mailto:someone@example.com`) |
 | `has_userinfo` | `true` when the parsed username or password is not empty (WHATWG « includes credentials ») · `false` otherwise |
-| `mixed_scripts` | `true` when a label of `unicode_host` is mixed-script per UTS #39 §5.1 (its resolved script set is empty) · `false` otherwise and for an IP address |
+| `mixed_scripts` | `true` when a label of `unicode_host` is mixed-script per UTS #39 §5.1 (its resolved script set is empty) · `false` otherwise and for an IP address · `null` with no readable host |
 | `confusable_skeleton` | the UTS #39 `skeleton` (§4) of `registrable_domain` in Unicode form · `null` when `registrable_domain` is `null` |
-| `shortener` | `true` when `registrable_domain` is on the engine's list of link shorteners · `false` otherwise |
+| `shortener` | `true` when `registrable_domain` is on the engine's list of link shorteners · `false` otherwise (an IP address, a host with no registrable domain) · `null` with no readable host |
 | `closest` | `{ name, distance }` · `null` without `compare_to`, and when `registrable_domain` is `null` |
 | `versions` | `{ psl, shorteners, unicode }` · the data the facts were read with (below) |
+
+**No readable host (normative).** When the URL has no host, the empty host or an opaque
+host, exactly these members are `null`: `ascii_host`, `unicode_host`, `public_suffix`,
+`registrable_domain`, `ip_literal`, `mixed_scripts`, `confusable_skeleton`, `shortener`
+and `closest`. `scheme`, `special_scheme`, `host`, `port`, `path_depth`, `has_userinfo` and
+`versions` keep their meaning: `market://details?id=x` has the host `details` and every
+host-derived member `null`; `tel:+15555550123` has `host: null` and `path_depth: null`.
+A `null` there says there is no domain to judge, never that the address is safe.
 
 The username and password are never echoed: no member carries them, and `has_userinfo` says
 only that they are there. Each label is judged on its own: `пример.com`, a Cyrillic label
@@ -596,7 +617,11 @@ with the most labels, else the implicit `*`. The whole list applies, its ICANN a
 sections both, its rules compared in their ASCII form, label by label: `github.io` is a
 public suffix, so `alice.github.io` is a registrable domain. A single-label host is its own
 public suffix (`localhost`) and has no registrable domain. A host with an empty label
-(`example..com`, `.example.com`) has neither: both are `null`.
+(`example..com`, `.example.com`) has neither: both are `null`. A `file:` URL's host names a
+machine, never a registered domain: for `file://server.example.com/share` both are `null`,
+so `confusable_skeleton` and `closest` are `null` and `shortener` is `false`, while
+`ascii_host`, `unicode_host`, `ip_literal` and `mixed_scripts` are read as for any special
+host.
 
 **Skeleton and closest (normative).** The skeleton is a comparison key, not a name to read:
 in the confusable data `m` has the prototype `rn` and `1` the prototype `l`, so
