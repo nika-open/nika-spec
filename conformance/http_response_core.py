@@ -12,8 +12,10 @@ def _expression(value):
 
 
 def accepts(accepted, status):
-    """True when a resolved, valid `accept` list accepts this final status."""
-    return status in accepted or f"{status // 100}xx" in accepted
+    """True when a resolved, valid `accept` list accepts this final status. A status outside
+    100..599 is invalid, and is processed as a 5xx (RFC 9110 §15)."""
+    hundred = status // 100 if 100 <= status <= 599 else 5
+    return status in accepted or f"{hundred}xx" in accepted
 
 
 def _entry_errors(accepted):

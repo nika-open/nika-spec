@@ -9,7 +9,8 @@ text, so that an engine that uses an X.509 library has an independent reader to 
 import calendar
 import hashlib
 
-SEQUENCE, SET, INTEGER, BIT_STRING, OCTET_STRING, OID = 0x30, 0x31, 0x02, 0x03, 0x04, 0x06
+SEQUENCE, SET, BOOLEAN, INTEGER = 0x30, 0x31, 0x01, 0x02
+BIT_STRING, OCTET_STRING, OID = 0x03, 0x04, 0x06
 UTF8, NUMERIC, PRINTABLE, TELETEX, IA5, VISIBLE = 0x0C, 0x12, 0x13, 0x14, 0x16, 0x1A
 UTC_TIME, GENERALIZED_TIME = 0x17, 0x18
 DNS_NAME, IP_ADDRESS = 0x82, 0x87
@@ -23,6 +24,7 @@ ATTRIBUTES = {
 MAX_ENTRIES = 256
 MAX_BYTES = 16 * 1024
 MAX_SERIAL = 64
+MAX_ARC = 2**128  # an arc is below it: room for a UUID, and nothing to print by the thousand
 
 
 class Malformed(Exception):
@@ -67,11 +69,14 @@ def dotted(content):
     for byte in content:
         need(not (first and byte == 0x80))
         value, first = (value << 7) | (byte & 0x7F), not byte & 0x80
+        need(value < MAX_ARC + 80)
         if first:
             numbers.append(value)
             value = 0
     top = min(numbers[0] // 40, 2)
-    return ".".join(map(str, [top, numbers[0] - 40 * top, *numbers[1:]]))
+    arcs = [top, numbers[0] - 40 * top, *numbers[1:]]
+    need(max(arcs) < MAX_ARC)
+    return ".".join(map(str, arcs))
 
 
 def decoded(tag, content):
@@ -118,17 +123,25 @@ def address(content):
 
 
 def alternative_names(extensions):
-    """The hosts of the subjectAltName extension, and how many of its names are no host."""
-    values = []
-    for tag, extension in elements(only(extensions, SEQUENCE)) if extensions else []:
+    """The hosts of the subjectAltName extension, and how many of its names are no host.
+
+    `extensions` is the content of `[3]`, None without it. Neither list may be empty."""
+    if extensions is None:
+        return [], 0
+    values, listed = [], elements(only(extensions, SEQUENCE))
+    need(listed)
+    for tag, extension in listed:
         parts = elements(extension)
-        need(tag == SEQUENCE and len(parts) in (2, 3) and parts[0][0] == OID
-             and parts[-1][0] == OCTET_STRING)
+        need(tag == SEQUENCE)
+        need([part for part, _ in parts] in ([OID, OCTET_STRING], [OID, BOOLEAN, OCTET_STRING]))
         if dotted(parts[0][1]) == SUBJECT_ALT_NAME:
             values.append(parts[-1][1])
     need(len(values) <= 1)
-    entries, others = [], 0
-    for tag, content in elements(only(values[0], SEQUENCE)) if values else []:
+    if not values:
+        return [], 0
+    entries, others, names = [], 0, elements(only(values[0], SEQUENCE))
+    need(names)
+    for tag, content in names:
         if tag == DNS_NAME:
             entries.append({"type": "dns", "value": decoded(IA5, content)})
         elif tag == IP_ADDRESS:
@@ -157,6 +170,7 @@ def moment(tag, content):
 
 def serial_number(content):
     need(content and content[0] < 0x80)
+    need(len(content) == 1 or content[0] or content[1] >= 0x80)
     magnitude = content.lstrip(b"\0") or b"\0"
     need(len(magnitude) <= MAX_SERIAL)
     return magnitude.hex()
@@ -174,7 +188,7 @@ def outline(der):
     need(tail == sorted(set(tail) & {0x81, 0x82, 0xA3}))
     contents = [content for _, content in fields]
     return {"serial": contents[0], "issuer": contents[2], "validity": contents[3],
-            "subject": contents[4], "extensions": contents[-1] if 0xA3 in tail else b""}
+            "subject": contents[4], "extensions": contents[-1] if 0xA3 in tail else None}
 
 
 def read(der):

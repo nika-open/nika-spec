@@ -15907,8 +15907,9 @@ tools — they all route HERE (no `nika:crawl`).
 
 **Non-2xx is failure by default (normative)** · without `response`, a non-2xx response throws
 `NIKA-BUILTIN-FETCH-001` (`category: network_error` · `transient: true` for
-5xx/408/429 · `false` for other 4xx · `details.status_code` carries the
-status) — **with the effect-safe carve-out (normative · issue #1371)**: a
+5xx/408/429, an invalid status such as `999` read as a 5xx · `false` for
+other 4xx · `details.status_code` carries the status) — **with the
+effect-safe carve-out (normative · issue #1371)**: a
 keyless effect-capable method (`POST` · `PUT` · `DELETE` · `PATCH` without
 an `idempotency-key` header) is `transient: false` on EVERY failure,
 status-table and transport alike — the failure may be ambiguous (the
@@ -15996,7 +15997,10 @@ workflow that reads every final answer as data writes `accept: ["2xx", "3xx", "4
 - **In place of the default.** `accept` replaces the default 2xx and never adds to it: `["4xx"]`
   accepts no 2xx.
 - **`"1xx"` is refused.** An interim answer comes before the final one, the only one `accept`
-  judges. A received status outside `200..=599` is in no class and is never accepted.
+  judges.
+- **An invalid status is a 5xx.** A received status outside `100..=599`, such as `999`, is processed
+  as a 5xx (RFC 9110 §15): `"5xx"` accepts it, and it is as transient as a `500` is. `status_code`
+  holds the number received. No exact entry can name it.
 - **`"3xx"` never stops a redirect.** It accepts the answer a chain ends on: the first one with
   `redirects: { follow: false }`; otherwise, with or without `redirects`, a 3xx the engine does not
   follow, such as a 300 or a 304. A loop and a chain past the limit still fail, whatever `accept`
@@ -16101,8 +16105,8 @@ only.
 - `status`, `loop`, `limit`, `too_large` and `extract` are the engine's own judgments and are never
   widened. The transport classes may be: `tls` to `connect`, for an engine that cannot tell a
   failed handshake from a failed connection, and `timeout`, `dns`, `connect` or `tls` to `other`,
-  when the engine's HTTP stack does not say which. An engine never reports a class it did not
-  observe.
+  when the engine's HTTP stack does not say which. `tls` is never widened with
+  `response.tls: true`. An engine never reports a class it did not observe.
 - The set is closed for this version of the stdlib. A class added later is an addition to this
   table, announced in the changelog; a workflow that branches on `failure` keeps a default branch.
 
@@ -16190,17 +16194,17 @@ relaxes no verification. `tls` is a boolean beside `accept`, which it never repl
 
 | Member | Value |
 |---|---|
-| `issuer` | the name of the authority that signed it, `[{type, value}]` (**Names** below) |
+| `issuer` | the name it gives for its signer, `[{type, value}]` (**Names** below) |
 | `subject` | the name it was issued to, in the same form · `[]` when the certificate leaves it empty |
-| `serial` | with `issuer`, what its authority finds it by · the serial number in lowercase hex, two digits per byte, no separator, without the `00` DER puts in front of a first byte of `80` or more (what `openssl x509 -serial` prints, in lowercase) · `null` when it is negative or longer than 64 bytes |
-| `not_before` · `not_after` | its validity, `YYYY-MM-DDTHH:MM:SSZ`, in UTC, from either encoding of [RFC 5280 §4.1.2.5](https://www.rfc-editor.org/rfc/rfc5280#section-4.1.2.5): a two-digit year from 50 to 99 is 19YY · `9999-12-31T23:59:59Z` is how a certificate says it has no end date |
-| `san` | the hosts it covers, `[{type, value}]` in the order of its subjectAltName extension: `dns`, the name as written, its case, `*.` and `xn--` kept, or `ip`, four bytes in dotted decimal and sixteen as `nika:url` writes `ascii_host`, without the brackets (`::ffff:c000:201`, never `::ffff:192.0.2.1`), any other length `null` · a name of another kind (a URI, an email address) is left out · `[]` without the extension |
+| `serial` | with `issuer`, what its authority finds it by · the serial number in lowercase hex, two digits per byte, no separator, without the `00` DER puts in front of a first byte of `80` or more (what `openssl x509 -serial` prints, in lowercase) · a zero serial is `"00"` · `null` when it is negative or longer than 64 bytes |
+| `not_before` · `not_after` | its validity, `YYYY-MM-DDTHH:MM:SSZ`, in UTC, from either encoding of [RFC 5280 §4.1.2.5](https://www.rfc-editor.org/rfc/rfc5280#section-4.1.2.5): UTCTime, where a two-digit year from 50 to 99 is 19YY, or GeneralizedTime, whatever the year · `9999-12-31T23:59:59Z` is how a certificate says it has no end date |
+| `san` | the hosts it names, `[{type, value}]` in the order of its subjectAltName extension, duplicates kept: `dns`, the name as written, its case, `*.` and `xn--` kept, or `ip`, four bytes in dotted decimal and sixteen as `nika:url` writes `ascii_host`, without the brackets (`::ffff:c000:201`, never `::ffff:192.0.2.1`), any other length `null` · a name with any other tag (a URI, an email address) is left out and counted · `[]` without the extension, and with `san_left_out` when it names no host |
 | `fingerprint_sha256` | the same certificate across links, runs and public logs · the SHA-256 of the DER bytes, 64 lowercase hex digits |
 
 - **Names.** `issuer` and `subject` hold one entry per attribute, in the order encoded; the
-  attributes of a multi-valued RDN follow one another. `type` is `CN`, `L`, `ST`, `O`, `OU`, `C`,
-  `STREET`, `DC` or `UID`, the table of
-  [RFC 4514 §3](https://www.rfc-editor.org/rfc/rfc4514#section-3), and the dotted OID for every
+  attributes of a multi-valued RDN follow one another, in their encoded order even where it is not
+  the one DER asks for. `type` is `CN`, `L`, `ST`, `O`, `OU`, `C`, `STREET`, `DC` or `UID`, the
+  table of [RFC 4514 §3](https://www.rfc-editor.org/rfc/rfc4514#section-3), and the dotted OID for every
   other attribute. `value` is its text, nothing escaped, trimmed, normalized or cut at a NUL: a
   UTF8String in UTF-8, and a PrintableString, IA5String, TeletexString, NumericString or
   VisibleString one ASCII character per byte, whether or not its type allows that character. A
@@ -16213,11 +16217,17 @@ relaxes no verification. `tls` is a boolean beside `accept`, which it never repl
   out, and every entry after it. `issuer_left_out`, `subject_left_out` and `san_left_out` count the
   names the certificate holds and the list does not, a `san` name of another kind included, and are
   present only when they are more than 0.
-- **Out of form.** The bytes are read as DER, with one-byte tags. A member whose bytes do not have
-  the form [RFC 5280 §4.1](https://www.rfc-editor.org/rfc/rfc5280#section-4.1) gives them is `null`,
-  never guessed, and the others are still read: a time without seconds, two subjectAltName
-  extensions. Bytes without the outline of a certificate leave every member `null` except the
-  fingerprint. None of this fails the call.
+- **Out of form.** The bytes are read as DER, with one-byte tags. The outline is one SEQUENCE and
+  nothing after it, holding a SEQUENCE, a SEQUENCE and a BIT STRING. The first holds an optional
+  `[0]`, an INTEGER, five SEQUENCEs, then at most one `[1]`, `[2]` and `[3]`, in that order (the tags
+  `a0`, `81`, `82` and `a3`). Bytes without that outline leave every member `null` except the
+  fingerprint. The version, algorithms, key, unique identifiers and critical flags are not judged.
+  Inside the outline, a member whose bytes do not have the form
+  [RFC 5280 §4.1](https://www.rfc-editor.org/rfc/rfc5280#section-4.1) gives them is `null`, never
+  guessed, and the others are still read: a serial with a needless `00` in front, a time without
+  seconds, an OID with an arc of 2^128 or more, an empty `[3]`, an empty list of extensions or of
+  alternative names, two subjectAltName extensions. An extension that is not an OID, an optional
+  BOOLEAN flag and an OCTET STRING makes `san` `null`. None of this fails the call.
 - **Which connection.** The object describes the connection that carried the answer. Each answer of
   a reused connection reports the same one. On a resumed session the server sends no certificate
   ([RFC 9846 §2.2](https://www.rfc-editor.org/rfc/rfc9846#section-2.2)): the object is that of the
@@ -16228,16 +16238,19 @@ relaxes no verification. `tls` is a boolean beside `accept`, which it never repl
   `tls`. `error.details.certificate` then holds the certificate received on that handshake, the same
   object, or `null` when none was; on a followed chain, it is the last request's. It proves less
   than the certificate of an answer: nothing showed that the server holds its key, and anyone can
-  present a copy of someone else's. Without `tls: true`, and for every other class, the member is
-  absent.
+  present a copy of someone else's. Nothing showed that the authority in `issuer` signed it: anyone
+  can write a certificate with any names. Without `tls: true`, and for every other class, the member
+  is absent.
 - **What it does not say.** Every text in it was written by the server or by whoever signed for it.
   It is untrusted, like the rest of the answer
   ([10 §taint](../spec/10-authority.md#the-permit-parameterization-taint-normative)), and sanctions
-  no `permits.net.http` entry, `lift:` or `egress:` clause. Behind an answer, a certificate the
-  engine verified says that an authority it trusts signed for that host name and that the server
-  holds the key. It is no verdict that the site is honest: automated authorities sign, at no cost,
-  for whoever controls a name, a deceptive one included. A recent `not_before` is no verdict either:
-  honest sites renew every few weeks, and the certificate of a large one is often days old.
+  no `permits.net.http` entry, `lift:` or `egress:` clause. A host it names, private ones included,
+  is never contacted by this call; a later fetch of it meets the permits and the SSRF floor. Behind
+  an answer, a certificate the engine verified says that an authority it trusts signed for that host
+  name and that the server holds the key. It is no verdict that the site is honest: automated
+  authorities sign, at no cost, for whoever controls a name, a deceptive one included. A recent
+  `not_before` is no verdict either: honest sites renew every few weeks, and the certificate of a
+  large one is often days old.
 - **A connection request** is masked as its response is: the echo scan reads every `value` of the
   certificate, in an answer, in a hop and in an error.
 - **Without `tls: true`** nothing changes: no `tls` on the answer or on a hop, and no certificate in

@@ -50,9 +50,11 @@ class ResponsePolicyTests(unittest.TestCase):
                 self.assertTrue(findings({"accept": accepted}))
 
     def test_a_class_accepts_its_hundred(self):
-        for name, first in zip(CLASSES, (200, 300, 400, 500)):
+        # An invalid status, past 599, is processed as a 5xx; an interim one is in no class.
+        for name, first, after in zip(CLASSES, (200, 300, 400, 500), (300, 400, 500, 1000)):
             accepted = [status for status in range(100, 1000) if accepts([name], status)]
-            self.assertEqual(accepted, list(range(first, first + 100)))
+            self.assertEqual(accepted, list(range(first, after)))
+        self.assertTrue(findings({"accept": [999]}))
         self.assertTrue(accepts([404, "5xx"], 404))
         self.assertFalse(accepts([404, "5xx"], 405))
 

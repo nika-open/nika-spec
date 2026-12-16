@@ -284,7 +284,8 @@ an SSRF fixture injects a disallowed resolved destination before dispatch.
 The supplied source is otherwise unchanged. The capture must prove that the
 named refusal, rather than a parse error or unrelated failure, was exercised.
 
-`responses` is a sequence of at most three objects, each with integer `status`,
+`responses` is a sequence of at most three objects, each with integer `status`
+in `200..999` (one past 599 is invalid and is processed as a 5xx),
 `final_url` (mock HTTPS URL or null), string `body`, and string-map `headers`.
 Only redirect responses may precede the final response. Reserved hosts
 `example.test` and `final.example.test` name injected mock routes; no host is

@@ -317,7 +317,7 @@ def http(given, observed):
     require(type(replies) is list and len(replies) <= 3, "invalid mock response sequence")
     for response in replies:
         fields(response, {"status", "final_url", "body", "headers"})
-        integer(response["status"]); require(200 <= response["status"] <= 599, "invalid HTTP status")
+        integer(response["status"]); require(200 <= response["status"] <= 999, "no final HTTP status")
         route(response["final_url"])
         require(type(response["body"]) is str, "mock body must be text")
         require(type(response["headers"]) is dict and all(type(k) is str and type(v) is str
@@ -399,7 +399,7 @@ def http(given, observed):
         if given["method"] == "POST" and not given["keyed"]:
             require((transient is None or transient is False) and given["retry"] == 0,
                     "keyless effects cannot be blindly retried")
-        elif fault == "none" and final is not None and 400 <= final["status"] <= 599:
+        elif fault == "none" and final is not None and final["status"] >= 400:
             status_transient = final["status"] >= 500 or final["status"] in {408, 429}
             require(transient is None or transient is status_transient,
                     "status transient assertion contradicts the normative table")

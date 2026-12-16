@@ -25,12 +25,15 @@ most 16 exact statuses, and the certificate of an answer reached no workflow.
 - [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch), « Accepted
   classes »: an entry of `response.accept` is an exact status or one of the
   four strings `"2xx"`, `"3xx"`, `"4xx"` and `"5xx"`, still 1 to 16 entries.
-  `["2xx", "3xx", "4xx", "5xx"]` accepts every final answer HTTP defines. Any
-  other string is refused, `"1xx"` among them (an interim answer is never the
+  `["2xx", "3xx", "4xx", "5xx"]` accepts every final answer. Any other
+  string is refused, `"1xx"` among them (an interim answer is never the
   final one), and so is an entry written twice or a status that a listed class
   already accepts. There is no range form. `"3xx"` never stops a redirect,
   nothing a class accepts is retried, and `details.accepted` names a class as
   written. The text publishes the JSON Schema of `response`.
+- A received status outside `100..=599`, such as `999`, is processed as a 5xx
+  (RFC 9110 §15): `"5xx"` accepts it, and it is as transient as a `500`,
+  without `response` too.
 - « The certificate presented »: `response: { accept, tls: true }` adds `tls`
   to the final answer and, with `redirects`, to every hop: `null` over `http`,
   else `{version, certificate}`, the certificate an object with exactly
@@ -43,16 +46,17 @@ most 16 exact statuses, and the certificate of an answer reached no workflow.
   certificate it received at `error.details.certificate`. All of it is
   untrusted evidence: it grants nothing, and a valid certificate is no verdict
   that a site is honest.
-- No new error code. Without a class and without `tls: true`, nothing changes.
+- No new error code. Without a class and without `tls: true`, nothing else
+  changes.
 - `stdlib/builtins/046` held `"4xx"` as its refused wildcard; the class is
   known now, so the fixture names `"40x"` and keeps its refusal.
-- `conformance/certificate-corpus/` pairs the DER bytes of 19 certificates,
+- `conformance/certificate-corpus/` pairs the DER bytes of 29 certificates,
   none with a private key, with the object each reads as;
   `conformance/certificate_core.py` is the reference reader, and its selftest
-  shows that the corpus refuses 25 broken readers.
+  shows that the corpus refuses 37 broken readers.
 - 22 static fixtures (`stdlib/fetch-accept`, `stdlib/fetch-tls`), 13 of them
-  refused, and 8 transport contracts (`behavioral/fetch-response/019` to
-  `026`); the nine valid ones fail on the reference runner before this change.
+  refused, and 10 transport contracts (`behavioral/fetch-response/019` to
+  `028`); the nine valid ones fail on the reference runner before this change.
 - Spec-ahead of every engine release
   ([nika-open/nika#2386](https://github.com/nika-open/nika/issues/2386) ·
   [nika-open/nika#2400](https://github.com/nika-open/nika/issues/2400)).

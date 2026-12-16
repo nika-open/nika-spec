@@ -177,9 +177,12 @@ class ObservationAdmission(unittest.TestCase):
         for fragment, accept in [('class-accepts-a-status', ['2xx', '4xx']),
                                  ('class-replaces-the-default', ['2xx']),
                                  ('redirect-class-does-not-stop', ['5xx']),
-                                 ('resolved-status-inside', ['4xx'])]:
+                                 ('resolved-status-inside', ['4xx']),
+                                 ('accepts-an-invalid-status', ['2xx', '3xx', '4xx'])]:
             with self.subTest(case=fragment):
                 self.altered(fragment, lambda d: d['given']['response'].update(accept=accept))
+        self.altered('invalid-status-is-as-transient',
+                     lambda d: d['observations']['error'].update(transient=False))
         self.mock_process.assert_not_called()
 
     def test_tls_facts_are_the_ones_presented_and_only_when_asked(self):

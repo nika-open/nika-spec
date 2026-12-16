@@ -37,7 +37,8 @@ def tlv(tag, *parts):
 
 
 def oid(dotted):
-    numbers = [int(number) for number in dotted.split(".")]
+    """An arc may be written in hexadecimal: Python refuses to print a very long one in decimal."""
+    numbers = [int(number, 0) for number in dotted.split(".")]
     out = b""
     for number in [numbers[0] * 40 + numbers[1], *numbers[2:]]:
         septets = [number & 0x7F]
@@ -101,13 +102,14 @@ NOTHING = dict.fromkeys(READ)
 
 
 def certificate(serial=b"\x2a", issuer=ISSUER, times=TIMES, subject=SUBJECT,
-                extensions=(alternative_names(dns("example.com")),)):
-    algorithm = tlv(0x30, oid("1.2.840.10045.4.3.2"))
+                extensions=(alternative_names(dns("example.com")),), version=b"\2", tail=None,
+                algorithm=tlv(0x30, oid("1.2.840.10045.4.3.2"))):
     key = tlv(0x30, tlv(0x30, oid("1.2.840.10045.2.1"), oid("1.2.840.10045.3.1.7")),
               tlv(0x03, b"\0\4", bytes(64)))
-    version = [tlv(0xA0, tlv(0x02, b"\2"))] if extensions else []
-    tail = [tlv(0xA3, tlv(0x30, *extensions))] if extensions else []
-    body = tlv(0x30, *version, tlv(0x02, serial), algorithm, issuer, tlv(0x30, *times), subject,
+    if tail is None:
+        tail = [tlv(0xA3, tlv(0x30, *extensions))] if extensions else []
+    head = [tlv(0xA0, tlv(0x02, version))] if tail else []
+    body = tlv(0x30, *head, tlv(0x02, serial), algorithm, issuer, tlv(0x30, *times), subject,
                key, *tail)
     return tlv(0x30, body, algorithm, tlv(0x03, bytes(9)))
 
@@ -132,11 +134,12 @@ def rows():
         "A common name that would read as an organization in a one-line name stays one value.")
     yield ("attribute-order", certificate(subject=tlv(
         0x30, relative(attribute(DC, tlv(0x16, b"test"))), relative(attribute(DC, tlv(0x16, b"example"))),
-        relative(attribute(CN, utf8("b")), attribute(OU, utf8("a"))),
-        relative(attribute(OU, utf8("a"))))),
-        {**READ, "subject": [entry("DC", "test"), entry("DC", "example"), entry("CN", "b"),
-                             entry("OU", "a"), entry("OU", "a")]},
-        "The order encoded, inside a multi-valued RDN too; a repeated attribute is kept.")
+        relative(attribute(OU, utf8("b")), attribute(CN, utf8("a"))),
+        relative(attribute(OU, utf8("b"))))),
+        {**READ, "subject": [entry("DC", "test"), entry("DC", "example"), entry("OU", "b"),
+                             entry("CN", "a"), entry("OU", "b")]},
+        "The order encoded, inside an RDN that DER would sort the other way too; a repeated "
+        "attribute is kept.")
     yield ("attribute-types", certificate(subject=name(
         (L, utf8("Paris")), (ST, utf8("Île-de-France")), (STREET, utf8("1 rue")), (UID, utf8("u1")),
         ("2.5.4.5", printable("12345")), ("1.3.6.1.4.1.311.60.2.1.3", printable("FR")),
@@ -147,12 +150,21 @@ def rows():
                              entry("1.2.840.113549.1.9.1", "a@example.com"),
                              entry("2.999.4294967296", "x")]},
         "Nine short names; serialNumber, the jurisdiction and emailAddress are OIDs.")
+    yield ("attribute-types-of-128-bits", certificate(subject=name(
+        (f"2.25.{2**128 - 1}", utf8("x")), (f"2.{2**128 - 1}", utf8("y")))),
+        {**READ, "subject": [entry("2.25.340282366920938463463374607431768211455", "x"),
+                             entry("2.340282366920938463463374607431768211455", "y")]},
+        "The largest arc, the last a UUID can be; as a second arc it is encoded 80 above itself.")
+    yield ("attribute-types-past-128-bits", certificate(
+        issuer=name((f"2.25.{hex(1 << 16000)}", utf8("x"))), subject=name((f"2.25.{2**128}", utf8("x")))),
+        {**READ, "issuer": None, "subject": None},
+        "An arc of 2^128, and one of nearly five thousand digits.")
     yield ("string-types", certificate(subject=name(
-        (CN, printable("*.example_1.com")), (CN, tlv(0x14, b"*.example.com")), (CN, tlv(0x12, b"42")),
+        (CN, printable("*.a_b.example")), (CN, tlv(0x14, b"*.example.com")), (CN, tlv(0x12, b"42")),
         (CN, tlv(0x1A, b"visible")), (CN, utf8("a\0b‮c")), (CN, utf8("é")),
         (CN, tlv(0x14, b"caf\xe9")), (CN, tlv(0x16, "é".encode())), (CN, tlv(0x0C, b"\xff")),
         (CN, tlv(0x1E, "ab".encode("utf-16-be"))), (CN, tlv(0x02, b"\1")))),
-        {**READ, "subject": [entry("CN", "*.example_1.com"), entry("CN", "*.example.com"),
+        {**READ, "subject": [entry("CN", "*.a_b.example"), entry("CN", "*.example.com"),
                              entry("CN", "42"), entry("CN", "visible"), entry("CN", "a\0b‮c"),
                              entry("CN", "é"), *[entry("CN", None)] * 5]},
         "An alphabet is never judged and nothing is cut or normalized; a byte past ASCII outside "
@@ -163,23 +175,43 @@ def rows():
         {**READ, "serial": "037e7a", "subject": []},
         "Every name in a critical subjectAltName; a serial keeps two digits per byte.")
     yield ("san-kinds", certificate(extensions=(alternative_names(
-        dns("WWW.Example.com"), dns("xn--exmple-4nf.com"), tlv(0x87, bytes([192, 0, 2, 1])),
+        dns("WWW.Example.com"), dns("xn--exmple-4nf.example"), tlv(0x87, bytes([192, 0, 2, 1])),
         tlv(0x87, bytes.fromhex("20010db8000000000000000000000001")),
         tlv(0x87, bytes.fromhex("00000000000000000000ffffc0000201")),
         tlv(0x87, bytes.fromhex("20010db8000000010001000100010001")),
         tlv(0x87, bytes.fromhex("20010000000000010000000000010001")), tlv(0x87, bytes(16)),
         tlv(0x87, bytes(8)), dns("é.example"), tlv(0x86, b"https://example.com/"),
         tlv(0x81, b"a@example.com"), tlv(0xA4, name((CN, utf8("x")))),
-        tlv(0xA0, oid("1.2.3"), tlv(0xA0, utf8("x")))),)),
-        {**READ, "san": [entry("dns", "WWW.Example.com"), entry("dns", "xn--exmple-4nf.com"),
+        tlv(0xA0, oid("1.2.3"), tlv(0xA0, utf8("x"))), dns("WWW.Example.com"),
+        tlv(0xA2, b"a.example"), tlv(0x89, b"b.example"), utf8("c.example")),)),
+        {**READ, "san": [entry("dns", "WWW.Example.com"), entry("dns", "xn--exmple-4nf.example"),
                          entry("ip", "192.0.2.1"), entry("ip", "2001:db8::1"),
                          entry("ip", "::ffff:c000:201"), entry("ip", "2001:db8:0:1:1:1:1:1"),
                          entry("ip", "2001::1:0:0:1:1"), entry("ip", "::"), entry("ip", None),
-                         entry("dns", None)], "san_left_out": 4},
+                         entry("dns", None), entry("dns", "WWW.Example.com")], "san_left_out": 7},
         "Case and Punycode kept; the first longest run of zero pieces is compressed, a single one "
-        "never, and a mapped IPv4 address stays in hex; a URI, an email, a directory name and an otherName are counted, not listed.")
+        "never, and a mapped IPv4 address stays in hex; a name repeated is kept; a URI, an email, a directory name, an otherName and three "
+        "tags that name nothing are counted, not listed.")
     yield ("no-extensions", certificate(extensions=()), {**READ, "san": []},
            "A version 1 certificate.")
+    yield ("san-without-a-host", certificate(extensions=(
+        alternative_names(tlv(0x86, b"https://example.com/")),)),
+        {**READ, "san": [], "san_left_out": 1}, "The extension is there and names no host.")
+    yield ("san-empty", certificate(extensions=(alternative_names(),)), {**READ, "san": None},
+           "GeneralNames holds at least one name.")
+    yield ("extensions-empty", certificate(tail=[tlv(0xA3, tlv(0x30))]), {**READ, "san": None},
+           "Extensions holds at least one extension.")
+    yield ("extensions-absent-from-their-tag", certificate(tail=[tlv(0xA3)]), {**READ, "san": None},
+           "A [3] with nothing in it is not the same as no [3].")
+    yield ("extension-out-of-form", certificate(extensions=(
+        alternative_names(dns("example.com")), extension("2.5.29.19", tlv(0x30), tlv(0x05)))),
+        {**READ, "san": None}, "A NULL where the critical flag goes, in another extension.")
+    yield ("parts-not-judged", certificate(
+        version=b"\x09", algorithm=tlv(0x30, b"\xff"), tail=[
+            tlv(0x81, b""), tlv(0x82, b"\xff"), tlv(0xA3, tlv(0x30, extension(
+                SAN, tlv(0x30, dns("example.com")), tlv(0x01, b"\1"))))]), READ,
+        "A version 10, algorithms and unique identifiers that hold no value, a flag that DER "
+        "writes ff.")
     yield ("san-twice", certificate(extensions=(
         alternative_names(dns("example.com")), alternative_names(dns("example.org")))),
         {**READ, "san": None}, "An extension appears at most once (RFC 5280 §4.2).")
@@ -199,6 +231,10 @@ def rows():
         times=(tlv(0x17, b"500101000000Z"), tlv(0x18, b"99991231235959Z"))),
         {**READ, "not_before": "1950-01-01T00:00:00Z", "not_after": "9999-12-31T23:59:59Z"},
         "A two-digit year from 50 is 19YY; 9999 is how RFC 5280 writes « no expiration ».")
+    yield ("times-generalized-before-2050", certificate(
+        times=(tlv(0x18, b"19491231235959Z"), tlv(0x18, b"20270301083703Z"))),
+        {**READ, "not_before": "1949-12-31T23:59:59Z", "not_after": "2027-03-01T08:37:03Z"},
+        "RFC 5280 has an authority write a date through 2049 as UTCTime; a reader reads it anyway.")
     yield ("times-out-of-form", certificate(
         times=(tlv(0x17, b"2612010837Z"), tlv(0x18, b"20270229000000Z"))),
         {**READ, "not_before": None, "not_after": None},
@@ -206,6 +242,8 @@ def rows():
     yield ("serial-zero", certificate(serial=b"\0"), {**READ, "serial": "00"}, "Zero is one byte.")
     yield ("serial-negative", certificate(serial=b"\xfb\x3a"), {**READ, "serial": None},
            "RFC 5280 §4.1.2.2 requires a positive integer.")
+    yield ("serial-not-minimal", certificate(serial=b"\0\0\x2a"), {**READ, "serial": None},
+           "DER writes an integer in the fewest bytes.")
     yield ("serial-past-64-bytes", certificate(serial=b"\1" * 65), {**READ, "serial": None},
            "RFC 5280 stops at 20; a longer serial reads up to 64.")
     yield ("issuer-out-of-form", certificate(
