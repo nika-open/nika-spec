@@ -192,6 +192,7 @@ same name, taken over that iteration alone.
 |---|---|
 | `duration_ms` | the task-level `duration_ms` ([04 §Task record reference](./04-variables.md#-tasksxoutput---task-record-reference)) taken over that iteration alone |
 | `model_reported` · `model_reported_source` | the session model the iteration's harness reported, and how it was learned: the pair a harness task terminal carries, with its vocabulary ([§Harness session model](#harness-session-model-additive)). Each row names the model its own session reported |
+| `access_routes` | the routes of a `fallback:` list the iteration reached, in the shape of the task-level field ([§Routes tried](#routes-tried-additive)). Each iteration starts at the first route not known refused, so each row names its own |
 
 **Absent is never zero.** A row carries a field only when its iteration
 has that fact. A producer never writes a placeholder (`0`, an empty string,
@@ -582,6 +583,51 @@ A harness task terminal MAY carry `model_reported` and `model_reported_source`
 (`session_config` · `confirmed_selection` · `accepted_request` ·
 `unspecified`): the session model the harness reported. It is not
 `model_served`, which stays a response attestation.
+
+### Routes tried (additive)
+
+An `infer:` or `agent:` task whose route declares a `fallback:` list
+([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
+Declared alternatives) carries `access_routes` on its terminal frame
+(`task_completed` · `task_failed`): one compact JSON array, serialized as
+JSON text, with one entry per route of the list the task reached, in the
+order it reached them. The array ends with the route that served, or with
+the route the task failed on: the route in force when its outcome was
+unknown or work had begun, or the last route of the list when every route
+served nothing. A route the task never reached has no entry. Each entry is an object with exactly these keys, in any order.
+
+| Key | Meaning |
+|---|---|
+| `index` | the route's place in the declared list: `0` is the selection, `1` to `4` its alternatives |
+| `via` · `protocol` · `model` | the route, its protocol and the model asked of it, as requested: a `via:` read from an input is the route it rendered to, and a protocol the file left out is the one the route resolved to, `null` when the route was left before it resolved one |
+| `left` | why the route served nothing, one class of the table below · `null` on the route that served, and on the route the task failed on once its outcome was unknown or work had begun |
+| `at` | when the route was left: `launch` (not admitted when the run started) · `session` (refused before the task's first request on it) · `first_request` (that request refused before any content) · `known` (skipped, refused earlier in the run for a reason that holds for the whole run) · `null` exactly when `left` is |
+
+The class of `left` is closed per minor.
+
+| Class | The route served nothing because |
+|---|---|
+| `unreachable` | it does not exist here or cannot be reached (no adapter, no endpoint) |
+| `signed_out` | it is not signed in, or its first request was refused for sign-in (HTTP 401) |
+| `account` | its account or a policy refused the first request (HTTP 402 · 403) |
+| `quota` | its usage quota is spent |
+| `rate_limited` | a rate limit refused the first request (HTTP 429 that names no spent quota) |
+| `not_offered` | the protocol, profile, model, tier or effort asked is not offered, or the first request named a model the route does not serve (HTTP 404) |
+| `unavailable` | the service said it is unavailable (HTTP 503) |
+| `not_infer_grade` | the infer-grade meet failed for an `infer:` task ([02 §Subscription harness access](./02-verbs.md#subscription-harness-access-normative)) |
+
+On a seat, the typed failure is read as the class that says the same. An
+entry holds no text of the provider: the class is the record, and the
+task's own error keeps its message. Each route tried keeps its own record of
+the four facts of 01 (requested, transmitted, configured, responding), apart:
+that record's shape is the engine's, and a fact of one route is never read
+as another's. Inside a `for_each`, each iteration's row carries its own
+`access_routes` ([§Per-item evidence](#per-item-evidence-additive)) and the
+terminal carries none. A run refused at launch because no route of a list is
+admissible writes no task terminal: its refusal names each route and why. A
+task whose route declares no list carries no `access_routes`. The field
+adds no kind and no trace envelope version; a reader that does not know it
+ignores it and still checks the chain.
 
 ### Harness image folder reads (additive)
 

@@ -1,0 +1,33 @@
+{
+  "admission": {
+    "accepted": true
+  },
+  "workflow_state": "failure",
+  "tasks": {
+    "summarize": {
+      "status": "failure",
+      "error_code": "NIKA-INFER-001"
+    }
+  },
+  "receipt": {
+    "access_via": "codex",
+    "routes_tried": [
+      {
+        "via": "codex",
+        "protocol": "acp",
+        "model": "openai/gpt-5.5",
+        "left": null,
+        "at": null
+      }
+    ]
+  },
+  "observed": {
+    "acp_config_before_first_prompt": {
+      "model": "openai/gpt-5.5"
+    },
+    "acp_prompts": 1,
+    "api_inference_requests": 0,
+    "cli_invocations": 0
+  },
+  "note": "01 §run, Declared alternatives · When none does · the codex session dies after its first prompt: work may have begun, so the task fails on codex (NIKA-INFER-001) and the ready alternative is never tried."
+}

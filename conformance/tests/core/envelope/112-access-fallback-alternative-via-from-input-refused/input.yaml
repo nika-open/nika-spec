@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# An alternative whose route the caller would pick.
+nika: t-access-fallback-via-input
+inputs:
+  spare:
+    type: { enum: [claude-code, antigravity] }
+    required: false
+    default: claude-code
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: ${{ inputs.spare }}
+        protocol: acp
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

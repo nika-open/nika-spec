@@ -1,0 +1,48 @@
+{
+  "admission": {
+    "accepted": true
+  },
+  "workflow_state": "success",
+  "tasks": {
+    "summarize": {
+      "status": "success"
+    }
+  },
+  "receipt": {
+    "access_via": "antigravity",
+    "protocol": "acp",
+    "requested_model": "gemini/gemini-3-pro",
+    "requested_effort": null,
+    "transmitted_model": "gemini/gemini-3-pro",
+    "transmitted_effort": null,
+    "configured_model": "gemini/gemini-3-pro",
+    "configured_effort": null,
+    "model_evidence": "configured",
+    "responding_model": null,
+    "routes_tried": [
+      {
+        "via": "codex",
+        "protocol": "acp",
+        "model": "openai/gpt-5.5",
+        "left": "unreachable",
+        "at": "launch"
+      },
+      {
+        "via": "antigravity",
+        "protocol": "acp",
+        "model": "gemini/gemini-3-pro",
+        "left": null,
+        "at": null
+      }
+    ]
+  },
+  "observed": {
+    "acp_config_before_first_prompt": {
+      "model": "gemini/gemini-3-pro"
+    },
+    "acp_prompts": 1,
+    "api_inference_requests": 0,
+    "cli_invocations": 0
+  },
+  "note": "01 §run, Declared alternatives · At launch · the selection's ACP adapter is absent while the direct codex CLI is ready: the run is not refused, since the alternative can be admitted. The codex route is reported as left at launch (unreachable), the task starts on antigravity with the alternative's own model and no effort, and the CLI never answers in its place."
+}

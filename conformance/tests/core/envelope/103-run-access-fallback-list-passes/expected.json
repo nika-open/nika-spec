@@ -1,0 +1,4 @@
+{
+  "valid": true,
+  "note": "LAW-GRAMMAR-0502 · fallback: takes a list of 1 to 4 alternatives beside a via: · each is a whole route, with its own model when the next route does not serve the task's."
+}

@@ -1,16 +1,17 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: Apache-2.0
-"""The access selection (01 §run · A task's own route), pinned executable: the
-selection that serves a task, the routes `via:` names, and every refusal the
-schema cannot make."""
+"""The access selection (01 §run · A task's own route · Declared alternatives), pinned
+executable: the selection that serves a task, the routes `via:` names, the routes a
+`fallback:` list adds, and every refusal the schema cannot make."""
 
 import json
 import pathlib
 import re
 import unittest
 
-from access_core import (INPUT_REF, MODEL_VERBS, access_errors, always_has_a_value, choice_of,
-                         effective_access, effective_effort, input_of, is_route_id, route_ids)
+from access_core import (INPUT_REF, MODEL_VERBS, access_errors, alternatives, always_has_a_value,
+                         choice_of, effective_access, effective_effort, input_of, is_route_id,
+                         list_errors, models_of, route_ids, route_list)
 from deep_static import agent_draw_route_errors, agent_vision_route_errors, iter_tasks
 
 SCHEMA = json.loads((pathlib.Path(__file__).resolve().parents[1]
@@ -149,6 +150,115 @@ class Refusals(unittest.TestCase):
                 self.assertEqual(access_errors(doc), [])
 
 
+class DeclaredAlternatives(unittest.TestCase):
+    """A `fallback:` list adds whole routes, tried in order (01 §run · Declared alternatives)."""
+
+    SPARE = {"via": "claude-code", "protocol": "acp"}
+
+    def doc(self, access, body=None, **envelope):
+        return {"model": "openai/gpt-5.5", **envelope, "run": {"access": access},
+                "tasks": {"t": {"agent": {"prompt": "p", **(body or {})}}}}
+
+    def refused(self, access, body=None, **envelope):
+        return [e["namespace"] for e in list_errors(self.doc(access, body, **envelope))]
+
+    def test_the_routes_of_a_task_in_order(self):
+        access = {"via": "codex", "protocol": "acp",
+                  "fallback": [self.SPARE, {"via": "antigravity", "profile": "brief",
+                                            "model": "gemini/gemini-3-pro",
+                                            "reasoning": {"effort": "high"}}]}
+        doc = self.doc(access)
+        doc["run"]["reasoning"] = {"effort": "low"}
+        body = doc["tasks"]["t"]["agent"]
+        self.assertEqual([(a.get("via"), m, e) for a, m, e in route_list(doc, body)], [
+            ("codex", "openai/gpt-5.5", "low"),           # the selection, the run's effort
+            ("claude-code", "openai/gpt-5.5", None),      # the task's model, no effort asked
+            ("antigravity", "gemini/gemini-3-pro", "high")])
+        self.assertEqual(models_of(doc, body), ["openai/gpt-5.5", "gemini/gemini-3-pro"])
+
+    def test_no_list_adds_no_route(self):
+        for fallback in ["none", None, [], "api", {"via": "x"}, ["claude-code"]]:
+            with self.subTest(fallback=fallback):
+                self.assertEqual(alternatives({"via": "codex", "fallback": fallback}), [])
+        self.assertEqual(len(route_list({}, {})), 1)
+
+    def test_distinct_routes_are_admitted(self):
+        for fallback in [[self.SPARE], [{"via": "codex", "protocol": "api"}],
+                         [{"via": "codex", "protocol": "acp", "model": "openai/gpt-5.4"}],
+                         [{"via": "codex", "protocol": "acp", "reasoning": {"effort": "low"}}],
+                         [{"via": "codex", "protocol": "acp", "service_tier": "fast"}],
+                         [{"via": "codex", "profile": "brief"}],
+                         [self.SPARE, dict(self.SPARE, model="anthropic/claude-haiku-4-5")]]:
+            with self.subTest(fallback=fallback):
+                self.assertEqual(self.refused({"via": "codex", "protocol": "acp",
+                                               "fallback": fallback}), [])
+
+    def test_an_alternative_equal_to_the_selection_is_refused(self):
+        for selection, alternative in [
+                ({"via": "codex", "protocol": "acp"}, {"via": "codex", "protocol": "acp"}),
+                # an omitted model is the task's
+                ({"via": "codex", "protocol": "acp"},
+                 {"via": "codex", "protocol": "acp", "model": "openai/gpt-5.5"}),
+                # a profile without a protocol selects acp, on either side
+                ({"via": "antigravity", "profile": "brief"},
+                 {"via": "antigravity", "protocol": "acp", "profile": "brief"}),
+                ({"via": "antigravity", "protocol": "acp", "profile": "brief"},
+                 {"via": "antigravity", "profile": "brief"})]:
+            with self.subTest(selection=selection, alternative=alternative):
+                self.assertEqual(self.refused({**selection, "fallback": [alternative]}),
+                                 ["NIKA-PARSE"])
+
+    def test_the_selection_is_read_with_its_effort_and_as_written(self):
+        same = {"via": "codex", "protocol": "acp"}
+        doc = self.doc({**same, "fallback": [same]})
+        doc["run"]["reasoning"] = {"effort": "high"}
+        # The selection asks high; the alternative asks no effort: another request.
+        self.assertEqual(list_errors(doc), [])
+        doc["run"]["access"]["fallback"] = [dict(same, reasoning={"effort": "high"})]
+        self.assertEqual(len(list_errors(doc)), 1)
+        # A via that reads an input equals no literal; an omitted protocol none written.
+        picked = {"via": SEAT, "protocol": "acp", "fallback": [same]}
+        self.assertEqual(self.refused(picked, inputs=seat("codex", "antigravity")), [])
+        self.assertEqual(self.refused({"via": "codex", "fallback": [same]}), [])
+
+    def test_a_duplicate_alternative_is_refused_once(self):
+        for fallback in [[self.SPARE, self.SPARE],
+                         [self.SPARE, dict(self.SPARE, model="openai/gpt-5.5")],
+                         [self.SPARE, {"via": "antigravity", "protocol": "acp"}, self.SPARE]]:
+            with self.subTest(fallback=fallback):
+                self.assertEqual(self.refused({"via": "codex", "protocol": "acp",
+                                               "fallback": fallback}), ["NIKA-PARSE"])
+
+    def test_a_run_list_is_judged_for_each_task_it_serves_and_reported_once(self):
+        named = dict(self.SPARE, via="codex", model="openai/gpt-5.4")
+        access = {"via": "codex", "protocol": "acp", "fallback": [named]}
+        doc = {"model": "openai/gpt-5.5", "run": {"access": access},
+               "tasks": {"a": {"agent": {"prompt": "p"}},
+                         "b": {"agent": {"prompt": "p", "model": "openai/gpt-5.4"}},
+                         "c": {"infer": {"prompt": "p", "model": "openai/gpt-5.4"}}}}
+        # Equal for the tasks that ask gpt-5.4, distinct for the one that asks gpt-5.5.
+        self.assertEqual(len(list_errors(doc)), 1)
+        doc["tasks"] = {"a": {"exec": {"command": ["true"]}}}
+        # A list no model task uses is still read: its routes are compared with each other.
+        access["fallback"] = [self.SPARE, self.SPARE]
+        self.assertEqual(len(list_errors(doc)), 1)
+
+    def test_a_tasks_own_list_is_its_own(self):
+        own = {"via": "openai", "protocol": "api", "fallback": [
+            {"via": "openai", "protocol": "api"}]}
+        for verb in MODEL_VERBS:
+            doc = {"tasks": {"t": {verb: {"prompt": "p", "access": own}}}}
+            with self.subTest(verb=verb):
+                self.assertEqual([e["detail"].split(" · ")[0] for e in access_errors(doc)],
+                                 [f"tasks.t.{verb}.access.fallback[0]"])
+
+    def test_a_malformed_list_is_the_schemas_to_refuse(self):
+        for fallback in [None, "none", "api", [], [None, 3, "codex"], {"via": "codex"}]:
+            with self.subTest(fallback=fallback):
+                self.assertEqual(list_errors(self.doc({"via": "codex", "fallback": fallback})),
+                                 [])
+
+
 class JudgedOnTheTasksRoute(unittest.TestCase):
     """What a route can carry is read on the task's effective selection (02 §Reference
     images · §Harness images), whatever the run declares."""
@@ -186,6 +296,39 @@ class JudgedOnTheTasksRoute(unittest.TestCase):
             with self.subTest(run=run, own=own, inputs=inputs):
                 self.assertEqual(
                     self.errors(agent_draw_route_errors, self.DRAW, run, own, inputs), want)
+
+    def test_each_alternative_is_judged_as_if_it_were_the_selection(self):
+        """01 §run · Declared alternatives: what a route can carry is judged on every route
+        of the list, whatever the selection carries."""
+        refused = ["NIKA-INFER-006"]
+
+        def listed(head, *alts):
+            return dict(head, fallback=list(alts))
+
+        seat_a, seat_b = {"via": "codex", "protocol": "acp"}, {"via": "antigravity",
+                                                              "protocol": "acp"}
+        api, claude = {"via": "openai", "protocol": "api"}, {"via": "claude-code",
+                                                            "protocol": "acp"}
+        for body, run, own, want in [
+                (self.VISION, None, listed(seat_a, seat_b), []),
+                (self.VISION, None, listed(seat_a, api), refused),
+                (self.VISION, listed(seat_a, api), None, refused),
+                (self.VISION, listed(seat_a, api), seat_b, []),       # the task's own replaces it
+                (self.VISION, None, listed(api, api | {"model": "openai/gpt-5.4"}), refused * 2),
+                (self.VISION, None, listed(seat_a, {"via": "antigravity", "profile": "b"}), []),
+                (self.URL, None, listed({"via": "codex"}, seat_b), refused),
+                (self.URL, None, listed({"via": "codex"}, {"via": "x", "profile": "b"}), [])]:
+            with self.subTest(body=body, run=run, own=own):
+                self.assertEqual(self.errors(agent_vision_route_errors, body, run, own), want)
+        for run, own, want in [
+                (None, listed(claude, claude | {"model": "anthropic/claude-haiku-4-5"}), []),
+                (None, listed(claude, seat_a), refused),
+                (listed(claude, seat_a, seat_b), None, refused * 2),
+                (listed(claude, seat_a), claude, []),
+                (None, listed({"via": SEAT, "protocol": "acp"}, seat_a), refused * 2)]:
+            with self.subTest(run=run, own=own):
+                self.assertEqual(self.errors(agent_draw_route_errors, self.DRAW, run, own,
+                                             seat("claude-code", "antigravity")), want)
 
 
 if __name__ == "__main__":

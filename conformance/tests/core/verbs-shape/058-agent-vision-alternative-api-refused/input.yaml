@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# The task's route is a seat; its alternative is the engine's own loop over an API, which
+# has no session to send reference images to.
+nika: agent-vision-alternative-api
+model: openai/gpt-5.5
+permits:
+  fs: { read: ["./refs/**"] }
+tasks:
+  look:
+    agent:
+      access:
+        via: codex
+        protocol: acp
+        fallback:
+          - via: openai
+            protocol: api
+      prompt: "Describe the boat in the attached image."
+      vision:
+        - source: file
+          path: "./refs/style.png"

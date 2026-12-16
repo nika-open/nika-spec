@@ -6,5 +6,5 @@
       "category": "validation_error"
     }
   ],
-  "note": "LAW-GRAMMAR-0502 · fallback is the closed enum none · declared alternatives are unspecified, so an alternative route is refused rather than guessed."
+  "note": "LAW-GRAMMAR-0502 · fallback is none, or a list of alternatives, each a mapping that names its route and protocol · a bare route name is neither, so it is refused rather than guessed."
 }

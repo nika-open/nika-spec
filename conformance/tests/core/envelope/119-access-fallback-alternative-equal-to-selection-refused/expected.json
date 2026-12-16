@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "namespace": "NIKA-PARSE",
+      "category": "validation_error"
+    }
+  ],
+  "note": "LAW-GRAMMAR-0502 · an alternative whose omitted model is the task's and whose omitted effort is none, like the selection's here, is the selection again · refused (conformance/access_core.py)."
+}

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# The same alternative written twice.
+nika: t-access-fallback-duplicate
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: claude-code
+        protocol: acp
+      - via: claude-code
+        protocol: acp
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# An alternative that names no route.
+nika: t-access-fallback-no-via
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - protocol: acp
+        model: anthropic/claude-sonnet-4-6
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

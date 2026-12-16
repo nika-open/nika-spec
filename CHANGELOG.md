@@ -16,6 +16,66 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · a route can name the ones that take its place when it serves nothing (2026-12-16)
+
+Until now `fallback:` admitted only `none`: a route that could not serve
+failed its task, and a file that wanted a second application had no way to
+say so.
+
+- `fallback:`, in `run.access` or in a task's own `access:`, may be a list
+  of 1 to 4 alternatives instead of `none`
+  ([01 §run](./spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
+  « Declared alternatives »). Each alternative is a closed mapping
+  `{ via, protocol, service_tier, profile, model, reasoning }`, every value
+  a literal. `via:` is required and never reads an input. `protocol:` is
+  required unless a `profile:` fixes `acp`, so an API after an agent
+  application is shown as one. An omitted `model:` is the task's model; an
+  omitted `reasoning:` asks no effort. A list needs a `via:` beside it. An
+  alternative equal to the selection, or to an earlier alternative, is
+  refused, and so is a `fallback:` inside an alternative (`NIKA-PARSE` ·
+  `validation_error`).
+- An alternative takes over only when the route before it served nothing:
+  it was refused before the task's first request on it, or its first
+  request was answered by a definite refusal before any content (sign-in,
+  account or policy, a spent quota or a rate limit, a model it does not
+  serve, a service that says it is unavailable). Never once the outcome is
+  unknown or work began: a timeout, a lost session, any other server error,
+  a turn that emitted anything, an answer that fails `schema:`. The same work
+  is never paid twice.
+- `retry:` stays on the route in force, and the next route takes over once
+  its attempts are spent, or at once when the failure is not transient. The
+  task's `timeout:` bounds all its routes together
+  ([05 §Retry policy](./spec/05-errors.md#retry-policy)).
+- At launch, a route of a list that cannot be admitted is reported and
+  skipped while another can be admitted; a list with no admissible route
+  refuses the run as before. `--access` is judged against the selection's
+  own `via:`. An engine may skip, within one run, a route already refused for
+  a reason that holds for the whole run.
+- Check judges every alternative as if it were the selection: `vision:`,
+  `images.draw`, a decision model and the model's provider
+  ([02](./spec/02-verbs.md)). The cost ceiling is the highest route's.
+- The task records each route it tried, in order, with a closed class for
+  why it left it, and the route that served: `access_routes` on its terminal
+  frame ([17 §Routes tried](./spec/17-trace.md#routes-tried-additive)). The
+  declared list, whole, is part of the task's identity for a resume.
+- Sentences that said no alternative exists now say when one takes over:
+  02 §Subscription harness access, the codes `NIKA-INFER-001` and
+  `NIKA-TIMEOUT-001` in 05, and H8 in 08.
+- What does not change: `fallback: none` and an omitted `fallback:` keep
+  their meaning, and every file that was valid keeps its verdict. An
+  alternative grants nothing beyond `permits:` and `tools:`. A child reads its
+  own file. No new error code. An engine that predates this change refuses a
+  list as a `fallback:` value outside `none`; it never ignores it.
+- The schema adds `$defs/accessAlternative`, and `fallback` in
+  `$defs/accessSelection` is `none` or a list of it.
+- Fixtures: `core/envelope/103` to `120`, `core/verbs-shape/058` to `061`,
+  `core/infer-classify/032`, `stdlib/providers/011`, and
+  `runtime/access-harness/040` to `045` (judged by the contract test; the
+  command adapter names them unsupported, since no engine record of the routes
+  tried exists yet). Not covered yet, and declared as debt in the law: an
+  answer that fails `schema:`, a resume across routes, and the refusal
+  classes other than a spent quota.
+
 ### Changed · a model task selects its own route, and an input can pick one (2026-12-15)
 
 This reverses, on purpose, the rule « one run, one route »: until now a run

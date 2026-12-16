@@ -24,6 +24,8 @@ other expression is the run's.
 
 import re
 
+from access_core import route_list
+
 KEY = re.compile(r"[a-z][a-z0-9_]*")
 NONE_KEY = "none"
 MAX_OPTIONS = 32
@@ -182,14 +184,25 @@ def _err(code, detail):
             "detail": detail}
 
 
+def _models(doc, body, verb):
+    """Each model the task can be served with, with the field that names it: its own (or the
+    workflow's), then each alternative of its route's `fallback:` list (01 §run), once each."""
+    seen = []
+    for index, (_, model, _) in enumerate(route_list(doc, body)):
+        if model not in [m for m, _ in seen]:
+            seen.append((model, f"{verb}.model" if index == 0
+                         else f"the model of its fallback[{index - 1}] alternative"))
+    return seen
+
+
 def classify_errors(doc):
-    """Every classification law the check can judge, over one workflow."""
+    """Every classification law the check can judge, over one workflow. A route of a
+    `fallback:` list is judged as if it were the selection: each model it names is."""
     if not isinstance(doc, dict):
         return []
     tasks = doc.get("tasks")
     if not isinstance(tasks, dict):
         return []
-    default_model = doc.get("model")
     errs = []
     for tid, task in tasks.items():
         if not isinstance(task, dict):
@@ -197,23 +210,23 @@ def classify_errors(doc):
         where = f"task '{tid}'"
         agent = task.get("agent")
         if isinstance(agent, dict):
-            model = agent.get("model", default_model)
-            if is_decision_model(model):
-                errs.append(_err("NIKA-INFER-008",
-                                 f"{where} · agent.model {model} is a decision model · it "
-                                 "answers a bounded choice, never an agent loop · ask it "
-                                 "from an infer: with classify: (02 §Decision models)"))
+            for model, field in _models(doc, agent, "agent"):
+                if is_decision_model(model):
+                    errs.append(_err("NIKA-INFER-008",
+                                     f"{where} · {field} {model} is a decision model · it "
+                                     "answers a bounded choice, never an agent loop · ask it "
+                                     "from an infer: with classify: (02 §Decision models)"))
         body = task.get("infer")
         if not isinstance(body, dict):
             continue
-        model = body.get("model", default_model)
-        decision = is_decision_model(model)
+        models = _models(doc, body, "infer")
         if "classify" not in body:
-            if decision:
-                errs.append(_err("NIKA-INFER-008",
-                                 f"{where} · infer.model {model} is a decision model · it "
-                                 "answers only a bounded question · add classify: with the "
-                                 "options it chooses among (02 §Classification)"))
+            for model, field in models:
+                if is_decision_model(model):
+                    errs.append(_err("NIKA-INFER-008",
+                                     f"{where} · {field} {model} is a decision model · it "
+                                     "answers only a bounded question · add classify: with "
+                                     "the options it chooses among (02 §Classification)"))
             continue
         classify = body["classify"]
         errs.extend(_err(code, f"{where} · {detail}") for code, detail in findings(classify))
@@ -225,7 +238,9 @@ def classify_errors(doc):
             errs.append(_err("NIKA-TYPE-003",
                              f"tasks.{tid} · returns: and infer.classify: are two spellings "
                              "of one contract · the classification is the output's shape"))
-        if decision:
+        for model, _ in models:
+            if not is_decision_model(model):
+                continue
             for field in DECISION_REFUSED:
                 if field in body:
                     errs.append(_err("NIKA-INFER-008",

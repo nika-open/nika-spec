@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# A list that names no alternative.
+nika: t-access-fallback-empty
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback: []
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

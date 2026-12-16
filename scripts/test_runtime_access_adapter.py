@@ -16,6 +16,7 @@ import io
 import json
 import os
 import pathlib
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -37,6 +38,8 @@ peers_spec.loader.exec_module(peers)
 HARNESS = HERE.parent / "conformance" / "tests" / "runtime" / "access-harness"
 MODEL, OLD = "openai/gpt-5.5", "openai/gpt-5.4"
 ZERO = {"acp_prompts": 0, "api_inference_requests": 0, "cli_invocations": 0}
+# A `fallback:` list (01 §run · Declared alternatives): judged by the contract test alone.
+FALLBACK_FIXTURES = ("040", "041", "042", "043", "044", "045")
 
 # A scripted engine: argv `run input.nika --json …`, a PLAN of physical steps
 # against whatever the stage put on PATH and in the environment, then the
@@ -1293,8 +1296,36 @@ class ContractLaws(unittest.TestCase):
                         self.assertIn("attestation", str(error))
                     if number in ("030", "031"):
                         self.assertEqual(str(error), adapter.PROFILE_REPORT_GAP)
-                self.assertEqual(got, "UNSUPPORTED" if number in ("001", "002", "014", "030", "031")
-                                 else "CONTRACT")
+                    if number in FALLBACK_FIXTURES:
+                        self.assertEqual(str(error), adapter.FALLBACK_GAP)
+                self.assertEqual(got, "UNSUPPORTED" if number in (
+                    "001", "002", "014", "030", "031", *FALLBACK_FIXTURES) else "CONTRACT")
+
+    def test_a_fallback_list_and_its_premises_are_named_unsupported(self):
+        """A declared list, and a prompt premise only a list needs, have no seam here: the
+        gap is named before any process starts, never staged as one route."""
+        directory = next(HARNESS.glob("042-*"))
+        with tempfile.TemporaryDirectory() as root:
+            for change in ("list", "premise"):
+                target = pathlib.Path(root) / change
+                shutil.copytree(directory, target)
+                if change == "premise":
+                    source = (target / "input.nika").read_text(encoding="utf-8")
+                    (target / "input.nika").write_text(source.replace(
+                        "    fallback:\n      - via: antigravity\n        protocol: acp\n"
+                        "        model: gemini/gemini-3-pro\n", "    fallback: none\n"),
+                        encoding="utf-8")
+                    expected = json.loads((target / "expected-run.json").read_text())
+                    expected["receipt"].pop("routes_tried")
+                    (target / "expected-run.json").write_text(json.dumps(expected))
+                with self.subTest(change=change):
+                    with self.assertRaises(runner.UnsupportedFixture) as raised:
+                        runner.load_run_contract(target)
+                    self.assertEqual(str(raised.exception), adapter.FALLBACK_GAP)
+        run = json.loads(json.dumps(self.base))
+        run["access_routes"]["codex"]["acp"]["prompt"] = "hangs"
+        with self.assertRaises(adapter.FixtureError):
+            adapter._routes(run["access_routes"])
 
     def test_malformed_declarations_are_fixture_errors(self):
         run = json.loads(json.dumps(self.base))

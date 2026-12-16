@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# The task's route and its alternative are both the seat that serves draw:.
+nika: drawn-banner-alternative-claude-code
+model: anthropic/claude-sonnet-4-6
+permits:
+  fs: { write: ["./out/**"] }
+  tools: ["nika:image_generate"]
+tasks:
+  banner:
+    agent:
+      access:
+        via: claude-code
+        protocol: acp
+        fallback:
+          - via: claude-code
+            protocol: acp
+            model: anthropic/claude-haiku-4-5
+      prompt: "Draw a release banner"
+      images:
+        draw: { model: "openai/gpt-image-2" }
+        save: "./out/banner.png"

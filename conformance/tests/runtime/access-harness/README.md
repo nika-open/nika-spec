@@ -6,10 +6,10 @@ static gate (these fixtures use `input.nika`):
 | Fixtures | Contract | Owner |
 |---|---|---|
 | `001` · `002` | the infer-grade meet of a subscription seat named by a launch pin | [02 §Subscription harness access](../../../../spec/02-verbs.md#subscription-harness-access-normative) |
-| `003`+ | a selection declared in the file (`run.access` · `run.reasoning`, or a task's own `access:` · `reasoning:`) is honored exactly or refused before inference | [01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative) · LAW-CONF-0501 |
+| `003`+ | a selection declared in the file (`run.access` · `run.reasoning`, or a task's own `access:` · `reasoning:`) is honored exactly or refused before inference, and only an alternative of its `fallback:` list takes its place, when the route before served nothing (`040`+) | [01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative) · LAW-CONF-0501 |
 
 The shape of a declaration is a separate, static question: its fixtures are
-`core/envelope/033`–`053` and `056`–`102`, judged by `conformance/runner.py`.
+`core/envelope/033`–`053` and `056`–`120`, judged by `conformance/runner.py`.
 A workflow that passes them proves nothing about any route.
 
 ## Access-selection fixture extension
@@ -69,7 +69,7 @@ a host binary, reads an account store or calls a real provider.
 | `acp.default_model` | the session's model before any selection |
 | `acp.models` | the models the session advertises, each with the native effort values offered AFTER that model is selected (an empty list offers none) |
 | `acp.models.<model>.service_tier` | optional · the service tiers the session offers AFTER that model is selected, written in the language's words (`standard` · `fast`), in the session's own order · the first one is the session's default · absent or empty, the model has no speed control and the session lists no tier option |
-| `acp.prompt` | `completes` (default) · `session_dies` · the session ends after the first prompt is received, before any answer |
+| `acp.prompt` | `completes` (default) · `session_dies` · the session ends after the first prompt is received, before any answer · `quota_spent` · the session answers the first prompt, before any update, with the typed failure that says the account's usage quota is spent · `no_answer` · the session takes the first prompt and never answers, so only the task's `timeout:` ends the wait (a task that can reach such a route declares one) |
 | `acp.profiles` | optional · the named profiles the application itself defines, by kebab-case name · absent, it defines none (an empty object is malformed) |
 | `acp.profiles.<name>` | what the session offers once that profile is applied: `models` (the same shape as `acp.models`) and `default_model`, each optional · a profile that restates no `models` offers the application's own, with its `default_model` unless it names one |
 | `acp.profile_report` | optional · `applied` · the session reports the profile it runs, and reports the one applied · `default` · it reports the application's default although a profile was applied · absent, the session reports no profile |
@@ -143,6 +143,7 @@ For an access-selection fixture the receipt fields are:
 | `requested_profile` · `transmitted_profile` | the profile name the file declared · the name the engine applied through the route (`null` when it declared none) |
 | `configured_profile` | the name the session itself reported running · `null` where the session reports none |
 | `profile_evidence` | `confirmed` (the session reported the profile it runs) or `requested` (it reported none) · `null` when no profile was declared |
+| `routes_tried` | the routes a task whose selection declares a `fallback:` list reached, in order ([17 §Routes tried](../../../../spec/17-trace.md#routes-tried-additive)): each `{via, protocol, model, left, at}`, the route as requested, `left` its closed class and `at` the moment it was left (`launch` · `session` · `first_request` · `known`), both `null` on the route that served and on the route the task failed on once work began or its outcome was unknown · asserted for such a task, never for a task without a list |
 
 Each model task is judged on the selection that serves it: its own `access:`
 and `reasoning:`, else the run's
@@ -187,6 +188,29 @@ workflow-visible, so it never carries an engine's internal number
 ([05 §Taxonomy ownership](../../../../spec/05-errors.md#taxonomy-ownership--the-spec-table-is-normative--engines-derive)),
 and `retry.on_codes` and `on_error.on_codes` can name it. A transient session
 failure may be retried on the SAME declared route, never on another.
+
+### A `fallback:` list
+
+A selection may declare alternatives, tried in order
+([01 §run](../../../../spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
+Declared alternatives). The fixtures `040`+ judge each route of the list on
+the planes above, in order, and hand the task to the next route only when the
+one before served nothing:
+
+| On the route | The task |
+|---|---|
+| refused at admission, while another route of the list can be admitted | starts at the first admissible route; this one is recorded `at: launch` (`040`) |
+| refused at admission, with no route of the list admissible | is not run: the admission refuses, as for a single route (`045`) |
+| refused on the session plane | goes to the next route; this one is recorded `at: session` (`041`) |
+| a first prompt answered `quota_spent` | goes to the next route; this one is recorded `left: quota`, `at: first_request` (`042`) |
+| a prompt answered | succeeds there (`040` to `042`) |
+| `session_dies` or `no_answer` | fails there, and no route after it is tried (`044` · `043`, `NIKA-TIMEOUT-001`) |
+
+The counts are the whole run's, and `acp_config_before_first_prompt` is the
+configuration of the first prompt, whichever route of the list received it
+(`042`). The receipt is the route that served, or the one the task failed
+on, beside `routes_tried`. A launch option is judged against the selection's
+own `via:`: naming an alternative is refused at admission.
 
 ## The command adapter
 
@@ -363,7 +387,11 @@ default. An API route runs no named profile.
   state. An `env` overlay beside the route world, an unbound route, or an
   unadvertised `default_model` (a profile's included). Profiles on a route
   the table binds no profile for, a tier offer on a route it binds no tier
-  for, and a session that reports its profile (`acp.profile_report`): no
+  for, a `fallback:` list and the prompt premises only a list needs
+  (`quota_spent` · `no_answer`): the reference engine's
+  `nika/access-selection@1` record names one route and no admitted reading of
+  the routes tried exists, so `040` to `045` are judged by the contract test
+  alone. And a session that reports its profile (`acp.profile_report`): no
   route of the table reports one, so `030` and `031` are judged by the
   contract test alone. Also, after the run: an admitted-run
   fixture that the engine refused before any event because the staged

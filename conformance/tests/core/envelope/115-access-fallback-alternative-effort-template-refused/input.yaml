@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# An alternative's effort read from an input.
+nika: t-access-fallback-effort-template
+inputs:
+  effort:
+    type: { enum: [low, high] }
+    required: false
+    default: low
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: claude-code
+        protocol: acp
+        reasoning: { effort: "${{ inputs.effort }}" }
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

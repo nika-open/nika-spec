@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# The run's route names the one that takes its place when it serves nothing.
+nika: t-run-access-fallback-list
+model: openai/gpt-5.5
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: claude-code
+        protocol: acp
+        model: anthropic/claude-sonnet-4-6
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

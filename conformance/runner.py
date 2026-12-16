@@ -27,6 +27,8 @@
 #         NIKA-PARSE    duplicate task id (03-dag.md · unique within workflow)
 #         NIKA-PARSE    an access `via:` read from an input without a closed choice
 #                       of route ids (01-envelope.md §run · access_core.py)
+#         NIKA-PARSE    two equal routes in an access `fallback:` list, the
+#                       selection included (01-envelope.md §run · access_core.py)
 #
 # PLUS the Stdlib v0.1 STATIC-SURFACE layer (names + shapes · no execution) ·
 #   NIKA-PROVIDER  a literal `model:` that is not `<provider>/<name>` OR whose
@@ -68,7 +70,8 @@ from jsonschema import Draft202012Validator
 from deep_static import (deep_static_errors, consent_errors, net_before_exec_errors,
                          compose_project_files,
                          shared_mutation_errors)
-from access_core import access_errors
+from access_core import (access_errors, alternatives as access_alternatives,
+                         selections as access_selections)
 from composition_core import composition_errors
 from trifecta_core import trifecta_errors
 from type_core import type_core_errors
@@ -434,6 +437,11 @@ def stdlib_surface_errors(doc: dict, canon: dict) -> list[dict]:
 
     # the ENVELOPE default model — the template slot every author fills first
     check_model("(envelope) model", doc.get("model"))
+
+    # each alternative of a `fallback:` list names its model as a task does (01 §run)
+    for place, access in access_selections(doc):
+        for index, alternative in enumerate(access_alternatives(access)):
+            check_model(f"{place}.fallback[{index}].model", alternative.get("model"))
 
     tasks = iter_tasks(doc)
     for tid, t in tasks:

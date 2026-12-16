@@ -23,10 +23,12 @@ import yaml
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "conformance"))
 import runner  # noqa: E402
-from access_core import MODEL_VERBS, effective_access, effective_effort, input_of  # noqa: E402
+from access_core import (MODEL_VERBS, alternatives, effective_access, effective_effort,  # noqa: E402
+                         input_of)
 
 SCHEMA = json.loads((ROOT / "schemas/workflow.schema.json").read_text(encoding="utf-8"))
-ACCESS, REASONING = (SCHEMA["$defs"][name] for name in ("accessSelection", "reasoningSelection"))
+ACCESS, REASONING, ALTERNATIVE = (SCHEMA["$defs"][name] for name in (
+    "accessSelection", "reasoningSelection", "accessAlternative"))
 ENVELOPE = ROOT / "conformance/tests/core/envelope"
 HARNESS = ROOT / "conformance/tests/runtime/access-harness"
 FIRST_ACCESS_FIXTURE = 33
@@ -66,8 +68,21 @@ PROFILE_FACTS = {"requested_profile", "transmitted_profile", "configured_profile
                  "profile_evidence"}
 RECEIPT_KEYS = {"access_via", "protocol", "requested_model", "requested_effort",
                 "transmitted_model", "transmitted_effort", "configured_model",
-                "configured_effort", "model_evidence", "responding_model"} | TIER_FACTS \
-    | PROFILE_FACTS
+                "configured_effort", "model_evidence", "responding_model", "routes_tried"} \
+    | TIER_FACTS | PROFILE_FACTS
+# What a scripted session does with its first prompt: it answers, it dies (the outcome is
+# unknown), it refuses with a spent usage quota before any content (the route served nothing),
+# or it never answers, so only the task's timeout: ends the wait (01 §run · Declared
+# alternatives).
+PROMPT_BEHAVIORS = {"completes", "session_dies", "quota_spent", "no_answer"}
+# Each route a task tried (17 §Routes tried): the route as requested, and why and when it was
+# left, in closed words · both null on the route that served, and on the one the task failed on
+# once work began or its outcome was unknown.
+ROUTE_TRIED_KEYS = {"via", "protocol", "model", "left", "at"}
+ROUTE_LEFT = {"unreachable", "signed_out", "account", "quota", "rate_limited", "not_offered",
+              "unavailable", "not_infer_grade"}
+ROUTE_LEFT_AT = {"launch", "session", "first_request", "known"}
+TIMEOUT_CODE = "NIKA-TIMEOUT-001"
 # The language's two words (01 §run), and the native value each route of the reference binding
 # table gives them over ACP (runtime/access-harness/README.md): codex reads `fast` as its
 # `fast-mode` option set to `on`, and `standard` as that option set to `off`. A route absent
@@ -155,8 +170,8 @@ def shape_errors(run: dict, expected: dict) -> list[str]:
                             errors.append(f"{label}.default_model is not <provider>/<name>")
                 if acp.get("profile_report", "applied") not in {"applied", "default"}:
                     errors.append(f"{via}.acp.profile_report is applied or default")
-                if acp.get("prompt", "completes") not in {"completes", "session_dies"}:
-                    errors.append(f"{via}.acp.prompt must be completes or session_dies")
+                if acp.get("prompt", "completes") not in PROMPT_BEHAVIORS:
+                    errors.append(f"{via}.acp.prompt is one of {sorted(PROMPT_BEHAVIORS)}")
         for side, flag, extra in (("cli", "available", set()), ("api", "configured", {"responder"})):
             if side in route:
                 errors += closed(route[side], {flag} | extra, f"{via}.{side}")
@@ -181,6 +196,22 @@ def shape_errors(run: dict, expected: dict) -> list[str]:
                               "language word, never a route's own value")
     if "receipt" in expected:
         errors += closed(expected["receipt"], RECEIPT_KEYS, "receipt")
+        tried = expected["receipt"].get("routes_tried", [{}]) \
+            if isinstance(expected["receipt"], dict) else [{}]
+        if not isinstance(tried, list) or not tried:
+            errors.append("receipt.routes_tried is a nonempty array")
+        elif "routes_tried" in expected["receipt"]:
+            for entry in tried:
+                errors += closed(entry, ROUTE_TRIED_KEYS, "receipt.routes_tried entry")
+                if not isinstance(entry, dict):
+                    continue
+                if ROUTE_TRIED_KEYS - set(entry):
+                    errors.append("a route tried names via, protocol, model, left and at")
+                if entry.get("left") not in ROUTE_LEFT | {None} \
+                        or entry.get("at") not in ROUTE_LEFT_AT | {None} \
+                        or (entry.get("left") is None) != (entry.get("at") is None):
+                    errors.append("a route tried is left for a closed class at a closed moment, "
+                                  "or neither")
     return errors
 
 
@@ -233,7 +264,8 @@ def rendered(workflow: dict, run: dict, via):
 
 
 def selected(workflow: dict, run: dict) -> dict:
-    """The selection that serves each model task: its own, else the run's."""
+    """The selection that serves each model task: its own, else the run's, with the routes
+    its `fallback:` list adds, in order (01 §run · Declared alternatives)."""
     tasks = {}
     for name, task in workflow["tasks"].items():
         for verb in MODEL_VERBS:
@@ -241,9 +273,19 @@ def selected(workflow: dict, run: dict) -> dict:
                 continue
             body = task[verb]
             access = effective_access(workflow, body)
-            tasks[name] = {"verb": verb, "model": body.get("model", workflow.get("model")),
-                           "access": dict(access, via=rendered(workflow, run, access.get("via"))),
-                           "effort": effective_effort(workflow, body)}
+            model = body.get("model", workflow.get("model"))
+            head = {key: value for key, value in access.items() if key != "fallback"}
+            tasks[name] = {"verb": verb, "model": model,
+                           "access": dict(head, via=rendered(workflow, run, access.get("via"))),
+                           "effort": effective_effort(workflow, body),
+                           "timeout": task.get("timeout"),
+                           "alternatives": [
+                               {"verb": verb, "model": alt.get("model", model),
+                                "access": {key: alt[key] for key in
+                                           ("via", "protocol", "service_tier", "profile")
+                                           if key in alt},
+                                "effort": (alt.get("reasoning") or {}).get("effort")}
+                               for alt in alternatives(access)]}
     return tasks
 
 
@@ -257,7 +299,7 @@ def predict(workflow: dict, run: dict, asserted=()) -> tuple[str, dict]:
     asserted tasks, with the whole run's counts and the configuration its first
     ACP prompt finds."""
     tasks = selected(workflow, run)
-    verdicts = {name: predict_task(task, run) for name, task in tasks.items()}
+    verdicts = {name: predict_chain(task, run) for name, task in tasks.items()}
     planes = {plane for plane, _ in verdicts.values()}
     # One selection that cannot be honored refuses the run before any inference.
     for plane in ("static", "admission"):
@@ -266,12 +308,12 @@ def predict(workflow: dict, run: dict, asserted=()) -> tuple[str, dict]:
             return refused[0]
     distinct = [task for index, task in enumerate(tasks.values())
                 if task not in list(tasks.values())[:index]]
-    if len(distinct) > 1 and (planes != {"run"}
-                              or any(facts["dies"] for _, facts in verdicts.values())):
+    if len(distinct) > 1 and (planes != {"run"} or any(
+            facts["outcome"] != "success" for _, facts in verdicts.values())):
         raise ValueError("a fixture whose tasks take several routes honors each of them")
     if "session" in planes:
         return next(iter(verdicts.values()))
-    sessions = [name for name in tasks if verdicts[name][1]["protocol"] == "acp"]
+    sessions = [name for name in tasks if verdicts[name][1]["held"] is not None]
     first = [name for name in sessions if not set(workflow["tasks"][name].get("after", {}))
              & set(sessions)]
     if len({json.dumps(verdicts[name][1]["held"], sort_keys=True) for name in first}) > 1:
@@ -285,8 +327,60 @@ def predict(workflow: dict, run: dict, asserted=()) -> tuple[str, dict]:
     return "run", facts
 
 
+def predict_chain(task: dict, run: dict) -> tuple[str, dict]:
+    """One model task on the routes that can serve it, in order (01 §run · Declared
+    alternatives). A route the launch cannot admit is reported and skipped while another of
+    the list can be admitted; none admissible refuses the run as one route does. A route
+    refused before the task's first request on it, or whose first request is refused with a
+    spent quota before any content, served nothing: the next one takes over. A route that
+    answers serves; one whose session dies or never answers fails the task there, and no
+    route after it is tried. Counts and the first prompt's configuration are the task's."""
+    launch = run.get("access")
+    if launch is not None and launch != task["access"].get("via"):
+        # Judged against the selection's own via: naming an alternative is refused too.
+        return "admission", {"reason": "a launch option contradicts the declared route",
+                             "class": None}
+    routes = [task, *task["alternatives"]]
+    verdicts = [predict_task(route, run) for route in routes]
+    for plane, facts in verdicts:
+        if plane == "static":
+            return plane, facts
+    if all(plane == "admission" for plane, _ in verdicts):
+        return verdicts[0]
+    tried, counts, held = [], {"api": 0, "acp": 0, "cli": 0}, None
+    for route, (plane, facts) in zip(routes, verdicts):
+        access = route["access"]
+        entry = {"via": access.get("via"), "model": route["model"],
+                 "protocol": access.get("protocol", "acp" if "profile" in access else None)}
+        if plane in ("admission", "session"):
+            tried.append(dict(entry, left=facts["class"],
+                              at="launch" if plane == "admission" else "session"))
+            last = facts
+            continue
+        counts = {kind: counts[kind] + facts[kind] for kind in counts}
+        held = facts["held"] if held is None else held
+        entry["protocol"] = facts["protocol"]
+        if facts["prompt"] == "quota_spent":
+            tried.append(dict(entry, left="quota", at="first_request"))
+            last = dict(facts, reason="the first request was refused: the usage quota is spent")
+            continue
+        tried.append(dict(entry, left=None, at=None))
+        if facts["prompt"] == "no_answer" and not task["timeout"]:
+            raise ValueError("a route that never answers needs the task's timeout:")
+        outcome = {"completes": "success", "session_dies": "dies",
+                   "no_answer": "timeout"}[facts["prompt"]]
+        return "run", dict(facts, **counts, held=held, outcome=outcome, routes=tried,
+                           listed=len(routes) > 1)
+    if not any(counts.values()):
+        # No route received a prompt: the task fails before its first prompt.
+        return "session", dict(last, routes=tried, listed=len(routes) > 1)
+    return "run", dict(last, **counts, held=held, outcome="refused", routes=tried,
+                       listed=len(routes) > 1)
+
+
 def predict_task(task: dict, run: dict) -> tuple[str, dict]:
-    """One model task on the selection that serves it."""
+    """One model task on one route. A refusal names its reason and the closed class a
+    record of the routes tried gives it (17 §Routes tried)."""
     access, effort, model = task["access"], task["effort"], task["model"]
     tier, profile = access.get("service_tier"), access.get("profile")
     # A profile with the protocol omitted selects acp (01 §run).
@@ -295,65 +389,69 @@ def predict_task(task: dict, run: dict) -> tuple[str, dict]:
     route = run["access_routes"].get(via)
     # The route's own values for the two words: a route fact, known before any session.
     binding = TIER_BINDING.get(via) if protocol == "acp" else None
-    unbound = {"reason": "the route binds no service tier on this protocol"}
-    if "access" in run and run["access"] != via:
-        return "admission", {"reason": "a launch option contradicts the declared route"}
+    unbound = {"reason": "the route binds no service tier on this protocol", "class": "not_offered"}
     if route is None:
-        return "admission", {"reason": "the declared route is not staged"}
+        return "admission", {"reason": "the declared route is not staged", "class": "unreachable"}
     if protocol == "api" and profile is not None:
         return "static", {"reason": "a profile beside protocol: api is refused statically"}
     if protocol == "api":
         if not route.get("api", {}).get("configured"):
-            return "admission", {"reason": "the route does not speak api here"}
+            return "admission", {"reason": "the route does not speak api here",
+                                 "class": "not_offered"}
         if tier is not None:
             return "admission", unbound
         return "run", {"protocol": "api", "via": via, "model": model, "effort": effort,
                        "tier": None, "profile": None, "responder": route["api"].get("responder"),
-                       "dies": False, "held": None, "api": 1, "acp": 0, "cli": 0}
+                       "prompt": "completes", "held": None, "api": 1, "acp": 0, "cli": 0}
     if protocol != "acp":
         raise ValueError("an access-selection fixture declares api or acp")
     acp = route.get("acp")
     if acp is None:
-        return "admission", {"reason": "the route does not speak acp"}
+        return "admission", {"reason": "the route does not speak acp", "class": "not_offered"}
     if not acp["available"]:
-        return "admission", {"reason": "the ACP adapter is absent"}
+        return "admission", {"reason": "the ACP adapter is absent", "class": "unreachable"}
     if task["verb"] == "infer" and not infer_grade(run.get("harness_attestations", {}).get(via)):
-        return "admission", {"reason": "infer: has no attested ACP one-shot on this route"}
+        return "admission", {"reason": "infer: has no attested ACP one-shot on this route",
+                             "class": "not_infer_grade"}
     if tier is not None and binding is None:
         return "admission", unbound
     if profile is not None and via not in PROFILE_BINDING:
-        return "admission", {"reason": "the route offers no named profile"}
+        return "admission", {"reason": "the route offers no named profile", "class": "not_offered"}
+
+    def refused(reason):
+        return "session", {"reason": reason, "class": "not_offered"}
+
     # A profile is applied first; the application runs no session for one it does not
     # define, and never its default instead.
     if profile is not None and profile not in acp.get("profiles", {}):
-        return "session", {"reason": "the application does not define the named profile"}
+        return refused("the application does not define the named profile")
     models = session_offer(acp, profile)
     if model not in models:
-        return "session", {"reason": "the session does not advertise the model"}
+        return refused("the session does not advertise the model")
     if effort is not None and (acp["config"] == "legacy"
                                or effort not in models[model]["effort"]):
-        return "session", {"reason": "the selected model is not offered this effort"}
+        return refused("the selected model is not offered this effort")
     # The tier is judged last, against what the SELECTED model offers. A session
     # that only acknowledges a model request exposes no option to apply one with.
     offered = models[model].get("service_tier", [])
     if tier is not None and acp["config"] == "legacy":
-        return "session", {"reason": "a session that only acknowledges cannot apply a service tier"}
+        return refused("a session that only acknowledges cannot apply a service tier")
     if tier is not None and tier not in offered:
-        return "session", {"reason": "the selected model is not offered this service tier"}
+        return refused("the selected model is not offered this service tier")
     configured = acp["config"] == "options"
     if configured and acp.get("readback", "confirmed") == "unconfirmed":
-        return "session", {"reason": "the read-back configuration does not hold the selection"}
+        return refused("the read-back configuration does not hold the selection")
     # Where the session reports the profile it runs, the report is read back.
     report = acp.get("profile_report")
     if profile is not None and report == "default":
-        return "session", {"reason": "the session reports a profile other than the one applied"}
+        return refused("the session reports a profile other than the one applied")
     return "run", {
         "protocol": "acp", "via": via, "model": model, "effort": effort,
         "profile": profile, "profile_reported": report == "applied",
         "profiles_defined": bool(acp.get("profiles")),
         "tier": tier, "tier_offered": offered, "tier_values": binding or {},
         "configured": configured, "responder": None,  # an ACP session names no responder
-        "dies": acp.get("prompt", "completes") == "session_dies",
+        "prompt": acp.get("prompt", "completes"),
         # What the session holds when its prompt arrives. A declared tier is held in the
         # language's word; a session default is never applied.
         "held": {"model": model, **({"effort": effort} if effort else {}),
@@ -369,14 +467,14 @@ def exact_counts(observed: dict, want: dict) -> list[str]:
             if not (count(observed.get(key)) and observed[key] == value)]
 
 
-def failed_tasks(expected: dict) -> list[str]:
+def failed_tasks(expected: dict, code: str = TASK_CODE) -> list[str]:
     """A failing run whose every asserted task failed with the canonical code."""
     tasks = expected.get("tasks", {})
     if expected.get("workflow_state") != "failure" or not tasks:
         return ["the run fails and names the failed task"]
-    return [f"task {name} fails with the canonical code {TASK_CODE}, never an internal number"
+    return [f"task {name} fails with the canonical code {code}, never an internal number"
             for name, task in tasks.items()
-            if task.get("status") != "failure" or task.get("error_code") != TASK_CODE]
+            if task.get("status") != "failure" or task.get("error_code") != code]
 
 
 def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
@@ -404,11 +502,15 @@ def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
         diffs += exact_counts(observed, zero)
         if "acp_config_before_first_prompt" in observed:
             diffs.append("no prompt arrived, so no configuration precedes one")
+        diffs += tried_errors(facts, expected.get("receipt", {}))
         return diffs
     if admission.get("accepted") is not True:
         diffs.append("premises admit the selection · fixture claims a refusal")
-    if facts.get("dies"):
+    outcome = facts["outcome"]
+    if outcome in {"dies", "refused"}:
         diffs += failed_tasks(expected)
+    elif outcome == "timeout":
+        diffs += failed_tasks(expected, TIMEOUT_CODE)
     elif expected.get("workflow_state") != "success" or any(
             task.get("status") != "success" for task in expected.get("tasks", {}).values()):
         diffs.append("the honored selection completes: success")
@@ -459,7 +561,8 @@ def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
     for key, value in receipt.items():
         if key in want and value != want[key]:
             diffs.append(f"receipt.{key}: premises give {want[key]!r} · fixture claims {value!r}")
-    if facts["protocol"] == "acp" and not facts.get("dies"):
+    diffs += tried_errors(facts, receipt)
+    if facts["protocol"] == "acp" and outcome == "success":
         if not {"configured_model", "model_evidence", "responding_model"} <= set(receipt):
             diffs.append("an ACP fixture keeps configured, evidence and responder facts apart")
         if tier and not TIER_FACTS <= set(receipt):
@@ -475,6 +578,21 @@ def judge(workflow: dict, run: dict, expected: dict) -> list[str]:
             diffs.append("profiles defined and none named: the receipt states that none was "
                          "requested and none travelled")
     return diffs
+
+
+def tried_errors(facts: dict, receipt: dict) -> list[str]:
+    """The routes a task tried, in order, with why and when each was left (17 §Routes
+    tried). A task whose route declares a list states them; one with no list records none."""
+    tried = facts.get("routes")
+    if "routes_tried" not in receipt:
+        return (["a task whose route declares alternatives states the routes it tried"]
+                if facts.get("listed") and receipt else [])
+    if not facts.get("listed"):
+        return ["a task whose route declares no alternative records no routes tried"]
+    if receipt["routes_tried"] != tried:
+        return [f"receipt.routes_tried: premises give {tried!r} · fixture claims "
+                f"{receipt['routes_tried']!r}"]
+    return []
 
 
 class SchemaShape(unittest.TestCase):
@@ -502,10 +620,40 @@ class SchemaShape(unittest.TestCase):
         self.assertEqual(set(ACCESS["properties"]),
                          {"via", "protocol", "fallback", "service_tier", "profile"})
         self.assertEqual(ACCESS["properties"]["protocol"]["enum"], ["api", "acp"])
-        self.assertEqual(ACCESS["properties"]["fallback"]["enum"], ["none"])
+        # none, or a list of 1 to 4 alternatives, each a whole route (01 §run · Declared
+        # alternatives). A list needs a via beside it.
+        fallback = ACCESS["properties"]["fallback"]
+        self.assertEqual(fallback["else"], {"enum": ["none"]})
+        self.assertEqual((fallback["if"], fallback["then"]), (
+            {"type": "array"},
+            {"minItems": 1, "maxItems": 4, "items": {"$ref": "#/$defs/accessAlternative"}}))
+        self.assertEqual(ACCESS["allOf"], [{
+            "if": {"type": "object", "required": ["fallback"],
+                   "properties": {"fallback": {"type": "array"}}},
+            "then": {"required": ["via"]}}])
         via = ACCESS["properties"]["via"]
         self.assertEqual(via["type"], "string")
         self.assertFalse({"enum", "const", "default", "examples"} & set(via))
+
+    def test_an_alternative_is_a_closed_literal_route(self):
+        """Every value literal, `via` required, the protocol shown unless a profile fixes acp,
+        and no list of its own (01 §run · Declared alternatives)."""
+        self.assertIs(ALTERNATIVE["additionalProperties"], False)
+        self.assertEqual(ALTERNATIVE["required"], ["via"])
+        self.assertEqual(set(ALTERNATIVE["properties"]),
+                         {"via", "protocol", "service_tier", "profile", "model", "reasoning"})
+        self.assertEqual(ALTERNATIVE["anyOf"], [{"required": ["protocol"]},
+                                                {"required": ["profile"]}])
+        self.assertEqual(ALTERNATIVE["not"], ACCESS["not"])
+        for key in ("protocol", "service_tier", "profile"):
+            self.assertEqual({k: v for k, v in ALTERNATIVE["properties"][key].items()
+                              if k != "description"},
+                             {k: v for k, v in ACCESS["properties"][key].items()
+                              if k != "description"})
+        self.assertEqual(ALTERNATIVE["properties"]["via"]["pattern"],
+                         ACCESS["properties"]["profile"]["pattern"])
+        self.assertEqual(ALTERNATIVE["properties"]["reasoning"]["$ref"],
+                         "#/$defs/reasoningSelection")
 
     def test_a_profile_is_a_kebab_name_and_acp_only(self):
         profile = ACCESS["properties"]["profile"]
@@ -618,6 +766,42 @@ class SchemaShape(unittest.TestCase):
                            ({"protocol": "api", "via": "openai"}, True)]:
             with self.subTest(access=access):
                 self.assertEqual(admitted({"access": access}), ok)
+        # A list of 1 to 4 literal alternatives beside a via, each showing its protocol.
+        spare = {"via": "claude-code", "protocol": "acp"}
+        for fallback, ok in [("none", True), ([spare], True), ("api", False), ([], False),
+                             ([dict(spare, via=f"r{i}") for i in range(4)], True),
+                             ([dict(spare, via=f"r{i}") for i in range(5)], False),
+                             (spare, False), (["claude-code"], False), (None, False)]:
+            with self.subTest(fallback=fallback):
+                self.assertEqual(admitted({"access": {"via": "codex", "protocol": "acp",
+                                                      "fallback": fallback}}), ok)
+        for selection, ok in [({"via": "codex"}, True), ({"via": "${{ inputs.seat }}",
+                                                          "protocol": "acp"}, True),
+                              ({"protocol": "acp"}, False), ({"profile": "draw"}, False)]:
+            with self.subTest(selection=selection):
+                self.assertEqual(admitted({"access": {**selection, "fallback": [spare]}}), ok)
+        for alternative, ok in [
+                ({"via": "claude-code", "protocol": "api"}, True),
+                ({"via": "antigravity", "profile": "draw"}, True),
+                ({"via": "claude-code"}, False), ({"protocol": "acp"}, False),
+                ({"via": "${{ inputs.seat }}", "protocol": "acp"}, False),
+                ({"via": "Claude", "protocol": "acp"}, False),
+                ({"via": "openai", "protocol": "api", "profile": "draw"}, False),
+                (dict(spare, model="anthropic/claude-sonnet-4-6"), True),
+                (dict(spare, model="ollama/qwen3.5:9b"), True),
+                (dict(spare, model="claude-sonnet-4-6"), False),
+                (dict(spare, model="anthropic/${{ inputs.m }}"), False),
+                (dict(spare, model="anthropic/${{inputs.m}}"), False),
+                (dict(spare, model="anthropic/x\n"), False),
+                (dict(spare, reasoning={"effort": "high"}), True),
+                (dict(spare, reasoning={"effort": "${{ inputs.e }}"}), False),
+                (dict(spare, service_tier="fast"), True),
+                (dict(spare, service_tier="on"), False),
+                (dict(spare, fallback="none"), False),
+                (dict(spare, effort="high"), False)]:
+            with self.subTest(alternative=alternative):
+                self.assertEqual(admitted({"access": {"via": "codex", "protocol": "acp",
+                                                      "fallback": [alternative]}}), ok)
 
     def test_a_selection_is_declared_under_run_or_beside_a_model_and_nowhere_else(self):
         places = []
@@ -634,7 +818,11 @@ class SchemaShape(unittest.TestCase):
                     walk(child, f"{pointer}/{index}")
 
         walk(SCHEMA, "")
+        # An alternative of a list carries its own route's tier, profile and effort.
         self.assertEqual(sorted(places), [
+            "/$defs/accessAlternative/properties/profile",
+            "/$defs/accessAlternative/properties/reasoning",
+            "/$defs/accessAlternative/properties/service_tier",
             "/$defs/accessSelection/properties/profile",
             "/$defs/accessSelection/properties/service_tier",
             "/$defs/agent/properties/access",
@@ -1185,6 +1373,99 @@ class TheJudgeHasTeeth(unittest.TestCase):
                     found = [str(undecided)]
                 self.assertTrue(any(witness in line for line in found),
                                 f"{witness!r} not in {found}")
+
+    def test_fallback_mutations_are_caught_for_their_own_reason(self):
+        """A declared list (01 §run · Declared alternatives): an alternative takes over only
+        when the route before it served nothing, and the record names each route tried."""
+        launch = load(HARNESS / "040-file-fallback-unreachable-at-launch-second-serves")
+        session = load(HARNESS / "041-file-fallback-model-not-offered-second-serves")
+        quota = load(HARNESS / "042-file-fallback-first-request-quota-second-serves")
+        timeout = load(HARNESS / "043-file-fallback-timeout-never-tries-second")
+        dies = load(HARNESS / "044-file-fallback-session-death-never-tries-second")
+        none = load(HARNESS / "045-file-fallback-no-route-admissible-refused")
+        for base in (launch, session, quota, timeout, dies, none):
+            self.assertEqual(judge(*base) + shape_errors(base[1], base[2]), [])
+        tried = lambda e: e["receipt"]["routes_tried"]
+        served = {"admission": {"accepted": True}, "workflow_state": "success",
+                  "tasks": {"summarize": {"status": "success"}}}
+
+        def handed_over(w, r, e):
+            """The run claims the alternative served after all."""
+            e.update(served)
+            e["observed"]["acp_prompts"] = 2
+        mutations = {
+            "the direct CLI answering for the absent adapter": (
+                launch, lambda w, r, e: e["observed"].update(acp_prompts=0, cli_invocations=1),
+                "observed.cli_invocations: premises give 0"),
+            "the run refused although an alternative can be admitted": (
+                launch, lambda w, r, e: (e.clear(), e.update(
+                    {"admission": {"accepted": False, "error_code": "NIKA-1803"},
+                     "observed": {"acp_prompts": 0, "api_inference_requests": 0,
+                                  "cli_invocations": 0}})),
+                "premises admit the selection"),
+            "a route left at launch recorded as left in its session": (
+                launch, lambda w, r, e: tried(e)[0].update(at="session"),
+                "receipt.routes_tried: premises give"),
+            "the routes tried left unstated": (
+                launch, lambda w, r, e: e["receipt"].pop("routes_tried"),
+                "states the routes it tried"),
+            "the routes tried in another order": (
+                launch, lambda w, r, e: tried(e).reverse(), "receipt.routes_tried"),
+            "a launch option naming the alternative": (
+                launch, lambda w, r, e: r.update(access="antigravity"),
+                "premises refuse at admission (a launch option contradicts"),
+            "the task's model asked of the alternative that names its own": (
+                session, lambda w, r, e: e["receipt"].update(requested_model="openai/gpt-5.5"),
+                "receipt.requested_model: premises give 'gemini/gemini-3-pro'"),
+            "the selection's effort asked of the alternative": (
+                session, lambda w, r, e: (w["run"].update(reasoning={"effort": "high"}),
+                                          e["receipt"].update(requested_effort="high")),
+                "receipt.requested_effort: premises give None"),
+            "the alternative's own model dropped from the file": (
+                session, lambda w, r, e: w["run"]["access"]["fallback"][0].pop("model"),
+                "the session does not advertise the model"),
+            "the alternative prompted before the selection's refusal": (
+                quota, lambda w, r, e: e["observed"]["acp_config_before_first_prompt"].update(
+                    model="gemini/gemini-3-pro"), "the peer holds"),
+            "the provider's words recorded as the class": (
+                quota, lambda w, r, e: tried(e)[0].update(left="insufficient_quota"),
+                "a closed class at a closed moment"),
+            "a quota refusal that fails the task instead of handing it over": (
+                quota, lambda w, r, e: (e.update(workflow_state="failure", tasks={
+                    "summarize": {"status": "failure", "error_code": TASK_CODE}}),
+                    e["observed"].update(acp_prompts=1)),
+                "the honored selection completes: success"),
+            "a timeout handed to the alternative": (
+                timeout, handed_over, "the run fails and names the failed task"),
+            "a timeout recorded with the session's code": (
+                timeout, lambda w, r, e: e["tasks"]["summarize"].update(error_code=TASK_CODE),
+                "fails with the canonical code NIKA-TIMEOUT-001"),
+            "a route that never answers, with no clock on the task": (
+                timeout, lambda w, r, e: w["tasks"]["summarize"].pop("timeout"),
+                "needs the task's timeout"),
+            "the alternative tried after the timeout": (
+                timeout, lambda w, r, e: tried(e).append(
+                    {"via": "antigravity", "protocol": "acp", "model": "gemini/gemini-3-pro",
+                     "left": None, "at": None}), "receipt.routes_tried"),
+            "a lost session handed to the alternative": (
+                dies, handed_over, "the run fails and names the failed task"),
+            "the run admitted on no admissible route": (
+                none, lambda w, r, e: (e.clear(), e.update(dict(served, observed={
+                    "acp_prompts": 1, "api_inference_requests": 0, "cli_invocations": 0}))),
+                "premises refuse at admission"),
+        }
+        for label, (base, change, witness) in mutations.items():
+            with self.subTest(mutation=label):
+                try:
+                    found = self.findings(change, base)
+                except ValueError as undecided:  # no verdict: the fixture itself is refused
+                    found = [str(undecided)]
+                self.assertTrue(any(witness in line for line in found),
+                                f"{witness!r} not in {found}")
+        with self.subTest(mutation="a list recorded for a task without one"):
+            self.assertTrue(self.caught(lambda w, r, e: e["receipt"].update(routes_tried=[
+                {"via": "codex", "protocol": "acp", "model": "openai/gpt-5.5", "left": None,
+                 "at": None}])))
 
     def test_an_api_responder_is_recorded_verbatim(self):
         workflow, run, expected = load(HARNESS / "005-file-api-attested-responder-recorded")
