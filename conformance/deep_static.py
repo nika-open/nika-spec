@@ -772,8 +772,9 @@ def compose_project_files(doc: dict, base_dir=None) -> tuple:
 def _infer_permits_block(tasks: list, doc: dict) -> dict:
     """The minimal permits: block that re-checks clean — the repair the
     NIKA-AUTH-006 detail carries inline (NEP-0003 law 2 · paste-able). The
-    tools list names every statically-invoked tool (pure included ·
-    PERMITS-FIT default-denies any omitted tool once a block exists)."""
+    tools list names every statically-invoked tool, the pure ones included:
+    the block reads as what the body invokes, though only the tools that
+    carry an effect require their entry (01 §permits)."""
     tools: list[str] = []
     programs: list[str] = []
     hosts: list[str] = []
@@ -2684,7 +2685,7 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
         def tool_permitted(tool: str) -> bool:
             pats = permits.get("tools")
             if not isinstance(pats, list):
-                return False  # tools omitted → no invoke at all
+                return False  # tools omitted → no effect-carrying tool at all
             strs = [p for p in pats if isinstance(p, str)]
             # Negation (`!prefix`) is a spec feature (02-verbs §permits · e.g.
             # `["mcp:browser/*", "!mcp:browser/navigate"]`): a tool is permitted
@@ -2694,6 +2695,25 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
             allowed = any(fnmatch.fnmatchcase(tool, p) for p in strs if not p.startswith("!"))
             denied = any(fnmatch.fnmatchcase(tool, p[1:]) for p in strs if p.startswith("!"))
             return allowed and not denied
+
+        def tool_denied(tool: str) -> bool:
+            pats = permits.get("tools")
+            return isinstance(pats, list) and any(
+                fnmatch.fnmatchcase(tool, p[1:]) for p in pats
+                if isinstance(p, str) and p.startswith("!"))
+
+        def needs_grant(tool: str, args: dict | None) -> bool:
+            # 01 §permits · `permits.tools` governs the tools that CARRY an
+            # effect: a pure-compute builtin requires no `tools` grant under
+            # any form of the block, so an absent block and `permits: {}`
+            # stay the same declaration. nika:decide is pure over an inline
+            # bundle only: a bundle named by a path, literal or rendered, is
+            # a file read, and an agent (args None) chooses its own bundle.
+            if tool not in _PURE_INTERNAL_TOOLS:
+                return True
+            if tool in _LITERAL_ONLY_TARGETS:
+                return args is None or isinstance(args.get("bundle"), str)
+            return False
 
         exec_rule = permits.get("exec", False)
         net = permits.get("net") if isinstance(permits.get("net"), dict) else {}
@@ -2722,7 +2742,9 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
             if isinstance(inv, dict):
                 tool = inv.get("tool")
                 if isinstance(tool, str) and not EXPR_BODY.search(tool) \
-                        and not tool_permitted(tool):
+                        and not tool_permitted(tool) \
+                        and (tool_denied(tool)
+                             or needs_grant(tool, _as_dict(inv.get("args")))):
                     errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
                                  "category": "security_error",
                                  "detail": f"task '{tid}' · invoke {tool} outside "
@@ -2764,7 +2786,8 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
             if isinstance(ag, dict):
                 for w in (ag.get("tools") or []):
                     if isinstance(w, str) and not w.startswith("!") \
-                            and not tool_permitted(w):
+                            and not tool_permitted(w) \
+                            and (tool_denied(w) or needs_grant(w, None)):
                         errs.append({"code": "NIKA-SEC-004", "namespace": "NIKA-SEC",
                                      "category": "security_error",
                                      "detail": f"task '{tid}' · agent whitelist '{w}' outside "

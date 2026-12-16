@@ -1,0 +1,11 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "namespace": "NIKA-SEC",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §The values check can judge · the bundle path is a file read: nika:decide holds its `tools` entry here, and the path alone is refused, outside fs.read."
+}

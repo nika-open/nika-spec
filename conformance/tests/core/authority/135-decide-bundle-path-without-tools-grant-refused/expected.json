@@ -1,0 +1,11 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "namespace": "NIKA-SEC",
+      "category": "security_error"
+    }
+  ],
+  "note": "01-envelope.md §permits · a bundle named by a path is a file read, so the call carries an effect: the fs.read grant holds the path, and the missing `tools` entry is refused."
+}

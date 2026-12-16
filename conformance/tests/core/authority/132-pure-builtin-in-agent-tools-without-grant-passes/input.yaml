@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: think
+permits: {}
+tasks:
+  think:
+    agent:
+      model: mock/echo
+      prompt: "Pick the second field."
+      tools: ["nika:jq"]
+      max_turns: 2

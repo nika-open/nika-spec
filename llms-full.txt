@@ -1789,7 +1789,7 @@ permit-parameterization taint)** ·
 | `fs.read` / `fs.write` | only the matching path globs are allowed | **no** filesystem read / write |
 | `net.http` | only the listed hosts (**exact names only** · an entry carrying a `*` anywhere but as the whole bare-`*` entry is refused at check, `NIKA-AUTH-010` · the bare `*` stays the explicit, visible escape) · tightens the engine SSRF floor — the one loosening is the exact-loopback declassification below | **no** outbound network |
 | `exec` | `false` = no shells · `true` = any (still blocklist-gated) · array = only those program names (argv `command[0]`) | treated as `false` · **no** `exec:` |
-| `tools` | only the matching `nika:` / `mcp:` ids (globs ok) | **no** `invoke:` of any tool |
+| `tools` | only the matching `nika:` / `mcp:` ids (globs ok) | **no** `invoke:` of a tool that carries an effect (a pure-compute builtin requires no entry · below) |
 | `env` | only the named engine variables pass through to child processes (exact names · the runner env floor rides beneath) | **no** passthrough · a child sees the runner env floor plus the task `env:` map only |
 
 **A program allowlist verifies the argv form only** (normative) · when
@@ -1899,8 +1899,8 @@ mode is the child tool's own missing-variable error, and the repair is
 one declared line (`env: [NAME]`).
 
 So `permits: {}` is a workflow limited to compute (an `infer:` that reads
-no file + CEL + `nika:jq`): zero fs, zero net, zero shell, zero tools, zero
-env passthrough (its children see the runner env floor plus their task
+no file + CEL + `nika:jq`): zero fs, zero net, zero shell, zero
+effect-carrying tools, zero env passthrough (its children see the runner env floor plus their task
 `env:` maps, nothing else). That property is checkable BEFORE the run. An
 `infer:` that names a `vision:` file or a `{ file: }` project file reads it,
 and so does an `agent:` that names a `vision:` file, so each needs an
@@ -1933,9 +1933,13 @@ an `infer:` `vision:` URL, which the provider fetches, needs none.
 > the block.** `nika:jq` · `hash` · `date` · `uuid` · `validate` ·
 > `convert` · `json_diff` · `json_merge_patch` · `decide` · `url` compute a
 > value from their arguments and reach nothing (`url` reads an address as
-> text and contacts nothing). `permits.tools` governs the
-> tools that CARRY an effect — `mcp:` targets, and any builtin whose
-> catalog entry declares an `fs` · `net` · `exec` category.
+> text and contacts nothing; `decide` is pure over an inline `bundle:`
+> object, while a `bundle:` string, a `${{ }}` reference included, names a
+> file: the call takes its `tools` entry and its `fs.read` grant. In an
+> agent's `tools:`, where the model picks the bundle, `nika:decide` takes
+> its `tools` entry). `permits.tools`
+> governs the tools that CARRY an effect — `mcp:` targets, and any builtin
+> whose catalog entry declares an `fs` · `net` · `exec` category.
 >
 > The consequence is the invariant NEP-0003 always claimed: **an absent
 > block and `{}` are the same declaration** — zero authority — and the
@@ -1966,7 +1970,7 @@ an `infer:` `vision:` URL, which the provider fetches, needs none.
 **The engine MUST enforce `permits:` on BOTH surfaces** ·
 1. **Statically** (`nika check`) · a `nika:write ./etc/x` outside `fs.write`,
    a `nika:fetch` to an unlisted host, an `exec:` under `exec: false`, an
-   `invoke:` of an unlisted tool → a **lint error** (the run is refused
+   `invoke:` of an unlisted tool that carries an effect → a **lint error** (the run is refused
    before it starts). The SSRF floor is checked statically too: a literal
    URL — or a `net.http` entry — naming a target the floor always refuses
    (loopback · private · link-local/metadata · `NIKA-SEC-005` · 05-errors)
@@ -1985,7 +1989,8 @@ an `infer:` `vision:` URL, which the provider fetches, needs none.
 
 `permits.net.http` and the agent `tools:` whitelist compose: the agent
 whitelist scopes ONE task's tools; `permits.tools` scopes the WHOLE workflow
-(the union ceiling). An agent may never be granted a tool outside `permits`.
+(the union ceiling). An agent may never be granted a tool that carries an
+effect outside `permits`.
 
 ### `run` · *optional · the run's entropy, clock, access and reasoning declaration*
 
@@ -8500,7 +8505,7 @@ guarantees below) ·
 | **Cost ceiling** | the worst-case spend · `Σ (max_tokens × provider price)` across `infer:`/`agent:` tasks · on a model whose output is free (a decision model's, often), the request limit in force (the catalog's, or the larger one an engine option sets) times the input rate, never `max_tokens` times a rate · at a price per call where the catalog sources one ([02 §Classification](./02-verbs.md#classification--classify-normative)) · before one token is spent | the `nika:inspect view: cost` model, run statically |
 | **Energy ceiling** | the worst-case watt-hours over the same tasks, per scope class · the honesty law below | a sourced `Wh` per million OUTPUT tokens, catalog data |
 | **Secret leak** | every `secrets.X` that flows into an `exec` capture or a tool whose output is bound (the masking boundary · [04 §secrets](./04-variables.md)) | reference graph |
-| **Capability escape** | any effect outside a declared `permits:` block: a write outside `fs.write`, a fetch to an unlisted host, an `exec` under `exec: false`, an unlisted tool | `permits:` ([01](./01-envelope.md)) |
+| **Capability escape** | any effect outside a declared `permits:` block: a write outside `fs.write`, a fetch to an unlisted host, an `exec` under `exec: false`, an unlisted tool that carries an effect | `permits:` ([01](./01-envelope.md)) |
 | **Provider parity** | (`--providers`) that the workflow uses zero provider-specific fields → the same `schema:` runs identically on every generative provider of the <!-- canon:providers -->19<!-- /canon --> (incl. the 5 local), and the same `classify:`, without `temperature:`, `thinking:` or `vision:`, on all of them, the decision provider `typesafe` included ([02 §Classification](./02-verbs.md#classification--classify-normative)) | the closed verb-field set |
 
 This is the property no other AI workflow runner gives: **GitHub Actions,

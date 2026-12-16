@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rule
+permits:
+  tools: ["nika:decide"]
+  fs:
+    read: ["./notes/**"]
+tasks:
+  rule:
+    invoke:
+      tool: nika:decide
+      args:
+        bundle: ./bundles/refund.json
+        evidence: { amount: 12 }

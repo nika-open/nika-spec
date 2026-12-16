@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: judge
+permits: {}
+tasks:
+  judge:
+    agent:
+      model: mock/echo
+      prompt: "Decide."
+      tools: ["nika:decide"]
+      max_turns: 2

@@ -1,0 +1,11 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "namespace": "NIKA-SEC",
+      "category": "security_error"
+    }
+  ],
+  "note": "01-envelope.md §permits · the exemption is the pure builtin's alone: nika:write carries an fs effect and still needs its `tools` entry beside the fs.write grant."
+}

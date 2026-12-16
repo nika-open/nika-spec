@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "01-envelope.md §permits · a pure-compute builtin requires no `tools` grant under any form of the block: `permits: {}` and an absent block are the same declaration, and nika:hash reaches nothing."
+}

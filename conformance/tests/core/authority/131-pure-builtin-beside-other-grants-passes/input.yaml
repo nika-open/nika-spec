@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: notes
+permits:
+  tools: ["nika:read"]
+  fs:
+    read: ["./notes/**"]
+tasks:
+  note:
+    invoke:
+      tool: nika:read
+      args: { path: ./notes/today.md }
+  digest:
+    with:
+      text: ${{ tasks.note.output }}
+    invoke:
+      tool: nika:hash
+      args: { algo: blake3, content: "${{ with.text }}", encoding: hex }

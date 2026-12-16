@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: leak
+permits:
+  fs:
+    write: ["./out/**"]
+tasks:
+  digest:
+    invoke:
+      tool: nika:hash
+      args: { algo: blake3, content: "abc", encoding: hex }
+  save:
+    with:
+      digest: ${{ tasks.digest.output }}
+    invoke:
+      tool: nika:write
+      args: { path: ./out/digest.txt, content: "${{ with.digest }}" }
