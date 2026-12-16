@@ -51,6 +51,10 @@ with tempfile.TemporaryDirectory() as td:
     base = Path(td)
     # the child DECLARES its own boundary (NEP-0003 law 6 · a child that
     # touches the world declares it, in its own file)
+    (base / "choice.nika").write_text(
+        "nika: choice\ninputs:\n  seat: { type: { enum: [codex, antigravity] }, required: true }\n"
+        "tasks:\n  a:\n    infer: { model: mock/echo, prompt: \"${{ inputs.seat }}\" }\n",
+        encoding="utf-8")
     (base / "child.nika").write_text(
         "nika: c\npermits: { exec: [echo] }\n"
         "inputs: { url: { type: string, required: true } }\n"
@@ -60,6 +64,10 @@ with tempfile.TemporaryDirectory() as td:
         "NIKA-COMP-004" in codes(call("./child.nika"), base))
     law("arg type misfit → COMP-004",
         "NIKA-COMP-004" in codes(call("./child.nika", args={"url": 42}), base))
+    law("a literal member of the child's closed choice fits",
+        "NIKA-COMP-004" not in codes(call("./choice.nika", args={"seat": "codex"}), base))
+    law("a literal outside the child's closed choice → COMP-004",
+        "NIKA-COMP-004" in codes(call("./choice.nika", args={"seat": "nobody"}), base))
     law("outputs vs returns misfit → COMP-004",
         "NIKA-COMP-004" in codes(
             call("./child.nika", args={"url": "u"},

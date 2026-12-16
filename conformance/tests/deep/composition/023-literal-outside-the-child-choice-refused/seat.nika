@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: comp-seat-child
+inputs:
+  seat: { type: { enum: [codex, antigravity] }, required: true }
+tasks:
+  echo:
+    infer: { model: mock/echo, prompt: "${{ inputs.seat }}" }

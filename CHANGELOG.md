@@ -16,6 +16,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Fixed · a literal argument is judged by its value against a child's closed choice (2026-12-16)
+
+The reference judge typed a literal argument as `string` before comparing it with the
+child's input type, and no closed choice accepts `string`: `args: { seat: codex }` into
+`seat: { type: { enum: [codex, antigravity] } }` was refused `NIKA-COMP-004`. A literal is
+now judged by its value, as 14 law 2 says and as the reference engine judges it: `codex`
+fits, `nobody` is refused. Fixtures `deep/composition/022` and `023`.
+
 ### Changed · a model task selects its own route, and an input can pick one (2026-12-15)
 
 This reverses, on purpose, the rule « one run, one route »: until now a run
