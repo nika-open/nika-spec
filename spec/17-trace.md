@@ -612,7 +612,7 @@ The class of `left` is closed per minor.
 | `account` | its account or a policy refused the first request (HTTP 402 · 403) |
 | `quota` | its usage quota is spent |
 | `rate_limited` | a rate limit refused the first request (HTTP 429 that names no spent quota) |
-| `not_offered` | the protocol, profile, model, tier or effort asked is not offered, or the first request named a model the route does not serve (HTTP 404) |
+| `not_offered` | the protocol, profile, model, tier or effort asked is not offered, or not held once applied, or the first request named a model the route does not serve (HTTP 404) |
 | `unavailable` | the service said it is unavailable (HTTP 503) |
 | `not_infer_grade` | the infer-grade meet failed for an `infer:` task ([02 §Subscription harness access](./02-verbs.md#subscription-harness-access-normative)) |
 

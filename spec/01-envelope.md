@@ -934,7 +934,7 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
     routes is admissible refuses the run, as a single route does. A launch
     option (`--access <route>`) is judged against the selection's own
     `via:`: naming it keeps the alternatives; naming an alternative or
-    another route is refused, as today.
+    another route is refused.
   - *Judged as the selection.* `nika check` judges every alternative as if
     it were the selection: what it can carry (`vision:`, `images:`,
     `images.draw`, `classify:` with a decision model ·
