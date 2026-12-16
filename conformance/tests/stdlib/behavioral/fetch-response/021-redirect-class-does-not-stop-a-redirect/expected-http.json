@@ -1,0 +1,54 @@
+{
+  "contract_version": 1,
+  "law": "stdlib/builtins-v0.1.md#nikafetch",
+  "input": "input.nika",
+  "given": {
+    "method": "GET",
+    "via": "workflow",
+    "response": {
+      "accept": [
+        "3xx"
+      ]
+    },
+    "mode": "raw",
+    "retry": 0,
+    "keyed": false,
+    "fault": "none",
+    "responses": [
+      {
+        "status": 302,
+        "final_url": "https://example.test/probe",
+        "body": "missing",
+        "headers": {
+          "x-private": "must-not-be-exported"
+        }
+      },
+      {
+        "status": 503,
+        "final_url": "https://example.test/probe",
+        "body": "missing",
+        "headers": {
+          "x-private": "must-not-be-exported"
+        }
+      }
+    ],
+    "sibling": false
+  },
+  "observations": {
+    "outcome": "failure",
+    "requests": 2,
+    "attempts": 1,
+    "output": null,
+    "error": {
+      "code": "NIKA-BUILTIN-FETCH-001",
+      "status_code": 503,
+      "accepted": [
+        "3xx"
+      ],
+      "transient": true,
+      "failure": "status"
+    },
+    "sibling": "not-requested"
+  },
+  "note": "3xx accepts the answer a chain ends on, never an intermediate one. The transport is a deterministic injected mock, with an independent request journal. Reserved hosts are never contacted. Task attempts do not stand in for observed transport requests."
+}

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: fetch-tls-004-tls-beside-headers-and-redirects-valid
+permits:
+  tools: ["nika:fetch"]
+  net:
+    http: ["example.test"]
+tasks:
+  probe:
+    invoke:
+      tool: nika:fetch
+      args: {"url": "https://example.test/page", "mode": "raw", "response": {"accept": ["2xx"], "headers": true, "tls": true}, "redirects": {"max": 5}}

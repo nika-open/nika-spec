@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: fetch-accept-013-status-inside-class-beside-templated-entry-refused
+inputs:
+  code: { type: integer, default: 200 }
+permits:
+  tools: ["nika:fetch"]
+  net:
+    http: ["example.test"]
+tasks:
+  probe:
+    invoke:
+      tool: nika:fetch
+      args: {"url": "https://example.test/page", "mode": "raw", "response": {"accept": ["${{ inputs.code }}", "5xx", 503]}}

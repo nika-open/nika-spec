@@ -215,6 +215,7 @@ refused by `--check` (exit 5), the same contract every projection has.
 | `canon/laws-index.json` | `python3 scripts/ssot-compiler.py` | `scripts/ssot-compiler.py --check` |
 | `canon/ssot.lock` | `python3 scripts/ssot-compiler.py` | `scripts/ssot-compiler.py --check` |
 | `canon/ssot.lock.sha256` | `python3 scripts/ssot-compiler.py` | `scripts/ssot-compiler.py --check` |
+| `conformance/certificate-corpus/corpus.jsonl` | `python3 scripts/gen-certificate-corpus.py --write` | `gen-certificate-corpus.py --check` |
 | `conformance/type-corpus/corpus.jsonl` | `python3 scripts/gen-type-corpus.py --write` | `gen-type-corpus.py --check` |
 | `examples/manifest.yaml` | `python3 scripts/showcase-projector.py --write` | `scripts/showcase-projector.py --check` |
 | `llms-full.txt` | `python3 scripts/llms-projector.py --write` | `scripts/llms-projector.py --check` |
@@ -227,7 +228,7 @@ refused by `--check` (exit 5), the same contract every projection has.
 | `tools/estate/scripts/estate.py` | `Import the declared public source files and generated provenance with their recorded file modes` | `python3 scripts/check-estate-projection.py · .github/workflows/estate-projection.yml` |
 | `tools/estate/scripts/selftest.py` | `Import the declared public source files and generated provenance with their recorded file modes` | `python3 scripts/check-estate-projection.py · .github/workflows/estate-projection.yml` |
 
-Provenance floor: 3233 tracked files classified · authored 2898 · generated 137 · pinned-copy 4 · testimonial 193 (estate schema 2 · mode observation).
+Provenance floor: 3394 tracked files classified · authored 3058 · generated 138 · pinned-copy 4 · testimonial 193 (estate schema 2 · mode observation).
 
 <!-- /estate:map -->
 
