@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# The task's model is generative; its alternative names a decision model, and the task
+# asks no bounded question.
+nika: decision-model-alternative
+model: openai/gpt-5.5
+tasks:
+  sort:
+    infer:
+      prompt: "Sort the inbox."
+      access:
+        via: openai
+        protocol: api
+        fallback:
+          - via: mock
+            protocol: api
+            model: mock/decision

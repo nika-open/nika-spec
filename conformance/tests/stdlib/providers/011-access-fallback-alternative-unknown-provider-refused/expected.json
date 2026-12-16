@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "namespace": "NIKA-PROVIDER",
+      "category": "validation_error"
+    }
+  ],
+  "note": "01 §run, Declared alternatives · an alternative's model: is judged as a task's: the provider is the prefix, from the canonical set."
+}

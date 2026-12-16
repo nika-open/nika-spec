@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# An effort written beside the route instead of under reasoning:.
+nika: t-access-fallback-unknown-key
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: claude-code
+        protocol: acp
+        effort: high
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

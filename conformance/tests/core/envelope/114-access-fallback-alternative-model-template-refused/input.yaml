@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# An alternative's model built from an input.
+nika: t-access-fallback-model-template
+inputs:
+  flavor:
+    type: string
+    required: false
+    default: claude-sonnet-4-6
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: claude-code
+        protocol: acp
+        model: "anthropic/${{ inputs.flavor }}"
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

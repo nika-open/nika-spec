@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# An alternative's profile fixes acp, so it needs no protocol.
+nika: t-access-fallback-profile
+model: openai/gpt-5.5
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: antigravity
+        profile: brief
+        model: gemini/gemini-3-pro
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

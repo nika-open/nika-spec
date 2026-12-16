@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# The caller picks the route; the file names the one that takes its place.
+nika: t-access-fallback-via-input
+model: openai/gpt-5.5
+inputs:
+  seat:
+    type: { enum: [codex, antigravity] }
+    required: false
+    default: codex
+tasks:
+  paint:
+    agent:
+      access:
+        via: ${{ inputs.seat }}
+        protocol: acp
+        fallback:
+          - via: claude-code
+            protocol: acp
+            model: anthropic/claude-sonnet-4-6
+      prompt: "draw a red fox"

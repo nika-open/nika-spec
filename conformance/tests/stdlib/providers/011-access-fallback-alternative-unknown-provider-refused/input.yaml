@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# An alternative names a model whose provider the stdlib does not list.
+nika: t-access-fallback-unknown-provider
+model: openai/gpt-5.5
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: claude-code
+        protocol: acp
+        model: fakecloud/agent-model
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# A list beside a selection that names no route.
+nika: t-access-fallback-no-selection-via
+run:
+  access:
+    protocol: acp
+    fallback:
+      - via: claude-code
+        protocol: acp
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

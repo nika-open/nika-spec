@@ -64,7 +64,18 @@ PROFILE_FACTS = ("requested_profile", "transmitted_profile", "configured_profile
 RECEIPT_KEYS = ("access_via", "protocol", "requested_model", "requested_effort",
                 "transmitted_model", "transmitted_effort", "configured_model",
                 "configured_effort", "model_evidence", "responding_model") + TIER_FACTS \
-    + PROFILE_FACTS
+    + PROFILE_FACTS + ("routes_tried",)
+# What a scripted session does with its first prompt. The last three are the premises of a
+# `fallback:` list (01 §run · Declared alternatives): a typed quota failure before any update
+# or after one, and a turn that never answers.
+PROMPT_BEHAVIORS = ("completes", "session_dies", "quota_spent", "quota_after_update",
+                    "no_answer")
+# Each route a task tried (17 §Routes tried): where it left it and why, in closed words.
+ROUTE_TRIED_KEYS = ("index", "via", "protocol", "model", "left", "at")
+ROUTE_LEFT = ("unreachable", "signed_out", "billing", "quota", "rate_limited", "region",
+              "permission", "not_offered", "unavailable", "turn_not_run", "not_infer_grade",
+              "same_route")
+ROUTE_LEFT_AT = ("launch", "session", "first_request", "skipped")
 TERMINAL_KINDS = ("task_completed", "task_failed", "task_skipped", "task_cancelled")
 MODEL_VERBS = ("infer", "agent")
 # The words of one selection, under run: or in a model task (01 §run).
@@ -192,6 +203,11 @@ PROFILE_REPORT_GAP = (
     "a session that reports the profile it runs rests on a premise no route of the reference "
     "binding table realizes: antigravity applies a profile at launch and its session reports "
     "none, so no supported seam stages a profile report or a mismatch read from one")
+FALLBACK_GAP = (
+    "a fallback: list (01 §run, Declared alternatives) is judged on the routes a task tried, "
+    "and the reference engine's nika/access-selection@1 record names one route: no admitted "
+    "reading of the routes tried exists, and the reference peer stages no typed quota failure or "
+    "unanswered prompt, so no supported seam stages or judges this premise")
 ATTESTATION_GAP = (
     "an infer: task on an agent-application route rests on the subscription-harness "
     "attestation premise (02 §Subscription harness access); run.json states that premise "
@@ -267,8 +283,8 @@ def _acp(acp, via):
     if "readback" in acp and (acp["config"] != "options"
                               or acp["readback"] not in ("confirmed", "unconfirmed")):
         raise FixtureError(f"{label}.readback is confirmed or unconfirmed, options only")
-    if acp.get("prompt", "completes") not in ("completes", "session_dies"):
-        raise FixtureError(f"{label}.prompt must be completes or session_dies")
+    if acp.get("prompt", "completes") not in PROMPT_BEHAVIORS:
+        raise FixtureError(f"{label}.prompt must be one of {', '.join(PROMPT_BEHAVIORS)}")
     legacy = acp["config"] == "legacy"
     _models(acp["models"], label, legacy)
     if "default_model" in acp:
@@ -382,6 +398,20 @@ def _receipt(value):
         elif key == "profile_evidence":
             if word not in ("confirmed", "requested", None):
                 raise FixtureError("receipt.profile_evidence must be confirmed, requested or null")
+        elif key == "routes_tried":
+            if not isinstance(word, list) or not word:
+                raise FixtureError("receipt.routes_tried must be a nonempty array")
+            for entry in word:
+                _closed(entry, ROUTE_TRIED_KEYS, "receipt.routes_tried entry", ROUTE_TRIED_KEYS)
+                _word(entry["via"], "receipt.routes_tried via")
+                if type(entry["index"]) is not int or not 0 <= entry["index"] <= 4:
+                    raise FixtureError("receipt.routes_tried: an index in the declared list, 0 to 4")
+                if entry["protocol"] not in ("api", "acp", None) \
+                        or entry["left"] not in (*ROUTE_LEFT, None) \
+                        or entry["at"] not in (*ROUTE_LEFT_AT, None) \
+                        or (entry["left"] is None) != (entry["at"] is None):
+                    raise FixtureError("receipt.routes_tried: a protocol, a closed class and "
+                                       "a closed moment, both null or both set")
         elif key == "offered_service_tier":
             if word is not None:
                 if not isinstance(word, list):
@@ -518,6 +548,11 @@ def contract(directory: pathlib.Path, expected: dict, run: dict) -> Contract:
         raise FixtureError("a receipt asserts one selection, and the asserted tasks take several: "
                            "assert the tasks of one route")
     declared = asserted[0] if asserted else declared
+    if any(words.get("fallback", "none") != "none"
+           for words in (declared, *(words for _, words in selected.values()))) \
+            or any(route.get("acp", {}).get("prompt", "completes") not in PROMPT_BEHAVIORS[:2]
+                   for route in routes.values()):
+        raise Unsupported(FALLBACK_GAP)
     if "env" in run:
         raise Unsupported("an env overlay beside an injected route world has no defined "
                           "precedence: the stage's environment is the route world alone")

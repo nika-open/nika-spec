@@ -16,6 +16,78 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · a route can name the ones that take its place when it serves nothing (2026-12-16)
+
+Until now `fallback:` admitted only `none`: a route that could not serve
+failed its task, and a file that wanted a second application had no way to
+say so.
+
+- `fallback:`, in `run.access` or in a task's own `access:`, may be a list
+  of 1 to 4 alternatives instead of `none`
+  ([01 §run](./spec/01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
+  « Declared alternatives »). Each alternative is a closed mapping
+  `{ via, protocol, service_tier, profile, model, reasoning }`, every value
+  a literal. `via:` is required and never reads an input. `protocol:` is
+  required unless a `profile:` fixes `acp`. An omitted `model:` is the task's
+  model; an omitted `reasoning:` asks no effort. A list needs a `via:` and its
+  protocol beside it, and every alternative states that same protocol: an
+  alternative never turns an API call into an agent application's session,
+  nor the reverse. An alternative equal to the selection, or to an earlier alternative, is
+  refused, and so is a `fallback:` inside an alternative (`NIKA-PARSE` ·
+  `validation_error`).
+- An alternative takes over only when the route before it served nothing:
+  it was refused before the task's first request on it (on a seat, before
+  its prompt is sent); or, on an API route, its first request was refused
+  before any content by an answer the route types as sign-in, billing or
+  quota (a rate limit included), region, permission, a model it does not
+  serve, or a service unavailable that dispatched nothing; or, on a seat,
+  its first turn was answered as the route documents a turn not run. A
+  status code alone never decides: an untyped 403 or 4xx, and a 503 that
+  does not say nothing was dispatched, leave the outcome unknown. A refusal
+  about the request's content never hands over, whatever its status. Never
+  once the outcome is unknown or work began: a timeout, a lost session, any
+  other server error, a seat's typed failure once its prompt was sent, a
+  turn that emitted anything, an answer that fails `schema:`. The same work
+  is never paid twice.
+- `retry:` stays on the route in force, and the next route takes over once
+  `retry:` allows no further attempt on it. The
+  task's `timeout:` bounds all its routes together
+  ([05 §Retry policy](./spec/05-errors.md#retry-policy)).
+- At launch, a route of a list that cannot be admitted is reported and
+  skipped while another can be admitted; a list with no admissible route
+  refuses the run as before. `--access` is judged against the selection's
+  own `via:`. An engine may skip, within one run, a route already refused for
+  a reason that holds for the whole run. Check compares a list as written;
+  once a `via:` that reads an input is rendered, an alternative equal to the
+  rendered selection is never tried a second time, and the record names it
+  skipped (`same_route`).
+- Check judges every alternative as if it were the selection: `vision:`,
+  `images.draw`, a decision model and the model's provider
+  ([02](./spec/02-verbs.md)). Check shows the cost ceiling as the highest
+  route's; cost caps behave as before.
+- The task records each route it tried, in order, with a closed class for
+  why it left it, and the route that served: `routes_tried` on its terminal
+  frame ([17 §Routes tried](./spec/17-trace.md#routes-tried-additive)). The
+  declared list, whole, is part of the task's identity for a resume.
+- Sentences that said no alternative exists now say when one takes over:
+  02 §Subscription harness access, the codes `NIKA-INFER-001` and
+  `NIKA-TIMEOUT-001` in 05, and H8 in 08.
+- What does not change: `fallback: none` and an omitted `fallback:` keep
+  their meaning, and every file that was valid keeps its verdict. An
+  alternative grants nothing beyond `permits:` and `tools:`. A child reads its
+  own file. No new error code. An engine that predates this change refuses a
+  list as a `fallback:` value outside `none`; it never ignores it.
+- The schema adds `$defs/accessAlternative`, and `fallback` in
+  `$defs/accessSelection` is `none` or a list of it.
+- Fixtures: `core/envelope/103` to `122`, `core/verbs-shape/058` to `060`,
+  `core/infer-classify/032`, `stdlib/providers/011`, and
+  `runtime/access-harness/040` to `047` (judged by the contract test; the
+  command adapter names them unsupported, since no engine record of the routes
+  tried exists yet). Not covered yet, and declared as debt in the law: a
+  hand-over after a first request (an API's typed refusal, a seat's turn not
+  run), a moderation refusal, an answer that fails `schema:`, `classify:` or
+  an `images:` law, a cost cap, and a resume across routes.
+
 ### Fixed · a literal string argument fits a child's closed choice that has it as a member (2026-12-16)
 
 The reference judge typed a literal string argument as `string` before comparing it with

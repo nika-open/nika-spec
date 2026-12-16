@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "20db2113c0944d36a641fb069dd278b8f677a045",
+  "revision": "c9736dd9cfd5d3b1a31bd74300aaf23ec91ae241",
   "inputs": {
-    "schemas/workflow.schema.json": "766e460cf1dae8bf98cf569b051ecd075b796ea933b97dc51ffc525446afa33f",
+    "schemas/workflow.schema.json": "e7ead4abd620fc34b1117f8d6359fa90ff040265cd38ac8568c644677d62db0d",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
     "templates/aggregate-by-key.nika": "a7a34d9415e3187ff32607d79272da49e790500f1998593730c5047dc8a111fd",
     "templates/api-upload-and-create.nika": "d78fe72bda643e088c9e992a33b32647d083f00c772c49babe7764efc353263b",
@@ -1803,10 +1803,22 @@
           "context": "/$defs/accessSelection",
           "required": false,
           "declaration": {
-            "enum": [
-              "none"
-            ],
-            "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, profile, model, effort or service tier, before admission or after it — an unavailable route refuses before inference and a route failing mid-run fails its task, never re-routed. Declared alternatives are unspecified; a later value is additive."
+            "if": {
+              "type": "array"
+            },
+            "then": {
+              "minItems": 1,
+              "maxItems": 4,
+              "items": {
+                "$ref": "#/$defs/accessAlternative"
+              }
+            },
+            "else": {
+              "enum": [
+                "none"
+              ]
+            },
+            "description": "What may replace the declared selection · none, also the meaning of an omitted fallback once access is declared: no other route, protocol, profile, model, effort or service tier, before admission or after it. Or a list of 1 to 4 alternatives, tried in order, each a route of its own of the selection's protocol: one takes over only when the route before it served nothing (refused before the task's first request on it, or that request refused before any content by an answer the route types as one that hands over), never once work began or its outcome is unknown. Needs a `via` and its protocol beside it."
           },
           "siblings": [
             "profile",
@@ -1814,6 +1826,15 @@
             "service_tier",
             "via"
           ]
+        },
+        {
+          "pointer": "/$defs/accessSelection/allOf/0/if/properties/fallback",
+          "context": "/$defs/accessSelection/allOf/0/if",
+          "required": true,
+          "declaration": {
+            "type": "array"
+          },
+          "siblings": []
         }
       ],
       "examples": [
@@ -3638,6 +3659,23 @@
           "siblings": [
             "max"
           ]
+        },
+        {
+          "pointer": "/$defs/accessAlternative/properties/model",
+          "context": "/$defs/accessAlternative",
+          "required": false,
+          "declaration": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*/(?:(?!\\$\\{\\{)\\S)+(?![\\s\\S])",
+            "description": "The model this route serves the task with · a literal `<provider>/<name>`, never a `${{ }}` template · omitted, the task's effective model."
+          },
+          "siblings": [
+            "profile",
+            "protocol",
+            "reasoning",
+            "service_tier",
+            "via"
+          ]
         }
       ],
       "examples": [
@@ -5080,6 +5118,23 @@
             "service_tier",
             "via"
           ]
+        },
+        {
+          "pointer": "/$defs/accessAlternative/properties/profile",
+          "context": "/$defs/accessAlternative",
+          "required": false,
+          "declaration": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])",
+            "description": "A named profile this route's agent application defines · acp only, never beside protocol: api · a literal."
+          },
+          "siblings": [
+            "model",
+            "protocol",
+            "reasoning",
+            "service_tier",
+            "via"
+          ]
         }
       ],
       "examples": []
@@ -5270,6 +5325,34 @@
             "const": "api"
           },
           "siblings": []
+        },
+        {
+          "pointer": "/$defs/accessAlternative/properties/protocol",
+          "context": "/$defs/accessAlternative",
+          "required": false,
+          "declaration": {
+            "enum": [
+              "api",
+              "acp"
+            ],
+            "description": "The connection protocol the alternative MUST use · the selection's own, api or acp. Required unless a `profile` fixes acp."
+          },
+          "siblings": [
+            "model",
+            "profile",
+            "reasoning",
+            "service_tier",
+            "via"
+          ]
+        },
+        {
+          "pointer": "/$defs/accessAlternative/not/properties/protocol",
+          "context": "/$defs/accessAlternative/not",
+          "required": true,
+          "declaration": {
+            "const": "api"
+          },
+          "siblings": []
         }
       ],
       "examples": []
@@ -5406,6 +5489,22 @@
             "temperature",
             "tools",
             "vision"
+          ]
+        },
+        {
+          "pointer": "/$defs/accessAlternative/properties/reasoning",
+          "context": "/$defs/accessAlternative",
+          "required": false,
+          "declaration": {
+            "$ref": "#/$defs/reasoningSelection",
+            "description": "The native effort asked of this route, `{ effort }` · omitted, none is asked."
+          },
+          "siblings": [
+            "model",
+            "profile",
+            "protocol",
+            "service_tier",
+            "via"
           ]
         }
       ],
@@ -6213,6 +6312,25 @@
             "fallback",
             "profile",
             "protocol",
+            "via"
+          ]
+        },
+        {
+          "pointer": "/$defs/accessAlternative/properties/service_tier",
+          "context": "/$defs/accessAlternative",
+          "required": false,
+          "declaration": {
+            "enum": [
+              "standard",
+              "fast"
+            ],
+            "description": "The serving speed asked of this route · the selection's two words, bound by this route to its own control or refused. Omitted, this route keeps its own default."
+          },
+          "siblings": [
+            "model",
+            "profile",
+            "protocol",
+            "reasoning",
             "via"
           ]
         }
@@ -7782,6 +7900,23 @@
             "pattern": "^\\$\\{\\{[\\t\\n\\f\\r ]*inputs\\.[A-Za-z_][A-Za-z0-9_]*[\\t\\n\\f\\r ]*\\}\\}(?![\\s\\S])"
           },
           "siblings": []
+        },
+        {
+          "pointer": "/$defs/accessAlternative/properties/via",
+          "context": "/$defs/accessAlternative",
+          "required": true,
+          "declaration": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(?![\\s\\S])",
+            "description": "The alternative's route id · an agent application or an API provider id · ASCII kebab-case, nothing after it · a literal, never an input: the file names the route it falls back to."
+          },
+          "siblings": [
+            "model",
+            "profile",
+            "protocol",
+            "reasoning",
+            "service_tier"
+          ]
         }
       ],
       "examples": []

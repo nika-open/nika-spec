@@ -1995,7 +1995,7 @@ run:
   access:                   # how the run reaches its model · optional
     via: codex              # the route · an agent application or an API provider id · or ${{ inputs.<name> }}
     protocol: acp           # api | acp
-    fallback: none          # none · also what an omitted fallback means
+    fallback: none          # none (also what an omitted fallback means) · or a list of alternatives
     service_tier: fast      # standard | fast · omitted keeps the route's default
     profile: draw           # a named profile the application defines · acp only · optional
   reasoning:                # optional
@@ -2014,7 +2014,9 @@ default profile (the status quo). Each key is optional on its own: an
 absent key leaves its dimension exactly as it was. The key set is closed
 (`{entropy, clock, access, reasoning}` only — a typo'd declaration is refused
 in both parse modes, like `permits:`), and so are the nested sets
-(`access: {via, protocol, fallback, service_tier, profile}` · `reasoning: {effort}`).
+(`access: {via, protocol, fallback, service_tier, profile}` · `reasoning: {effort}` ·
+an alternative of a `fallback:` list:
+`{via, protocol, service_tier, profile, model, reasoning}`).
 
 - **`entropy: { seeded: N }`** forces the deterministic seams and pins the
   run's seed: two runs of the same file with the same `N` produce
@@ -2053,7 +2055,7 @@ configuration, never in the file.
 |---|---|---|
 | `access.via` | kebab-case id · or one `${{ inputs.<name> }}` | the route · an agent application (`codex` · `claude-code` · …) or an API provider id (`openai` · …) · an open set judged by the engine's route registry · this specification freezes no catalog of routes or models |
 | `access.protocol` | `api` \| `acp` | `api` · the route's inference API · `acp` · an Agent Client Protocol session with an agent application · there is no third value |
-| `access.fallback` | `none` | the declared selection is exact · an omitted `fallback` means `none` once `access:` is declared |
+| `access.fallback` | `none` \| a list of 1 to 4 alternatives | `none` · the declared selection is exact, and an omitted `fallback` means `none` once `access:` is declared · a list · the routes that take the selection's place, in order, when the route before served nothing (§Declared alternatives below) |
 | `access.service_tier` | `standard` \| `fast` | the serving speed asked of the route · `fast` is its faster tier for the selected model, `standard` its regular one · omitted, the route keeps its own default, which may stay unknown |
 | `access.profile` | kebab-case name | a named profile the selected agent application itself defines (an agent, with its tools, instructions and defaults), run for the session in place of the application's default · `protocol: acp` only · omitted, the application's default |
 | `reasoning.effort` | nonempty string | the EXACT native value the selected route advertises for the selected model |
@@ -2103,14 +2105,142 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   connection actually used. With `protocol` omitted, the route connects
   the way it did before this declaration existed, unless `profile` is
   declared, which selects `acp`.
-- **No substitution · `fallback: none`.** An explicit selection (route ·
+- **No substitution the file does not declare.** An explicit selection (route ·
   protocol · profile · model · service tier · effort) is honored exactly or
   refused. A route the engine cannot reach is refused before inference; a
   route that fails during the run fails its task, and a declared retry stays
   on that same route. Neither is replaced by another route, protocol,
   profile, model, service tier or effort — not even by an API key or a
-  direct CLI that happens to be configured on the same machine. Declared
-  alternatives are not specified; a later `fallback` value is additive.
+  direct CLI that happens to be configured on the same machine. The one
+  exception is written in the file: an alternative of the selection's
+  `fallback:` list, under the next rule. With `fallback: none`, or no
+  `fallback:`, nothing takes over.
+- **Declared alternatives · a `fallback:` list.** `fallback:` MAY be a list
+  of 1 to 4 alternatives instead of `none`, in `run.access` or in a task's
+  own `access:`. They are tried in order, after the selection, and each is
+  a whole route of its own:
+
+  ```yaml
+  tasks:
+    paint:
+      agent:
+        model: openai/gpt-6-sol
+        access:
+          via: codex
+          protocol: acp
+          fallback:
+            - via: claude-code                    # tried when codex served nothing
+              protocol: acp                       # the same protocol as the selection
+              model: anthropic/claude-sonnet-4-6  # this route's own model
+            - via: antigravity
+              protocol: acp
+              model: gemini/gemini-4-neon
+        prompt: "…"
+  ```
+
+  - *Its shape.* An alternative is a closed mapping
+    `{ via, protocol, service_tier, profile, model, reasoning }`, every
+    value a literal. `via:` is required and names a route id, never an
+    input. `protocol:` is required unless a `profile:` fixes `acp`.
+    `service_tier:` and `profile:` follow this section's rules for that
+    route. `model:` is a literal `<provider>/<name>`; omitted, it is the
+    task's effective model. `reasoning: { effort }` is this route's native
+    value; omitted, no effort is asked, since the selection's effort belongs
+    to another route. An alternative holds no `fallback:` of its own.
+  - *One protocol across a list.* A list needs a `via:` beside it in the
+    same block, a literal or one input, and its protocol fixed beside it,
+    as a `via:` that reads an input has: a literal `protocol:`, or a
+    `profile:`, which selects `acp`. Every alternative states that same
+    protocol. An alternative never turns an API call into an agent
+    application's session, nor the reverse: an agent application runs as the
+    person who started the run and reaches what an inference API cannot
+    ([10 §Connections carry private data](./10-authority.md#connections-carry-private-data-normative)),
+    so what a task can reach never depends on which route served. An
+    alternative equal to the selection it follows, or to an earlier
+    alternative, is refused: two routes are equal when their route,
+    protocol, model, profile, tier and effort are, read as written (a
+    `profile:` without `protocol:` reads `acp`, and a `via:` that reads an
+    input equals no literal). Each violation is `NIKA-PARSE` ·
+    `validation_error`.
+  - *When one takes over.* An alternative takes over only when the route
+    before it served nothing, on every attempt the task made on it. A route
+    served nothing in three cases, and in no other:
+    1. It was refused before the task's first request on it, for a reason
+       « Judged before inference » names: not reachable, not signed in, a
+       protocol, profile, model, tier or effort it does not offer or does
+       not hold once applied (« Applied, then confirmed »), an infer-grade
+       meet that failed. On a seat, « before the first request » means
+       before `session/prompt` is sent: the session or its configuration was
+       refused.
+    2. On an API route, its first request was refused before any content by
+       an answer the route types as one of these: a sign-in refusal, a
+       billing or quota refusal (a rate limit included), a region refusal, a
+       permission the credential lacks (never a policy gate on the request),
+       a model it does not serve, or a service that says
+       it is unavailable and that it dispatched nothing. The route's typed
+       error says which; a status code alone never does. An untyped 403 or
+       other 4xx, and a 503 that does not say nothing was dispatched, leave
+       the outcome unknown.
+    3. On a seat, its first turn, before any update, was answered in a way
+       the route documents as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative) names
+       one: an `antigravity` `end_turn` without `usage`). Any other typed
+       failure once the prompt was sent fails the task on that route.
+
+    A refusal about the request's content (moderation, a content policy) is
+    a moderation refusal whatever its status and whatever it is typed as,
+    and never hands over: otherwise text in the prompt would choose the
+    route.
+  - *When none does.* No alternative takes over once the outcome is unknown
+    or work began: a timeout, a lost connection or session, a cancel, any
+    other server error, a turn that emitted anything, an answer that fails
+    `schema:`, `classify:` or an `images:` law, a moderation refusal, a cost
+    cap. The task fails on the route in force, with that route's code. The
+    reason is one: the same work is never paid twice, and the person never
+    gets two partial results.
+  - *Retry and time.* `retry:` stays on the route in force
+    ([05 §Retry policy](./05-errors.md#retry-policy)). The next alternative
+    takes over once `retry:` allows no further attempt on it (one attempt,
+    when the task declares no `retry:`). The task's `timeout:` bounds all its routes together: a
+    route that takes over never restarts the clock.
+  - *Known refusals.* Within one run, an engine MAY skip a route already
+    refused for a reason that holds for the whole run: no sign-in, or a
+    spent quota whose reset has not come. It records the skip with that
+    reason. Each `for_each` iteration starts at the first route of the list
+    not known refused.
+  - *Never the same route twice.* Check compares the routes of a list as
+    written, so a `via:` that reads an input equals no alternative there.
+    Once the input is rendered, an alternative equal to the rendered
+    selection (same route, protocol, model, profile, tier and effort, read
+    as « Its shape » reads them) is not tried a second time: the engine
+    skips it, and the record names it as skipped, for that reason.
+  - *At launch.* A route of a list that cannot be admitted does not refuse
+    the run while another route of the same list can. It is reported, and
+    the task starts at the first admissible route. A list none of whose
+    routes is admissible refuses the run, as a single route does. A launch
+    option (`--access <route>`) is judged against the selection's own
+    `via:`: naming it keeps the alternatives; naming an alternative or
+    another route is refused.
+  - *Judged as the selection.* `nika check` judges every alternative as if
+    it were the selection: what it can carry (`vision:`, `images:`,
+    `images.draw`, `classify:` with a decision model ·
+    [02 §Verbs](./02-verbs.md)), its model, and where the task's data goes,
+    each listed. A route that cannot carry the task as written refuses the
+    file. Check shows the cost ceiling as the highest any route of the list
+    can reach. A route that served nothing spent nothing, so no two routes
+    of one task are paid for one piece of work.
+  - *Recorded route by route.* The task records each route it tried, in
+    order, with why it left it, as a closed class of the failure and never
+    the provider's text alone, and the route that served: `routes_tried`
+    ([17 §Routes tried](./17-trace.md#routes-tried-additive)). The four
+    facts below are kept for each route tried, apart. A session or a
+    conversation never survives a change of route: the next route starts
+    its own.
+  - *Nothing else changes.* An alternative grants nothing: `permits:` and
+    the task's `tools:` bound it as they bound the selection. A child
+    workflow reads its own file
+    ([14 §The route of a child](./14-composition.md#the-route-of-a-child-normative)).
+    A selection whose `via:` reads an input keeps its rules, and an
+    alternative's `via:` never reads one.
 - **Two words for the tier, bound by each route.** `service_tier` is the
   one closed vocabulary of this declaration: `standard` and `fast` are the
   language's words, not a route's. A route that offers a speed control
@@ -2159,7 +2289,9 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   offers such ids alone and always has a value, with a `protocol:` or a
   `profile:` beside it), a nonempty `effort` without surrounding whitespace
   (the Unicode White_Space property · inner characters stay as written), the
-  `protocol`, `fallback` and `service_tier` enums, a
+  `protocol` and `service_tier` enums, a `fallback` that is `none` or a
+  list of 1 to 4 alternatives of the closed shape above, beside a `via`
+  and its protocol, every route of it of that protocol and no two equal, a
   nonempty ASCII kebab-case `profile` that does not sit beside
   `protocol: api`, no other template · a violation is `NIKA-PARSE` ·
   `validation_error`, and an input the file does not declare stays
@@ -2169,11 +2301,15 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   discovery, not inference) and MUST refuse a selection it cannot honor
   exactly before any inference request is sent on it — no prompt, no API
   inference call — with a diagnostic naming the failed field, the requested
-  value and the available choices wherever the route revealed them. There are
+  value and the available choices wherever the route revealed them. Where
+  the selection declares alternatives, that refusal hands the task to the
+  next route of its list (§Declared alternatives); it refuses the task, or
+  at launch the run, only when no route of the list is left. There are
   two moments, and « before inference » in this section names the one that
   applies. *At launch*, before any task runs, the engine judges every
   selection that serves at least one `infer:` or `agent:` task, the run's and
-  each task's, on what it can know without a session: the route exists, is
+  each task's, and each route of their lists, on what it can know without
+  a session: the route exists, is
   reachable and signed in, speaks the protocol, is infer-grade where it serves
   an `infer:` task, and takes a profile or a tier at all where one is asked. A
   `run.access` that no task uses refuses nothing here: only its shape is
@@ -2190,11 +2326,12 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   session that can only acknowledge a model request yields accepted-request
   evidence, never a configured or served claim, and an effort or a tier it
   cannot apply is refused.
-- **One route for a task, never two.** The run's declaration serves every
+- **One route at a time for a task.** The run's declaration serves every
   `infer:` and `agent:` task that selects none of its own (§A task's own
   route), including a task carrying its own `model:` override; a task whose
-  effective model its route cannot serve is refused before inference, never
-  re-routed. For an `infer:` task the
+  effective model its route cannot serve is refused before inference on
+  that route, and only an alternative its selection declares takes over
+  (§Declared alternatives), never another route. For an `infer:` task the
   [subscription harness meet](./02-verbs.md#subscription-harness-access-normative)
   still holds: `protocol: acp` does not make an agent seat infer-grade, and
   an agent-grade success does not qualify `infer:`. A task's
@@ -2212,10 +2349,14 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   that served. A run that declares no tier records none. For a declared
   profile the record keeps the name requested, the name sent and the name
   the session reported, where it reports one; a run that declares no
-  profile records none.
-  The declared selection is part of each model task's identity: a resume
-  never reuses a result obtained under a different route, protocol,
-  profile, model, service tier or effort.
+  profile records none. With a `fallback:` list, these facts are kept for
+  each route the task tried, apart, and a fact of one route is never read
+  as another's.
+  The declared selection, its `fallback:` list whole, is part of each model
+  task's identity: a resume never reuses a result obtained under a different
+  route, protocol, profile, model, service tier or effort, nor under a
+  different list. Under the same list it reuses a result whichever route of
+  that list gave it.
 - **Independent of entropy and clock.** `access:` and `reasoning:` take no
   part in the coupling above; the legal pairs and `NIKA-PARSE-026` ·
   `027` · `028` are judged identically with or without them.
@@ -2237,8 +2378,9 @@ An empty `access: {}` or `reasoning: {}` selects nothing and is refused;
   ```
 
   - *It replaces, it never merges.* A task's `access:` takes the place of
-    `run.access` whole: a key it leaves out is absent, never read from the
-    run's. A task's `reasoning:` replaces `run.reasoning` the same way.
+    `run.access` whole, its `fallback:` list included: a key it leaves out
+    is absent, never read from the run's. A task's `reasoning:` replaces
+    `run.reasoning` the same way.
   - *An effort belongs to a route.* A task that declares its own `access:`
     and no `reasoning:` asks for no effort: the run's is another route's
     native value. A task that declares `reasoning:` alone keeps the run's
@@ -2613,7 +2755,7 @@ A v0.1-compliant engine MUST ·
 7. Mask resolved `secrets` values in all logs · traces · journal events
 8. Enforce a declared `permits:` block on both surfaces: refuse statically-detectable escapes at check time, and fail any runtime effect outside the boundary with `NIKA-SEC-004` · once `permits:` is present every category is default-deny unless listed
 9. Compose every child process environment (§permits env · NEP-0005): the runner env floor ∪ the declared `env:` passthrough ∪ the task `env:` map, minus the dangerous-name floor · never inherit the engine environment
-10. Accept `run.access` and `run.reasoning`, and the `access:` and `reasoning:` of an `infer:` or `agent:` task, only in their closed shapes, every value a literal but a `via:` that is one `${{ inputs.<name> }}` over a closed choice of route ids, its protocol fixed beside it (§run · `NIKA-PARSE` · `validation_error` otherwise) · serve each such task with its own selection, else the run's, never a merge of the two · honor a declared selection exactly — route, protocol (a direct CLI never satisfies `acp`), profile, model, service tier and native effort, applied before the first prompt and read back wherever the route exposes its configuration — and refuse a selection it cannot honor before any inference request is sent on it, at launch for what needs no session and before the task's first prompt for what only a session reveals, never substituting another route, protocol, profile, model, service tier or effort · an absent declaration leaves route resolution, default tier, default effort and default profile unchanged
+10. Accept `run.access` and `run.reasoning`, and the `access:` and `reasoning:` of an `infer:` or `agent:` task, only in their closed shapes, every value a literal but a `via:` that is one `${{ inputs.<name> }}` over a closed choice of route ids, its protocol fixed beside it (§run · `NIKA-PARSE` · `validation_error` otherwise) · serve each such task with its own selection, else the run's, never a merge of the two · honor a declared selection exactly — route, protocol (a direct CLI never satisfies `acp`), profile, model, service tier and native effort, applied before the first prompt and read back wherever the route exposes its configuration — and refuse a selection it cannot honor before any inference request is sent on it, at launch for what needs no session and before the task's first prompt for what only a session reveals, never substituting another route, protocol, profile, model, service tier or effort but an alternative of the selection's `fallback:` list, tried in order and only after the route before it served nothing (§run · Declared alternatives) · record each route a task tried, why it left it and the route that served · an absent declaration leaves route resolution, default tier, default effort and default profile unchanged
 
 ---
 
@@ -3110,8 +3252,11 @@ answer `classify:`. `typesafe` is the first registered
   offer for the model is refused before inference, as for any model
   ([01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)).
 - Check judges the model it can read: the task's literal `model:`, or the
-  workflow's `model:` that a task naming none inherits. A model that renders
-  at run is judged before any provider call.
+  workflow's `model:` that a task naming none inherits, and the `model:` of
+  each alternative of its route's `fallback:` list
+  ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
+  Declared alternatives). A model that renders at run is judged before any
+  provider call.
 
 **The confidence floor.** With `min_confidence` set, the validated answer is
 judged once more: a `confidence` below the floor, or `null`, fails the task
@@ -3189,7 +3334,11 @@ all four properties for that adapter and this task:
 The meet is evidence, not a product-name allowlist. A seat with no attestation,
 or one failing any conjunct, MUST be refused before inference with a witness
 that names the failed property. It MUST NOT fall back to a native provider or
-to the seat's agentic loop. In particular, an ACP-capable agent seat is not
+to the seat's agentic loop that the file does not declare: only an
+alternative of the task's `fallback:` list takes over, judged as a route of
+its own, since a seat refused before its first request served nothing
+([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
+Declared alternatives). In particular, an ACP-capable agent seat is not
 thereby infer-grade.
 
 For an accepted seat run, the receipt MUST record the seat id and the
@@ -4046,8 +4195,10 @@ permits:
   to. On a seat, a `source: url` entry is refused before the session opens,
   because Nika never fetches the image and the application would. `check`
   refuses both when the file declares the task's route, in the task's own
-  `access:` or else in `run.access`: `protocol: api` is the engine's own
-  loop, and `protocol: acp` a seat. With no protocol declared, the
+  `access:` or else in `run.access`, and on each alternative of that
+  selection's `fallback:` list, judged as if it were the selection:
+  `protocol: api` is the engine's own loop, and `protocol: acp` a seat.
+  With no protocol declared, the
   route resolves at launch: `check` judges the route it resolves, and the
   run refuses before the first request. A seat whose application does not
   advertise image prompts when the session starts (ACP `initialize`) refuses
@@ -4251,8 +4402,8 @@ halftone:
     request the route cannot carry as written: at check when the file
     declares the task's route (the `via:` of its own `access:` or else of
     `run.access`, whatever it names and whatever its `protocol:`, each route
-    an input can pick judged as if written there), and before the first
-    prompt otherwise. Among those routes, the engine's route registry names the
+    an input can pick and each alternative of its `fallback:` list judged as
+    if written there), and before the first prompt otherwise. Among those routes, the engine's route registry names the
     ones whose application brings an image channel of its own: today
     `codex` (image bytes on the session) and `antigravity` (its session
     folder, above). A seat keeps one image path, so what a task can spend
@@ -4462,9 +4613,9 @@ The engine MUST ·
 - Detect the `nika:done` completion sentinel and exit gracefully
 - Return the final model response as task output
 - Resolve `skills:` at compose time · judge every path against the declared `permits.fs.read` boundary BEFORE opening it (`NIKA-AUTH-006` under an absent block · `NIKA-SEC-004` outside a declared one) · inject the `## Skills` section in source order exactly as specified above · fail statically (`NIKA-AGENT-003`/`NIKA-AGENT-004`) on a missing or invalid skill file — never start a run with a half-composed context
-- Under `vision:` · refuse at parse an empty list, more than 8 entries, an entry without `source:`, a `source: file` entry without `path:` or with `url:`, a `source: url` entry without `url:` or with `path:`, an empty `path:` or `url:`, and any other key (`NIKA-PARSE`) · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`), reading a path as one file with no glob expansion · fail a symbolic link between the project root and the file (`NIKA-FILE-001`), as for a project file, before the read · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-006`), before the session opens, the limits counted per task and, under `for_each`, per item · read and judge the files again on each attempt · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read, and one `agent_vision_sent` frame per image sent once every entry is read and within the limits and the seat has advertised image prompts (none for a refused attempt) · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · count a `source: file` entry, whatever its path form, as the agent's own private read, so that an agent whose `tools:` admit ingress and egress and that holds one is refused `NIKA-SEC-009` unless a credited gate clears it ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-006` before the first request, at check when the file declares the protocol of the task's route (its own `access:`, else `run.access`) · refuse a seat that does not advertise image prompts at `initialize` with `NIKA-INFER-001` before the first prompt, as any session that does not advertise what the file asks ([01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative))
+- Under `vision:` · refuse at parse an empty list, more than 8 entries, an entry without `source:`, a `source: file` entry without `path:` or with `url:`, a `source: url` entry without `url:` or with `path:`, an empty `path:` or `url:`, and any other key (`NIKA-PARSE`) · judge every file against the declared `permits.fs.read` boundary BEFORE opening it, at check or at run exactly as [§Vision inputs](#vision-inputs--vision-normative) states (`NIKA-AUTH-006` · `NIKA-SEC-004`), reading a path as one file with no glob expansion · fail a symbolic link between the project root and the file (`NIKA-FILE-001`), as for a project file, before the read · fail a granted file that cannot be read (`NIKA-BUILTIN-READ-001` · `-002`), and a file past the limits or of another type (`NIKA-INFER-006`), before the session opens, the limits counted per task and, under `for_each`, per item · read and judge the files again on each attempt · send the bytes read with the first prompt of the session only · write one `permit_checked` frame per read, and one `agent_vision_sent` frame per image sent once every entry is read and within the limits and the seat has advertised image prompts (none for a refused attempt) · treat every entry as a provider-egress sink of the task (`NIKA-SEC-006` · `NIKA-SEC-009`) · count a `source: file` entry, whatever its path form, as the agent's own private read, so that an agent whose `tools:` admit ingress and egress and that holds one is refused `NIKA-SEC-009` unless a credited gate clears it ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · refuse `vision:` on a route without a seat, and a `source: url` entry on a seat, with `NIKA-INFER-006` before the first request, at check when the file declares the protocol of the task's route (its own `access:`, else `run.access`, and each alternative of its `fallback:` list) · refuse a seat that does not advertise image prompts at `initialize` with `NIKA-INFER-001` before the first prompt, as any session that does not advertise what the file asks ([01 §run.access](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative))
 - Under `images:` · make the images received on the task's own session, those drawn for it (`draw:`) and those taken from its session folder, and only those, the `images` list of `.output` · never open a path the application reports · take images from a route's session folder only under §Harness images' rule (the route's own per-session folder under the application's home, after turns that ran (each answered `end_turn`, and none the route reads as not run) and before the session closes, a session id of one plain component judged when the session opens, the folder opened once as a handle and each entry relative to it, no symbolic link followed, no subfolder entered and no file whose link count is not 1, files new to the turn by name and by time to the whole second, complete PNG, JPEG or WebP of at most 6 MiB judged on the opened file and read to at most 6 MiB and one byte, bytes unconverted, skipping a file whose digest is that of an image the session delivered on the attempt or the engine sent on the session) and open no other folder · keep the code of a turn that did not run, never `NIKA-AGENT-007` · under `save:`, fail an id of another form `NIKA-AGENT-007` before any prompt, and stop the read at the image that makes the delivery hold five, the fifth-image law refusing it; without `save:`, stop the read once four images of the folder are kept and count the entries left as not examined, never opening them · write one `agent_image_folder_read` frame per attempt on such a route, and give no image from a read that is refused or finds no folder · read each image's type from its bytes · write each received image at its `save:` path inside `permits.fs.write` before the task succeeds, fitting every path it writes before the first write and judging each before its own write, or fail `NIKA-AGENT-007` when turns that ran left none · mask every run secret in a `saved_path` · fail a turn that delivers a fifth image to a save `NIKA-AGENT-007` before any write · refuse, with `NIKA-INFER-006` and before any write, a delivery whose bytes are not the type its `save:` extension names · keep the text of a recognized image request in the trace only, never in `.output` · write one `agent_session_opened` frame per session an attempt opens · refuse `images:` on a route without a seat before the first request
-- Under `images.draw:` · refuse at parse a `draw:` without `model:`, a model that is not a literal or whose provider `nika:image_generate` does not take, a `max:` outside 1 to 4, and any other key (`NIKA-PARSE`) · refuse at check a `draw:` that `permits.tools` does not admit as `nika:image_generate` (`NIKA-AUTH-006` · `NIKA-SEC-004`), and judge it again at run before any call · refuse with `NIKA-INFER-006` a `draw:` on any route but `claude-code` (`codex` and `antigravity` bring an image channel of their own), at check when the file declares the `via:` of the task's route (its own `access:`, else `run.access` · whatever it names, each route an input can pick included) and before the first prompt otherwise · count a `draw:` as a private read of its agent, so an agent whose `tools:` admit ingress and egress and that declares `draw:` holds the three legs of `NIKA-SEC-009` by itself · price a draw at check as `max:` images per attempt at the model's per-image quote at its dearest size and quality, in the run's estimate, and under a ceiling refuse the run before any task runs when the model reads unpriced and is not `local` · under a cost cap, refuse before its request a call that reads unpriced or whose quote the cap cannot admit, failing the task `NIKA-AGENT-008` (`budget_error`), never with a tool error · serve the session one MCP server named `nika_draw_` and 16 lowercase hexadecimal digits drawn for the attempt, with the one tool `draw_image`, over loopback HTTP with a bearer fresh on each attempt and carried by no frame, event or diagnostic, and fail the task `NIKA-INFER-001` before the first prompt when the seat did not advertise `mcpCapabilities.http` or answers the `session/new` naming the server with an error · treat a permission request as about that tool exactly when its `toolCall` carries `_meta.claudeCode.mcpServer.name` equal to the server's name and `_meta.claudeCode.toolName` equal to `mcp__<name>__draw_image`, answer it `allow_once` and write its decision as one `permit_checked` frame (`plane: tool` · `gate: nika:image_generate` · `decision: allow` · a `why` naming `images.draw`, no path or prompt) carrying the task's `attempt`, its `iteration` inside a `for_each` item and the ask's `tool_call_id` when the ask named one, and, once the attempt is being stopped, refuse such an ask as every ask then with a `decision: deny` frame, and change no other answer · run each call as the engine's own `nika:image_generate` call on the declared model, its `prompt` sent as written and never read as an expression, keeping its bytes and writing no file but a `save:` · judge each reference in the call's order as a session path, then against `permits.fs.read`, then under the limits of §Reference images and its type, writing one `permit_checked` frame per read judged against `permits.fs.read` · fail the task `NIKA-SEC-004` at once on a reference outside `permits.fs.read`, its decision a `deny` frame and the call's record written · refuse, with a tool error and nothing drawn, a call whose reference is otherwise refused, a call past `max:` on the attempt (which bounds the calls whose request is sent) and a call after the attempt's stop, and cut a call in flight at that stop, its record `failed` with `request_sent: true`, counting it · give every tool error a text that states the rule alone, never a path the agent named or the engine resolved · deliver a drawn image when the call is answered, counted by the bound of a `save:` · write one `nika.draw` image request record per call answered, with `request_sent`, and one `engine_draw` observation per image drawn
+- Under `images.draw:` · refuse at parse a `draw:` without `model:`, a model that is not a literal or whose provider `nika:image_generate` does not take, a `max:` outside 1 to 4, and any other key (`NIKA-PARSE`) · refuse at check a `draw:` that `permits.tools` does not admit as `nika:image_generate` (`NIKA-AUTH-006` · `NIKA-SEC-004`), and judge it again at run before any call · refuse with `NIKA-INFER-006` a `draw:` on any route but `claude-code` (`codex` and `antigravity` bring an image channel of their own), at check when the file declares the `via:` of the task's route (its own `access:`, else `run.access` · whatever it names, each route an input can pick and each alternative of its `fallback:` list included) and before the first prompt otherwise · count a `draw:` as a private read of its agent, so an agent whose `tools:` admit ingress and egress and that declares `draw:` holds the three legs of `NIKA-SEC-009` by itself · price a draw at check as `max:` images per attempt at the model's per-image quote at its dearest size and quality, in the run's estimate, and under a ceiling refuse the run before any task runs when the model reads unpriced and is not `local` · under a cost cap, refuse before its request a call that reads unpriced or whose quote the cap cannot admit, failing the task `NIKA-AGENT-008` (`budget_error`), never with a tool error · serve the session one MCP server named `nika_draw_` and 16 lowercase hexadecimal digits drawn for the attempt, with the one tool `draw_image`, over loopback HTTP with a bearer fresh on each attempt and carried by no frame, event or diagnostic, and fail the task `NIKA-INFER-001` before the first prompt when the seat did not advertise `mcpCapabilities.http` or answers the `session/new` naming the server with an error · treat a permission request as about that tool exactly when its `toolCall` carries `_meta.claudeCode.mcpServer.name` equal to the server's name and `_meta.claudeCode.toolName` equal to `mcp__<name>__draw_image`, answer it `allow_once` and write its decision as one `permit_checked` frame (`plane: tool` · `gate: nika:image_generate` · `decision: allow` · a `why` naming `images.draw`, no path or prompt) carrying the task's `attempt`, its `iteration` inside a `for_each` item and the ask's `tool_call_id` when the ask named one, and, once the attempt is being stopped, refuse such an ask as every ask then with a `decision: deny` frame, and change no other answer · run each call as the engine's own `nika:image_generate` call on the declared model, its `prompt` sent as written and never read as an expression, keeping its bytes and writing no file but a `save:` · judge each reference in the call's order as a session path, then against `permits.fs.read`, then under the limits of §Reference images and its type, writing one `permit_checked` frame per read judged against `permits.fs.read` · fail the task `NIKA-SEC-004` at once on a reference outside `permits.fs.read`, its decision a `deny` frame and the call's record written · refuse, with a tool error and nothing drawn, a call whose reference is otherwise refused, a call past `max:` on the attempt (which bounds the calls whose request is sent) and a call after the attempt's stop, and cut a call in flight at that stop, its record `failed` with `request_sent: true`, counting it · give every tool error a text that states the rule alone, never a path the agent named or the engine resolved · deliver a drawn image when the call is answered, counted by the bound of a `save:` · write one `nika.draw` image request record per call answered, with `request_sent`, and one `engine_draw` observation per image drawn
 
 ---
 
@@ -7574,7 +7725,7 @@ these from this file alone.
 | `NIKA-VALUES-001` | the pre-flip envelope `vars:` block — dead since the E-split; classify each use into the authority its role commands ([04 §values](./04-variables.md)) | `validation_error` | false |
 | `NIKA-VALUES-002` | the pre-flip envelope `env:` block — dead since the E-split; a deployment knob is an `inputs:` entry with `required: false`, `exec.env` is one subprocess's OS environment ([04 §values](./04-variables.md)) | `validation_error` | false |
 | `NIKA-VALUES-003` | a value-namespace read outside the three-authority family (`inputs` · `const` · `secrets`) (`${{ params.X }}` and friends) ([04 §values](./04-variables.md)) | `validation_error` | false |
-| `NIKA-INFER-001` | provider call failed (HTTP error · provider refusal) | `provider_error` | engine-assessed |
+| `NIKA-INFER-001` | provider call failed (HTTP error · provider refusal) · on a task whose route declares a `fallback:` list, a route that served nothing (refused before the task's first request on it, on a seat before its prompt is sent · an API route's first request refused before any content by an answer typed as sign-in, billing or quota, a rate limit, region, permission, a model it does not serve, or a service unavailable that dispatched nothing · a seat's first turn answered as the route documents a turn not run) hands the task to the next alternative instead of failing it, while an untyped refusal, a refusal about the request's content and a seat's typed failure once its prompt was sent fail the task on that route, and the task fails with the code of the route in force once no route is left ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative), Declared alternatives) | `provider_error` | engine-assessed |
 | `NIKA-INFER-003` | the provider reported no token usage for a priced model — the ledger cannot bill the call honestly (fail-closed · the usage-absence gate, R3-F1) | `validation_error` | false |
 | `NIKA-INFER-002` | structured output failed `schema:` validation, or a classification's answer does not fit the options offered: a `choice` that is not an offered key, `probabilities` that do not map exactly the offered keys to numbers in `[0, 1]`, a `confidence` that is neither such a number nor `null` ([02 §Classification](./02-verbs.md#classification--classify-normative)) (after any engine-internal retries) | `validation_error` | false |
 | `NIKA-INFER-004` | the provider spent tokens yet the visible answer is empty — a thinking model ate the budget on its reasoning trace (fail-closed · raise `max_tokens` or use a no-think variant) | `validation_error` | false |
@@ -7633,7 +7784,7 @@ these from this file alone.
 | `NIKA-DECIDE-002` | the evidence snapshot does not satisfy the bundle's evidence schema (type misfit · unauthorized source · integrity below the declared floor · undeclared key · [11 §evidence IR](./11-decision.md#evidence-ir-normative--g14)) | `validation_error` | false |
 | `NIKA-PORT-001` | a gateway artifact (deployment bundle · capabilities report · lowering report · fidelity report · authority delta) is malformed or violates its laws (an unknown promoted · a `permissive_unsafe` row without refusal · the disclosure ⊆-chain violated · a child authority exceeding its parent · [12 §errors](./12-gateway.md#errors-the-nika-port-namespace--new-in-this-chapter)) | `validation_error` | false |
 | `NIKA-PORT-002` | authority lowering is `permissive_unsafe` — the backend would allow what the declared boundary forbids · refused with the divergence witness ([12 §ExecutionBackend](./12-gateway.md#executionbackend--the-enforcement-contract-normative)) | `security_error` | false |
-| `NIKA-TIMEOUT-001` | task (or for_each iteration) exceeded `timeout:` | `timeout_error` | false |
+| `NIKA-TIMEOUT-001` | task (or for_each iteration) exceeded `timeout:` · on a task whose route declares a `fallback:` list, the clock bounds all its routes together, and a timeout never hands the task to an alternative ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)) | `timeout_error` | false |
 | `NIKA-CANCEL-001` | task cancelled (workflow failure gate · user cancellation) | `cancelled` | false |
 | `NIKA-ASSERT-001` | ⚰️ RESERVED, not emitted in v0.1 (the envelope key it judged was removed 2026-08-11) · an assertion claims a level the evidence does not support (a `StaticProof` the IR cannot decide · a mis-leveled obligation · [15 §assert](./15-proof.md#assert--the-authors-obligations-normative)) | `validation_error` | false |
 | `NIKA-LOCK-001` | a dependency resolved that `nika.lock` does not pin, or a hand-edited lock digest does not match ([15 §lock](./15-proof.md#nikalock--the-single-lock-normative--f7)) | `validation_error` | false |
@@ -7761,6 +7912,21 @@ A task MAY declare a `retry:` block. Retries apply to **transient** errors only 
 > that fails to evaluate, settles the task `failure` with the armor bypassed
 > ([03 §the dispatch pipeline](./03-dag.md#the-gate-algebra-v2-normative)).
 
+**Retry and declared alternatives.** On an `infer:` or `agent:` task whose
+route declares a `fallback:` list ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
+Declared alternatives), `retry:` stays on the route in force: `max_attempts`
+counts the attempts on that route. The next alternative takes over once
+`retry:` allows no further attempt on it, and only when the route served
+nothing on every attempt, as 01 defines it: refused before the task's first
+request on it, or a first request refused before any content by an answer the
+route types as one that hands over. Any other failure (a timeout, a lost
+session, any other server error, an untyped refusal, a refusal about the
+request's content, a turn that emitted anything, an answer that fails its
+`schema:`) fails the task on the route in force once its retries are spent,
+with that route's code. `on_error:` fires once, on the last failure of the
+task, whichever route it came from. The task's `timeout:` bounds all its
+routes together.
+
 ### Syntax
 
 ```yaml
@@ -7811,6 +7977,7 @@ A v0.1-compliant engine MUST ·
 - Use the configured backoff between attempts
 - Only retry transient errors (`error.transient == true`) unless `on_codes` is configured
 - Surface the LAST error if all retries fail
+- On a task with declared alternatives, count `max_attempts` on each route, retry on the route in force only, hand the task to the next route only after that route served nothing on every attempt, and surface the error of the route in force when no route is left
 - Type every failure of a keyless effect-capable `nika:fetch` call `transient: false` ([§the effect-safe retry law](#the-effect-safe-retry-law-normative--issue-1371))
 
 ### The effect-safe retry law (normative · issue #1371)
@@ -9257,7 +9424,7 @@ or a non-goal, with the line that says whose job it is.
 | H5 | Human-in-the-loop (approval gates) | **IN** | `nika:prompt` (blocking confirm with `default:` for non-interactive mode) plus `nika:notify` (fire-and-forget). Pause-state is **live** (the run keeps a process while blocked) · **durable pause shipped with [ADR-099](../adr/adr-099-durable-lite-run-resume.md)'s `--resume`** (a non-interactive default-less blocked `nika:prompt` journals `workflow.paused` + exits cleanly · resume re-arms it) · time-bound it with the task-level `timeout:`. ONE construct · a tool under `invoke:` · forever. |
 | H6 | Evals in-language (asserts · LLM-judge · golden runs) | **PARTIAL** | v0.1 ships the pieces · `schema:` (per-task structured-output gate · auto-retry) · `nika:assert` (fail-fast CEL guard) · `nika:validate` (JSON Schema over data). An LLM-judge is an `infer:` task with a verdict `schema:` — it produces cited FACTS; when the verdict must be a governed DECISION (thresholds · abstention · receipts), those facts feed `nika:decide` over a Decision Bundle ([11-decision](./11-decision.md) · the model never decides). Golden-run testing reuses the conformance fixture shape (input + expected output on `mock/`). Declarative in-file eval blocks · deferred. |
 | H7 | Cost governance (budgets in €/tokens) | **PARTIAL** | Reading IS in-language · `nika:inspect view: cost` (running cost). Enforcement is NOT · hard caps are engine config (§Observability · `budget:` blocks deferred v0.2). The `agent:` budgets (`max_tokens_total`) are the one normative in-language cap today. |
-| H8 | Model routing / fallback chains | **PARTIAL** | WHICH model answers is ONE field · explicit `model:` per task (+ `inputs` parameterization: one workflow, any backend). HOW it is reached is a separate choice, `access:`, made for the run or for one task ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)): one route, and no alternative takes over when that route fails. Provider-side routing exists TODAY via `openrouter/…` (gateway fallback). Declarative capability-based routing in YAML ("any vision model under $X") · deferred · it must not create a second way to pick a model. |
+| H8 | Model routing / fallback chains | **PARTIAL** | WHICH model answers is ONE field · explicit `model:` per task (+ `inputs` parameterization: one workflow, any backend). HOW it is reached is a separate choice, `access:`, made for the run or for one task ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)): one route at a time, then the alternatives its `fallback:` list declares, in order. One takes over only when the route before it served nothing (refused before the first request, or that request refused before any content by an answer the route types as one that hands over), never once work began or its outcome is unknown. Each is a whole route the file names, of the selection's protocol, with its model in the same `<provider>/<name>` string. Provider-side routing exists TODAY via `openrouter/…` (gateway fallback). Declarative capability-based routing in YAML ("any vision model under $X") · deferred · it must not create a second way to pick a model. |
 | H9 | Memory / the Connectome | **IN (as posture)** | Recall is a TOOL, forever · `invoke: { tool: "mcp:memory-server/recall" }` today · `nika:connectome/recall` + `/ingest` when the Connectome ships (§The Connectome) · the tool-reference grammar already reserves the `nika:connectome/*` group: the forward-compat seam exists NOW. Never a verb · never an ambient implicit memory. |
 | H10 | Provenance (claim + evidence + confidence) | **PARTIAL** | The **evidence-first shape** (`{ claim, evidence: { step, path, quote }, confidence }`) is the RECOMMENDED (informative) output convention for audit-class workflows · fully expressible today via `schema:`. A normative, ProofChain-compatible machine run-report schema is deferred with the run-report work (v0.2). |
 | H11 | Observability (OTel) | **OUT (mapping recommended)** | Engine concern (§Observability) · zero telemetry by default · local-first. The canonical mapping when an engine exports · **run = trace · task = span · retry attempts = span events**, recommended so two engines' traces line up · never required. |
@@ -11814,7 +11981,8 @@ A composition is well-formed iff **all ten** hold:
 
 A child workflow reads its own file's `access:` and `reasoning:`, never its
 parent's. The parent's `run.access` and `run.reasoning`, and the selection of
-any of its tasks, stop at the `invoke:` that runs the child; a child that
+any of its tasks, their `fallback:` lists included, stop at the `invoke:` that
+runs the child; a child that
 declares neither runs as any file that declares neither
 ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative)).
 
@@ -12610,6 +12778,7 @@ same name, taken over that iteration alone.
 |---|---|
 | `duration_ms` | the task-level `duration_ms` ([04 §Task record reference](./04-variables.md#-tasksxoutput---task-record-reference)) taken over that iteration alone |
 | `model_reported` · `model_reported_source` | the session model the iteration's harness reported, and how it was learned: the pair a harness task terminal carries, with its vocabulary ([§Harness session model](#harness-session-model-additive)). Each row names the model its own session reported |
+| `routes_tried` | the routes of a `fallback:` list the iteration reached, in the shape of the task-level field ([§Routes tried](#routes-tried-additive)). Each iteration starts at the first route not known refused, so each row names its own |
 
 **Absent is never zero.** A row carries a field only when its iteration
 has that fact. A producer never writes a placeholder (`0`, an empty string,
@@ -13000,6 +13169,57 @@ A harness task terminal MAY carry `model_reported` and `model_reported_source`
 (`session_config` · `confirmed_selection` · `accepted_request` ·
 `unspecified`): the session model the harness reported. It is not
 `model_served`, which stays a response attestation.
+
+### Routes tried (additive)
+
+An `infer:` or `agent:` task whose route declares a `fallback:` list
+([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative),
+Declared alternatives) carries `routes_tried` on its terminal frame
+(`task_completed` · `task_failed`): one compact JSON array, serialized as
+JSON text, with one entry per route of the list the task reached, in the
+order it reached them. The array ends with the route that served, or with
+the route the task failed on: the route in force when its outcome was
+unknown or work had begun, or the last route of the list when every route
+served nothing. A route the task never reached has no entry. Each entry is an object with exactly these keys, in any order.
+
+| Key | Meaning |
+|---|---|
+| `index` | the route's place in the declared list: `0` is the selection, `1` to `4` its alternatives |
+| `via` · `protocol` · `model` | the route, its protocol and the model asked of it, as requested: a `via:` read from an input is the route it rendered to, and a protocol the file left out is the one the route resolved to, `null` when the route was left before it resolved one |
+| `left` | why the route served nothing, one class of the table below · `null` on the route that served, and on the route the task failed on for a failure that never hands over (01 « When none does », or a seat's typed failure once its prompt was sent) |
+| `at` | when the route was left: `launch` (not admitted when the run started) · `session` (refused before the task's first request on it) · `first_request` (an API route's first request refused before any content, or a seat's first turn answered as a turn not run) · `skipped` (never tried: refused earlier in the run for a reason that holds for the whole run, its `left` that reason, or equal to the rendered selection) · `null` exactly when `left` is |
+
+The class of `left` is closed per minor.
+
+| Class | The route served nothing because |
+|---|---|
+| `unreachable` | it does not exist here or cannot be reached (no adapter, no endpoint) |
+| `signed_out` | it is not signed in, or its first request was refused with an answer typed as a sign-in refusal |
+| `billing` | its first request was refused with an answer typed as a billing or payment refusal |
+| `quota` | its usage quota is spent, or its first request was refused with an answer typed as a spent quota |
+| `rate_limited` | its first request was refused with an answer typed as a rate limit |
+| `region` | its first request was refused with an answer typed as a region the route does not serve |
+| `permission` | its first request was refused with an answer typed as a permission the credential lacks, never a policy gate on the request |
+| `not_offered` | the protocol, profile, model, tier or effort asked is not offered, or not held once applied, or the first request was refused with an answer typed as a model the route does not serve |
+| `unavailable` | its first request was refused with an answer typed as a service unavailable that says it dispatched nothing |
+| `turn_not_run` | on a seat, its first turn was answered, before any update, in a way the route documents as a turn not run ([02 §Harness images](./02-verbs.md#harness-images--images-normative)) |
+| `not_infer_grade` | the infer-grade meet failed for an `infer:` task ([02 §Subscription harness access](./02-verbs.md#subscription-harness-access-normative)) |
+| `same_route` | it is an alternative equal to the selection once its `via:` was rendered from an input, so it was skipped rather than tried a second time ([01 §run](./01-envelope.md#runaccess--runreasoning--the-route-and-the-native-effort-normative), Declared alternatives) |
+
+A status code is never a class by itself: an untyped refusal, a refusal
+about the request's content and a seat's typed failure once its prompt was
+sent hand nothing over, so they name no class. An entry holds no text of
+the provider: the class is the record, and the
+task's own error keeps its message. Each route tried keeps its own record of
+the four facts of 01 (requested, transmitted, configured, responding), apart:
+that record's shape is the engine's, and a fact of one route is never read
+as another's. Inside a `for_each`, each iteration's row carries its own
+`routes_tried` ([§Per-item evidence](#per-item-evidence-additive)) and the
+terminal carries none. A run refused at launch because no route of a list is
+admissible writes no task terminal: its refusal names each route and why. A
+task whose route declares no list carries no `routes_tried`. The field
+adds no kind and no trace envelope version; a reader that does not know it
+ignores it and still checks the chain.
 
 ### Harness image folder reads (additive)
 

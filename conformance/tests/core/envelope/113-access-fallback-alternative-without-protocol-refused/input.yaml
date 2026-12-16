@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+# An alternative that does not say which kind of route it is.
+nika: t-access-fallback-no-protocol
+model: openai/gpt-5.5
+run:
+  access:
+    via: codex
+    protocol: acp
+    fallback:
+      - via: openai
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

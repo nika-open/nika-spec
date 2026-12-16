@@ -17,6 +17,17 @@ choice included. Two things need the whole document, and live here:
   id, or an optional input without a default is NIKA-PARSE · validation_error; an input
   the file does not declare keeps NIKA-VAR-001, the code of every unresolved reference
   (04 §Resolution order).
+- which routes a task can take in order: the selection that serves it, then each
+  alternative of its `fallback:` list (01 §run · Declared alternatives). An alternative
+  is a whole route: its omitted `model:` is the task's effective model, and its omitted
+  `reasoning:` asks for no effort. Two routes of one list are equal when their route,
+  protocol, model, profile, tier and effort are, read as written (a `profile:` without
+  `protocol:` selects acp, and a `via:` that reads an input equals no literal). An
+  alternative equal to the selection it follows, or to an earlier alternative, is
+  NIKA-PARSE · validation_error: it would try the same route twice. Every alternative
+  states the selection's protocol, a `profile:` reading acp: an alternative never turns
+  an API call into an agent application's session, nor the reverse (NIKA-PARSE ·
+  validation_error). The schema requires the selection's protocol beside a list.
 """
 
 import re
@@ -99,11 +110,126 @@ def selections(doc):
                 yield f"tasks.{tid}.{verb}.access", own
 
 
+def alternatives(access):
+    """The alternatives a selection declares, in order: its `fallback:` list, else none."""
+    fallback = _mapping(access).get("fallback")
+    return [alt for alt in fallback if isinstance(alt, dict)] if isinstance(fallback, list) else []
+
+
+def task_model(doc, body):
+    """The model a task names, else the workflow's default."""
+    return body.get("model", doc.get("model"))
+
+
+def route_list(doc, body):
+    """Every route the `infer:` or `agent:` task `body` can take, in order, each with the
+    model and the effort asked of it: the selection that serves it, then each alternative."""
+    access = effective_access(doc, body)
+    model = task_model(doc, body)
+    return [(access, model, effective_effort(doc, body)),
+            *((alt, alt.get("model", model), _mapping(alt.get("reasoning")).get("effort"))
+              for alt in alternatives(access))]
+
+
+def models_of(doc, body):
+    """Every model a task can be served with, distinct, in the order of its routes."""
+    seen = []
+    for _, model, _ in route_list(doc, body):
+        if model not in seen:
+            seen.append(model)
+    return seen
+
+
+def protocol_of(access):
+    """The protocol a route states: its `protocol:`, else acp when a `profile:` fixes it."""
+    return access.get("protocol", "acp" if "profile" in access else None)
+
+
+def _route(access, model, effort):
+    """A route of a list, read as written: a profile without a protocol selects acp."""
+    return (access.get("via"), protocol_of(access), model, access.get("profile"),
+            access.get("service_tier"), effort)
+
+
+def protocol_errors(doc):
+    """One protocol across a list: every alternative states the selection's."""
+    errs = []
+    for where, access in selections(doc):
+        stated = protocol_of(access)
+        if stated not in ("api", "acp"):
+            continue  # the schema refuses a list without its protocol
+        for index, alt in enumerate(alternatives(access)):
+            other = protocol_of(alt)
+            if other in ("api", "acp") and other != stated:
+                errs.append({"namespace": "NIKA-PARSE", "category": "validation_error",
+                             "detail": f"{where}.fallback[{index}] · protocol {other} after a "
+                                       f"selection over {stated} · every alternative states "
+                                       "the selection's protocol: an alternative never turns an "
+                                       "API call into an agent application's session, nor the "
+                                       "reverse (01 §run)"})
+    return errs
+
+
+def _served(doc):
+    """Each declared selection that declares alternatives, with the model and the effort of
+    every model task it serves. A list no task uses is read with the workflow's model and
+    the run's effort, so that its alternatives are still compared with each other."""
+    run = _mapping(doc.get("run"))
+    places = {}
+    for tid, task in _mapping(doc.get("tasks")).items():
+        for verb in MODEL_VERBS:
+            body = _mapping(task).get(verb)
+            if not isinstance(body, dict):
+                continue
+            where = f"tasks.{tid}.{verb}.access" if "access" in body else "run.access"
+            access = effective_access(doc, body)
+            if alternatives(access):
+                places.setdefault(where, (access, []))[1].append(
+                    (task_model(doc, body), effective_effort(doc, body)))
+    access = _mapping(run.get("access"))
+    if alternatives(access) and "run.access" not in places:
+        places["run.access"] = (access, [(doc.get("model"),
+                                          _mapping(run.get("reasoning")).get("effort"))])
+    return places
+
+
+def list_errors(doc):
+    """What the schema cannot say of a `fallback:` list: no two of its routes are equal."""
+    errs, seen_errs = [], set()
+    for where, (access, uses) in _served(doc).items():
+        for model, effort in uses:
+            first = _route(access, model, effort)
+            earlier = []
+            for index, alt in enumerate(alternatives(access)):
+                route = _route(alt, alt.get("model", model),
+                               _mapping(alt.get("reasoning")).get("effort"))
+                if route == first:
+                    key = (where, index, "selection")
+                    detail = (f"{where}.fallback[{index}] · equal to the selection it follows "
+                              "(route, protocol, model, profile, tier and effort) · it would try "
+                              "the same route twice · drop it, or change what it asks (01 §run)")
+                elif route in earlier:
+                    key = (where, index, "duplicate")
+                    detail = (f"{where}.fallback[{index}] · equal to fallback"
+                              f"[{earlier.index(route)}] (route, protocol, model, profile, tier "
+                              "and effort) · a list names each route once (01 §run)")
+                else:
+                    earlier.append(route)
+                    continue
+                earlier.append(route)
+                if key not in seen_errs:
+                    seen_errs.add(key)
+                    errs.append({"namespace": "NIKA-PARSE", "category": "validation_error",
+                                 "detail": detail})
+    return errs
+
+
 def access_errors(doc):
-    """What the schema cannot say of `via: ${{ inputs.<name> }}` (01 §run)."""
+    """What the schema cannot say of `via: ${{ inputs.<name> }}` and of a `fallback:` list
+    (01 §run)."""
     if not isinstance(doc, dict):
         return []
-    errs = []
+    errs = protocol_errors(doc) + list_errors(doc)
     for where, access in selections(doc):
         name = input_of(access.get("via"))
         if name is None:

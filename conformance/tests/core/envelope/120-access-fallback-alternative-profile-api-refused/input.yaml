@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# An alternative names a profile beside protocol: api.
+nika: t-access-fallback-profile-api
+model: openai/gpt-5.5
+run:
+  access:
+    via: openai
+    protocol: api
+    fallback:
+      - via: openrouter
+        protocol: api
+        profile: brief
+tasks:
+  greet:
+    agent:
+      prompt: "hi"

@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-006",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Harness images · draw: · 01 §run, Declared alternatives · the alternative's codex route brings an image channel of its own and cannot carry draw: as written (NIKA-INFER-006), although the selection is claude-code."
+}

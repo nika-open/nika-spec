@@ -1,0 +1,58 @@
+{
+  "admission": {
+    "accepted": true
+  },
+  "workflow_state": "success",
+  "tasks": {
+    "summarize": {
+      "status": "success"
+    }
+  },
+  "receipt": {
+    "access_via": "antigravity",
+    "protocol": "acp",
+    "requested_model": "gemini/gemini-3-pro",
+    "requested_effort": null,
+    "transmitted_model": "gemini/gemini-3-pro",
+    "transmitted_effort": null,
+    "configured_model": "gemini/gemini-3-pro",
+    "configured_effort": null,
+    "model_evidence": "configured",
+    "responding_model": null,
+    "routes_tried": [
+      {
+        "index": 0,
+        "via": "codex",
+        "protocol": "acp",
+        "model": "openai/gpt-5.5",
+        "left": "not_offered",
+        "at": "session"
+      },
+      {
+        "index": 1,
+        "via": "codex",
+        "protocol": "acp",
+        "model": "openai/gpt-5.5",
+        "left": "same_route",
+        "at": "skipped"
+      },
+      {
+        "index": 2,
+        "via": "antigravity",
+        "protocol": "acp",
+        "model": "gemini/gemini-3-pro",
+        "left": null,
+        "at": null
+      }
+    ]
+  },
+  "observed": {
+    "acp_config_before_first_prompt": {
+      "model": "gemini/gemini-3-pro"
+    },
+    "acp_prompts": 1,
+    "api_inference_requests": 0,
+    "cli_invocations": 0
+  },
+  "note": "01 §run, Declared alternatives · Never the same route twice · check compares the list as written, so the codex alternative is not the selection there. The launch picks codex: once rendered, the selection and that alternative are the same route, protocol, model and effort. The codex session does not advertise the task's model, so the selection is refused before its first prompt; the equal alternative is skipped and recorded same_route, never opened a second time, and antigravity serves. One prompt in all."
+}

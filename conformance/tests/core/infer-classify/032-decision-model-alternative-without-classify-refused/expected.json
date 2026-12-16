@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-INFER-008",
+      "category": "validation_error"
+    }
+  ],
+  "note": "02-verbs.md §Decision models · 01 §run, Declared alternatives · each route of the list is judged as if it were the selection: its decision model answers only a bounded question (NIKA-INFER-008)."
+}
