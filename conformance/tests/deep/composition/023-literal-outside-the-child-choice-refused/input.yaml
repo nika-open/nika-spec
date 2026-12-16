@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: comp-023-parent
+tasks:
+  call:
+    invoke: { workflow: "./seat.nika", args: { seat: nobody } }
