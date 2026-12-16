@@ -1154,7 +1154,7 @@ diagnostics:
     introduced_in: C0
     namespace: TYPE
     plane: unclassified
-    condition: 'run-time contract violation — the decoded value does not fit returns: (exec:/invoke: lane)'
+    condition: 'run-time contract violation — the decoded value does not fit returns: (exec:/invoke: lane) · a recover value that is neither null nor of the shape its task declares, at check for a literal and at run once rendered'
     outcome_class: failure
     cause: validation_error
     retryable: false
@@ -1347,7 +1347,7 @@ diagnostics:
     introduced_in: C0
     namespace: VAR
     plane: unclassified
-    condition: 'bare tasks.X is the envelope, not a value — the projection set (.output/.status/.error/.duration_ms)
+    condition: 'bare tasks.X is the envelope, not a value, and a task or a projection an expression computes names none — the projection set (.output/.status/.error/.duration_ms)
       is closed and required (04 §namespaces · 0.103 · #75 D2)'
     outcome_class: failure
     cause: validation_error
@@ -2638,7 +2638,7 @@ diagnostics:
     introduced_in: C2
     namespace: AUTH
     plane: check
-    condition: 'the state folder law — a grant that reaches a .nika/state folder at any depth other than by a literal permits.fs.read or permits.fs.write entry naming the workflow''s own folder, ./.nika/state/<name>/ or .nika/state/<name>/ or a path or glob under it, each with or without a last /, matched byte for byte with no other empty part and no . or .. part and no expression (a wide glob never reaches a state folder · a path whose parts match .nika/state in any letter case under full Unicode case folding is one · at run by file identity, a link included), or a call to a workflow that names its state folder as a child workflow, or a workflow whose permits: names its state folder and that is not closed: a permits.fs.read entry outside that folder · an inputs: key, an empty one included · a project connection · an exec: grant · an mcp: tool · an agent: task · a child workflow · a file read into a prompt (a source: file entry of vision:, a skill, a { file: } prompt) · a task invoking anything but the closed list of built-ins or an infer: through an API or a seat established to load no instructions of the operator''s own · a nika:edit on a path outside its own state folder · a nika:write whose overwrite: is set to anything but a literal true outside it · a nika:prompt · a secret received by anything but a nika:notify leaf, or a task that reads, waits on or recovers from such a leaf · a net.http entry the exact-loopback declassification of 01 clears, or a *.localhost name · an expression, outputs: included, reading a task''s error other than its .error.code, a recovery''s error or a fan''s row included · or, at run, a call to such a child resolved only at run (refused at admission, before any task runs), an infer: of a workflow that names its state folder, on a seat not established to load no instructions of the operator''s own (refused before the seat starts), a read of a state folder whose bytes the engine''s record of closed runs'' writes does not hold, or a write into a state folder by a resumed run'
+    condition: 'the state folder law — a grant that reaches a .nika/state folder at any depth other than by a literal permits.fs.read or permits.fs.write entry naming the workflow''s own folder, ./.nika/state/<name>/ or .nika/state/<name>/ or a path or glob under it, each with or without a last /, matched byte for byte with no other empty part and no . or .. part and no expression (a wide glob never reaches a state folder · a path whose parts match .nika/state in any letter case under full Unicode case folding is one · at run by file identity, a link included), or a call to a workflow that names its state folder as a child workflow, or a workflow whose permits: names its state folder and that is not closed: a permits.fs.read entry outside that folder · an inputs: key, an empty one included · a project connection · an exec: grant · an mcp: tool · an agent: task · a child workflow · a file read into a prompt (a source: file entry of vision:, a skill, a { file: } prompt) · a task invoking anything but the closed list of built-ins or an infer: through an API or a seat established to load no instructions of the operator''s own · a nika:edit on a path outside its own state folder · a nika:write whose overwrite: is set to anything but a literal true outside it · a nika:prompt · a secret received by anything but a nika:notify leaf, or a task that reads, waits on or recovers from such a leaf · a net.http entry the exact-loopback declassification of 01 clears, or a *.localhost name · an expression, outputs: included, reading a task''s error other than its .error.code, a recovery''s error, a fan''s row or a group fold included · or, at run, a call to such a child resolved only at run (refused at admission, before any task runs), an infer: of a workflow that names its state folder, on a seat not established to load no instructions of the operator''s own (refused before the seat starts), a read of a state folder whose bytes the engine''s record of closed runs'' writes does not hold, or a write into a state folder by a resumed run'
     outcome_class: failure
     cause: security_error
     retryable: false

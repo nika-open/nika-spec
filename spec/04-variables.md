@@ -127,7 +127,11 @@ reads another task.
 > (`NIKA-VAR` · « the envelope is not a value — pick `.output` »):
 > before 0.103 it silently denoted the whole envelope, the source of
 > the golden-drift trap engine#524 had to teach around. No aliases —
-> one meaning per spelling.
+> one meaning per spelling. A projection is written as a name;
+> `tasks.X[<expression>]` is `NIKA-VAR-020`, and so is a task an expression
+> computes (`tasks[<expression>]`): the edge, and what crosses it, are read in the
+> file. A quoted name is a name (`tasks.X['output']`), and a path below the output
+> may be computed.
 
 > **`group.<name>` is not a namespace either.** It is the **plural reader
 > of `tasks`** — same runtime family, one door instead of five (a `with:`

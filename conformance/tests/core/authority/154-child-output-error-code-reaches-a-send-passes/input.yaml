@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# The same call, whose child exports the engine's own word.
+nika: child-output-error-code-reaches-a-send
+model: mock/echo
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/health", mode: raw }
+  call:
+    invoke: { workflow: "./child.nika" }
+  send:
+    with: { why: "${{ tasks.call.output.draft }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with.why }}" }

@@ -193,7 +193,7 @@ same name, taken over that iteration alone.
 |---|---|
 | `duration_ms` | the task-level `duration_ms` ([04 §Task record reference](./04-variables.md#-tasksxoutput---task-record-reference)) taken over that iteration alone |
 | `model_reported` · `model_reported_source` | the session model the iteration's harness reported, and how it was learned: the pair a harness task terminal carries, with its vocabulary ([§Harness session model](#harness-session-model-additive)). Each row names the model its own session reported |
-| `error` | the error `on_error:` repaired, on a `recovered` row: an object of the five members of [05 §The error a recovery reads](./05-errors.md#the-error-a-recovery-reads-normative), as an expression reads them, `details` `null` when the error has none. The row's `message` may carry the item's name in front; this one is the iteration's own |
+| `error` | the error `on_error:` repaired, on a `recovered` row: an object of the five members of [05 §The error a recovery reads](./05-errors.md#the-error-a-recovery-reads-normative), as an expression reads them, `details` `null` when the error has none. The row's `message` may carry the item's name in front; this one is the iteration's own. Both hold the bound of [05 §Fields](./05-errors.md#fields), and `details` past the line bound is held by length and digest ([§A recovered task on resume](#a-recovered-task-on-resume-normative)) |
 | `routes_tried` | the routes of a `fallback:` list the iteration reached, in the shape of the task-level field ([§Routes tried](#routes-tried-additive)). Each iteration starts at the first route not known refused, so each row names its own |
 
 **An item is never copied.** `item` stays the bounded identity of the element, so the rows
@@ -1086,7 +1086,7 @@ records as `success`/`recovered` ([13](./13-outcomes.md)) whose
 `on_error` holds `recover:`, or as failed by its re-evaluation (rule 2)
 or by rule 6, on every resume, the answer to a gate included. A task
 recorded `recovered` by `on_error: skip` (a `for_each` row) is served as
-any settled task.
+any settled task, and its record keeps its error and its rows.
 
 **What a recovery journals.** The `task_completed` frame of such a task
 carries two additive fields beside `def_hash` and `input_hash`:
@@ -1104,12 +1104,16 @@ carries two additive fields beside `def_hash` and `input_hash`:
 
 The projection reads each `tasks.<id>` the render reads as a resume
 rebuilds it, when the recovery first settles and on every resume alike:
-a task a resume would serve reads as `success`/`normal` with no `error`; a
-task evaluated again by this section reads as `success`/`recovered` with
+a task a resume would serve reads as `success`/`normal` with no `error`, except a fan with a row
+settled by `skip:`, which reads as `success`/`recovered` with the `error` of its first repaired
+row; a task evaluated again by this section reads as `success`/`recovered` with
 its `recovered_from` as its `error`; any other task reads with the
 `output`, `status`, `cause` and `error` its terminal frame's outcome
 gives. The local `error`, and the `error` of a row of `tasks.<id>.items`, read as the journal
-holds them: `recovered_from` for a task, the row's `error` for an item. Each reads with its `output:` bindings recomputed from that
+holds them: `recovered_from` for a task, the row's `error` for an item. Where `details` would pass
+the line bound ([15](./15-proof.md#the-verifier-is-a-fortress-normative--reading-untrusted-proof)),
+the journal holds its length and digest, and a later leg that reads it fails `NIKA-VAR-001`; the leg
+that met the error reads it whole. Each reads with its `output:` bindings recomputed from that
 output, and with the clocks left out: `started_at`, `ended_at` and
 `duration_ms`. These are frame fields: the outcome record (13) is
 unchanged.

@@ -403,10 +403,16 @@ A `with:` binding's type is **derived, never declared** ·
   ([03](./03-dag.md#each-item-beside-its-result--tasksxitems)): `error` is that object
   or `null`, `output` has the type of one iteration's output, `item` that of one
   element.
-- **A declared shape types the output whatever settled it.** The walk reads
-  `returns(P)`, a `schema:` or a `classify:`, never the value a `recover:` wrote, so a
-  reason written outside that shape cannot be read (`NIKA-VAR-003` at the reader).
-  Declare the field, or keep the value in shape and read the record's `.error`.
+- **A recovered value is `null` or fits the declared shape.** Where the task declares
+  `returns:`, a `schema:` or a `classify:`, the value its `recover:` writes is held to
+  it, for each item in a fan: a literal at check, a value that holds an expression once
+  rendered. One that is neither fails `NIKA-TYPE-101`, and at run the recovery fails
+  with it, as one whose render fails does
+  ([05](./05-errors.md#recover-reference-resolution-normative)). `null` stands for no
+  value, as a skipped producer's does on a value edge. A reader of P therefore meets the
+  declared shape or `null`: it tests `.error` first, and in a fan a row's `output` may be
+  `null`. A reason has no place in a shape that does not declare it: declare the field,
+  or read the record's `.error`.
 - Producer without `returns:` → the binding is `Unknown` (gradual).
 
 The **workflow-contract halves speak this grammar too** · the `type:` field
@@ -428,7 +434,7 @@ value MUST conform to its declared type — checked, never warnings
 | `NIKA-TYPE-003` | `returns:` and `schema:` on the same task, or `returns:` beside an `infer:` `classify:` — one contract, one spelling | `validation_error` | false |
 | `NIKA-TYPE-004` | `returns:` type unreachable from the declared `decode:` (an object over `decode: text` · …) | `validation_error` | false |
 | `NIKA-TYPE-005` | a secret-carrying type in a lowered position (reserved with `secret<T>` · W4) | `security_error` | false |
-| `NIKA-TYPE-101` | run-time contract violation — the decoded value does not fit `returns:` (`exec:`/`invoke:` lane; `infer:`/`agent:` violations stay `NIKA-INFER-002`-class, one voice with the structured-output lane) | `validation_error` | false |
+| `NIKA-TYPE-101` | run-time contract violation — the decoded value does not fit `returns:` (`exec:`/`invoke:` lane; `infer:`/`agent:` violations stay `NIKA-INFER-002`-class, one voice with the structured-output lane) · a `recover:` value that is neither `null` nor of the shape its task declares, on any verb, at check for a literal and at run once rendered | `validation_error` | false |
 
 ## One obvious way (normative for linters)
 

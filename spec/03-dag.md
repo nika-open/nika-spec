@@ -298,10 +298,11 @@ order would not be.
 the subtle half of the contract. `status` alone is not enough: a member
 carrying `on_error: { skip: true }` settles **`skipped`**, so a leg that
 genuinely failed is indistinguishable by status from a leg that was never
-meant to run, and the red/green fact survives **only inside the output** (an
-`exit_code`, a body, a count). `output` alone is not enough either: it reads
-defined-`null` for a cancelled member, which says nothing about why. A fold
-that judges a ledger reads both.
+meant to run, and only its `error` tells them apart; a leg whose failure is
+data says so **only inside the output** (an `exit_code`, a body, a count).
+`output` alone is not enough either: it reads defined-`null` for a cancelled
+member, which says nothing about why. A fold that judges a ledger reads all
+three.
 
 The record set is CLOSED at v1; adding a field is a spec minor, exactly as for
 the `tasks.X` projection set.
@@ -878,7 +879,7 @@ dead:
       tool: "nika:jq"
       args:
         input: ${{ with.rows }}
-        expression: 'map(select(.error != null) | {link: .item, why: .error.code})'
+        expression: '(. // []) | map(select(.error != null) | {link: .item, why: .error.code})'
 ```
 
 `.output` keeps the order of the collection, and nothing in it says which item a
@@ -892,7 +893,7 @@ its error, so no reader pairs two lists by position (normative) ·
   or `null` for an item settled by `skip:`.
 - **`error`** is the error `on_error:` repaired, with the five members of
   [05 §The error a recovery reads](./05-errors.md#the-error-a-recovery-reads-normative),
-  and `null` for an item that did not fail. It is what tells a stand-in from a
+  and `null` for an item that did not fail; a read below that `null` is `null`. It is what tells a stand-in from a
   result: a `null` output beside a `null` error is a success that returned `null`.
 - **It is readable where `.output` is**: a value edge, `null` when the task was
   skipped (an empty collection), failed or cancelled. A fan that failed, its
@@ -901,7 +902,7 @@ its error, so no reader pairs two lists by position (normative) ·
   member read without an index, or outside the closed set, is `NIKA-VAR-003`.
 - **A binding the author named `items` keeps its meaning.** Where the task declares
   `extract: { items: … }`, `tasks.X.items` is that binding, and its rows are not
-  readable until it is renamed.
+  readable until it is renamed. Check names it in a hint, never a refusal.
 
 It is a read, not an option of `for_each:`: `.output` is unchanged, a fan already
 written gains it, and the producer's text stays the same, so asking for the rows

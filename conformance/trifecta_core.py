@@ -58,7 +58,9 @@ reads taint the task's OUTPUT (the substitution), never its effect. A
 `recover:` that reads the TEXT of the error it repairs (`error.message` ·
 `error.details` · the whole `error` · 10 §An error's text is untrusted)
 taints that output by itself, whatever the verb: the text may be a server's,
-a tool's or a model's. `error.code`, `error.category` and `error.transient`
+a tool's or a model's. The same text is untrusted through every other door:
+`tasks.*.error`, the records a `group` fold holds, the rows of a fan, and the
+`outputs:` of a child, judged by this same sweep over the child. `error.code`, `error.category` and `error.transient`
 are the engine's own words and taint nothing. The rows of a fan
 (`tasks.*.items`) keep each member's own label: the item's is its
 collection's, the output's the task's, the error's its text's. It is content, not a fourth
@@ -69,7 +71,7 @@ from __future__ import annotations
 import posixpath
 import re
 
-from recovered_core import carries_error_text, carries_item, fans, reads_error_text, row_reads
+from recovered_core import fans, paths, reads_error_text, record_reads
 
 EXPR_BODY = re.compile(r"\$\{\{(.*?)\}\}", re.S)
 TASK_REF = re.compile(r"\btasks\.([a-z][a-z0-9_]*)")
@@ -129,34 +131,36 @@ def _strings(value):
             yield from _strings(v)
 
 
-def _refs(value) -> list[str]:
-    """`tasks.<id>` ids inside `${{ }}` expressions · first-seen order."""
+def _refs(value, groups=None) -> list[str]:
+    """`tasks.<id>` ids inside `${{ }}` expressions · first-seen order · then the
+    members of each `group.<name>` fold, one edge per member (03 §group)."""
     out: list[str] = []
     for s in _strings(value):
         for body in EXPR_BODY.findall(s):
-            for r in TASK_REF.findall(body):
+            named = [path[0] for path in paths(body, "tasks") if path and isinstance(path[0], str)]
+            folded = [m for path in paths(body, "group") if path and isinstance(path[0], str)
+                      for m in (groups or {}).get(path[0], [])]
+            for r in TASK_REF.findall(body) + named + folded:
                 if r not in out:
                     out.append(r)
     return out
 
 
-def _typed_refs(value) -> list[tuple[str, str]]:
-    """(`tasks`|`with`|`item`, name) refs inside `${{ }}` · in order, then what a
-    read of a fan's rows carries beside the output (`row item` · `row error`)."""
+def _typed_refs(value, fan_ids=()) -> list[tuple[str, str]]:
+    """(what, name) of everything a value reads inside `${{ }}` · in order: a record's
+    `output`, a `with` binding, the loop's `item`, then what a read carries beside the
+    output (`row item` · the text of an error, whichever door it comes through)."""
     out: list[tuple[str, str]] = []
     for s in _strings(value):
         for body in EXPR_BODY.findall(s):
             for r in TASK_REF.findall(body):
-                out.append(("tasks", r))
+                out.append(("output", r))
             for r in WITH_REF.findall(body):
                 out.append(("with", r))
             if ITEM_REF.search(body):
                 out.append(("item", ""))
-            for tid, path in row_reads(body):
-                if carries_item(path):
-                    out.append(("row item", tid))
-                if carries_error_text(path):
-                    out.append(("row error", tid))
+            out.extend(("row item" if what == "item" else what, name)
+                       for what, name in record_reads(body, fan_ids))
     return out
 
 
@@ -596,48 +600,36 @@ def private_read_grants(doc: dict, read: list) -> list:
     return [g for g in read if not own_state_entry(g, doc.get("nika"))]
 
 
-def trifecta_errors(doc) -> list[dict]:
-    """The NEP-0002 verdict · [] unless the realized trifecta escapes a
-    dominating gate. Total: defensive on every shape, raises never."""
-    if not isinstance(doc, dict):
-        return []
-    permits = doc.get("permits")
-    if not isinstance(permits, dict):
-        return []  # no declared boundary → the legs are not decidable → no claim
-    tasks_map = doc.get("tasks")
+def _graph(doc) -> dict | None:
+    """The projected rows and the derived graph (control AND data edges) in run order,
+    or None when the document is not analyzable: a claim is skipped, never wrong."""
+    tasks_map = doc.get("tasks") if isinstance(doc, dict) else None
     if not isinstance(tasks_map, dict) or not tasks_map:
-        return []
+        return None
     order = [(k, v) for k, v in tasks_map.items()
              if isinstance(k, str) and isinstance(v, dict)]
     if len(order) != len(tasks_map):
-        return []  # unanalyzable task shapes → no claim
+        return None  # unanalyzable task shapes
     idx = {tid: i for i, (tid, _) in enumerate(order)}
-    n = len(order)
-
-    # ── the projected rows + the derived graph (control AND data edges) ──
-    verbs, actions, ingress, egress, gates, writers = [], [], [], [], [], []
-    graph_parents: list[set[int]] = []
+    groups: dict[str, list[str]] = {}
     for tid, task in order:
-        verb, action, ing, egr, gat, wri = _classify(task)
-        verbs.append(verb)
-        actions.append(action)
-        ingress.append(ing)
-        egress.append(egr)
-        gates.append(gat)
-        writers.append(wri)
-        refs = _refs([task.get("with"), action, task.get("for_each"),
-                      task.get("on_error"), task.get("when")])
-        afters = _after_ids(task)
-        for r in refs + afters:
-            if r not in idx:
-                return []  # unknown id → unanalyzable graph → no claim
-        graph_parents.append({idx[r] for r in refs} | {idx[a] for a in afters})
+        if isinstance(task.get("group"), str):
+            groups.setdefault(task["group"], []).append(tid)
+    rows, parents = [], []
+    for _, task in order:
+        rows.append(_classify(task))
+        refs = _refs([task.get("with"), rows[-1][1], task.get("for_each"),
+                      task.get("on_error"), task.get("when")], groups) + _after_ids(task)
+        if any(r not in idx for r in refs):
+            return None  # unknown id
+        parents.append({idx[r] for r in refs})
 
-    # ── Kahn waves (a cycle → no order → no claim) ──
-    indeg = [len(graph_parents[i]) for i in range(n)]
+    # ── Kahn waves (a cycle → no order) ──
+    n = len(order)
+    indeg = [len(ps) for ps in parents]
     children: list[list[int]] = [[] for _ in range(n)]
     for i in range(n):
-        for p in graph_parents[i]:
+        for p in parents[i]:
             children[p].append(i)
     waves: list[list[int]] = []
     frontier = sorted(i for i in range(n) if indeg[i] == 0)
@@ -653,7 +645,134 @@ def trifecta_errors(doc) -> list[dict]:
                     nxt.add(c)
         frontier = sorted(nxt)
     if seen != n:
-        return []  # cycle → skipped, never wrong
+        return None
+    verbs, actions, ingress, egress, gates, writers = (list(column) for column in zip(*rows, strict=True))
+    return {"order": order, "idx": idx, "groups": groups, "waves": waves, "parents": parents,
+            "verbs": verbs, "actions": actions, "ingress": ingress, "egress": egress,
+            "gates": gates, "writers": writers, "fans": fans(doc)}
+
+
+def _calls_child(task: dict) -> bool:
+    return isinstance(task.get("invoke"), dict) and "workflow" in task["invoke"]
+
+
+def _call_carries(task: dict, base_dir, above: tuple) -> bool:
+    """The `outputs:` of the child this task calls carry untrusted content: what the
+    child's own tasks bring in, or the text of an error one of them met (14 · 10). A
+    child the check cannot read is another law's (NIKA-COMP-001); its arguments flow
+    through the call as any task's do."""
+    if not _calls_child(task):
+        return False
+    from composition_core import _load_child, _workflow_target
+    target, _ = _workflow_target(task)
+    child, path = _load_child(base_dir, target) if target else (None, None)
+    if path is None or path in above:
+        return False
+    graph = _graph(child)
+    if graph is None:
+        return False
+    flow = _content(graph, True, path.parent, (*above, path))
+    outputs = child.get("outputs")
+    values = [entry.get("value") if isinstance(entry, dict) else entry
+              for entry in (outputs.values() if isinstance(outputs, dict) else [])]
+    return _first(flow["origin_of"], values, graph["fans"], {}, None) is not None
+
+
+def _first(origin_of, value, fan_ids, with_src, item_src) -> str | None:
+    """The origin of the first untrusted thing a value reads."""
+    return next((o for what, name in _typed_refs(value, fan_ids)
+                 if (o := origin_of(what, name, with_src, item_src)) is not None), None)
+
+
+def _content(graph: dict, reads_files: bool, base_dir=None, above: tuple = ()) -> dict:
+    """The content-taint sweep (effect-field grain · least fixpoint).
+
+    Taint reaches a task's EFFECT only through its verb block's fields: `with.K`
+    resolves to that binding's own source, `item` to the `for_each` source. A
+    `when:` read DECIDES, it does not transmit (a binding only a gate reads taints
+    nothing — the config-drift-sentinel pattern: the alert carries the fact, never
+    the payload). An `on_error.recover` read substitutes the OUTPUT, never the
+    effect. The text of an error is untrusted through every door it is read by."""
+    order, idx, groups, rows_of = graph["order"], graph["idx"], graph["groups"], graph["fans"]
+    n = len(order)
+    out_origin: list[str | None] = [None] * n
+    eff_origin: list[str | None] = [None] * n
+    item_origin: list[str | None] = [None] * n
+    writer_origin: str | None = None
+
+    def origin_of(what: str, name: str, with_src: dict, item_src):
+        if what == "with":
+            return with_src.get(name)
+        if what == "item":
+            return item_src
+        if what == "group output":
+            return next((o for m in groups.get(name, []) if (o := out_origin[idx[m]]) is not None), None)
+        if what == "group error text":
+            return next(iter(groups.get(name, [])), None)
+        if name not in idx:
+            return None
+        if what == "output":
+            return out_origin[idx[name]]
+        if what == "row item":
+            return item_origin[idx[name]]
+        if what == "row error text":
+            # only a repaired item has an error: with no `on_error:` a row's is null
+            return name if "on_error" in order[idx[name]][1] else None
+        return name  # error text
+
+    for wave in graph["waves"]:
+        for i in wave:
+            tid, task = order[i]
+            # The with map first (it ACCUMULATES — a later key may read an
+            # earlier one, exactly like the engine's content_flow), then
+            # the for_each item (its source may ride a `with:` alias — the
+            # with-indirection is an edge since W2 « the flow »), then the
+            # effect. Reading the item's tasks-only refs lost every
+            # aliased collection (the pr-review-fanout divergence, v2.2).
+            with_map = (task.get("with")
+                        if isinstance(task.get("with"), dict) else {})
+            with_src: dict[str, str] = {}
+            for key, val in with_map.items():
+                origin = _first(origin_of, val, rows_of, with_src, None)
+                if isinstance(key, str) and origin is not None:
+                    with_src[key] = origin
+            item_src = _first(origin_of, task.get("for_each"), rows_of, with_src, None)
+            eff = _first(origin_of, graph["actions"][i], rows_of, with_src, item_src)
+            if (graph["verbs"][i] == "exec" and eff is None and reads_files
+                    and writer_origin is not None):
+                eff = writer_origin  # the file channel argv cannot see
+            if eff is None and graph["verbs"][i] == "agent" and agent_holds_three_legs(task):
+                eff = tid  # its own fetched content reaches its own effect
+            recover = None
+            on_err = task.get("on_error")
+            if isinstance(on_err, dict):
+                recover = _first(origin_of, on_err.get("recover"), rows_of, with_src, item_src)
+                if recover is None and reads_error_text(task):
+                    recover = tid  # the error's text stands in for the output
+            born = graph["ingress"][i] or _call_carries(task, base_dir, above)
+            item_origin[i] = item_src
+            eff_origin[i] = eff
+            out_origin[i] = (tid if born
+                             else (eff if eff is not None else recover))
+            if graph["writers"][i] and eff is not None and writer_origin is None:
+                writer_origin = eff
+    return {"effects": eff_origin, "origin_of": origin_of}
+
+
+def trifecta_errors(doc, base_dir=None) -> list[dict]:
+    """The NEP-0002 verdict · [] unless the realized trifecta escapes a
+    dominating gate. Total: defensive on every shape, raises never."""
+    if not isinstance(doc, dict):
+        return []
+    permits = doc.get("permits")
+    if not isinstance(permits, dict):
+        return []  # no declared boundary → the legs are not decidable → no claim
+    graph = _graph(doc)
+    if graph is None:
+        return []
+    order, idx, ingress = graph["order"], graph["idx"], graph["ingress"]
+    verbs, gates, graph_parents = graph["verbs"], graph["gates"], graph["parents"]
+    n = len(order)
 
     # ── the three legs off the declared boundary ──
     fs = permits.get("fs") if isinstance(permits.get("fs"), dict) else {}
@@ -679,85 +798,11 @@ def trifecta_errors(doc) -> list[dict]:
                 else "a declared `fs.write` glob escapes the workspace"
                 if escapes else "`exec` enabled")
 
-    # ── the content-taint sweep (effect-field grain · least fixpoint) ──
-    # Taint reaches a task's EFFECT only through its verb block's fields —
-    # `with.K` resolves to that binding's own source, `item` to the
-    # `for_each` source. A `when:` read DECIDES, it does not transmit (a
-    # binding only a gate reads taints nothing — the config-drift-sentinel
-    # pattern: the alert carries the fact, never the payload). An
-    # `on_error.recover` read substitutes the OUTPUT, never the effect.
-    out_origin: list[str | None] = [None] * n
-    eff_origin: list[str | None] = [None] * n
-    item_origin: list[str | None] = [None] * n
-    rows_of = fans(doc)
-    writer_origin: str | None = None
-
-    def _origin_of(kind: str, name: str, with_src: dict, item_src):
-        if kind == "tasks":
-            j = idx.get(name)
-            return out_origin[j] if j is not None else None
-        if kind == "with":
-            return with_src.get(name)
-        if kind.startswith("row"):
-            # only a repaired item has an error: with no `on_error:` a row's is null
-            if name not in rows_of:
-                return None
-            return (item_origin[idx[name]] if kind == "row item"
-                    else name if "on_error" in rows_of[name] else None)
-        return item_src
-
-    for wave in waves:
-        for i in wave:
-            tid, task = order[i]
-            # The with map first (it ACCUMULATES — a later key may read an
-            # earlier one, exactly like the engine's content_flow), then
-            # the for_each item (its source may ride a `with:` alias — the
-            # with-indirection is an edge since W2 « the flow »), then the
-            # effect. Reading the item's tasks-only refs lost every
-            # aliased collection (the pr-review-fanout divergence, v2.2).
-            with_map = (task.get("with")
-                        if isinstance(task.get("with"), dict) else {})
-            with_src: dict[str, str] = {}
-            for key, val in with_map.items():
-                if not isinstance(key, str):
-                    continue
-                for kind, name in _typed_refs(val):
-                    origin = _origin_of(kind, name, with_src, None)
-                    if origin is not None:
-                        with_src[key] = origin
-                        break
-            item_src = next(
-                (o for kind, name in _typed_refs(task.get("for_each"))
-                 if (o := _origin_of(kind, name, with_src, None))
-                 is not None), None)
-            eff = next(
-                (o for kind, name in _typed_refs(actions[i])
-                 if (o := _origin_of(kind, name, with_src, item_src))
-                 is not None), None)
-            if (verbs[i] == "exec" and eff is None and leg1
-                    and writer_origin is not None):
-                eff = writer_origin  # the file channel argv cannot see
-            if eff is None and verbs[i] == "agent" and agent_holds_three_legs(task):
-                eff = tid  # its own fetched content reaches its own effect
-            recover = None
-            on_err = task.get("on_error")
-            if isinstance(on_err, dict):
-                recover = next(
-                    (o for kind, name in _typed_refs(on_err.get("recover"))
-                     if (o := _origin_of(kind, name, with_src, item_src))
-                     is not None), None)
-                if recover is None and reads_error_text(task):
-                    recover = tid  # the error's text stands in for the output
-            item_origin[i] = item_src
-            eff_origin[i] = eff
-            out_origin[i] = (tid if ingress[i]
-                             else (eff if eff is not None else recover))
-            if writers[i] and eff is not None and writer_origin is None:
-                writer_origin = eff
+    eff_origin = _content(graph, leg1, base_dir)["effects"]
 
     # ── dominators over the derived DAG (virtual root · one topo pass) ──
     dom: list[set[int]] = [set() for _ in range(n)]
-    for wave in waves:
+    for wave in graph["waves"]:
         for i in wave:
             ps = graph_parents[i]
             if not ps:
@@ -774,7 +819,7 @@ def trifecta_errors(doc) -> list[dict]:
     # ── one violation per ungated tainted egress task · declaration order ──
     errs: list[dict] = []
     for i, (tid, _) in enumerate(order):
-        if not egress[i] or eff_origin[i] is None:
+        if not graph["egress"][i] or eff_origin[i] is None:
             continue
         if any(g >= 0 and g != i and gates[g] and _credited(order, g, i)
                for g in dom[i]):
@@ -784,6 +829,8 @@ def trifecta_errors(doc) -> list[dict]:
         # channel that arms leg ② beside it, never the source as that channel.
         channel = src if ingress[idx[src]] else order[ingress.index(True)][0]
         itself = "" if channel == src else (
+            f" · `{src}` is no ingress of its own: what is read is what the child it calls "
+            f"exports" if _calls_child(order[idx[src]][1]) else
             f" · `{src}` is no ingress of its own: what is read is the text of its error, "
             f"and the engine's own words (`error.code`, `error.category`, "
             f"`error.transient`) carry none")

@@ -27,10 +27,8 @@ pair the two lists by position with `transpose`.
 - **`${{ error }}` inside `on_error.recover:`**
   ([05 §The error a recovery reads](./spec/05-errors.md#the-error-a-recovery-reads-normative)):
   a local, as `item` and `index` are, holding the error the recovery repairs.
-  Five members, always present: `code`, `category`, `message` (at most 4,096
-  bytes), `details` (whole, `null` when none) and `transient`. A read below
-  `details` gives `null` where the error has no such field, so a recovery never
-  fails because an error had less to say. It is the last attempt's error, and
+  Five members, always present: `code`, `category`, `message`, `details`
+  (whole, `null` when none) and `transient`. It is the last attempt's error, and
   in a fan the iteration's own.
 - **`tasks.X.items` on a `for_each` task**
   ([03 §Each item beside its result](./spec/03-dag.md#each-item-beside-its-result--tasksxitems)):
@@ -51,23 +49,45 @@ pair the two lists by position with `transpose`.
   `for_each:` option that collects `{ ok, output, error }`, which would give
   `.output` a second meaning and settle failures nobody wrote a recovery for
   ([08 H24](./spec/08-out-of-scope.md)).
+- **A read below an error is total**: below `details`, and below an `error` that
+  is `null` (`tasks.X.error`, a row's, a `group` record's), a missing field reads
+  `null`. Neither a recovery nor a report fails because nothing did.
+- **A recovered value is `null` or fits the shape its task declares**
+  (`returns:`, `schema:`, `classify:` ·
+  [09](./spec/09-types.md#typed-value-edges-normative)): a literal is judged at
+  check, a rendered one at run, `NIKA-TYPE-101` otherwise. Of the 20 literals the
+  published examples and templates write under a declared shape, 17 are `null`
+  and 3 fit.
+- **A projection is written as a name**
+  ([04](./spec/04-variables.md#the-reference-boundary--where-tasks-may-appear)):
+  `tasks.X[<expression>]`, and a task an expression computes, are `NIKA-VAR-020`.
+- An error's `message` holds at most 4,096 bytes wherever it is read or
+  journaled, masked before it is cut
+  ([05 §Fields](./spec/05-errors.md#fields)).
 - Check: `error` outside a recovery, a member it does not have, and the rows of
   a task that is no fan are `NIKA-VAR-001`; a path a row cannot have is
   `NIKA-VAR-003`; `${error.code}` inside `recover:` is `NIKA-VAR-005`. No new
   code. `extract: { items: … }` on a fan keeps its meaning.
 - Authority ([10 §An error's text is untrusted](./spec/10-authority.md#an-errors-text-is-untrusted-normative)):
-  `message` and `details` are untrusted whatever the task was, the code, the
-  category and `transient` add no taint, and each member of a row keeps its own
-  label. Secrets are masked before either read. A closed workflow reads
-  `error.code` alone.
+  `message` and `details` are untrusted through every door (`error`, a row,
+  `tasks.X.error`, a `group` record, a child's output), whatever the task was.
+  The code, the category and `transient` stay trusted. Each member of a row keeps
+  its own label. Secrets are masked before any read. A closed workflow reads an
+  error's code alone, through a `group` fold too. No published example, template
+  or snippet changes verdict.
 - Trace ([17](./spec/17-trace.md)): a repaired row carries its `error`
   (additive), a `parked` row its `category` and `details`, and a resume reads
-  the recorded error. An item is never copied into the journal.
+  the recorded error, a fan repaired by `skip:` included. An item is never copied
+  into the journal, and `details` past the line bound are held by length and
+  digest.
 - Linters: `one-obvious-way/014` (a recovered value says that it is one) and
   `/015` (`tasks.X.items` instead of `transpose`).
 - The reference runner judges both reads (`conformance/recovered_core.py` and
-  its selftest). 33 static fixtures (`core/recover-error`, `core/fan-items`,
-  `core/authority/139` to `148`), 19 of them refused, and 13 runtime fixtures.
+  its selftest), and `conformance/trifecta_core.py` follows `group` folds, a
+  task's own error and a child's `outputs:`. 50 static fixtures
+  (`core/recover-error`, `core/fan-items`, `core/authority/139` to `156`,
+  `core/variables/041` to `043`, `core/types/015` to `020`), 28 of them refused,
+  and 16 runtime fixtures.
 - Spec-ahead of every engine release, `tasks.X.error` excepted.
 
 ### Fixed · the reference runner asks no `tools` grant for a pure-compute builtin (2026-12-16)

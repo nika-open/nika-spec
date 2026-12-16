@@ -14,7 +14,7 @@ import yaml
 import recovered_core as core
 from recovered_core import (COMPUTED, CUT_MARK, MESSAGE_MAX, beyond_code, bounded_message,
                             carries_error_text, carries_item, fans, paths, read, reads_error_text,
-                            recovered_errors, row_reads, rows, view)
+                            record_reads, recovered_errors, row_reads, rows, view)
 
 RUNTIME = pathlib.Path(__file__).resolve().parent / "tests" / "runtime"
 DOWN = {"code": "NIKA-BUILTIN-ASSERT-001", "category": "tool_error", "message": "no answer",
@@ -96,6 +96,32 @@ class ScopeTests(unittest.TestCase):
         self.assertEqual(codes(plain), ["NIKA-VAR-001"])
         self.assertEqual(codes(doc("tasks.ghost.items")), [])  # NIKA-DAG-002 owns it
 
+    def test_a_constant_is_text(self):
+        note = {"note": "${{ error.code }} ${{ tasks.p.items }} ${{ tasks.p[with.k] }}"}
+        self.assertEqual(codes({**recovery(None), "const": note}), [])
+        described = {"why": {"value": "plain", "description": "${{ error.code }}"}}
+        self.assertEqual(codes({**recovery(None), "outputs": described}), [])
+
+    def test_a_projection_is_a_name(self):
+        for read_, refused in [("tasks.t[with.k]", True), ("tasks[with.k].output", True), ("tasks.t[0]", True),
+                               ("tasks.t['error']['code']", False), ("tasks['t'].output", False),
+                               ("tasks.t.output[with.k]", False), ("group.g[with.k].output", False)]:
+            with self.subTest(read=read_):
+                doc = {"tasks": {"t": {}, "r": {"with": {"x": f"${{{{ {read_} }}}}"}}}}
+                self.assertEqual(codes(doc), ["NIKA-VAR-020"] if refused else [])
+
+    def test_a_recovered_value_is_null_or_of_the_declared_shape(self):
+        integer = {"returns": "integer"}
+        schema = {"infer": {"prompt": "p", "schema": {"type": "object", "required": ["n"]}}}
+        kind = {"infer": {"prompt": "p", "classify": {"options": {"a": "x", "b": "y"}}}}
+        for task, value, fits in [
+                (integer, None, True), (integer, 0, True), (integer, "n/a", False), (integer, "${{ error.code }}", True),
+                (schema, None, True), (schema, {"n": 1}, True), (schema, {}, False),
+                (kind, {"choice": "a", "probabilities": None, "confidence": None}, True), (kind, {"label": "a"}, False),
+                ({}, "anything", True), ({"returns": "Ghost"}, "n/a", True)]:
+            with self.subTest(task=task, value=value):
+                self.assertEqual(codes(recovery(value, **task)), [] if fits else ["NIKA-TYPE-101"])
+
     def test_total_on_any_shape(self):
         for doc in [None, [], {}, {"tasks": None}, {"tasks": {"t": None}}, {"tasks": {"t": {"on_error": 3}}},
                     {"tasks": {"t": {"on_error": {"recover": "${{ error. }}"}}}},
@@ -129,9 +155,25 @@ class CarryTests(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertFalse(beyond_code(body, fan))
         for body in ["error", "error.message", "error.category", "tasks.p.items", "tasks.p.items[0]",
-                     "tasks.p.items[0].error", "tasks.p.items[0].error.category"]:
+                     "tasks.p.items[0].error", "tasks.p.items[0].error.category", "tasks.a.error",
+                     "tasks.a['error']['message']", "tasks.a.error[with.k]", "tasks.a[with.k]",
+                     "group.g", "group.g[0]", "group.g[0].error", "group.g[0].error.message"]:
             with self.subTest(body=body):
                 self.assertTrue(beyond_code(body, fan))
+        for body in ["tasks.a.error.code", "tasks.a['error']['code']", "tasks.a.status", "group.g[0].status",
+                     "group.g[1].output.x", "group.g[1].error.code", "with.group"]:
+            with self.subTest(body=body):
+                self.assertFalse(beyond_code(body, fan))
+
+    def test_each_door_carries_the_text(self):
+        for body, text in [("tasks.a.error", "error text"), ("tasks.a.error.details.x", "error text"),
+                           ("tasks.a['error'].message", "error text"), ("tasks.a.error.code", None),
+                           ("tasks.a.output", None), ("group.g", "group error text"),
+                           ("group.g[0]", "group error text"), ("group.g[0].error.message", "group error text"),
+                           ("group.g[0].error.transient", None), ("group.g[0].status", None),
+                           ("tasks.p.items", "row error text"), ("tasks.p.items[0].error.category", None)]:
+            with self.subTest(body=body):
+                self.assertEqual([what for what, _ in record_reads(body, {"p"}) if "text" in what], [text] if text else [])
 
 
 class ValueTests(unittest.TestCase):
@@ -147,6 +189,8 @@ class ValueTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(read(view(LOOP), path), value)
         self.assertIsNone(read(view(DOWN), ("details", "redirects", "hops", 0)))
+        for path in [("code",), ("details", "failure"), ()]:
+            self.assertIsNone(read(None, path))  # nothing failed: the error is null
 
     def test_the_message_is_bounded_at_a_code_point(self):
         whole = "a" * MESSAGE_MAX
@@ -182,6 +226,13 @@ class FixtureTests(unittest.TestCase):
                 self.assertEqual(expected["report"]["output"],
                                  [{"item": r["item"], "output": r["output"], "code": read(r["error"], ("code",))}
                                   for r in rows(items, settled)])
+
+    def test_the_reasons_a_report_asks_for(self):
+        tasks, expected = self.load("for-each/013-reason-of-a-successful-row")
+        items = tasks["probe"]["for_each"]["items"]
+        got = rows(items, [(None, DOWN) if item == "dead" else (True, None) for item in items])
+        asked = [row_reads(body)[0][1] for text in tasks["report"]["with"].values() for body in core._islands(text)]
+        self.assertEqual(expected["report"]["output"], [read(got[path[0]]["error"], path[2:]) for path in asked])
 
     def test_the_value_a_recovery_writes(self):
         tasks, expected = self.load("errors/005-recovery-reads-its-error")

@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-TYPE-101",
+      "category": "validation_error"
+    }
+  ],
+  "note": "09-types.md §Typed value edges · a literal recover: is null or fits returns: · NIKA-TYPE-101 at check."
+}

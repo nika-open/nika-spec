@@ -115,7 +115,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 from access_core import route_ids, route_list
-from recovered_core import beyond_code, fans
+from recovered_core import beyond_code, fans, surfaces
 
 EXPR_BODY = re.compile(r"(?<!\\)\$\{\{(.*?)\}\}", re.DOTALL)
 
@@ -1811,9 +1811,6 @@ _CLOSED_TOOLS = frozenset({
     "nika:uuid", "nika:url", "nika:assert", "nika:wait", "nika:notify", "nika:log",
     "nika:emit"})
 _SECRET_READ = re.compile(r"(?<![.\w])secrets\.")
-_ERROR_BEYOND_CODE = re.compile(
-    r"(?<![.\w])tasks\.[a-z][a-z0-9_]*\.error\b"
-    r"(?!\s*(?:\.\s*code\b|\[\s*(?:'code'|\"code\")\s*\]))")
 
 
 def _state_index(segments: list) -> int | None:
@@ -1979,9 +1976,8 @@ def _closed_breaches(doc: dict) -> list[str]:
                if isinstance(h, str) and _is_loopback_host(h))
     rows_of = fans(doc)
     why.extend(f"{path} reads a task's error other than its `.error.code`"
-               for path, s in _walk(doc)
-               if any(_ERROR_BEYOND_CODE.search(b) or beyond_code(b, rows_of)
-                      for b in EXPR_BODY.findall(s)))
+               for at, value in surfaces(doc) for path, s in _walk(value, at)
+               if any(beyond_code(b, rows_of) for b in EXPR_BODY.findall(s)))
     return why
 
 

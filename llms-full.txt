@@ -4975,10 +4975,11 @@ order would not be.
 the subtle half of the contract. `status` alone is not enough: a member
 carrying `on_error: { skip: true }` settles **`skipped`**, so a leg that
 genuinely failed is indistinguishable by status from a leg that was never
-meant to run, and the red/green fact survives **only inside the output** (an
-`exit_code`, a body, a count). `output` alone is not enough either: it reads
-defined-`null` for a cancelled member, which says nothing about why. A fold
-that judges a ledger reads both.
+meant to run, and only its `error` tells them apart; a leg whose failure is
+data says so **only inside the output** (an `exit_code`, a body, a count).
+`output` alone is not enough either: it reads defined-`null` for a cancelled
+member, which says nothing about why. A fold that judges a ledger reads all
+three.
 
 The record set is CLOSED at v1; adding a field is a spec minor, exactly as for
 the `tasks.X` projection set.
@@ -5555,7 +5556,7 @@ dead:
       tool: "nika:jq"
       args:
         input: ${{ with.rows }}
-        expression: 'map(select(.error != null) | {link: .item, why: .error.code})'
+        expression: '(. // []) | map(select(.error != null) | {link: .item, why: .error.code})'
 ```
 
 `.output` keeps the order of the collection, and nothing in it says which item a
@@ -5569,7 +5570,7 @@ its error, so no reader pairs two lists by position (normative) ·
   or `null` for an item settled by `skip:`.
 - **`error`** is the error `on_error:` repaired, with the five members of
   [05 §The error a recovery reads](./05-errors.md#the-error-a-recovery-reads-normative),
-  and `null` for an item that did not fail. It is what tells a stand-in from a
+  and `null` for an item that did not fail; a read below that `null` is `null`. It is what tells a stand-in from a
   result: a `null` output beside a `null` error is a success that returned `null`.
 - **It is readable where `.output` is**: a value edge, `null` when the task was
   skipped (an empty collection), failed or cancelled. A fan that failed, its
@@ -5578,7 +5579,7 @@ its error, so no reader pairs two lists by position (normative) ·
   member read without an index, or outside the closed set, is `NIKA-VAR-003`.
 - **A binding the author named `items` keeps its meaning.** Where the task declares
   `extract: { items: … }`, `tasks.X.items` is that binding, and its rows are not
-  readable until it is renamed.
+  readable until it is renamed. Check names it in a hint, never a refusal.
 
 It is a read, not an option of `for_each:`: `.output` is unchanged, a fan already
 written gains it, and the producer's text stays the same, so asking for the rows
@@ -6750,7 +6751,11 @@ reads another task.
 > (`NIKA-VAR` · « the envelope is not a value — pick `.output` »):
 > before 0.103 it silently denoted the whole envelope, the source of
 > the golden-drift trap engine#524 had to teach around. No aliases —
-> one meaning per spelling.
+> one meaning per spelling. A projection is written as a name;
+> `tasks.X[<expression>]` is `NIKA-VAR-020`, and so is a task an expression
+> computes (`tasks[<expression>]`): the edge, and what crosses it, are read in the
+> file. A quoted name is a name (`tasks.X['output']`), and a path below the output
+> may be computed.
 
 > **`group.<name>` is not a namespace either.** It is the **plural reader
 > of `tasks`** — same runtime family, one door instead of five (a `with:`
@@ -7625,7 +7630,7 @@ Every error is a typed structure ·
 |---|---|---|---|
 | `code` | yes | string | `NIKA-<NAMESPACE>-<NNN>` · stable identifier |
 | `category` | yes | enum | See category list below |
-| `message` | yes | string | Human-readable description |
+| `message` | yes | string | Human-readable description · at most 4,096 bytes of UTF-8, wherever it is read or journaled: masked first, then cut at a code point, the cut marked by a final `…` that counts in the bound |
 | `transient` | yes | boolean | True if retry might succeed (network · 503 · rate limit) |
 | `details` | no | object | Category-specific structured fields |
 | `task_id` | yes (runtime) | string | Which task this error occurred in |
@@ -7702,7 +7707,7 @@ stay internal machinery per §Taxonomy ownership.
 | `NIKA-MCP` | MCP client errors | 001-099 |
 | `NIKA-SEC` | Security policy violations (SSRF · blocklist) | 001-099 |
 | `NIKA-TIMEOUT` | Task or step timeouts | 001-099 |
-| `NIKA-TYPE` | Type core · contracts · lowering ([09-types.md](./09-types.md)) | 001-199 (001-099 static · 101+ runtime) |
+| `NIKA-TYPE` | Type core · contracts · lowering ([09-types.md](./09-types.md)) | 001-199 (001-099 static · 101+ runtime, 101 at check too for a literal `recover:`) |
 | `NIKA-CANCEL` | Task or workflow cancellation | 001-099 |
 | `NIKA-IMPL` | Engine internal errors | 001-099 |
 | `NIKA-YAML` | YAML profile refusals (anchors · aliases · merge keys · tags · caps · encoding — the R11 law set · [01 §YAML profile](./01-envelope.md#yaml-profile-normative) · pedagogical upgrades of the `NIKA-PARSE` floor) | 001-099 |
@@ -7778,7 +7783,7 @@ these from this file alone.
 | `NIKA-TYPE-005` | a secret-carrying type in a lowered position (reserved with `secret<T>` · W4) | `security_error` | false |
 | `NIKA-TYPE-006` | regex pattern outside the locked dialect (backreference · lookaround · named group · inline flags · lazy/possessive · `\b` · `\p` — [09 §the regex dialect](./09-types.md#the-regex-dialect-normative--locked)) | `validation_error` | false |
 | `NIKA-TYPE-007` | a schema file (`schema: { file: }`) holds no JSON Schema: it parses as neither JSON nor YAML under the profile, holds no mapping, or holds a `$ref` that leaves the file (only a local `#…` fragment) — judged at compose time, after the read law ([02 §Project files](./02-verbs.md#project-files---file--normative)) | `validation_error` | false |
-| `NIKA-TYPE-101` | run-time contract violation — the decoded value does not fit `returns:` (`exec:`/`invoke:` lane · `infer:`/`agent:` stay `NIKA-INFER-002`-class) | `validation_error` | false |
+| `NIKA-TYPE-101` | run-time contract violation — the decoded value does not fit `returns:` (`exec:`/`invoke:` lane · `infer:`/`agent:` stay `NIKA-INFER-002`-class) · a `recover:` value that is neither `null` nor of the shape its task declares, on any verb, at check for a literal and at run once rendered ([09](./09-types.md#typed-value-edges-normative)) | `validation_error` | false |
 | `NIKA-DEFAULT-001` | a `default:` that does not conform to its own `type:` — the declaration would hand a caller a value its type forbids ([09 §types](./09-types.md)) | `validation_error` | false |
 | `NIKA-VAR-001` | unresolved reference (unknown namespace entry · undeclared `inputs`/`const`/`secrets`/`with` key · `error` read outside `on_error.recover:`, or a member it does not have ([§The error a recovery reads](#the-error-a-recovery-reads-normative)) · `tasks.X.items` of a task that is no `for_each` ([03](./03-dag.md#each-item-beside-its-result--tasksxitems)) · a declared secret, or a [connection](./01-envelope.md#the-projects-connections--connections-normative) credential, whose env var or file is missing at run) | `variable_error` | false |
 | `NIKA-VAR-002` | binding cardinality — a jq binding emitted zero or multiple values (evaluation-time · data-dependent) | `variable_error` | false |
@@ -7788,7 +7793,7 @@ these from this file alone.
 | `NIKA-VAR-006` | expression type error at evaluation — cross-type compare · non-boolean `when:` value · `for_each` over a non-array | `variable_error` | false |
 | `NIKA-VAR-007` | bytes value substituted into a string position | `variable_error` | false |
 | `NIKA-VAR-008` | unclosed `${{` opener | `validation_error` | false |
-| `NIKA-VAR-020` | bare `tasks.X` is the envelope, not a value — pick `.output` (closed projection set · 04 §namespaces) | `validation_error` | false |
+| `NIKA-VAR-020` | bare `tasks.X` is the envelope, not a value — pick `.output` (closed projection set · 04 §namespaces) · a task or a projection an expression computes (`tasks.X[<expression>]`) — write its name | `validation_error` | false |
 | `NIKA-VAR-021` | a `tasks.*` reference outside the boundary (`with:` · `after:` · `on_error.recover` · an `unwind` task reading its producer · workflow `outputs:`) — hoist it into `with:` (`check --fix` applies it) | `validation_error` | false |
 | `NIKA-VAR-009` | typed `outputs` value did not match its declared `type:` at run end (the output half of the callable contract · [01 §engine MUST](./01-envelope.md)) | `validation_error` | false |
 | `NIKA-VALUES-001` | the pre-flip envelope `vars:` block — dead since the E-split; classify each use into the authority its role commands ([04 §values](./04-variables.md)) | `validation_error` | false |
@@ -7831,7 +7836,7 @@ these from this file alone.
 | `NIKA-SEC-006` | secret flow — a `secrets.<name>` value reaches an unsanctioned sink (an `exec:` argument · an `invoke:` payload · an `infer:`/`agent:` prompt · an `infer:` or `agent:` `vision:` entry · a `classify:` criterion), or reaches a **route field** whatever its `egress:` (a task's `model:` · an `exec:` `cwd:` · an `agent:` `images.save:` · a media builtin's `args.model` · a builtin's file-path argument · [01 §egress route fields](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) · the diagnostic carries the **taint path** + the exact `egress:` clause that would sanction a send, or the field a route names ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative) · rules in [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification)) | `security_error` | false |
 | `NIKA-SEC-007` | secret egress — a tainted value reaches the workflow boundary (`outputs:` · where a result leaves the run) · the diagnostic carries the taint path ([10 §secret flow](./10-authority.md#secret-flow-refusals-carry-their-codes-normative)) | `security_error` | false |
 | `NIKA-SEC-008` | a `nika:fetch` whose RESOLVED URL path names a data-as-code class — matched case-insensitively on the final extension; the diagnostic names the class and both repairs ([10 §authority](./10-authority.md)) | `security_error` | false |
-| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty, a closed workflow's entries for its own state folder excepted ([10 §The state folder](./10-authority.md#the-state-folder-normative)) · a `nika:fetch` through a project connection that does not declare `reads_private: false` · a call to a remote MCP server bound to such a connection, for a tool whose approval declares no role · a call to an `mcp:` tool whose approval declares a role that reads private data) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled · a call to an `mcp:` tool whose approval declares a role that sends data out), the untrusted content **reaches** an egress-capable task's effect surface (a realized flow · an `agent:` whose own whitelist admits ingress and egress, and that holds a private read of its own (`nika:read` · `nika:grep` · `nika:glob` · `nika:edit` in that whitelist, or a `source: file` entry of its `vision:`, whatever its path form), realizes that flow by itself: one loop reads the private files and the untrusted content into one context and can send both out, so it is its own source and its own sink), and no credited human gate dominates it (untrusted content includes the text of any task's error once a recovery or a fan's row carries it · [10 §An error's text is untrusted](./10-authority.md#an-errors-text-is-untrusted-normative)): a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
+| `NIKA-SEC-009` | lethal trifecta complete — the declared boundary grants private read (`fs.read` non-empty, a closed workflow's entries for its own state folder excepted ([10 §The state folder](./10-authority.md#the-state-folder-normative)) · a `nika:fetch` through a project connection that does not declare `reads_private: false` · a call to a remote MCP server bound to such a connection, for a tool whose approval declares no role · a call to an `mcp:` tool whose approval declares a role that reads private data) + untrusted ingress (a `nika:fetch` builtin invoked · an `mcp:*` tool invoked · an `agent:` whose whitelist admits ingress · **v2.2: an `exec:` task, `permits.exec` itself the ingress channel**) + external egress (`net.http` non-empty · an escaping `fs.write` glob · `exec` enabled · a call to an `mcp:` tool whose approval declares a role that sends data out), the untrusted content, the text of any task's error included ([10 §An error's text is untrusted](./10-authority.md#an-errors-text-is-untrusted-normative)), **reaches** an egress-capable task's effect surface (a realized flow · an `agent:` whose own whitelist admits ingress and egress, and that holds a private read of its own (`nika:read` · `nika:grep` · `nika:glob` · `nika:edit` in that whitelist, or a `source: file` entry of its `vision:`, whatever its path form), realizes that flow by itself: one loop reads the private files and the untrusted content into one context and can send both out, so it is its own source and its own sink), and no credited human gate dominates it: a blocking `invoke: { tool: "nika:prompt" }` (no `default:`), where a `choice` or `input` gate counts only in front of an egress task that tests its answer and a gate with `on_error:` or `for_each:` counts in front of none ([10 §The credited gate](./10-authority.md#the-credited-gate-normative)) · one finding per ungated tainted egress task, witness-named `source → sink` (NEP-0002 v2.0 · the Rule of Two as a static check · SEC-008 stays allocated to the AUTH plane) | `security_error` | false |
 | `NIKA-SEC-010` | the approval-capability law is violated (NEP-0013 · the 6th invariant) — a rate-limited approval burst (`approval.rate_limited` · the N+1th distinct mint of a run, never a queue) · an approval whose resolved content hash differs from the shown hash (`approval.content_mismatch`) · a ticket replayed outside its run/step/hash scope (`approval.scope_mismatch`) · or the static heterogeneous-batch refusal (one prompt whose descendant closure unleashes two or more of `exec · write · net`) | `security_error` | false |
 | `NIKA-SEC-011` | preview-commit divergence — the commit digest recomputed at the sink over the exact bytes about to fire differs from the preview digest judged at resolution (one bit of rendered argv · a permuted context field · a mutated tool argument) · the step refuses fail-closed and the receipt carries `divergence: {preview, commit}` — judged = executed at the action scale (NEP-0015 · F-P6) | `security_error` | false |
 | `NIKA-SEC-012` | unordered shared mutations — two tasks incomparable in the DAG closure whose `nika:write`/`nika:edit`/`nika:remove_file` targets or `agent:` `images.save` targets (the save path and its `-2`, `-3`, `-4` siblings · [02 §Harness images](./02-verbs.md#harness-images--images-normative)) collide (a literal path in lexical normal form · a whole bare `const`/`inputs` reference with a string const value or string input default, keyed by that string's lexical normal form · otherwise that reference's own immutable binding identity, distinct from file names) with no precedence path (`with:` · `group` fold · `after:` other than `unwind`) to serialize them, or a `for_each` fan mutating one known path · parallelism is safe exactly where the mutations are provably disjoint (NEP-0014 law 1 · F-P15) | `security_error` | false |
@@ -7847,7 +7852,7 @@ these from this file alone.
 | `NIKA-AUTH-009` | an `env:` entry naming one of the engine's dangerous variables — an inert dead grant, flagged rather than silently passed ([01 §permits](./01-envelope.md)) | `security_error` | false |
 | `NIKA-AUTH-011` | a `lift:` entry whose named law would not have fired on this task — a trapdoor that lifts nothing is refused, never a silent no-op, because a lift's whole value is being countable and reviewable ([10 §the authored doors](./10-authority.md)) | `validation_error` | false |
 | `NIKA-AUTH-012` | a connection fetch, or a call to a remote MCP server bound to a connection ([02 §Remote MCP servers](./02-verbs.md#remote-mcp-servers-normative)), made by a child workflow, whatever its permits, or made by a root workflow whose `permits.net.http` has no entry equal to the connection's base host after the WHATWG host normalisation — the bare `*` entry does not count, and with no `permits:` block at all `NIKA-AUTH-006` refuses first · or a workflow that reaches a connection's credential store itself: a `secrets:` entry naming the store of any of the project's connections, a `permits.env` name equal to a connection's `env` key (the root workflow and its children), or a `permits.fs.read`/`permits.fs.write` grant that covers a connection's `file` credential (a `~/` or `$HOME/` grant judged with the operator's home, paths compared case-insensitively, the credential's canonical path and its macOS `/private` alias both judged), or a task that starts a stdio MCP server (`mcp:<server>/<tool>`, or an `agent:` whose tool whitelist, read with the 02 matcher, may admit an `mcp:` tool, `**` included) while the project declares a `file` credential, bound or not, or an `exec:` whose jail prefix is `/proc`, an ancestor of it or a folder under it while a connection reads the environment, at check by spelling and by file identity for a file read at compose time (a `{ file: }`, a skill), and at run by file identity against the union of the stores of every `nika.yaml` above each root the run uses, on every surface that runs or rehearses a workflow (a declared `file` secret, its open handle included, a builtin read or write, a credential store copied into a rehearsal, an `exec:` whose jail would bind a credential file or, while a connection reads the environment, `/proc`, a stdio MCP server started beside a `file` credential, a process environment at any `environ` path under `/proc/` while a connection reads the environment), or an `agent:` seated on a harness in a run that binds a connection whose credential is a `file` ([10 §connections](./10-authority.md#connections-carry-private-data-normative)) · or a `permits.fs.write` grant whose folder is the engine's own folder in the operator's home (`~/.nika`), holds it, or lies inside it, compared in any letter case, at check as written and again at run, where the grant's folder is read at its canonical place, the folder a symbolic link at `~/.nika` names counts as `~/.nika` too, and while that link names its folder through a further link every write grant is refused ([10 §The engine's own folder](./10-authority.md#the-engines-own-folder-normative)) | `security_error` | false |
-| `NIKA-AUTH-013` | the state folder law ([10 §The state folder](./10-authority.md#the-state-folder-normative)) — a grant that reaches a `.nika/state` folder at any depth other than by a literal `permits.fs.read` or `permits.fs.write` entry naming the workflow's own folder, `./.nika/state/<name>/` or `.nika/state/<name>/` or a path or glob under it, each with or without a last `/`, matched byte for byte with no other empty part and no `.` or `..` part and no expression (a wide glob never reaches a state folder · a path whose parts match `.nika/state` in any letter case under full Unicode case folding is one · at run by file identity, a link included), or a call to a workflow that names its state folder as a child workflow, or a workflow whose `permits:` names its state folder and that is not closed: a `permits.fs.read` entry outside that folder · an `inputs:` key, an empty one included · a project connection · an `exec:` grant · an `mcp:` tool · an `agent:` task · a child workflow · a file read into a prompt (a `source: file` entry of `vision:`, a skill, a `{ file: }` prompt) · a task invoking anything but the closed list of built-ins or an `infer:` through an API or a seat established to load no instructions of the operator's own · a `nika:edit` on a path outside its own state folder · a `nika:write` whose `overwrite:` is set to anything but a literal `true` outside it · a `nika:prompt` · a secret received by anything but a `nika:notify` leaf, or a task that reads, waits on or recovers from such a leaf · a `net.http` entry the exact-loopback declassification of 01 clears, or a `*.localhost` name · an expression, `outputs:` included, reading a task's error other than its `.error.code`, a recovery's `error` or a fan's row included · or, at run, a call to such a child resolved only at run (refused at admission, before any task runs), an `infer:` of a workflow that names its state folder, on a seat not established to load no instructions of the operator's own (refused before the seat starts), a read of a state folder whose bytes the engine's record of closed runs' writes does not hold, or a write into a state folder by a resumed run | `security_error` | false |
+| `NIKA-AUTH-013` | the state folder law ([10 §The state folder](./10-authority.md#the-state-folder-normative)) — a grant that reaches a `.nika/state` folder at any depth other than by a literal `permits.fs.read` or `permits.fs.write` entry naming the workflow's own folder, `./.nika/state/<name>/` or `.nika/state/<name>/` or a path or glob under it, each with or without a last `/`, matched byte for byte with no other empty part and no `.` or `..` part and no expression (a wide glob never reaches a state folder · a path whose parts match `.nika/state` in any letter case under full Unicode case folding is one · at run by file identity, a link included), or a call to a workflow that names its state folder as a child workflow, or a workflow whose `permits:` names its state folder and that is not closed: a `permits.fs.read` entry outside that folder · an `inputs:` key, an empty one included · a project connection · an `exec:` grant · an `mcp:` tool · an `agent:` task · a child workflow · a file read into a prompt (a `source: file` entry of `vision:`, a skill, a `{ file: }` prompt) · a task invoking anything but the closed list of built-ins or an `infer:` through an API or a seat established to load no instructions of the operator's own · a `nika:edit` on a path outside its own state folder · a `nika:write` whose `overwrite:` is set to anything but a literal `true` outside it · a `nika:prompt` · a secret received by anything but a `nika:notify` leaf, or a task that reads, waits on or recovers from such a leaf · a `net.http` entry the exact-loopback declassification of 01 clears, or a `*.localhost` name · an expression, `outputs:` included, reading a task's error other than its `.error.code`, a recovery's `error`, a fan's row or a `group` fold included · or, at run, a call to such a child resolved only at run (refused at admission, before any task runs), an `infer:` of a workflow that names its state folder, on a seat not established to load no instructions of the operator's own (refused before the seat starts), a read of a state folder whose bytes the engine's record of closed runs' writes does not hold, or a write into a state folder by a resumed run | `security_error` | false |
 | `NIKA-AUTH-010` | a `net.http` entry carrying a `*` anywhere but as the whole bare-`*` entry — hosts are exact names, and the bare `*` stays the explicit, visible escape ([01 §permits](./01-envelope.md)) | `security_error` | false |
 | `NIKA-DECIDE-001` | the decision bundle is malformed or violates its own laws (float weight · undeclared evidence key in rules · identity key feeding a technical dimension · missing contradictory fixture · monotonicity violated by the bundle's own fixtures · [11 §nika:decide](./11-decision.md#nikadecide--the-deterministic-kernel-as-a-builtin)) | `validation_error` | false |
 | `NIKA-DECIDE-002` | the evidence snapshot does not satisfy the bundle's evidence schema (type misfit · unauthorized source · integrity below the declared floor · undeclared key · [11 §evidence IR](./11-decision.md#evidence-ir-normative--g14)) | `validation_error` | false |
@@ -8193,19 +8198,20 @@ namespace. Its members are a closed set, every one always present:
 |---|---|---|
 | `error.code` | string | the canonical code |
 | `error.category` | string | one of [§Categories](#categories) |
-| `error.message` | string | the message, in at most 4,096 bytes of UTF-8: a longer one is cut at a code point and ends with `…`, counted in the bound |
+| `error.message` | string | the message, under its bound ([§Fields](#fields)) |
 | `error.details` | object or `null` | the structured fields of that code, whole and never cut (a cut value could not be told from a whole one) · `null` when the error has none |
 | `error.transient` | boolean | whether a retry might have succeeded |
 
 `task_id` and `attempt` are not members: the task is the one being written, and how
 many attempts ran is the record's `attempts` ([13](./13-outcomes.md)).
 
-- **A read below `details` is total.** Where the error has no such field, at any
-  depth, the read gives `null`, never `NIKA-VAR-001`: a recovery must not fail
-  because an error had less to say than another. It is the one path of the language
-  that reads so. A `null` still compares by type
+- **A read below an error is total.** Below `details`, and below an `error` that is
+  `null` (`tasks.X.error`, a row's `error`, a `group` record's), a missing field reads
+  `null`, at any depth, never `NIKA-VAR-001`: neither a recovery nor a report fails
+  because an error had less to say than another, or because nothing failed. These are
+  the paths of the language that read so. A `null` still compares by type
   ([03 §side constraint 4](./03-dag.md#formal-grammar--cel-v01-subset-normative--grammar-version-cel-subset01)):
-  `==`, `!=` and `has()` admit it, `>=` does not.
+  `==`, `!=` and `has()` admit it, `>=` and `size()` do not.
 - **Which error.** The one `on_error:` fires on: the last attempt's, once `retry:`
   allows no more; the error of the route in force, where a `fallback:` list names
   several; `NIKA-TIMEOUT-001` when `timeout:` elapsed. In a `for_each` it is the
@@ -8219,13 +8225,15 @@ many attempts ran is the record's `attempts` ([13](./13-outcomes.md)).
   are `NIKA-VAR-001`.
 - **What it reads is what the journal holds.** Every secret the run resolved is
   masked in `message` and `details`, at any depth, before an expression can read
-  them, and the recorded error is the masked one: a resume reads the same value
+  them, and the recorded error is the masked one: a resume reads the same value,
+  unless its `details` were too long for the journal
   ([17](./17-trace.md#a-recovered-task-on-resume-normative)). The text stays
   untrusted ([10](./10-authority.md#an-errors-text-is-untrusted-normative)).
 
 A recovered value reads like any output, so it SHOULD say that it is one: a key of
 its own (`down: true`), never the bare text of the error, which a reader takes for an
-answer (`one-obvious-way/014`).
+answer (`one-obvious-way/014`). Where the task declares the shape of its output, the
+value is `null` or fits it ([09](./09-types.md#typed-value-edges-normative)).
 
 ### The error a recovered task keeps (normative)
 
@@ -9599,7 +9607,7 @@ or a non-goal, with the line that says whose job it is.
 | H21 | Else / default branch (exhaustive choice) | **WRITTEN (idiom · no construct)** | No `else:` / `Choice.Default` construct. Mutually-exclusive branches are two tasks with negated `when:` joined by the defined-null diamond pattern ([03 §branch joins](./03-dag.md)); an N-way switch is N tasks each `when: ${{ inputs.mode == '<case>' }}`. Exhaustiveness is author-maintained (a missing case = all-skip = a `null` at the join, which downstream sees explicitly: it does not silently corrupt). A dedicated `switch:`/`else:` would add a second control-flow primitive beside `when:`/`after:` · deferred · the CEL conditional `?:` already covers conditional VALUES (the common case) without any branch at all. |
 | H22 | Embeddings (`embed(text) → vector`) | **WRITTEN (deliberate absence · `mcp:` / Connectome territory)** | No `embed:` verb and no `nika:embed` builtin. Raw embedding generation is not a language primitive: it is a tool, reached via `invoke: { tool: "mcp:<embedder>/embed" }` (any embedding server) or `exec:` (a local model). Semantic RECALL (the RAG read path) is the reference engine's **Connectome** (`nika:connectome/*` · a deferred capability · [§Connectome](#the-connectome--deferred-capability--not-a-deferred-verb)), not a language verb. The language stays about ORCHESTRATION; embedding is a capability the orchestrated tools provide. Stated here because « an AI workflow language with no embeddings » is a fair « did you think of X »: yes · it is `mcp:`/tool territory by design, not a silent gap. |
 | H23 | Cursor pagination / unbounded iteration (« fetch page → follow next-cursor until none ») | **OUT (the bounded forms are written · `while:` stays deferred)** | `for_each` iterates a collection KNOWN up front ([03 §fan-out](./03-dag.md)) and a task cannot `for_each` its own output: cursor-following is inherently unbounded iteration, which is `while:` (deferred above · it breaks the acyclic guarantee AND the static cost story: a workflow whose request count depends on a server's answers is not auditable-before-run). The v0.1 canonical forms · **(a) depth-known** · precompute the page list (`[range(1; N+1)]` via `nika:jq`) + `for_each` with `for_each.max_parallel` (page-numbered APIs); **(b) depth-unknown** · an `agent:` task whitelisted to `nika:fetch` + `nika:done` with `max_turns` as the page budget: the loop is budget-bounded and the cap is IN the file (auditable); **(c) heavy crawls** · the host loop (`exec: { command: ["nika", "run", "fetch-page.nika"] }` per cursor · the sibling-run floor above — an unbounded cursor chain has no static call graph, so the native `invoke: { workflow: <path> }` form cannot express it). A dedicated bounded construct (`while_bounded:` / `unfold:` with a MANDATORY `max_iterations:`) is the additive v0.2 candidate IF empirical demand shows (b) too heavy: it must carry a static iteration cap or it never ships. |
-| H24 | A fan that collects `{ ok, output, error }` per item (a `for_each:` option) | **WRITTEN (a read · no option)** | `tasks.X.items` gives each item beside its output and its error ([03](./03-dag.md#each-item-beside-its-result--tasksxitems)). An option would give `.output` a second meaning that its readers cannot see, or a third policy beside `fail_fast:` and `on_error:` under which a failure settles success with nobody having written it; and turning it on edits the producer, so a resume would run its items again. A list of errors aligned with `.output` (`recovered_from` by index) is refused too: two lists to pair by position is what the read ends. |
+| H24 | A fan that collects `{ ok, output, error }` per item (a `for_each:` option) | **WRITTEN (a read · no option)** | `tasks.X.items` gives each item beside its output and its error ([03](./03-dag.md#each-item-beside-its-result--tasksxitems)). An option would give `.output` a second meaning that its readers cannot see, or a third policy beside `fail_fast:` and `on_error:` under which a failure settles success with nobody having written it; and turning it on edits the producer, so a resume would run its items again. A list of errors aligned with `.output` (`recovered_from` by index) is refused too: two lists to pair by position is what the read ends. The rows of a fan that FAILED are not readable: a later need, which would take an edge that admits a failure and a `status` member in the row. |
 
 ---
 
@@ -10073,10 +10081,16 @@ A `with:` binding's type is **derived, never declared** ·
   ([03](./03-dag.md#each-item-beside-its-result--tasksxitems)): `error` is that object
   or `null`, `output` has the type of one iteration's output, `item` that of one
   element.
-- **A declared shape types the output whatever settled it.** The walk reads
-  `returns(P)`, a `schema:` or a `classify:`, never the value a `recover:` wrote, so a
-  reason written outside that shape cannot be read (`NIKA-VAR-003` at the reader).
-  Declare the field, or keep the value in shape and read the record's `.error`.
+- **A recovered value is `null` or fits the declared shape.** Where the task declares
+  `returns:`, a `schema:` or a `classify:`, the value its `recover:` writes is held to
+  it, for each item in a fan: a literal at check, a value that holds an expression once
+  rendered. One that is neither fails `NIKA-TYPE-101`, and at run the recovery fails
+  with it, as one whose render fails does
+  ([05](./05-errors.md#recover-reference-resolution-normative)). `null` stands for no
+  value, as a skipped producer's does on a value edge. A reader of P therefore meets the
+  declared shape or `null`: it tests `.error` first, and in a fan a row's `output` may be
+  `null`. A reason has no place in a shape that does not declare it: declare the field,
+  or read the record's `.error`.
 - Producer without `returns:` → the binding is `Unknown` (gradual).
 
 The **workflow-contract halves speak this grammar too** · the `type:` field
@@ -10098,7 +10112,7 @@ value MUST conform to its declared type — checked, never warnings
 | `NIKA-TYPE-003` | `returns:` and `schema:` on the same task, or `returns:` beside an `infer:` `classify:` — one contract, one spelling | `validation_error` | false |
 | `NIKA-TYPE-004` | `returns:` type unreachable from the declared `decode:` (an object over `decode: text` · …) | `validation_error` | false |
 | `NIKA-TYPE-005` | a secret-carrying type in a lowered position (reserved with `secret<T>` · W4) | `security_error` | false |
-| `NIKA-TYPE-101` | run-time contract violation — the decoded value does not fit `returns:` (`exec:`/`invoke:` lane; `infer:`/`agent:` violations stay `NIKA-INFER-002`-class, one voice with the structured-output lane) | `validation_error` | false |
+| `NIKA-TYPE-101` | run-time contract violation — the decoded value does not fit `returns:` (`exec:`/`invoke:` lane; `infer:`/`agent:` violations stay `NIKA-INFER-002`-class, one voice with the structured-output lane) · a `recover:` value that is neither `null` nor of the shape its task declares, on any verb, at check for a literal and at run once rendered | `validation_error` | false |
 
 ## One obvious way (normative for linters)
 
@@ -11118,8 +11132,9 @@ hold:
   [01](./01-envelope.md) clears (`localhost`, a `127.x.y.z` literal, `::1`), nor a
   `*.localhost` name;
 - no expression, `outputs:` included, reads a task's error other than its `.error.code`: a
-  recovery's `error` other than `error.code`, and the rows of a fan (`tasks.X.items`) other than a
-  row's `.item`, `.output` or `.error.code`, are such reads.
+  recovery's `error` other than `error.code`, the rows of a fan (`tasks.X.items`) other than a
+  row's `.item`, `.output` or `.error.code`, and a `group` fold, whose records hold whole errors,
+  other than one member's `.status`, `.output` or `.error.code`, are such reads.
 
 **What the engine keeps at run.** The engine keeps, in its own folder
 ([§The engine's own folder](#the-engines-own-folder-normative)), the digest of every file a
@@ -11218,17 +11233,26 @@ permit bypass, and there is no implicit declassification in v1.
 #### An error's text is untrusted (normative)
 
 An error's `message` and `details` may repeat what a server, a tool, a program or a model
-wrote. A value that a recovery or a fan's row reads from them is untrusted **whatever the task
-was**, a task whose output would be trusted included. The `code`, the `category` and `transient` are the engine's own
-words, from closed sets: reading them adds no taint, and lifts none.
+wrote. **A read of an error's `message` or `details` is untrusted through every door**: `error`,
+a row, `tasks.X.error`, a `group` record, a child's output. It is so whatever the task was, a task
+whose output would be trusted included, and the source is the task that failed
+(`tasks.probe.error.message → with.why → args.path`). A read of a whole error, or of a whole
+record, row or fold that holds one, is a read of its text.
 
-- **A recovery.** A task whose `recover:` reads `error.message`, `error.details` or the whole
-  `error` has an untrusted output, the task itself the source
-  (`tasks.probe.error.message → tasks.probe.output → with.x → args.path`).
+**The `code`, the `category` and `transient` stay trusted**, through the same doors: they are the
+engine's own words, from closed lists, so a workflow branches on a code and sends one as it does
+its own constants. A judge that follows a task's record whole MAY leave on them the label of that
+task's output; it never adds one. Of the three, a closed workflow reads `code` alone
+([§The state folder](#the-state-folder-normative)).
+
+- **A recovery.** A task whose `recover:` reads the text has an untrusted output.
 - **The rows of a fan.** Each member of `tasks.X.items` keeps its own label: `item` that of the
   collection, `output` that of the task, `error` as above. A read of one member has that
-  member's label; a read of a row, or of the rows, joins the three. An item keeps its
-  confidentiality as well: rows whose collection reads a secret carry that secret, and follow
+  member's label; a read of a row, or of the rows, joins the three.
+- **A child's output.** The label crosses the call: an `outputs:` entry that carries the text of
+  an error makes the call's output untrusted, as one that carries fetched content does.
+- **Secrets.** Rows whose collection reads a secret carry that secret, and a row's `output` and
+  `error` carry the secrets the task's capture carries. They follow
   [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification).
 
 Every law that reads the label then judges the value as it judges fetched content.
@@ -11236,12 +11260,11 @@ Every law that reads the label then judges the value as it judges fetched conten
 the run re-gates the resolved argument (`NIKA-SEC-004`). `NIKA-SEC-009`: it is untrusted content
 that an ungated send must not carry beside a private read. It opens no ingress channel of its
 own: the second leg of that law is armed by the grants and verbs it names
-([05](./05-errors.md)). A read of `tasks.X.error` keeps the label of X's record, as a read of its
-output does.
+([05](./05-errors.md)).
 
-Masking runs first ([05](./05-errors.md#the-error-a-recovery-reads-normative)): a secret a
-server echoed is gone from the text before anything reads it. Conformance:
-`core/authority/142` and `146` to `148`, `runtime/permits/010`.
+Masking runs first ([05](./05-errors.md#the-error-a-recovery-reads-normative)): where the text
+repeats the value of a secret the run resolved, every door reads the mask. Conformance:
+`core/authority/140` to `156`, `runtime/permits/010`.
 
 ## The data-as-code sink (normative · NEP-0006 · LAW-AUTH-0327)
 
@@ -11979,7 +12002,7 @@ Outcome = (class, cause, payload)
 | class | legal causes | meaning |
 |---|---|---|
 | `success` | `normal` | the verb completed |
-| `success` | `recovered` | the task failed, its `on_error: { recover: … }` settled it — the record keeps `recovered_from` (the original error) |
+| `success` | `recovered` | the task failed, or an item of its fan did, and `on_error:` settled it — the record keeps `recovered_from` (the original error; a fan's is its first repaired item's, in input order) |
 | `failure` | `verb_error` | the verb refused/errored and no retry remained (attempts = 1 when no `retry:`) |
 | `failure` | `timeout` | the task's `timeout:` budget elapsed ([03](./03-dag.md) · `NIKA-TIMEOUT-001`) |
 | `failure` | `retry_exhausted` | every attempt failed and the policy admitted no more |
@@ -11999,10 +12022,13 @@ proof wave) will refuse a trace that carries one.
 
 | class | payload |
 |---|---|
-| `success` | `value` · `attempts` · `recovered_from?` (the original error when cause = `recovered`: `code` · `category` · `message` · `transient` · `details?`, masked as every journaled text is · read as `.error`, [05](./05-errors.md#the-error-a-recovered-task-keeps-normative)) |
-| `failure` | `error` (code · message · transient) · `attempts` |
+| `success` | `value` · `attempts` · `recovered_from?` (the original error when cause = `recovered` · read as `.error`, [05](./05-errors.md#the-error-a-recovered-task-keeps-normative)) |
+| `failure` | `error` · `attempts` |
 | `skipped` | `error?` (present iff cause = `error_skip` — the preserved error; defined-`null` under `gate`) |
 | `cancelled` | `reason` (the cause, spelled) |
+
+An error holds `code` · `category` · `message` · `transient` · `details?`, masked and under the
+bound of [05 §Fields](./05-errors.md#fields), in whichever field it rides.
 
 `attempts` counts every attempt including the settling one. No other
 field exists — a new fact about a settle is a new CAUSE row (one
@@ -12187,15 +12213,17 @@ A composition is well-formed iff **all ten** hold:
 ## The error of a failed child (normative)
 
 A call whose child run failed fails its task, and `on_error:` applies to the call as to
-any verb. The error a recovery reads, and the one a fan's row holds, is the call's own:
-its `code` is the one the child's run failed with, its `message` names the child, and
-nothing else of the child crosses. What the child's own tasks and items met stays in the
-child's journal (law 8).
+any verb. The error a recovery reads, and the one a fan's row holds, is the call's own,
+with its five members as any error has: its `code` and its `category` are those the
+child's run failed with, its `message` names the child, its `details` are `null` and its
+`transient` is `false`. What the child's own tasks and items met stays in the child's
+journal (law 8).
 
 A reason the caller needs crosses as data. The child repairs the failure where it
 happened, reads why there ([05](./05-errors.md#the-error-a-recovery-reads-normative) ·
 [03 §Each item beside its result](./03-dag.md#each-item-beside-its-result--tasksxitems)),
-and exports it through its typed `outputs:` (law 2). A fan of children is two levels, and
+and exports it through its typed `outputs:` (law 2), where the text of an error keeps its
+label ([10](./10-authority.md#an-errors-text-is-untrusted-normative)). A fan of children is two levels, and
 each reads its own errors: the caller its calls', the child its items'. Fixture:
 `runtime/for-each/011-child-per-item`.
 
@@ -13001,7 +13029,7 @@ same name, taken over that iteration alone.
 |---|---|
 | `duration_ms` | the task-level `duration_ms` ([04 §Task record reference](./04-variables.md#-tasksxoutput---task-record-reference)) taken over that iteration alone |
 | `model_reported` · `model_reported_source` | the session model the iteration's harness reported, and how it was learned: the pair a harness task terminal carries, with its vocabulary ([§Harness session model](#harness-session-model-additive)). Each row names the model its own session reported |
-| `error` | the error `on_error:` repaired, on a `recovered` row: an object of the five members of [05 §The error a recovery reads](./05-errors.md#the-error-a-recovery-reads-normative), as an expression reads them, `details` `null` when the error has none. The row's `message` may carry the item's name in front; this one is the iteration's own |
+| `error` | the error `on_error:` repaired, on a `recovered` row: an object of the five members of [05 §The error a recovery reads](./05-errors.md#the-error-a-recovery-reads-normative), as an expression reads them, `details` `null` when the error has none. The row's `message` may carry the item's name in front; this one is the iteration's own. Both hold the bound of [05 §Fields](./05-errors.md#fields), and `details` past the line bound is held by length and digest ([§A recovered task on resume](#a-recovered-task-on-resume-normative)) |
 | `routes_tried` | the routes of a `fallback:` list the iteration reached, in the shape of the task-level field ([§Routes tried](#routes-tried-additive)). Each iteration starts at the first route not known refused, so each row names its own |
 
 **An item is never copied.** `item` stays the bounded identity of the element, so the rows
@@ -13894,7 +13922,7 @@ records as `success`/`recovered` ([13](./13-outcomes.md)) whose
 `on_error` holds `recover:`, or as failed by its re-evaluation (rule 2)
 or by rule 6, on every resume, the answer to a gate included. A task
 recorded `recovered` by `on_error: skip` (a `for_each` row) is served as
-any settled task.
+any settled task, and its record keeps its error and its rows.
 
 **What a recovery journals.** The `task_completed` frame of such a task
 carries two additive fields beside `def_hash` and `input_hash`:
@@ -13912,12 +13940,16 @@ carries two additive fields beside `def_hash` and `input_hash`:
 
 The projection reads each `tasks.<id>` the render reads as a resume
 rebuilds it, when the recovery first settles and on every resume alike:
-a task a resume would serve reads as `success`/`normal` with no `error`; a
-task evaluated again by this section reads as `success`/`recovered` with
+a task a resume would serve reads as `success`/`normal` with no `error`, except a fan with a row
+settled by `skip:`, which reads as `success`/`recovered` with the `error` of its first repaired
+row; a task evaluated again by this section reads as `success`/`recovered` with
 its `recovered_from` as its `error`; any other task reads with the
 `output`, `status`, `cause` and `error` its terminal frame's outcome
 gives. The local `error`, and the `error` of a row of `tasks.<id>.items`, read as the journal
-holds them: `recovered_from` for a task, the row's `error` for an item. Each reads with its `output:` bindings recomputed from that
+holds them: `recovered_from` for a task, the row's `error` for an item. Where `details` would pass
+the line bound ([15](./15-proof.md#the-verifier-is-a-fortress-normative--reading-untrusted-proof)),
+the journal holds its length and digest, and a later leg that reads it fails `NIKA-VAR-001`; the leg
+that met the error reads it whole. Each reads with its `output:` bindings recomputed from that
 output, and with the clocks left out: `started_at`, `ended_at` and
 `duration_ms`. These are frame fields: the outcome record (13) is
 unchanged.

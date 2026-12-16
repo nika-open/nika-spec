@@ -581,6 +581,9 @@ verbs	NIKA-FILE-003	check-reject	conformance/tests/core/prompt-files/014-prompt-
 verbs	(positive)	positive-check	conformance/tests/core/prompt-files/015-prompt-file-utf8-text-passes
 variables	NIKA-VAR-021	check-reject	conformance/tests/core/prompt-files/016-prompt-file-task-read-outside-with-refused
 variables	(positive)	positive-check	conformance/tests/core/prompt-files/017-prompt-file-with-binding-read-passes
+variables	NIKA-VAR-020	check-reject	conformance/tests/core/variables/041-computed-projection-refused
+variables	NIKA-VAR-020	check-reject	conformance/tests/core/variables/042-computed-task-refused
+variables	(positive)	positive-check	conformance/tests/core/variables/043-quoted-projection-valid
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/prompt-files/018-prompt-file-unknown-key-refused
 authority	(positive)	positive-check	conformance/tests/core/prompt-files/019-prompt-file-parent-segment-inside-the-root-passes
 composition	(positive)	positive-check	conformance/tests/deep/composition/015-child-prompt-file-at-the-project-root-passes
@@ -603,6 +606,12 @@ verbs	NIKA-PARSE	check-reject	conformance/tests/core/schema-files/015-schema-fil
 types	NIKA-TYPE-003	check-reject	conformance/tests/core/schema-files/016-schema-file-with-returns-refused
 types	NIKA-TYPE-007	check-reject	conformance/tests/core/schema-files/017-schema-file-yaml-alias-refused
 types	NIKA-PARSE	check-reject	conformance/tests/core/schema-files/018-schema-file-invalid-schema-refused
+types	(positive)	positive-check	conformance/tests/core/types/015-recovered-null-valid
+types	(positive)	positive-check	conformance/tests/core/types/016-recovered-value-of-the-shape-valid
+types	NIKA-TYPE-101	check-reject	conformance/tests/core/types/017-recovered-value-outside-returns-refused
+types	NIKA-TYPE-101	check-reject	conformance/tests/core/types/018-recovered-value-outside-schema-refused
+types	NIKA-TYPE-101	check-reject	conformance/tests/core/types/019-recovered-value-outside-classify-refused
+types	(positive)	positive-check	conformance/tests/core/types/020-recovered-rendered-value-left-to-the-run-valid
 composition	NIKA-TYPE-007	check-reject	conformance/tests/deep/composition/017-child-schema-file-without-a-schema-refused
 verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/029-agent-images-save-valid
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/verbs-shape/030-agent-images-unknown-key-refused
@@ -783,6 +792,8 @@ dag	(positive)	positive-run	conformance/tests/runtime/for-each/009-timed-out-ite
 dag	NIKA-TIMEOUT-001	run-fail	conformance/tests/runtime/for-each/010-fan-deadline-recovers-nothing
 dag	(positive)	positive-run	conformance/tests/runtime/for-each/011-child-per-item
 dag	(positive)	positive-run	conformance/tests/runtime/for-each/012-empty-collection-has-no-rows
+dag	(positive)	positive-run	conformance/tests/runtime/for-each/013-reason-of-a-successful-row
+dag	(hidden-rows-hint)	check-hint	DECLARED-UNQUALIFIED (engine-check; 03 §Each item beside its result: check names in a hint, never a refusal, a fan whose extract: binding named items hides its rows; the reference oracle has no hint channel)
 authority	(positive)	positive-check	conformance/tests/core/authority/074-state-folder-page-watch-passes
 authority	(positive)	positive-check	conformance/tests/core/authority/075-state-folder-page-watch-report-passes
 authority	(positive)	positive-check	conformance/tests/core/authority/076-state-folder-post-from-state-passes
@@ -870,6 +881,14 @@ authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/147-row-car
 authority	(positive)	positive-check	conformance/tests/core/authority/148-row-output-alone-passes
 authority	NIKA-SEC-004	run-fail	conformance/tests/runtime/permits/010-recovered-error-text-regated
 authority	NIKA-SEC-007	check-reject	DECLARED-UNQUALIFIED (engine-check; 10 §An error's text is untrusted: rows whose collection reads a secret carry that secret; the reference oracle refuses a secret read directly in outputs: and follows no alias, so no case runs here)
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/149-failed-task-error-text-reaches-a-send-refused
+authority	(positive)	positive-check	conformance/tests/core/authority/150-failed-task-error-code-reaches-a-send-passes
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/151-group-fold-reaches-a-send-refused
+authority	(positive)	positive-check	conformance/tests/core/authority/152-group-narrow-read-reaches-a-send-passes
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/153-child-output-error-text-reaches-a-send-refused
+authority	(positive)	positive-check	conformance/tests/core/authority/154-child-output-error-code-reaches-a-send-passes
+authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/155-state-folder-group-fold-refused
+authority	(positive)	positive-check	conformance/tests/core/authority/156-state-folder-group-narrow-read-passes
 errors	(recovered-task-resume)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §A recovered task on resume: a recovered task's recover: evaluated again on each resume, its task_recovered with reevaluated: true and its mark on task_completed, and where that evaluation fails or a declared compatibility refuses it, the mark with no value on its task_failed (recovered_from, def_hash, def_hash_core, input_hash, the recorded items rows, reevaluated only where it was evaluated); a resume needs a journal of an earlier leg, owed to the engine's resume tests)
 errors	(positive)	positive-check	conformance/tests/core/recover-error/001-the-reason-beside-the-value-valid
 errors	(positive)	positive-check	conformance/tests/core/recover-error/002-one-item-of-a-fan-valid
@@ -893,3 +912,6 @@ errors	(positive)	positive-run	conformance/tests/runtime/errors/007-recovery-rea
 errors	(positive)	positive-run	conformance/tests/runtime/errors/008-recovered-task-keeps-its-error
 errors	(repaired-error-journal)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §Per-item evidence · §A recovered task on resume: a repaired row carries its error as an expression reads it, a parked row its category and details, a resume rebuilds tasks.X.items from the collection, the journaled output and the rows, and a member the journal does not hold fails the evaluation NIKA-VAR-001 rather than reading null; the command runner reads no journal field here, owed to the engine runtime tests)
 errors	(repaired-error-masking)	masking	DECLARED-UNQUALIFIED (engine-runtime; 05 §The error a recovery reads: every secret the run resolved is masked in message and details at any depth before an expression reads them, and the 4,096-byte bound of the message; needs a run that scans its own exports, owed to the engine runtime tests; the bound is pinned by conformance/recovered_core_selftest.py)
+errors	NIKA-TYPE-101	run-fail	conformance/tests/runtime/errors/009-recovered-value-outside-returns-fails
+errors	(positive)	positive-run	conformance/tests/runtime/errors/010-reason-of-a-task-nothing-failed-in
+errors	(repaired-fan-resume)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §A recovered task on resume: a fan with a row settled by skip: is served with its error and its rows and reads as success/recovered; details past the journal's line bound are held by length and digest, and a later leg that reads them fails NIKA-VAR-001; owed to the engine runtime tests)

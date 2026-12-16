@@ -13,9 +13,12 @@ Two reads, one error.
   that is no fan has none (`NIKA-VAR-001`); a path its shape excludes is
   `NIKA-VAR-003`. A binding the author named `items` keeps its meaning.
 
-`reads_error_text`, `row_reads` and `beyond_code` tell the trifecta judge (10 §An
-error's text is untrusted) and the state-folder judge (10 §The state folder) what
-each read can carry. `view`, `read` and `rows` are the values the reads give.
+An error's text has more doors than these two: `tasks.<id>.error`, a `group` record
+and a child's output reach it as well, and it is untrusted through each (10 §An
+error's text is untrusted). `reads_error_text` and `record_reads` tell the trifecta
+judge what a read can carry, `beyond_code` tells the state-folder judge. A projection
+is written as a name, so that they can: one an expression computes is `NIKA-VAR-020`
+(04). `view`, `read` and `rows` are the values the reads give.
 """
 from __future__ import annotations
 
@@ -28,7 +31,7 @@ MEMBERS = ("code", "category", "message", "details", "transient")
 # server, a tool, a program or a model wrote: 10 labels them untrusted.
 ENGINE_WORDS = frozenset({"code", "category", "transient"})
 ROW = ("item", "output", "error")
-# The most UTF-8 bytes `error.message` reads, the cut mark included.
+# The most UTF-8 bytes an error's `message` holds, the cut mark included (05 §Fields).
 MESSAGE_MAX = 4096
 CUT_MARK = "…"
 COMPUTED = object()  # a step an expression names, known only at run
@@ -123,6 +126,21 @@ def _reads(value):
     return [path for _, text in _strings(value) for body in _islands(text) for path in paths(body)]
 
 
+def surfaces(doc):
+    """(where, value) of each place whose islands are evaluated: the default model, the
+    `outputs:` values, every field of a task. A `const:` is a value, never a template."""
+    if not isinstance(doc, dict):
+        return
+    yield "model", doc.get("model")
+    outputs = doc.get("outputs")
+    for name, entry in outputs.items() if isinstance(outputs, dict) else []:
+        yield f"outputs.{name}", entry.get("value") if isinstance(entry, dict) else entry
+    tasks = doc.get("tasks")
+    for tid, task in tasks.items() if isinstance(tasks, dict) else []:
+        for field, value in task.items() if isinstance(task, dict) else []:
+            yield f"tasks.{tid}.{field}", value
+
+
 def reads_error_text(task) -> bool:
     """The task's `recover:` reads the error's message, its details, or the whole
     error: text a remote party or a model may have written (10)."""
@@ -159,12 +177,49 @@ def carries_error_text(path: tuple) -> bool:
     return path[1] == "error" and (len(path) < 3 or path[2] not in ENGINE_WORDS)
 
 
+def record_reads(body: str, fan_ids) -> list[tuple[str, str]]:
+    """What each read of a settled record may carry, as (what, name): `output` and
+    `error text` of a task, `item` of a fan's rows, and `group output` and
+    `group error text` of the members of a group."""
+    out = []
+    for path in paths(body, "tasks"):
+        if not path or not isinstance(path[0], str):
+            continue  # names no task: NIKA-VAR-020
+        tid, field = path[0], path[1:2]
+        out.append(("output", tid))
+        if field == ("items",) and tid in fan_ids:
+            if carries_item(path[2:]):
+                out.append(("item", tid))
+            if carries_error_text(path[2:]):
+                out.append(("row error text", tid))
+        elif field == ("error",) and (len(path) < 3 or path[2] not in ENGINE_WORDS):
+            out.append(("error text", tid))
+    for path in paths(body, "group"):
+        if path and isinstance(path[0], str):
+            out.append(("group output", path[0]))
+            member = path[2:]
+            if (not member or member[0] not in ("id", "status", "output", "duration_ms", "error")
+                    or member[0] == "error" and (len(member) < 2 or member[1] not in ENGINE_WORDS)):
+                out.append(("group error text", path[0]))
+    return out
+
+
 def beyond_code(body: str, fan_ids) -> bool:
-    """The body reads an error other than its code (10 §The state folder): the
-    local `error`, or the row of a fan, whose `error` is whole."""
+    """The body may read an error other than its code (10 §The state folder), through any
+    door: the local `error`, a record's, a row's, or a `group` fold's, whose records hold
+    whole errors. A read whose shape does not prove it narrow counts as one."""
+    def record(path):
+        if len(path) < 2 or not all(isinstance(step, str) for step in path[:2]):
+            return True
+        if path[1] == "items" and path[0] in fan_ids:
+            return path[3:4] not in (("item",), ("output",)) and path[3:] != ("error", "code")
+        return path[1] == "error" and path[2:3] != ("code",)
+
+    def fold(path):
+        return path[2:3] not in (("status",), ("output",)) and path[2:4] != ("error", "code")
+
     return (any(path != ("code",) for path in paths(body))
-            or any(tid in fan_ids and path[1:2] not in (("item",), ("output",))
-                   and path[1:] != ("error", "code") for tid, path in row_reads(body)))
+            or any(map(record, paths(body, "tasks"))) or any(map(fold, paths(body, "group"))))
 
 
 def _member_fault(path: tuple) -> str | None:
@@ -181,33 +236,32 @@ def _member_fault(path: tuple) -> str | None:
 
 def recover_error_findings(doc) -> list[str]:
     """Why the document's reads of `error` are refused (05 §The error a recovery reads)."""
-    if not isinstance(doc, dict):
-        return []
-    tasks = doc.get("tasks") if isinstance(doc.get("tasks"), dict) else {}
     out = []
-
-    def outside(where, value):
+    for where, value in surfaces(doc):
+        if where.startswith("tasks.") and where.endswith(".on_error"):
+            for path in _reads(recovered_value({"on_error": value})):
+                if fault := _member_fault(path):
+                    out.append(f"{where}.recover · {fault}")
+            continue
         for path, text in _strings(value, where):
             if any(paths(body) for body in _islands(text)):
                 out.append(f"{path} reads `error` outside `on_error.recover:` · only the recovery of "
                            "the task that failed reads it · a task on its `failure` edge binds "
                            "`tasks.<id>.error` in `with:`")
+    return out
 
-    for key, value in doc.items():
-        if key != "tasks":
-            outside(str(key), value)
-    for tid, task in tasks.items():
-        if not isinstance(task, dict):
-            continue
-        for field, value in task.items():
-            if field != "on_error":
-                outside(f"tasks.{tid}.{field}", value)
-            elif isinstance(value, dict):
-                outside(f"tasks.{tid}.on_error", {k: v for k, v in value.items() if k != "recover"})
-        for path in _reads(recovered_value(task)):
-            fault = _member_fault(path)
-            if fault:
-                out.append(f"tasks.{tid}.on_error.recover · {fault}")
+
+def computed_projection_findings(doc) -> list[str]:
+    """Reads of a record whose task or projection an expression computes (04)."""
+    out = []
+    for where, value in surfaces(doc):
+        for path, text in _strings(value, where):
+            for body in _islands(text):
+                for read_ in paths(body, "tasks"):
+                    if any(not isinstance(step, str) for step in read_[:2]):
+                        out.append(f"{path} computes the {'task' if not isinstance(read_[0], str) else 'projection'} "
+                                   "it reads · a task and its projection are written as names, so that the edge "
+                                   "and what crosses it are read in the file")
     return out
 
 
@@ -230,7 +284,7 @@ def fan_items_findings(doc) -> list[tuple[str, str]]:
     if not isinstance(tasks, dict):
         return []
     rows_of, out = fans(doc), []
-    for where, text in _strings(doc):
+    for where, text in [found for at, value in surfaces(doc) for found in _strings(value, at)]:
         for body in _islands(text):
             for tid, path in row_reads(body):
                 task = tasks.get(tid)
@@ -244,10 +298,61 @@ def fan_items_findings(doc) -> list[tuple[str, str]]:
     return out
 
 
+def _shape_holds(task, value) -> tuple[str, bool] | None:
+    """(the contract's spelling, whether `value` fits it), or None where the task
+    declares no shape this judge reads (a malformed one is another law's)."""
+    from jsonschema import Draft202012Validator
+    from jsonschema.exceptions import SchemaError
+
+    from classify_core import output_schema
+    from type_core import TypeError_, fits, parse_type
+
+    if "returns" in task:
+        try:
+            return "returns:", fits(value, parse_type(task["returns"], set(), "returns"), {})
+        except TypeError_:
+            return None
+    for verb in ("infer", "agent"):
+        body = task.get(verb)
+        if not isinstance(body, dict) or "images" in body:
+            continue  # `images:` wraps the message: the run judges that one
+        name = "classify" if isinstance(body.get("classify"), dict) else "schema"
+        schema = output_schema(body["classify"]) if name == "classify" else body.get("schema")
+        if isinstance(schema, dict):
+            try:
+                Draft202012Validator.check_schema(schema)
+                return f"{name}:", Draft202012Validator(schema).is_valid(value)
+            except (SchemaError, LookupError):
+                return None
+    return None
+
+
+def recovered_shape_findings(doc) -> list[str]:
+    """Each literal `recover:` that is neither `null` nor of the shape its task declares
+    (09 §A recovered value). A value that holds an island is judged once rendered."""
+    tasks = doc.get("tasks") if isinstance(doc, dict) else None
+    out = []
+    for tid, task in tasks.items() if isinstance(tasks, dict) else []:
+        value = recovered_value(task)
+        if value is None or any(True for _, text in _strings(value) for _ in _islands(text)):
+            continue
+        held = _shape_holds(task, value)
+        if held and not held[1]:
+            out.append(f"tasks.{tid}.on_error.recover does not fit the task's `{held[0]}` and is not null · "
+                       "a reader of the output would be promised a shape it does not have")
+    return out
+
+
 def recovered_errors(doc) -> list[dict]:
     return [{"code": "NIKA-VAR-001", "category": "variable_error",
              "detail": f"{why} (05 §The error a recovery reads)"}
             for why in recover_error_findings(doc)] + [
+            {"code": "NIKA-VAR-020", "category": "validation_error",
+             "detail": f"{why} (04 §The reference boundary)"}
+            for why in computed_projection_findings(doc)] + [
+            {"code": "NIKA-TYPE-101", "category": "validation_error",
+             "detail": f"{why} (09 §Typed value edges)"}
+            for why in recovered_shape_findings(doc)] + [
             {"code": code, "category": "variable_error" if code == "NIKA-VAR-001" else "validation_error",
              "detail": f"{why} (03 §Each item beside its result)"}
             for code, why in fan_items_findings(doc)]
@@ -265,15 +370,16 @@ def bounded_message(text: str) -> str:
 
 
 def view(record: dict) -> dict:
-    """What `error` holds for a recorded error (05 §Error structure), whose text
-    the engine has already masked: the five members, every one present."""
+    """What `error` holds for an error (05 §Error structure), whose text the engine
+    has already masked: the five members, every one present."""
     return {"code": record["code"], "category": record["category"],
             "message": bounded_message(record["message"]),
             "details": record.get("details"), "transient": record["transient"]}
 
 
 def read(value, path: tuple):
-    """The value at `path`. A step the value does not have reads null."""
+    """The value at `path` below an error, `None` where nothing failed. A read there is
+    total: a step the value does not have reads null."""
     for step in path:
         if isinstance(value, dict) and isinstance(step, str):
             value = value.get(step)

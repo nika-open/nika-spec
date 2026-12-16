@@ -765,6 +765,58 @@ law("rows · an item keeps its collection's label, armor or not",
 law("rows · a literal collection's item is the author's",
     _sent("tasks.draft.items[0].item") == [])
 
+# The same text through the other doors: the task's own error, a group record,
+# a child's output.
+law("doors · a task's own error, whole or its text, is untrusted",
+    [e["source"] for e in _sent("tasks.draft.error", fan=False, armor=False)
+     + _sent("tasks.draft.error.details.x", fan=False, armor=False)
+     + _sent("tasks.draft['error'].message", fan=False, armor=False)] == ["draft"] * 3)
+law("doors · its code, category and transient are not",
+    _sent("tasks.draft.error.code", fan=False, armor=False)
+    + _sent("tasks.draft.error.category", fan=False, armor=False)
+    + _sent("tasks.draft.error.transient", fan=False, armor=False) == [])
+
+
+def _folded(read: str) -> list:
+    return judge(f"""
+nika: t
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: {{ http: ["example.com"] }}
+  fs: {{ read: ["./notes/**"] }}
+tasks:
+  page: {{ invoke: {{ tool: "nika:fetch", args: {{ url: "https://example.com/a" }} }} }}
+  a: {{ group: legs, infer: {{ prompt: "write" }} }}
+  b: {{ group: legs, infer: {{ prompt: "write" }} }}
+  send:
+    with: {{ m: "${{{{ {read} }}}}" }}
+    invoke: {{ tool: "nika:notify", args: {{ message: "${{{{ with.m }}}}" }} }}
+""")
+
+
+law("doors · a group fold holds whole errors · the first member is the source",
+    [e["source"] for e in _folded("group.legs")] == ["a"])
+law("doors · one member's status, output or code is a narrow read",
+    _folded("group.legs[0].status") + _folded("group.legs[1].output") + _folded("group.legs[0].error.code") == [])
+law("doors · the text of one member is a door too",
+    len(_folded("group.legs[0].error.message")) == 1)
+
+_authority = Path(__file__).parent / "tests" / "core" / "authority"
+
+
+def _child(name: str) -> list:
+    base = _authority / name
+    return trifecta_errors(load_bool12((base / "input.yaml").read_text()), base)
+
+
+law("doors · a child's output keeps the label of the text it exports",
+    [e["source"] for e in _child("153-child-output-error-text-reaches-a-send-refused")] == ["call"])
+law("doors · a child that exports a code exports no text",
+    _child("154-child-output-error-code-reaches-a-send-passes") == [])
+law("doors · with no directory to read the child in, no claim is made of it",
+    trifecta_errors(load_bool12((_authority / "153-child-output-error-text-reaches-a-send-refused"
+                                 / "input.yaml").read_text())) == [])
+
 # ── the COMPLETENESS ratchet (the structural half of the same repair) ──
 # Every builtin the registry classifies `external` must be explicitly
 # classified here — egress, or external-but-read-only. A 29th external

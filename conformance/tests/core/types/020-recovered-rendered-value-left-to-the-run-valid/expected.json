@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "09-types.md §Typed value edges · a value that holds an expression is judged once rendered, at run."
+}
