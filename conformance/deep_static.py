@@ -2712,7 +2712,7 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
             if tool not in _PURE_INTERNAL_TOOLS:
                 return True
             if tool in _LITERAL_ONLY_TARGETS:
-                return args is None or not isinstance(args.get("bundle"), dict)
+                return args is None or isinstance(args.get("bundle"), str)
             return False
 
         exec_rule = permits.get("exec", False)

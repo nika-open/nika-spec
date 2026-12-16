@@ -28,13 +28,14 @@ block only, and refused `nika:hash` under `permits: {}` with
 - `conformance/deep_static.py`: `permits.tools` governs the tools that
   carry an effect, for an `invoke:` and for an agent's whitelist.
 - 01 §permits says what the engine already judges of `nika:decide`: it is
-  pure over an inline `bundle:` object. A bundle named by a path is a file
-  read, so it takes its `tools` entry and its `fs.read` grant, and an
+  pure over an inline `bundle:` object. A `bundle:` string names a file,
+  so the call takes its `tools` entry and its `fs.read` grant, and an
   agent that may call `nika:decide` takes the entry too.
-- Eight fixtures, `core/authority/130` to `137`: four that pass without a
-  grant, and four that keep refusing.
+- Nine fixtures, `core/authority/130` to `138`: four that pass without a
+  grant, and five that keep refusing.
 - Not covered: the composition judge still counts every invoked tool of a
-  child as a `tools` effect ([14](./spec/14-composition.md)).
+  child as a `tools` effect ([14](./spec/14-composition.md)), and with no
+  block at all a rendered bundle is left to the run, which refuses it.
 
 ### Added · `nika:url` reads the facts of an address (2026-12-16)
 

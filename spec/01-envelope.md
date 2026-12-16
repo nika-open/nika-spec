@@ -643,8 +643,8 @@ mode is the child tool's own missing-variable error, and the repair is
 one declared line (`env: [NAME]`).
 
 So `permits: {}` is a workflow limited to compute (an `infer:` that reads
-no file + CEL + `nika:jq`): zero fs, zero net, zero shell, zero tools, zero
-env passthrough (its children see the runner env floor plus their task
+no file + CEL + `nika:jq`): zero fs, zero net, zero shell, zero
+effect-carrying tools, zero env passthrough (its children see the runner env floor plus their task
 `env:` maps, nothing else). That property is checkable BEFORE the run. An
 `infer:` that names a `vision:` file or a `{ file: }` project file reads it,
 and so does an `agent:` that names a `vision:` file, so each needs an
@@ -678,9 +678,10 @@ an `infer:` `vision:` URL, which the provider fetches, needs none.
 > `convert` · `json_diff` · `json_merge_patch` · `decide` · `url` compute a
 > value from their arguments and reach nothing (`url` reads an address as
 > text and contacts nothing; `decide` is pure over an inline `bundle:`
-> object, while a bundle named by a path is a file read, which takes its
-> `tools` entry and its `fs.read` grant, as does `nika:decide` in an
-> agent's `tools:`, where the model picks the bundle). `permits.tools`
+> object, while a `bundle:` string, a `${{ }}` reference included, names a
+> file: the call takes its `tools` entry and its `fs.read` grant. In an
+> agent's `tools:`, where the model picks the bundle, `nika:decide` takes
+> its `tools` entry). `permits.tools`
 > governs the tools that CARRY an effect — `mcp:` targets, and any builtin
 > whose catalog entry declares an `fs` · `net` · `exec` category.
 >

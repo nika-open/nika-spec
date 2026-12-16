@@ -1,0 +1,11 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-004",
+      "namespace": "NIKA-SEC",
+      "category": "security_error"
+    }
+  ],
+  "note": "01-envelope.md §permits · a rendered bundle names a file as a literal one does: the call is never read as pure compute, so it takes its `tools` entry."
+}

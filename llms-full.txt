@@ -1899,8 +1899,8 @@ mode is the child tool's own missing-variable error, and the repair is
 one declared line (`env: [NAME]`).
 
 So `permits: {}` is a workflow limited to compute (an `infer:` that reads
-no file + CEL + `nika:jq`): zero fs, zero net, zero shell, zero tools, zero
-env passthrough (its children see the runner env floor plus their task
+no file + CEL + `nika:jq`): zero fs, zero net, zero shell, zero
+effect-carrying tools, zero env passthrough (its children see the runner env floor plus their task
 `env:` maps, nothing else). That property is checkable BEFORE the run. An
 `infer:` that names a `vision:` file or a `{ file: }` project file reads it,
 and so does an `agent:` that names a `vision:` file, so each needs an
@@ -1934,9 +1934,10 @@ an `infer:` `vision:` URL, which the provider fetches, needs none.
 > `convert` · `json_diff` · `json_merge_patch` · `decide` · `url` compute a
 > value from their arguments and reach nothing (`url` reads an address as
 > text and contacts nothing; `decide` is pure over an inline `bundle:`
-> object, while a bundle named by a path is a file read, which takes its
-> `tools` entry and its `fs.read` grant, as does `nika:decide` in an
-> agent's `tools:`, where the model picks the bundle). `permits.tools`
+> object, while a `bundle:` string, a `${{ }}` reference included, names a
+> file: the call takes its `tools` entry and its `fs.read` grant. In an
+> agent's `tools:`, where the model picks the bundle, `nika:decide` takes
+> its `tools` entry). `permits.tools`
 > governs the tools that CARRY an effect — `mcp:` targets, and any builtin
 > whose catalog entry declares an `fs` · `net` · `exec` category.
 >
@@ -8504,7 +8505,7 @@ guarantees below) ·
 | **Cost ceiling** | the worst-case spend · `Σ (max_tokens × provider price)` across `infer:`/`agent:` tasks · on a model whose output is free (a decision model's, often), the request limit in force (the catalog's, or the larger one an engine option sets) times the input rate, never `max_tokens` times a rate · at a price per call where the catalog sources one ([02 §Classification](./02-verbs.md#classification--classify-normative)) · before one token is spent | the `nika:inspect view: cost` model, run statically |
 | **Energy ceiling** | the worst-case watt-hours over the same tasks, per scope class · the honesty law below | a sourced `Wh` per million OUTPUT tokens, catalog data |
 | **Secret leak** | every `secrets.X` that flows into an `exec` capture or a tool whose output is bound (the masking boundary · [04 §secrets](./04-variables.md)) | reference graph |
-| **Capability escape** | any effect outside a declared `permits:` block: a write outside `fs.write`, a fetch to an unlisted host, an `exec` under `exec: false`, an unlisted tool | `permits:` ([01](./01-envelope.md)) |
+| **Capability escape** | any effect outside a declared `permits:` block: a write outside `fs.write`, a fetch to an unlisted host, an `exec` under `exec: false`, an unlisted tool that carries an effect | `permits:` ([01](./01-envelope.md)) |
 | **Provider parity** | (`--providers`) that the workflow uses zero provider-specific fields → the same `schema:` runs identically on every generative provider of the <!-- canon:providers -->19<!-- /canon --> (incl. the 5 local), and the same `classify:`, without `temperature:`, `thinking:` or `vision:`, on all of them, the decision provider `typesafe` included ([02 §Classification](./02-verbs.md#classification--classify-normative)) | the closed verb-field set |
 
 This is the property no other AI workflow runner gives: **GitHub Actions,
