@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: fetch-accept-007-unknown-class-refused
+permits:
+  tools: ["nika:fetch"]
+  net:
+    http: ["example.test"]
+tasks:
+  probe:
+    invoke:
+      tool: nika:fetch
+      args: {"url": "https://example.test/page", "mode": "raw", "response": {"accept": ["2xx", "6xx"]}}

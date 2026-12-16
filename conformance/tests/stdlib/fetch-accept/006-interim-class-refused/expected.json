@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "namespace": "NIKA-BUILTIN",
+      "category": "validation_error"
+    }
+  ],
+  "note": "builtins-v0.1.md §nika:fetch · Accepted classes · 1xx is refused: an interim answer is never the final one."
+}

@@ -134,6 +134,18 @@ separate command adapter and its observation decoder/judge must be qualified
 before any of these cases can contribute an implementation result. Existing
 run and verify doors keep their own contracts unchanged.
 
+The certificate `nika:fetch` reports with `response.tls: true` is a pure reading of bytes, so it has
+a corpus rather than a server: each line of
+[`certificate-corpus/corpus.jsonl`](./certificate-corpus/corpus.jsonl) holds `der`, a certificate in
+base64, and `certificate`, the one object it reads as. An engine runs its own reader over every row
+and compares the JSON values. No row has a private key, so none can be served. The rest of the law
+needs a TLS server, which the suite does not ship: an engine witnesses it in its own tests with a
+server on loopback, a key and a certificate generated for that test run and never committed, a trust
+store holding that authority only, and its reader applied to the bytes the server was given. Those
+tests owe the final answer and each hop, the `null` of an `http` hop, a reused connection and a
+resumed session, a tunnel, and the failed handshakes: an unknown authority, an expired certificate,
+another host's name, and a failure before any certificate.
+
 The run door judges task status, output and exact code; it has no
 filesystem-inventory assertion. A `nika:remove_file` fixture that reports
 its path therefore proves the builtin's reply, not that the file is absent.

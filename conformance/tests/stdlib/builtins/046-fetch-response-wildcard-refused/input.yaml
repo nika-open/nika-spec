@@ -10,4 +10,4 @@ tasks:
       args:
         url: 'https://example.com/probe'
         mode: raw
-        response: {accept: ["4xx"]}
+        response: {accept: ["40x"]}

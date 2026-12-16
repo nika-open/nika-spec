@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: fetch-tls-005-tls-string-refused
+permits:
+  tools: ["nika:fetch"]
+  net:
+    http: ["example.test"]
+tasks:
+  probe:
+    invoke:
+      tool: nika:fetch
+      args: {"url": "https://example.test/page", "mode": "raw", "response": {"accept": [200], "tls": "yes"}}

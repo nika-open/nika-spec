@@ -264,8 +264,10 @@ Owner: `stdlib/builtins-v0.1.md#nikafetch`.
 `response` (null for absent policy, or the policy value), `mode` (`raw`,
 `jq`), `retry` (maximum additional attempts, integer `0..2`), boolean
 `keyed`, `fault`, `responses` and boolean `sibling`. An `invalid-policy` fault
-means `response` is present even when null. Other policies have exactly
-`accept`, a distinct integer set of size `1..16` in `200..599`. The null absent
+means `response` is present even when null. Other policies have `accept`, a
+set of `1..16` statuses in `200..599` and classes that the static policy oracle
+(`conformance/http_response_core.py`) admits, and optionally boolean `tls`;
+`headers` is not observed here. The null absent
 policy is the existing default behavior. The workflow obtains policy values
 through an upstream task, so revalidation is a resolved-value question.
 
@@ -282,7 +284,8 @@ an SSRF fixture injects a disallowed resolved destination before dispatch.
 The supplied source is otherwise unchanged. The capture must prove that the
 named refusal, rather than a parse error or unrelated failure, was exercised.
 
-`responses` is a sequence of at most three objects, each with integer `status`,
+`responses` is a sequence of at most three objects, each with integer `status`
+in `200..999` (one past 599 is invalid and is processed as a 5xx),
 `final_url` (mock HTTPS URL or null), string `body`, and string-map `headers`.
 Only redirect responses may precede the final response. Reserved hosts
 `example.test` and `final.example.test` name injected mock routes; no host is
@@ -337,6 +340,20 @@ failure, `connect` (or `other`) for a `transport` fault, which is a refused or
 reset connection, `tls` (or `connect`, or `other`) for a TLS fault, `limit` for
 a redirect limit and `too_large` for a body limit. A redirect limit is not
 transient.
+
+A case may add `tls` to `given`: `version` (`1.2`, `1.3`) and `certificate`,
+the name of a row of `conformance/certificate-corpus/corpus.jsonl` or null.
+The mock presents that row's `der` bytes as the server's certificate on the
+connection, below the engine's certificate reader and above its verification,
+which the fault alone decides: a row has no private key and no handshake can
+serve it. It comes with the fault `none`, or with `tls`, where a null
+`certificate` is a handshake that failed before one was received. With the
+policy's `tls` true, a success adds `tls` to the output, the version and the
+row's `certificate` object, and a TLS fault adds `certificate` to the error,
+that object or null, beside the class `tls`, which is then never widened. With
+`tls` false or absent neither member exists, whatever the mock presents. Every
+mock route is `https`, so the null of an `http` answer is not observed here,
+nor are hops, a resumed session or a proxy.
 
 ## Compose intrinsic
 

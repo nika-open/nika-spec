@@ -16,6 +16,51 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `nika:fetch` accepts statuses by class, and reports the certificate presented (2026-12-16)
+
+A workflow that judges where a link leads wants every final answer as data,
+and what the server presented to prove its name. `response.accept` took at
+most 16 exact statuses, and the certificate of an answer reached no workflow.
+
+- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch), « Accepted
+  classes »: an entry of `response.accept` is an exact status or one of the
+  four strings `"2xx"`, `"3xx"`, `"4xx"` and `"5xx"`, still 1 to 16 entries.
+  `["2xx", "3xx", "4xx", "5xx"]` accepts every final answer. Any other
+  string is refused, `"1xx"` among them (an interim answer is never the
+  final one), and so is an entry written twice or a status that a listed class
+  already accepts. There is no range form. `"3xx"` never stops a redirect,
+  nothing a class accepts is retried, and `details.accepted` names a class as
+  written. The text publishes the JSON Schema of `response`.
+- A received status outside `100..=599`, such as `999`, is processed as a 5xx
+  (RFC 9110 §15): `"5xx"` accepts it, and it is as transient as a `500`,
+  without `response` too.
+- « The certificate presented »: `response: { accept, tls: true }` adds `tls`
+  to the final answer and, with `redirects`, to every hop: `null` over `http`,
+  else `{version, certificate}`, the certificate an object with exactly
+  `issuer`, `subject`, `serial`, `not_before`, `not_after`, `san` and
+  `fingerprint_sha256`. Names are lists of `{type, value}`, never one line of
+  text; each list keeps at most 256 entries and 16 KiB, with
+  `issuer_left_out`, `subject_left_out` and `san_left_out` counting the rest.
+  A member out of the form of RFC 5280 is `null`. A failed handshake still
+  fails `NIKA-BUILTIN-FETCH-001`, class `tls`, and then carries the
+  certificate it received at `error.details.certificate`. All of it is
+  untrusted evidence: it grants nothing, and a valid certificate is no verdict
+  that a site is honest.
+- No new error code. Without a class and without `tls: true`, nothing else
+  changes.
+- `stdlib/builtins/046` held `"4xx"` as its refused wildcard; the class is
+  known now, so the fixture names `"40x"` and keeps its refusal.
+- `conformance/certificate-corpus/` pairs the DER bytes of 35 certificates,
+  none with a private key, with the object each reads as;
+  `conformance/certificate_core.py` is the reference reader, and its selftest
+  shows that the corpus refuses 43 broken readers.
+- 22 static fixtures (`stdlib/fetch-accept`, `stdlib/fetch-tls`), 13 of them
+  refused, and 10 transport contracts (`behavioral/fetch-response/019` to
+  `028`); the nine valid ones fail on the reference runner before this change.
+- Spec-ahead of every engine release
+  ([nika-open/nika#2386](https://github.com/nika-open/nika/issues/2386) ·
+  [nika-open/nika#2400](https://github.com/nika-open/nika/issues/2400)).
+
 ### Fixed · the reference runner asks no `tools` grant for a pure-compute builtin (2026-12-16)
 
 [01 §permits](./spec/01-envelope.md#permits--optional--the-declared-capability-boundary)
