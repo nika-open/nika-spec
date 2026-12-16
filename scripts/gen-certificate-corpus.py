@@ -103,7 +103,7 @@ NOTHING = dict.fromkeys(READ)
 
 def certificate(serial=b"\x2a", issuer=ISSUER, times=TIMES, subject=SUBJECT,
                 extensions=(alternative_names(dns("example.com")),), version=b"\2", tail=None,
-                algorithm=tlv(0x30, oid("1.2.840.10045.4.3.2"))):
+                algorithm=tlv(0x30, oid("1.2.840.10045.4.3.2")), signature=bytes(9)):
     key = tlv(0x30, tlv(0x30, oid("1.2.840.10045.2.1"), oid("1.2.840.10045.3.1.7")),
               tlv(0x03, b"\0\4", bytes(64)))
     if tail is None:
@@ -111,7 +111,7 @@ def certificate(serial=b"\x2a", issuer=ISSUER, times=TIMES, subject=SUBJECT,
     head = [tlv(0xA0, tlv(0x02, version))] if tail else []
     body = tlv(0x30, *head, tlv(0x02, serial), algorithm, issuer, tlv(0x30, *times), subject,
                key, *tail)
-    return tlv(0x30, body, algorithm, tlv(0x03, bytes(9)))
+    return tlv(0x30, body, algorithm, tlv(0x03, signature))
 
 
 def entry(kind, value):
@@ -174,6 +174,8 @@ def rows():
         extensions=(extension(SAN, tlv(0x30, dns("example.com")), TRUE),)),
         {**READ, "serial": "037e7a", "subject": []},
         "Every name in a critical subjectAltName; a serial keeps two digits per byte.")
+    yield ("empty-issuer", certificate(issuer=name()), {**READ, "issuer": []},
+           "RFC 5280 §4.1.2.4 asks an authority for a name; a certificate without one still reads.")
     yield ("san-kinds", certificate(extensions=(alternative_names(
         dns("WWW.Example.com"), dns("xn--exmple-4nf.example"), tlv(0x87, bytes([192, 0, 2, 1])),
         tlv(0x87, bytes.fromhex("20010db8000000000000000000000001")),
@@ -197,6 +199,9 @@ def rows():
     yield ("san-without-a-host", certificate(extensions=(
         alternative_names(tlv(0x86, b"https://example.com/")),)),
         {**READ, "san": [], "san_left_out": 1}, "The extension is there and names no host.")
+    yield ("san-name-of-broken-content", certificate(extensions=(
+        alternative_names(tlv(0xA4, b"\xff"), dns("example.com")),)),
+        {**READ, "san_left_out": 1}, "A directory name that holds no name: it is counted, not read.")
     yield ("san-empty", certificate(extensions=(alternative_names(),)), {**READ, "san": None},
            "GeneralNames holds at least one name.")
     yield ("extensions-empty", certificate(tail=[tlv(0xA3, tlv(0x30))]), {**READ, "san": None},
@@ -212,6 +217,11 @@ def rows():
                 SAN, tlv(0x30, dns("example.com")), tlv(0x01, b"\1"))))]), READ,
         "A version 10, algorithms and unique identifiers that hold no value, a flag that DER "
         "writes ff.")
+    yield ("signature-empty", certificate(signature=b""), READ,
+           "A BIT STRING without the byte that counts its unused bits: the signature is not judged.")
+    yield ("another-extension-twice", certificate(extensions=(
+        extension("2.5.29.19", tlv(0x30)), alternative_names(dns("example.com")),
+        extension("2.5.29.19", tlv(0x30)))), READ, "Only two subjectAltName extensions matter here.")
     yield ("san-twice", certificate(extensions=(
         alternative_names(dns("example.com")), alternative_names(dns("example.org")))),
         {**READ, "san": None}, "An extension appears at most once (RFC 5280 §4.2).")
@@ -239,6 +249,10 @@ def rows():
         times=(tlv(0x17, b"2612010837Z"), tlv(0x18, b"20270229000000Z"))),
         {**READ, "not_before": None, "not_after": None},
         "No seconds, and a 29 February the year does not have.")
+    yield ("time-with-a-second-of-60", certificate(times=(tlv(0x17, b"261201083760Z"), TIMES[1])),
+           {**READ, "not_before": None}, "No leap second; the other date still reads.")
+    yield ("validity-of-three-times", certificate(times=(*TIMES, TIMES[1])),
+           {**READ, "not_before": None, "not_after": None}, "Two of three would be a guess.")
     yield ("serial-zero", certificate(serial=b"\0"), {**READ, "serial": "00"}, "Zero is one byte.")
     yield ("serial-negative", certificate(serial=b"\xfb\x3a"), {**READ, "serial": None},
            "RFC 5280 §4.1.2.2 requires a positive integer.")

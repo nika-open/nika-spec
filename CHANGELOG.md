@@ -50,10 +50,10 @@ most 16 exact statuses, and the certificate of an answer reached no workflow.
   changes.
 - `stdlib/builtins/046` held `"4xx"` as its refused wildcard; the class is
   known now, so the fixture names `"40x"` and keeps its refusal.
-- `conformance/certificate-corpus/` pairs the DER bytes of 29 certificates,
+- `conformance/certificate-corpus/` pairs the DER bytes of 35 certificates,
   none with a private key, with the object each reads as;
   `conformance/certificate_core.py` is the reference reader, and its selftest
-  shows that the corpus refuses 37 broken readers.
+  shows that the corpus refuses 43 broken readers.
 - 22 static fixtures (`stdlib/fetch-accept`, `stdlib/fetch-tls`), 13 of them
   refused, and 10 transport contracts (`behavioral/fetch-response/019` to
   `028`); the nine valid ones fail on the reference runner before this change.

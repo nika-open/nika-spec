@@ -16189,16 +16189,16 @@ relaxes no verification. `tls` is a boolean beside `accept`, which it never repl
   `error.details.redirects` keep the shape **Redirects as evidence** gives them.
 - **The version** is the one negotiated, a string: `"1.3"` or `"1.2"`
   ([RFC 8996](https://www.rfc-editor.org/rfc/rfc8996) forbids the older ones).
-- **The certificate** is the server's own, the first one it sends; the rest of its chain is not
+- **The certificate** is the first certificate the server sends; the rest of its chain is not
   reported. It is read from its DER bytes into an object with exactly these members:
 
 | Member | Value |
 |---|---|
-| `issuer` | the name it gives for its signer, `[{type, value}]` (**Names** below) |
-| `subject` | the name it was issued to, in the same form · `[]` when the certificate leaves it empty |
+| `issuer` | the name it gives for its signer, `[{type, value}]` (**Names** below) · `[]` when the certificate leaves it empty |
+| `subject` | the name it gives for its holder, in the same form · `[]` when the certificate leaves it empty |
 | `serial` | with `issuer`, what its authority finds it by · the serial number in lowercase hex, two digits per byte, no separator, without the `00` DER puts in front of a first byte of `80` or more (what `openssl x509 -serial` prints, in lowercase) · a zero serial is `"00"` · `null` when it is negative or longer than 64 bytes |
 | `not_before` · `not_after` | its validity, `YYYY-MM-DDTHH:MM:SSZ`, in UTC, from either encoding of [RFC 5280 §4.1.2.5](https://www.rfc-editor.org/rfc/rfc5280#section-4.1.2.5): UTCTime, where a two-digit year from 50 to 99 is 19YY, or GeneralizedTime, whatever the year · `9999-12-31T23:59:59Z` is how a certificate says it has no end date |
-| `san` | the hosts it names, `[{type, value}]` in the order of its subjectAltName extension, duplicates kept: `dns`, the name as written, its case, `*.` and `xn--` kept, or `ip`, four bytes in dotted decimal and sixteen as `nika:url` writes `ascii_host`, without the brackets (`::ffff:c000:201`, never `::ffff:192.0.2.1`), any other length `null` · a name with any other tag (a URI, an email address) is left out and counted · `[]` without the extension, and with `san_left_out` when it names no host |
+| `san` | the hosts it names, `[{type, value}]` in the order of its subjectAltName extension, duplicates kept: `dns`, the name as written, its case, `*.` and `xn--` kept, or `ip`, four bytes in dotted decimal and sixteen as `nika:url` writes `ascii_host`, without the brackets (`::ffff:c000:201`, never `::ffff:192.0.2.1`), any other length `null` · a name with any other tag (a URI, an email address) is left out and counted, whatever it holds · `[]` without the extension, and with `san_left_out` when no host it names fits the bounds |
 | `fingerprint_sha256` | the same certificate across links, runs and public logs · the SHA-256 of the DER bytes, 64 lowercase hex digits |
 
 - **Names.** `issuer` and `subject` hold one entry per attribute, in the order encoded; the
@@ -16221,13 +16221,15 @@ relaxes no verification. `tls` is a boolean beside `accept`, which it never repl
   nothing after it, holding a SEQUENCE, a SEQUENCE and a BIT STRING. The first holds an optional
   `[0]`, an INTEGER, five SEQUENCEs, then at most one `[1]`, `[2]` and `[3]`, in that order (the tags
   `a0`, `81`, `82` and `a3`). Bytes without that outline leave every member `null` except the
-  fingerprint. The version, algorithms, key, unique identifiers and critical flags are not judged.
-  Inside the outline, a member whose bytes do not have the form
+  fingerprint. The version, algorithms, key, signature, unique identifiers and critical flags are
+  not judged. Inside the outline, a member whose bytes do not have the form
   [RFC 5280 §4.1](https://www.rfc-editor.org/rfc/rfc5280#section-4.1) gives them is `null`, never
   guessed, and the others are still read: a serial with a needless `00` in front, a time without
   seconds, an OID with an arc of 2^128 or more, an empty `[3]`, an empty list of extensions or of
-  alternative names, two subjectAltName extensions. An extension that is not an OID, an optional
-  BOOLEAN flag and an OCTET STRING makes `san` `null`. None of this fails the call.
+  alternative names, two subjectAltName extensions. Another extension written twice is not judged.
+  An extension that is not an OID, an optional BOOLEAN flag and an OCTET STRING makes `san` `null`.
+  A validity that does not hold exactly two elements leaves both dates `null`; a time out of its
+  form, such as a second of `60`, leaves only its own. None of this fails the call.
 - **Which connection.** The object describes the connection that carried the answer. Each answer of
   a reused connection reports the same one. On a resumed session the server sends no certificate
   ([RFC 9846 §2.2](https://www.rfc-editor.org/rfc/rfc9846#section-2.2)): the object is that of the
