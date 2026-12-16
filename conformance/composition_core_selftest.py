@@ -51,6 +51,12 @@ with tempfile.TemporaryDirectory() as td:
     base = Path(td)
     # the child DECLARES its own boundary (NEP-0003 law 6 · a child that
     # touches the world declares it, in its own file)
+    (base / "pattern.nika").write_text(
+        "nika: pattern\ninputs:\n"
+        "  code: { type: { string: { pattern: \"^[0-9]+$\" } }, required: false, default: \"1\" }\n"
+        "  wait: { type: duration, required: false, default: \"1s\" }\n"
+        "tasks:\n  a:\n    infer: { model: mock/echo, prompt: hi }\n",
+        encoding="utf-8")
     (base / "choice.nika").write_text(
         "nika: choice\ninputs:\n  seat: { type: { enum: [codex, antigravity] }, required: true }\n"
         "tasks:\n  a:\n    infer: { model: mock/echo, prompt: \"${{ inputs.seat }}\" }\n",
@@ -68,6 +74,10 @@ with tempfile.TemporaryDirectory() as td:
         "NIKA-COMP-004" not in codes(call("./choice.nika", args={"seat": "codex"}), base))
     law("a literal outside the child's closed choice → COMP-004",
         "NIKA-COMP-004" in codes(call("./choice.nika", args={"seat": "nobody"}), base))
+    law("a literal that breaks a child pattern → COMP-004",
+        "NIKA-COMP-004" in codes(call("./pattern.nika", args={"code": "abc"}), base))
+    law("a literal into a child newtype it may not fit → COMP-004",
+        "NIKA-COMP-004" in codes(call("./pattern.nika", args={"wait": "banana"}), base))
     law("outputs vs returns misfit → COMP-004",
         "NIKA-COMP-004" in codes(
             call("./child.nika", args={"url": "u"},

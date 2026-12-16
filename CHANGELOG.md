@@ -18,11 +18,13 @@ engine at its next `SPEC_PIN` bump.
 
 ### Fixed · a literal argument is judged by its value against a child's closed choice (2026-12-16)
 
-The reference judge typed a literal argument as `string` before comparing it with the
-child's input type, and no closed choice accepts `string`: `args: { seat: codex }` into
-`seat: { type: { enum: [codex, antigravity] } }` was refused `NIKA-COMP-004`. A literal is
-now judged by its value, as 14 law 2 says and as the reference engine judges it: `codex`
-fits, `nobody` is refused. Fixtures `deep/composition/022` and `023`.
+The reference judge typed a literal string argument as `string` before comparing it with
+the child's input type under the assignable relation (14 law 2), and no closed choice
+accepts `string`: `args: { seat: codex }` into `seat: { type: { enum: [codex, antigravity] } }`
+was refused `NIKA-COMP-004`. A literal string is now typed as the closed choice of its one
+value: it fits a choice that has it as a member, `nobody` is still refused, and a pattern
+or a newtype judges it as before. Engine 0.128.0 judges this pair the same way. Fixtures
+`deep/composition/022` and `023`.
 
 ### Changed · a model task selects its own route, and an input can pick one (2026-12-15)
 

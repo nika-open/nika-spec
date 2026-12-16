@@ -34,7 +34,7 @@ import re
 import yaml
 
 from source_naming import KIND_PROGRAM, classify_path
-from type_core import assignable, fits, parse_type
+from type_core import assignable, parse_type
 from yaml_profile_core import load_bool12
 
 EXPR = re.compile(r"(?<!\\)\$\{\{")
@@ -199,10 +199,8 @@ def _typed_call(parent_task: dict, args, child: dict, where: str) -> list[dict]:
             ct = parse_type(decl["type"], set(), f"{where}.args.{name}")
         except Exception:  # noqa: BLE001 — a bad child type surfaces elsewhere
             continue
-        # A literal is judged by its value, as the engine judges it: `codex` fits
-        # `enum: [codex, antigravity]`, which no literal's TYPE (string) fits.
         lit = _literal_type(val)
-        if lit is not None and not fits(val, ct, {}):
+        if lit is not None and not assignable(lit, ct, {}):
             errs.append(_err("NIKA-COMP-004",
                              f"{where} · arg {name!r} does not fit the child "
                              f"input type (spec 14 law 2)"))
@@ -238,7 +236,9 @@ def _literal_type(v):
     if isinstance(v, float):
         return {"prim": "number"}
     if isinstance(v, str):
-        return None if EXPR.search(v) else {"prim": "string"}
+        # The closed choice of its one value: it fits a plain string as before, and a closed
+        # choice only when it is a member. A pattern or a newtype still refuses it.
+        return None if EXPR.search(v) else {"enum": [v]}
     return None
 
 
