@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# One link of three is dead. Its row says which one, and why.
+nika: rt-one-repaired-item-says-why
+permits:
+  tools: ["nika:jq"]
+tasks:
+  probe:
+    for_each:
+      items: ["up", "dead", "well"]
+      fail_fast: false
+    invoke:
+      tool: "nika:assert"
+      args: { condition: "${{ item != 'dead' && item != 'gone' }}", message: "no answer" }
+    on_error: { recover: null }
+  report:
+    with: { rows: "${{ tasks.probe.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: ${{ with.rows }}
+        expression: "map({item, output, code: (.error.code // null)})"

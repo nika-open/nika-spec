@@ -115,6 +115,7 @@ from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError
 
 from access_core import route_ids, route_list
+from recovered_core import beyond_code, fans
 
 EXPR_BODY = re.compile(r"(?<!\\)\$\{\{(.*?)\}\}", re.DOTALL)
 
@@ -1976,9 +1977,11 @@ def _closed_breaches(doc: dict) -> list[str]:
     why.extend(f"net.http entry {h!r} names a loopback host"
                for h in (http if isinstance(http, list) else [])
                if isinstance(h, str) and _is_loopback_host(h))
+    rows_of = fans(doc)
     why.extend(f"{path} reads a task's error other than its `.error.code`"
                for path, s in _walk(doc)
-               if any(_ERROR_BEYOND_CODE.search(b) for b in EXPR_BODY.findall(s)))
+               if any(_ERROR_BEYOND_CODE.search(b) or beyond_code(b, rows_of)
+                      for b in EXPR_BODY.findall(s)))
     return why
 
 

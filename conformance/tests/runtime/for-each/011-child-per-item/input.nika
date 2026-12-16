@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# A child run per item. The row of `call` holds the error of the call itself;
+# `told` asks a child that repairs where the failure happened and exports why.
+nika: rt-child-per-item
+permits:
+  tools: ["nika:assert", "nika:jq"]
+tasks:
+  call:
+    for_each: { items: ["up", "dead"], fail_fast: false }
+    invoke:
+      workflow: "./child-fails.nika"
+      args: { link: "${{ item }}" }
+    on_error: { skip: true }
+  report:
+    with: { rows: "${{ tasks.call.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: ${{ with.rows }}
+        expression: "map({item, output, code: (.error.code // null), details: (.error.details // null)})"
+  told:
+    for_each: { items: ["up", "dead"], fail_fast: false }
+    invoke:
+      workflow: "./child-says-why.nika"
+      args: { link: "${{ item }}" }

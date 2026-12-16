@@ -396,6 +396,17 @@ A `with:` binding's type is **derived, never declared** ·
   (the closed vocabulary of [03](./03-dag.md) — `NIKA-DAG-007` guards the
   literals) · `.duration_ms` types `integer` · `.error` types the error
   record of [05](./05-errors.md) (an `object`, `additional: true`).
+- `error`, inside `on_error.recover:`, types the closed object `{ code: string,
+  category: string, message: string, details: object or null, transient: boolean }`
+  of [05](./05-errors.md#the-error-a-recovery-reads-normative). `tasks.P.items`, on a
+  `for_each` task, is an array of `{ item, output, error }`
+  ([03](./03-dag.md#each-item-beside-its-result--tasksxitems)): `error` is that object
+  or `null`, `output` has the type of one iteration's output, `item` that of one
+  element.
+- **A declared shape types the output whatever settled it.** The walk reads
+  `returns(P)`, a `schema:` or a `classify:`, never the value a `recover:` wrote, so a
+  reason written outside that shape cannot be read (`NIKA-VAR-003` at the reader).
+  Declare the field, or keep the value in shape and read the record's `.error`.
 - Producer without `returns:` → the binding is `Unknown` (gradual).
 
 The **workflow-contract halves speak this grammar too** · the `type:` field

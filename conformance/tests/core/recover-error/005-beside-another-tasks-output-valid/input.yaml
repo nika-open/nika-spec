@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# The cached copy stands in, and says why the live one did not answer.
+nika: cached-copy-and-why
+permits:
+  tools: ["nika:fetch", "nika:read"]
+  net: { http: ["example.com"] }
+  fs: { read: ["./cache/feed.json"] }
+tasks:
+  cached:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./cache/feed.json" }
+  live:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/feed.json", mode: raw }
+    on_error:
+      on_codes: [NIKA-BUILTIN-FETCH-001, NIKA-TIMEOUT-001]
+      recover: { feed: "${{ tasks.cached.output }}", stale_because: "${{ error.code }}" }

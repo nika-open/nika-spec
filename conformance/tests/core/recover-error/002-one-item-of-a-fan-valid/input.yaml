@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# In a fan the error read is the iteration's own, beside item, index and its with:.
+nika: one-item-of-a-fan
+const:
+  links: ["https://example.com/a", "https://example.com/b"]
+permits:
+  tools: ["nika:fetch"]
+  net: { http: ["example.com"] }
+tasks:
+  probe:
+    with: { link: "${{ item }}" }
+    for_each:
+      items: ${{ const.links }}
+      fail_fast: false
+    timeout: "10s"
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ item }}", mode: raw, redirects: { follow: true, max: 5 } }
+    on_error:
+      recover:
+        ok: false
+        at: ${{ index }}
+        url: ${{ with.link }}
+        code: ${{ error.code }}
+        failure: ${{ error.details.failure }}
+        first_hop: ${{ error.details.redirects.hops[0].url }}

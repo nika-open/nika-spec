@@ -55,7 +55,7 @@ proof wave) will refuse a trace that carries one.
 
 | class | payload |
 |---|---|
-| `success` | `value` · `attempts` · `recovered_from?` (the original error when cause = `recovered`) |
+| `success` | `value` · `attempts` · `recovered_from?` (the original error when cause = `recovered`: `code` · `category` · `message` · `transient` · `details?`, masked as every journaled text is · read as `.error`, [05](./05-errors.md#the-error-a-recovered-task-keeps-normative)) |
 | `failure` | `error` (code · message · transient) · `attempts` |
 | `skipped` | `error?` (present iff cause = `error_skip` — the preserved error; defined-`null` under `gate`) |
 | `cancelled` | `reason` (the cause, spelled) |

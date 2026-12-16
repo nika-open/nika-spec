@@ -982,7 +982,9 @@ hold:
 - no `net.http` entry names a host the exact-loopback declassification of
   [01](./01-envelope.md) clears (`localhost`, a `127.x.y.z` literal, `::1`), nor a
   `*.localhost` name;
-- no expression, `outputs:` included, reads a task's error other than its `.error.code`.
+- no expression, `outputs:` included, reads a task's error other than its `.error.code`: a
+  recovery's `error` other than `error.code`, and the rows of a fan (`tasks.X.items`) other than a
+  row's `.item`, `.output` or `.error.code`, are such reads.
 
 **What the engine keeps at run.** The engine keeps, in its own folder
 ([§The engine's own folder](#the-engines-own-folder-normative)), the digest of every file a
@@ -1077,6 +1079,34 @@ A `law: taint` entry MUST name `from:` (one binding) and a non-empty
 digest). It lifts the TAINT law only — the value is then matched like a
 literal and must still sit inside the declared boundary. It is never a
 permit bypass, and there is no implicit declassification in v1.
+
+#### An error's text is untrusted (normative)
+
+An error's `message` and `details` may repeat what a server, a tool, a program or a model
+wrote. A value that a recovery or a fan's row reads from them is untrusted **whatever the task
+was**, a task whose output would be trusted included. The `code`, the `category` and `transient` are the engine's own
+words, from closed sets: reading them adds no taint, and lifts none.
+
+- **A recovery.** A task whose `recover:` reads `error.message`, `error.details` or the whole
+  `error` has an untrusted output, the task itself the source
+  (`tasks.probe.error.message → tasks.probe.output → with.x → args.path`).
+- **The rows of a fan.** Each member of `tasks.X.items` keeps its own label: `item` that of the
+  collection, `output` that of the task, `error` as above. A read of one member has that
+  member's label; a read of a row, or of the rows, joins the three. An item keeps its
+  confidentiality as well: rows whose collection reads a secret carry that secret, and follow
+  [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification).
+
+Every law that reads the label then judges the value as it judges fetched content.
+`NIKA-AUTH-008`: such a value reaches an argument through a task's output, so check defers and
+the run re-gates the resolved argument (`NIKA-SEC-004`). `NIKA-SEC-009`: it is untrusted content
+that an ungated send must not carry beside a private read. It opens no ingress channel of its
+own: the second leg of that law is armed by the grants and verbs it names
+([05](./05-errors.md)). A read of `tasks.X.error` keeps the label of X's record, as a read of its
+output does.
+
+Masking runs first ([05](./05-errors.md#the-error-a-recovery-reads-normative)): a secret a
+server echoed is gone from the text before anything reads it. Conformance:
+`core/authority/142` and `146` to `148`, `runtime/permits/010`.
 
 ## The data-as-code sink (normative · NEP-0006 · LAW-AUTH-0327)
 

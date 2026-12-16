@@ -124,6 +124,21 @@ A composition is well-formed iff **all ten** hold:
     the same semantic child share the cache; the same path resolving to
     two different bodies does not.
 
+## The error of a failed child (normative)
+
+A call whose child run failed fails its task, and `on_error:` applies to the call as to
+any verb. The error a recovery reads, and the one a fan's row holds, is the call's own:
+its `code` is the one the child's run failed with, its `message` names the child, and
+nothing else of the child crosses. What the child's own tasks and items met stays in the
+child's journal (law 8).
+
+A reason the caller needs crosses as data. The child repairs the failure where it
+happened, reads why there ([05](./05-errors.md#the-error-a-recovery-reads-normative) ·
+[03 §Each item beside its result](./03-dag.md#each-item-beside-its-result--tasksxitems)),
+and exports it through its typed `outputs:` (law 2). A fan of children is two levels, and
+each reads its own errors: the caller its calls', the child its items'. Fixture:
+`runtime/for-each/011-child-per-item`.
+
 ## The route of a child (normative)
 
 A child workflow reads its own file's `access:` and `reasoning:`, never its

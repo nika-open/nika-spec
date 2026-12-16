@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-timed-out-item-says-so
+permits:
+  exec: ["sleep"]
+  tools: ["nika:jq"]
+tasks:
+  work:
+    for_each: { items: ["0", "5"], fail_fast: false }
+    timeout: "1s"
+    exec: { command: ["sleep", "${{ item }}"] }
+    on_error: { recover: "${{ error.category }}" }
+  report:
+    with: { rows: "${{ tasks.work.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.rows }}", expression: "map({item, output, code: (.error.code // null)})" }

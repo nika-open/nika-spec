@@ -16,6 +16,60 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · a workflow reads why a repaired task, or one item of a fan, failed (2026-12-16)
+
+`on_error:` settles a failure as a success, and until now no expression could
+say what had failed: a recovered task's error was in the trace alone, and a
+`for_each` that kept going lost the reason of each item. Nor did anything tie a
+fan's result to its item: 43 tasks in the 102 published examples and templates
+pair the two lists by position with `transpose`.
+
+- **`${{ error }}` inside `on_error.recover:`**
+  ([05 §The error a recovery reads](./spec/05-errors.md#the-error-a-recovery-reads-normative)):
+  a local, as `item` and `index` are, holding the error the recovery repairs.
+  Five members, always present: `code`, `category`, `message` (at most 4,096
+  bytes), `details` (whole, `null` when none) and `transient`. A read below
+  `details` gives `null` where the error has no such field, so a recovery never
+  fails because an error had less to say. It is the last attempt's error, and
+  in a fan the iteration's own.
+- **`tasks.X.items` on a `for_each` task**
+  ([03 §Each item beside its result](./spec/03-dag.md#each-item-beside-its-result--tasksxitems)):
+  one closed row per item, `{ item, output, error }`, at the position of
+  `.output`, whether the item succeeded or was settled by `recover:` or
+  `skip:`. A value edge: readable where `.output` is, `null` where it is.
+- **Why two.** The first lets the author write the value that stands in (a
+  partial answer, a source marked down); it exists for a task that does not fan
+  out, and says nothing of an item that succeeded. The second gives a reader
+  what `.output` leaves out, whatever value stands in.
+- **`tasks.X.error` of a recovered task reads the error it repaired**
+  ([05](./spec/05-errors.md#the-error-a-recovered-task-keeps-normative)). 04 said
+  `null` while 17 already read it so on a resume. The edge is unchanged: a
+  `with:` binding of `.error` still admits a failure or a skip only, so the
+  read serves a `group` fold, `outputs:` and an `unwind` task.
+- Considered and refused: `tasks.X.recovered_from`, a second name for what
+  `.error` reads, with a list of errors to pair by index for a fan; and a
+  `for_each:` option that collects `{ ok, output, error }`, which would give
+  `.output` a second meaning and settle failures nobody wrote a recovery for
+  ([08 H24](./spec/08-out-of-scope.md)).
+- Check: `error` outside a recovery, a member it does not have, and the rows of
+  a task that is no fan are `NIKA-VAR-001`; a path a row cannot have is
+  `NIKA-VAR-003`; `${error.code}` inside `recover:` is `NIKA-VAR-005`. No new
+  code. `extract: { items: … }` on a fan keeps its meaning.
+- Authority ([10 §An error's text is untrusted](./spec/10-authority.md#an-errors-text-is-untrusted-normative)):
+  `message` and `details` are untrusted whatever the task was, the code, the
+  category and `transient` add no taint, and each member of a row keeps its own
+  label. Secrets are masked before either read. A closed workflow reads
+  `error.code` alone.
+- Trace ([17](./spec/17-trace.md)): a repaired row carries its `error`
+  (additive), a `parked` row its `category` and `details`, and a resume reads
+  the recorded error. An item is never copied into the journal.
+- Linters: `one-obvious-way/014` (a recovered value says that it is one) and
+  `/015` (`tasks.X.items` instead of `transpose`).
+- The reference runner judges both reads (`conformance/recovered_core.py` and
+  its selftest). 33 static fixtures (`core/recover-error`, `core/fan-items`,
+  `core/authority/139` to `148`), 19 of them refused, and 13 runtime fixtures.
+- Spec-ahead of every engine release, `tasks.X.error` excepted.
+
 ### Fixed · the reference runner asks no `tools` grant for a pure-compute builtin (2026-12-16)
 
 [01 §permits](./spec/01-envelope.md#permits--optional--the-declared-capability-boundary)

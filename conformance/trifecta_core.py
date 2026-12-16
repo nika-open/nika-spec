@@ -54,12 +54,22 @@ reaches a task only through the fields of its VERB block — a `with:`
 binding that only a `when:` gate reads taints nothing (« a gate
 decides, it does not transmit » · the config-drift-sentinel pattern:
 the alert carries the FACT, never the payload), and `on_error.recover`
-reads taint the task's OUTPUT (the substitution), never its effect.
+reads taint the task's OUTPUT (the substitution), never its effect. A
+`recover:` that reads the TEXT of the error it repairs (`error.message` ·
+`error.details` · the whole `error` · 10 §An error's text is untrusted)
+taints that output by itself, whatever the verb: the text may be a server's,
+a tool's or a model's. `error.code`, `error.category` and `error.transient`
+are the engine's own words and taint nothing. The rows of a fan
+(`tasks.*.items`) keep each member's own label: the item's is its
+collection's, the output's the task's, the error's its text's. It is content, not a fourth
+ingress channel: leg ② is armed by the grants and verbs above alone.
 """
 from __future__ import annotations
 
 import posixpath
 import re
+
+from recovered_core import carries_error_text, carries_item, fans, reads_error_text, row_reads
 
 EXPR_BODY = re.compile(r"\$\{\{(.*?)\}\}", re.S)
 TASK_REF = re.compile(r"\btasks\.([a-z][a-z0-9_]*)")
@@ -131,7 +141,8 @@ def _refs(value) -> list[str]:
 
 
 def _typed_refs(value) -> list[tuple[str, str]]:
-    """(`tasks`|`with`|`item`, name) refs inside `${{ }}` · in order."""
+    """(`tasks`|`with`|`item`, name) refs inside `${{ }}` · in order, then what a
+    read of a fan's rows carries beside the output (`row item` · `row error`)."""
     out: list[tuple[str, str]] = []
     for s in _strings(value):
         for body in EXPR_BODY.findall(s):
@@ -141,6 +152,11 @@ def _typed_refs(value) -> list[tuple[str, str]]:
                 out.append(("with", r))
             if ITEM_REF.search(body):
                 out.append(("item", ""))
+            for tid, path in row_reads(body):
+                if carries_item(path):
+                    out.append(("row item", tid))
+                if carries_error_text(path):
+                    out.append(("row error", tid))
     return out
 
 
@@ -672,6 +688,8 @@ def trifecta_errors(doc) -> list[dict]:
     # `on_error.recover` read substitutes the OUTPUT, never the effect.
     out_origin: list[str | None] = [None] * n
     eff_origin: list[str | None] = [None] * n
+    item_origin: list[str | None] = [None] * n
+    rows_of = fans(doc)
     writer_origin: str | None = None
 
     def _origin_of(kind: str, name: str, with_src: dict, item_src):
@@ -680,6 +698,12 @@ def trifecta_errors(doc) -> list[dict]:
             return out_origin[j] if j is not None else None
         if kind == "with":
             return with_src.get(name)
+        if kind.startswith("row"):
+            # only a repaired item has an error: with no `on_error:` a row's is null
+            if name not in rows_of:
+                return None
+            return (item_origin[idx[name]] if kind == "row item"
+                    else name if "on_error" in rows_of[name] else None)
         return item_src
 
     for wave in waves:
@@ -722,6 +746,9 @@ def trifecta_errors(doc) -> list[dict]:
                     (o for kind, name in _typed_refs(on_err.get("recover"))
                      if (o := _origin_of(kind, name, with_src, item_src))
                      is not None), None)
+                if recover is None and reads_error_text(task):
+                    recover = tid  # the error's text stands in for the output
+            item_origin[i] = item_src
             eff_origin[i] = eff
             out_origin[i] = (tid if ingress[i]
                              else (eff if eff is not None else recover))
@@ -753,7 +780,13 @@ def trifecta_errors(doc) -> list[dict]:
                for g in dom[i]):
             continue
         src = eff_origin[i]
-        itself = ""
+        # A source that is no ingress carries the text of its own error: name the
+        # channel that arms leg ② beside it, never the source as that channel.
+        channel = src if ingress[idx[src]] else order[ingress.index(True)][0]
+        itself = "" if channel == src else (
+            f" · `{src}` is no ingress of its own: what is read is the text of its error, "
+            f"and the engine's own words (`error.code`, `error.category`, "
+            f"`error.transient`) carry none")
         if src == tid and verbs[i] == "agent":
             own = agent_private_read(order[i][1])
             if own == "whitelist":
@@ -777,7 +810,7 @@ def trifecta_errors(doc) -> list[dict]:
                 f"lethal trifecta complete · human gate required — untrusted "
                 f"content from `{src}` reaches egress task `{tid}` while "
                 f"① private read (`fs.read` non-empty) ∧ ② untrusted ingress "
-                f"(realized by `{src}`) ∧ ③ external egress ({disjunct}) are "
+                f"(realized by `{channel}`) ∧ ③ external egress ({disjunct}) are "
                 f"all permitted, and no blocking `invoke: nika:prompt` (no "
                 f"`default:`) dominates every path to it{itself} · fix: gate "
                 f"the egress path behind a human prompt, or drop the unused "

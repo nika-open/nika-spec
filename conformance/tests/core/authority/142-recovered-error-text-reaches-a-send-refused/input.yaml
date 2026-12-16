@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+# The digest reads no page. Its recovery reads what the service answered, and
+# that text is sent beside private notes, with no person in front.
+nika: recovered-error-text-reaches-a-send
+model: mock/echo
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/health", mode: raw }
+  notes:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./notes/today.md" }
+  digest:
+    with: { notes: "${{ tasks.notes.output }}" }
+    infer: { prompt: "Summarize: ${{ with.notes }}" }
+    on_error: { recover: { ok: false, why: "${{ error.message }}" } }
+  send:
+    with: { digest: "${{ tasks.digest.output }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with.digest }}" }

@@ -1,0 +1,13 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "probe": {
+   "status": "skipped"
+  },
+  "report": {
+   "status": "success",
+   "output": null
+  }
+ },
+ "note": "04 §Defined-null reads · an empty collection skips the task, and .items reads null as .output does"
+}

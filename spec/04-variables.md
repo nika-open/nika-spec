@@ -90,7 +90,7 @@ Since W2 « the flow », the `tasks` namespace is **boundary-only**. A
 | `with:` values | the binding imports the data — **the binding IS the edge** | one typed edge per reference ([03 §with](./03-dag.md)) |
 | `with:` values, plural · `${{ group.<name> }}` | the fan-in fold imports a whole declared set — **this is the ONLY door it has**, tighter than `tasks.*` | one `fan-in` edge per declared member ([03 §group](./03-dag.md#group--optional--fan-in-membership--the-plural-of-a-data-edge)) |
 | `after:` keys | the entry names the producer | one control edge per entry |
-| `on_error.recover:` | a fallback reads a settled record | a recovery edge (parking · `NIKA-DAG-004`) |
+| `on_error.recover:` | a fallback reads a settled record (and `error`, a local: below) | a recovery edge (parking · `NIKA-DAG-004`) |
 | an `unwind` task body | cleanup reads the **producer it unwinds** — the ONLY legal target there (a sibling may still be running · the read would race) | none (the E_f attachment never enters `G_p`) |
 | workflow `outputs:` | the run's exports read the settled world | none (everything is terminal at read time) |
 
@@ -122,7 +122,7 @@ reads another task.
 > **Bare `tasks.X` is not a value (normative · D2 · #75).** The task
 > result is a record; its observable projections are the CLOSED set
 > `.output` (the value) · `.status` (terminal enum) · `.error` ·
-> `.duration_ms` — additions are a spec minor. An UNPROJECTED
+> `.duration_ms` · `.items` on a `for_each` task — additions are a spec minor. An UNPROJECTED
 > `${{ tasks.X }}` in any value position is a `validation_error`
 > (`NIKA-VAR` · « the envelope is not a value — pick `.output` »):
 > before 0.103 it silently denoted the whole envelope, the source of
@@ -142,6 +142,11 @@ reads another task.
 > `${{ index }}` (its 0-based position). They are **loop-scoped locals**, alive
 > only within that task's body, not global namespaces. So the count stays
 > « <!-- canon:namespaces -->6<!-- /canon --> namespaces » + the for-each locals where a loop is present.
+>
+> **`error` is a local too.** Inside `on_error.recover:`, and nowhere else,
+> `${{ error }}` is the error the recovery repairs, beside the loop-locals where the
+> task fans out ([05](./05-errors.md#the-error-a-recovery-reads-normative)). Read
+> anywhere else it is `NIKA-VAR-001`.
 
 **Shadowing is structurally impossible.** Every namespace is reached
 through its explicit prefix (`inputs.` · `const.` · `secrets.` ·
@@ -149,7 +154,8 @@ through its explicit prefix (`inputs.` · `const.` · `secrets.` ·
 (one is `inputs.item` · the other is bare `item`), a task may be named
 `item` (`tasks.item.output` is unambiguous), and `with.X` never hides an
 `inputs.X`. The only bare identifiers in the language are the two
-loop-locals, and `for_each` does not nest within a task, so there is no
+loop-locals and a recovery's `error`, three names that never collide, and
+`for_each` does not nest within a task, so there is no
 scope chain · no resolution-order subtleties · nothing to shadow. This
 is by construction, not by rule.
 
@@ -305,7 +311,8 @@ value. Always write `.output` for the value · the record's fields are ·
 ```
 ${{ tasks.X.output }}                the verb's output (string · object · or bytes · per verb · see 02)
 ${{ tasks.X.status }}                success | failure | skipped | cancelled  (closed enum · v1)
-${{ tasks.X.error }}                 typed error record · present iff status == failure (see 05)
+${{ tasks.X.error }}                 typed error record · of a failure, and of a failure on_error: repaired (see 05)
+${{ tasks.X.items }}                 a for_each task only · each item beside its output and its error (see 03)
 ${{ tasks.X.started_at }}            RFC 3339 start timestamp
 ${{ tasks.X.ended_at }}              RFC 3339 end timestamp
 ${{ tasks.X.duration_ms }}           execution time · integer milliseconds
@@ -320,7 +327,8 @@ absent values are **`null`**, deterministically ·
 ```
 tasks.X.output   of a skipped task        → null   (incl. empty-collection for_each)
 tasks.X.output   of a cancelled task      → null
-tasks.X.error    when status != failure   → null   (EXCEPT on_error.skip · error stays · see 05)
+tasks.X.error    of a task nothing failed in → null   (a skipped or recovered task keeps its error · see 05)
+tasks.X.items    wherever .output is null by its status → null   (for_each tasks)
 tasks.X.<name>   bindings of a skipped/cancelled task → null
 ```
 
@@ -384,6 +392,9 @@ authoring contract ·
   level lists the offered keys when the options are literal and stays open
   when they render at run
   ([02 §Classification](./02-verbs.md#classification--classify-normative)).
+- The rows of a fan declare their shape as well: `tasks.X.items` is a list of
+  closed objects `{ item, output, error }`
+  ([03](./03-dag.md#each-item-beside-its-result--tasksxitems)).
 - Tasks with NO declared schema (every `exec:` / `invoke:` task · an
   `infer:` without `schema:` or `classify:`) are dynamic: paths into their
   output are never statically rejected (a wrong path surfaces at run time
@@ -847,7 +858,9 @@ When a task is admitted · the engine resolves `${{ ... }}` references in this o
 If a reference is unresolved · the engine raises a `NIKA-VAR-001` (undefined
 variable) error — at the boundary (steps 1-2) it settles the task `failure`
 with `on_error:` NOT consulted; in the body (step 3) it is task-stage work,
-recoverable by `on_error:` ([03 §task states](./03-dag.md#task-states)).
+recoverable by `on_error:` ([03 §task states](./03-dag.md#task-states)). Where that
+recovery fires, its `recover:` resolves last, over the body's names, the settled
+`tasks.*` it names and `error`.
 
 ### Value rendering · object → string
 
@@ -879,7 +892,9 @@ value carries its own type.
 **Single-brace reference lookalikes (normative)** · on every string surface
 that supports interpolation, `${` followed by optional whitespace, one of
 `inputs`, `const`, `secrets`, `with`, `tasks`, `group`, `item`, or `index`,
-optional whitespace and a dot MUST be rejected as `NIKA-VAR-005`. The finding
+optional whitespace and a dot MUST be rejected as `NIKA-VAR-005`. Inside
+`on_error.recover:`, where `error` is a name, it is one of them; anywhere else
+`${error.message}` is the text of some other language and stays literal. The finding
 MUST name both the double-brace `${{ ... }}` reference spelling and a quoted
 CEL string island for intended literal text. A missing closing brace
 does not make this head a literal. This is a refusal, never a second

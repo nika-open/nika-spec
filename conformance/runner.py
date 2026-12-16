@@ -22,6 +22,9 @@
 #                       §Resolution order) · non-existent task · undeclared
 #                       inputs./const./with./secrets. entry · undefined namespace ·
 #                       loop-local item/index outside a for_each task
+#                       · a recovery's `error` outside on_error.recover:, or a member
+#                       it does not have · tasks.X.items of a task that is no
+#                       for_each (05 · 03 · recovered_core.py)
 #         NIKA-VAR      unclosed `${{` delimiter (validation_error · the
 #                       substitution surface is 04-variables.md's)
 #         NIKA-PARSE    duplicate task id (03-dag.md · unique within workflow)
@@ -82,6 +85,7 @@ from interpolation_core import interpolation_errors
 from http_response_core import findings as http_response_findings
 from url_core import findings as url_findings
 from classify_core import classify_errors, output_schema as classify_output_schema
+from recovered_core import recovered_errors
 from secret_outputs import secret_output_errors
 from yaml_profile_core import Bool12SafeLoader
 
@@ -663,6 +667,8 @@ def _resolution_errors(value, scopes: dict, where: str) -> list[dict]:
                     var_err(f"tasks.{seg} references a non-existent task")
             elif root == "group":
                 continue  # the fan-in reader · judged by NIKA-DAG-008 / VAR-021
+            elif root == "error":
+                continue  # the recovery's local · judged by recovered_core (05)
             elif root == "run":
                 # the facts of this run · the CLOSED set (04 §run)
                 if seg and seg not in RUN_FACTS:
@@ -1336,6 +1342,7 @@ def validate_workflow(doc: dict, validator: Draft202012Validator,
     errs.extend(secret_output_errors(composed))
     errs.extend(composition_errors(doc, base_dir))
     errs.extend(classify_errors(composed))
+    errs.extend(recovered_errors(composed))
     errs.extend(access_errors(composed))
     if canon is not None:
         errs.extend(stdlib_surface_errors(composed, canon))

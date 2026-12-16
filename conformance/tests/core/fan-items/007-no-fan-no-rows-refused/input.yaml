@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: no-fan-no-rows
+permits:
+  tools: ["nika:jq"]
+tasks:
+  one:
+    invoke:
+      tool: "nika:jq"
+      args: { input: [1], expression: "." }
+  report:
+    with: { seen: "${{ tasks.one.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.seen }}", expression: "." }

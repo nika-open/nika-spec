@@ -1,0 +1,10 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "source": {
+   "status": "success",
+   "output_contains": "the source is down"
+  }
+ },
+ "note": "05 §The error a recovery reads · error.message carries the failed verb's own message · an engine may wrap it, so the assertion is a substring"
+}

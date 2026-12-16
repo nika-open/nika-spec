@@ -725,6 +725,46 @@ finally:
 law("the guard restored · both verdicts are back",
     judge(STATE_WATCH) == [] and len(judge(_WATCH_INPUTS)) == 1)
 
+# ── the text of a repaired error (10 §An error's text is untrusted) ──
+def _sent(read: str, recover="null", items="[1, 2]", armor=True, fan=True) -> list:
+    """A drafting task that is no ingress, beside a fetch and a private read; a
+    notify sends what `read` reads of it."""
+    return judge(f"""
+nika: t
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: {{ http: ["example.com"] }}
+  fs: {{ read: ["./notes/**"] }}
+tasks:
+  page: {{ invoke: {{ tool: "nika:fetch", args: {{ url: "https://example.com/a" }} }} }}
+  draft:
+    with: {{ topics: "${{{{ tasks.page.output }}}}" }}
+    {f"for_each: {{ items: {items} }}" if fan else ""}
+    infer: {{ prompt: "write" }}
+    {f"on_error: {{ recover: {recover} }}" if armor else ""}
+  send:
+    with: {{ m: "${{{{ {read} }}}}" }}
+    invoke: {{ tool: "nika:notify", args: {{ message: "${{{{ with.m }}}}" }} }}
+""")
+
+
+law("error text · a recovery that writes the message taints its output, the task the source",
+    [e["source"] for e in _sent("tasks.draft.output", '"${{ error.message }}"', fan=False)] == ["draft"])
+law("error text · the finding names the ingress that arms leg ②, never the draft as one",
+    "realized by `page`" in _sent("tasks.draft.output", '"${{ error }}"', fan=False)[0]["detail"])
+law("error text · the engine's own words taint nothing",
+    _sent("tasks.draft.output", '"${{ error.code }} ${{ error.category }} ${{ error.transient }}"', fan=False) == [])
+law("rows · whole rows carry the text of a repaired item",
+    [e["source"] for e in _sent("tasks.draft.items")] == ["draft"])
+law("rows · with no on_error: a row that can be read has no error to carry",
+    _sent("tasks.draft.items", armor=False) == [])
+law("rows · an error's code and a lone output carry no text",
+    _sent("tasks.draft.items[0].error.code") == [] and _sent("tasks.draft.items[0].output") == [])
+law("rows · an item keeps its collection's label, armor or not",
+    [e["source"] for e in _sent("tasks.draft.items[0].item", items='"${{ with.topics }}"', armor=False)] == ["page"])
+law("rows · a literal collection's item is the author's",
+    _sent("tasks.draft.items[0].item") == [])
+
 # ── the COMPLETENESS ratchet (the structural half of the same repair) ──
 # Every builtin the registry classifies `external` must be explicitly
 # classified here — egress, or external-but-read-only. A 29th external

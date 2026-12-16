@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+# Outside a recovery `error` names nothing, so this is the text of a script.
+nika: single-brace-elsewhere
+permits:
+  exec: ["node"]
+tasks:
+  run:
+    exec:
+      command: ["node", "-e", "try { go() } catch (error) { console.log(`${error.message}`) }"]

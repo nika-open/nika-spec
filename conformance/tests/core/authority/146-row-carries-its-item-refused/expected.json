@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §An error's text is untrusted · 05 NIKA-SEC-009 · the item of a row keeps its collection's label: a fetched topic stays untrusted even where the task never used it."
+}

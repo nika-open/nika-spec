@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# One member, one label.
+nika: row-output-alone
+model: mock/echo
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/topics.json", mode: raw }
+  draft:
+    with: { topics: "${{ tasks.page.output }}" }
+    for_each: { items: [1, 2], fail_fast: false }
+    infer: { prompt: "Write one line for slot ${{ index }}" }
+    on_error: { recover: null }
+  send:
+    with: { rows: "${{ tasks.draft.items[0].output }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with.rows }}" }

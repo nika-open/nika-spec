@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-empty-collection-has-no-rows
+permits:
+  tools: ["nika:jq"]
+const:
+  links: []
+tasks:
+  probe:
+    for_each: { items: "${{ const.links }}" }
+    invoke:
+      tool: "nika:assert"
+      args: { condition: true, message: "never asked" }
+  report:
+    with: { rows: "${{ tasks.probe.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: { rows: "${{ with.rows }}" }, expression: ".rows" }

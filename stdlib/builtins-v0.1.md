@@ -898,6 +898,11 @@ only.
   failed handshake from a failed connection, and `timeout`, `dns`, `connect` or `tls` to `other`,
   when the engine's HTTP stack does not say which. An engine never reports a class it did not
   observe.
+- A task that repairs the failure reads it where it writes the value that stands in
+  (`recover: { down: true, failure: "${{ error.details.failure }}" }` ·
+  [05](../spec/05-errors.md#the-error-a-recovery-reads-normative)), and a `for_each` reads each
+  item's in `tasks.X.items`
+  ([03](../spec/03-dag.md#each-item-beside-its-result--tasksxitems)).
 - The set is closed for this version of the stdlib. A class added later is an addition to this
   table, announced in the changelog; a workflow that branches on `failure` keeps a default branch.
 

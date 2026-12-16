@@ -1,0 +1,19 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "source": {
+   "status": "success",
+   "attempts": 1,
+   "output": {
+    "ok": false,
+    "code": "NIKA-BUILTIN-ASSERT-001",
+    "category": "tool_error",
+    "transient": false,
+    "details": null,
+    "failure": null,
+    "has_status": false
+   }
+  }
+ },
+ "note": "05 §The error a recovery reads · the engine's words come back as written · an error with no details reads details as null, and a step below it reads null rather than failing the recovery · has() is false on it"
+}
