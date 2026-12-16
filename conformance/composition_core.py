@@ -236,7 +236,9 @@ def _literal_type(v):
     if isinstance(v, float):
         return {"prim": "number"}
     if isinstance(v, str):
-        return None if EXPR.search(v) else {"prim": "string"}
+        # The closed choice of its one value: it fits a plain string as before, and a closed
+        # choice only when it is a member. A pattern or a newtype still refuses it.
+        return None if EXPR.search(v) else {"enum": [v]}
     return None
 
 
