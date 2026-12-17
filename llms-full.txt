@@ -12223,8 +12223,9 @@ A call whose child run failed fails its task, and `on_error:` applies to the cal
 any verb. The error a recovery reads, and the one a fan's row holds, is the call's own,
 with its five members as any error has: its `code` and its `category` are those the
 child's run failed with, its `message` names the child, its `details` are `null` and its
-`transient` is `false`. What the child's own tasks and items met stays in the child's
-journal (law 8).
+`transient` is `false`, so a `retry:` on the call names the codes it retries in `on_codes:`
+([05 §Retry policy](./05-errors.md#retry-policy)). What the child's own tasks and items met
+stays in the child's journal (law 8).
 
 A reason the caller needs crosses as data. The child repairs the failure where it
 happened, reads why there ([05](./05-errors.md#the-error-a-recovery-reads-normative) ·
