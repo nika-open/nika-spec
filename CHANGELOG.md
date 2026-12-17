@@ -16,6 +16,37 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
+
+A file outside this repository that a check admitted may now be refused, each
+for one rule, with its repair:
+
+- A literal `recover:` value that is neither `null` nor of the shape its task
+  declares (`returns:`, `schema:`, `classify:`) is `NIKA-TYPE-101` at check, and
+  a rendered one fails the recovery at run
+  ([09](./spec/09-types.md#typed-value-edges-normative)). Repair: write `null` or
+  a value of the shape, or declare the field the value carries.
+- A task or a projection an expression computes (`tasks.X[<expression>]`,
+  `tasks[<expression>]`) is `NIKA-VAR-020`
+  ([04](./spec/04-variables.md#the-reference-boundary--where-tasks-may-appear)).
+  Repair: write its name (`tasks.X.output`, or `tasks.X['output']`).
+- `group[…]`, on any surface, and a bare `group` outside `with:`, are
+  `NIKA-DAG-008`. Repair: write `group.<name>`.
+- `${error.…}` with one brace inside `on_error.recover:` is `NIKA-VAR-005`.
+  Repair: `${{ error.… }}`, or a quoted CEL string for literal text.
+- An egress task beside a private read, with no credited human gate in front,
+  that receives the text of an error (its `message` or `details`, or a whole
+  error, record, row or `group` fold), whichever task failed, or content a
+  called child fetched and exports through its `outputs:`, is `NIKA-SEC-009`
+  ([10](./spec/10-authority.md#an-errors-text-is-untrusted-normative)). Repair:
+  send the error's `code`, `category` or `transient`, or one member's
+  `.status`, `.output` or `.error.code` of a fold; or put a credited human gate
+  in front of the send.
+
+No longer refused: an egress task that receives a fetch's `.error.code`,
+`.error.category` or `.error.transient` beside a private read. They are the
+engine's words, never copied from the server's answer, and carry no label.
+
 ### Added · a workflow reads why a repaired task, or one item of a fan, failed (2026-12-16)
 
 `on_error:` settles a failure as a success, and until now no expression could
@@ -84,10 +115,11 @@ pair the two lists by position with `transpose`.
   `/015` (`tasks.X.items` instead of `transpose`).
 - The reference runner judges both reads (`conformance/recovered_core.py` and
   its selftest), and `conformance/trifecta_core.py` follows `group` folds, a
-  task's own error and a child's `outputs:`. 50 static fixtures
-  (`core/recover-error`, `core/fan-items`, `core/authority/139` to `156`,
-  `core/variables/041` to `043`, `core/types/015` to `020`), 28 of them refused,
-  and 16 runtime fixtures.
+  task's own error, an item through a `with:` binding and a child's `outputs:`,
+  the child composed. 54 static fixtures (`core/recover-error`,
+  `core/fan-items`, `core/authority/139` to `159`, `core/variables/041` to
+  `043`, `core/types/015` to `020`, `core/dag-topology/032`), 31 of them
+  refused, and 16 runtime fixtures.
 - Spec-ahead of every engine release, `tasks.X.error` excepted.
 
 ### Fixed · the reference runner asks no `tools` grant for a pure-compute builtin (2026-12-16)
