@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# The same choice, made in a tool's arguments rather than in with:.
+nika: group-chosen-by-an-expression-in-args
+permits:
+  tools: ["nika:jq"]
+inputs:
+  which: { type: string, default: "legs" }
+tasks:
+  first: { group: legs, invoke: { tool: "nika:jq", args: { input: 1, expression: "." } } }
+  report:
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ group[inputs.which] }}", expression: "length" }

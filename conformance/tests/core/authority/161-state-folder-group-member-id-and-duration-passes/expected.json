@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md \u00a7The state folder \u00b7 a member's id and duration_ms hold no error's text: a closed workflow reads them, as it reads its status, its output and its error's code."
+}

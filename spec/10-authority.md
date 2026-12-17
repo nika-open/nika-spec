@@ -985,7 +985,8 @@ hold:
 - no expression, `outputs:` included, reads a task's error other than its `.error.code`: a
   recovery's `error` other than `error.code`, the rows of a fan (`tasks.X.items`) other than a
   row's `.item`, `.output` or `.error.code`, and a `group` fold, whose records hold whole errors,
-  other than one member's `.status`, `.output` or `.error.code`, are such reads.
+  other than one member's `.id`, `.status`, `.output`, `.duration_ms` or `.error.code`, are such
+  reads: none of these holds an error's text.
 
 **What the engine keeps at run.** The engine keeps, in its own folder
 ([§The engine's own folder](#the-engines-own-folder-normative)), the digest of every file a

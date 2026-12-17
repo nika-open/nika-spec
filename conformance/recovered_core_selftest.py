@@ -161,6 +161,7 @@ class CarryTests(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertTrue(beyond_code(body, fan))
         for body in ["tasks.a.error.code", "tasks.a['error']['code']", "tasks.a.status", "group.g[0].status",
+                     "group.g[0].id", "group.g[0].duration_ms",
                      "group.g[1].output.x", "group.g[1].error.code", "with.group"]:
             with self.subTest(body=body):
                 self.assertFalse(beyond_code(body, fan))

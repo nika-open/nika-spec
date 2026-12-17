@@ -245,7 +245,8 @@ def beyond_code(body: str, fan_ids) -> bool:
         return path[1] == "error" and path[2:3] != ("code",)
 
     def fold(path):
-        return path[2:3] not in (("status",), ("output",)) and path[2:4] != ("error", "code")
+        return (path[2:3] not in (("id",), ("status",), ("output",), ("duration_ms",))
+                and path[2:4] != ("error", "code"))
 
     return (any(path != ("code",) for path in paths(body))
             or any(map(record, paths(body, "tasks"))) or any(map(fold, paths(body, "group"))))
