@@ -16,6 +16,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · `release-radar` remembers in its own state folder, with no gate (2026-12-17)
+
+The example kept its last run in `out/release-radar.json`. Reading that file
+was a private read, so the workflow held the three legs of the lethal
+trifecta and paused at a human gate on every run.
+
+- [`examples/release-radar.nika`](./examples/release-radar.nika) keeps its
+  state in `./.nika/state/release-radar/entries.json`, the folder reserved to
+  the workflow that carries its name. The workflow reads nothing else, so
+  that read is no private read ([10 §The state folder](./spec/10-authority.md#the-state-folder-normative))
+  and the gate goes. A command that still passes `--answer approve=true` is
+  refused, since no task is named `approve`: drop the flag. The state of
+  earlier runs, kept in `out/release-radar.json`, is not read, and copying it
+  into the state folder does not carry it over: a state folder gives back only
+  what a closed run wrote there. The first run reports every entry as new.
+- The state write now waits for the read of the last state, which it could
+  overtake before.
+
 ### Added · `nika:fetch` accepts statuses by class, and reports the certificate presented (2026-12-16)
 
 A workflow that judges where a link leads wants every final answer as data,

@@ -8,11 +8,11 @@
 # run's state means you only hear about what is NEW.
 #
 # Demonstrates ·
-#   - the root human gate over a real trifecta · this boundary permits all
-#     three legs (private state read · untrusted feed · state write), so a
-#     blocking `nika:prompt` sits at the ROOT and every effecting task rides
-#     its answer — measured: check is GREEN (TRIFECTA ✔) and a NO run exits 0
-#     with the state file untouched
+#   - memory with no human gate · the state lives in the workflow's own state
+#     folder, `./.nika/state/release-radar/`. This workflow is closed (it reads
+#     nothing else, takes no `inputs:`, asks no question, runs no program and
+#     no agent), so that read is not a private read and the lethal trifecta is
+#     never complete
 #   - `nika:fetch` `mode: feed` · RSS/Atom parsing built in
 #   - the state-file pattern · read last run → diff → write next state, one
 #     path on both sides
@@ -21,21 +21,14 @@
 #     first run has no state file, and only that is forgiven: a permission
 #     error on the same read still fails loudly
 #
-# Needs · network to reach the feed host. The second hint `check` prints —
-#   « `previous` reads out/release-radar.json which does not exist here · the
-#   run would fail at that wave » — is measured FALSE for this file: the
-#   `on_codes:` recovery below handles exactly that, and the first run exits 0
-#   with an empty previous state. The hint cannot see the recovery.
+# Needs · network to reach the feed host.
 #
 # Run · nika run examples/release-radar.nika
-#   It runs green but PAUSES at the `approve` gate (exit 4 · durable, not an
-#   error) — resume with `nika run <file> --resume <trace> --answer
-#   approve=true`, or answer in one pass: `--answer approve=true`.
 #   Run it twice: the first run reports everything as new and writes the
 #   state, the second reports only what shipped in between.
 #   Mock rehearsal (zero key, deterministic) · add `--model mock/echo`. It
-#   replaces the model, not the network: once approved, the feed fetch still
-#   reaches github.com.
+#   replaces the model, not the network: the feed fetch still reaches
+#   github.com.
 
 nika: release-radar
 
@@ -43,56 +36,28 @@ model: ollama/qwen3.5:4b   # local · zero key · swap for any provider in the c
 
 const:
   releases_feed: "https://github.com/tokio-rs/tokio/releases.atom"
-  state_path: "out/release-radar.json"
+  state_path: "./.nika/state/release-radar/entries.json"
 permits:
-  tools: ["nika:fetch", "nika:jq", "nika:json_diff", "nika:prompt", "nika:read", "nika:write"]
+  tools: ["nika:fetch", "nika:jq", "nika:json_diff", "nika:read", "nika:write"]
   net:
     http: ["github.com"]   # the feed's host · net entries are exact names, never globs
   fs:
-    # The state-file pattern touches exactly ONE path, on both sides: read
-    # last run's state, write the next. `const.state_path` names it and a run
-    # cannot move a const, so the same literal is the whole boundary —
-    # `create_dirs:` makes out/ underneath it on the first run.
-    read: ["out/release-radar.json"]
-    write: ["out/release-radar.json"]
+    # One path on both sides: read last run's state, write the next. The
+    # folder is reserved to the workflow whose `nika:` name it carries.
+    read: ["./.nika/state/release-radar/entries.json"]
+    write: ["./.nika/state/release-radar/entries.json"]
 
 tasks:
-  # The human gate first (NIKA-SEC-009 · NEP-0002, the Rule of Two as a
-  # static check). This boundary permits all three legs — private read
-  # (the state file) + untrusted ingress (the release feed) + egress
-  # (the state write) — so a blocking prompt (no default:) dominates the
-  # flow before a byte moves. Headless surfaces pause durably and resume
-  # with `--resume <trace> --answer approve=true`.
-  approve:
-    invoke:
-      tool: "nika:prompt"
-      args:
-        message: "This run fetches ${{ const.releases_feed }}, diffs against ${{ const.state_path }}, and rewrites that state file. Proceed?"
-
   # First run has no state file · recover to an empty list.
-  no_state:
-    with:
-      go: ${{ tasks.approve.output }}
-    when: ${{ with.go == true }}
-    invoke:
-      tool: "nika:jq"
-      args: { input: [], expression: "." }
-
   previous:
-    with:
-      go: ${{ tasks.approve.output }}
-    when: ${{ with.go == true }}
     invoke:
       tool: "nika:read"
       args: { path: "${{ const.state_path }}" }
     on_error:
       on_codes: [NIKA-BUILTIN-READ-001]   # not-found ONLY · a permission error still fails loudly
-      recover: ${{ tasks.no_state.output }}
+      recover: []
 
   feed:
-    with:
-      go: ${{ tasks.approve.output }}
-    when: ${{ with.go == true }}
     invoke:
       tool: "nika:fetch"
       args:
@@ -129,10 +94,8 @@ tasks:
 
   fresh:
     with:
-      go: ${{ tasks.approve.output }}
       previous: ${{ tasks.previous_parsed.output }}
       entries: ${{ tasks.feed.entries }}
-    when: ${{ with.go == true }}
     invoke:
       tool: "nika:json_diff"
       args:
@@ -141,10 +104,9 @@ tasks:
 
   digest:
     with:
-      go: ${{ tasks.approve.output }}
       fresh: ${{ tasks.fresh.output }}
       entries: ${{ tasks.feed.entries }}
-    when: ${{ with.go == true && size(with.fresh) > 0 }}
+    when: ${{ size(with.fresh) > 0 }}
     infer:
       # a reasoning model needs 16384 here, or a documented run.reasoning.effort: low
       max_tokens: 500
@@ -156,11 +118,11 @@ tasks:
         Write 3 bullets · what shipped · whether it looks breaking ·
         what to check in our code.
 
+  # The state is written once last run's state has been read, never before.
   save_state:
+    after: { previous: terminal }
     with:
-      go: ${{ tasks.approve.output }}
       entries: ${{ tasks.feed.entries }}
-    when: ${{ with.go == true }}
     invoke:
       tool: "nika:write"
       args:
