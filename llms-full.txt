@@ -10328,7 +10328,9 @@ rendering of what is shown (the message · the gated action's identity ·
 the effect classes in play · never an LLM summary); an answer whose
 resolved content hash differs halts (`approval.content_mismatch` at the
 receipt) · (2) **scoped and TTL'd** — this run × this step × this
-content hash, with a bounded TTL; an expired ticket re-prompts, a
+content hash, with a bounded TTL (a gate inside a child workflow is scoped
+to the root run and the gate's call path ·
+[14 §A question inside a child](./14-composition.md#a-question-inside-a-child-normative)); an expired ticket re-prompts, a
 cross-run replay is refused, and a decided ticket is **single-use for
 the run**: a change of the operator's home directory or of the
 project's location creates no new authority to reuse a consumed
@@ -12005,6 +12007,57 @@ the child's file still names every route of the choice and fixes the protocol
 beside it. A child's selections are judged when the child starts, since the
 argument that picks one may be a result of its parent. Fixture: `deep/composition/021-child-reads-its-own-route-passes`.
 
+## A question inside a child (normative)
+
+A human gate is a decision point wherever it sits. A gate that blocks
+inside a child (a `nika:prompt` that no one can answer and that has no
+`default:`, or an agent task's ask outside its grants) **pauses the root
+run**, exactly as the same gate pauses a top-level run
+([10 §The two judges that remain](./10-authority.md#the-two-judges-that-remain)).
+It never fails the parent: composition isolates a step, and the step it
+isolates is often the one that asks.
+
+1. **The call path names the gate.** A gate inside a child is named by
+   its *call path*: the task ids from the root's invoking task down to the
+   gate's own task, joined by `.`, a `for_each` iteration adding its
+   zero-based index after its task id (`call.ok` · `batch.2.ok` ·
+   `outer.inner.ok`). A task id never holds `.` and never begins with a
+   digit ([03](./03-dag.md)), so a path reads one way only. An answer
+   given at launch or bound by a resume names the gate by its call path;
+   an answer whose path names no gate is refused, as an answer to an
+   unknown task is.
+2. **The parent pauses.** The invoking task neither succeeds nor fails: it
+   has no terminal frame, as a paused top-level task has none, and the
+   root run settles `paused`. Tasks already settled stay settled. A
+   `for_each` whose iterations ran children keeps the rows of the
+   iterations that settled; every iteration whose child paused is named by
+   its own call path.
+3. **One resume answers the forest.** Resuming the root run with an answer
+   for each named call path resumes each paused child from its own
+   journal: the child's tasks that settled before the pause are served as
+   any resume serves them (task and inputs unchanged), the gate binds its
+   answer, and the child runs on. The parent's settled tasks are served
+   from the parent's journal. A resume that reaches another unanswered gate
+   pauses again, as at the top level.
+4. **The ticket belongs to the root run.** The approval ticket of a gate
+   inside a child is scoped to the root run and the gate's call path: the
+   child that resumes is a later leg of the same root run, never a
+   cross-run replay. Every other clause of the ticket stands (the shown
+   hash, the TTL, single use), and the per-run limit counts every gate of
+   the forest.
+5. **The trace stays additive** ([17](./17-trace.md)). The child's journal
+   ends its leg with its own `workflow_paused` frame, which names the
+   gate's task as it does today. The parent's `workflow_paused` frame
+   names the invoking task in `task`, as today, and adds `gates`: one JSON
+   array text with one entry per paused gate of the forest, in call order,
+   each `{path, child, mode}` (`child` the trace-forest record of law 8,
+   its outcome `paused`). A reader that does not know `gates` still reads a
+   paused run that names a paused task. `paused` joins the outcomes a child
+   record can carry.
+6. **Check names the child's gates.** A static check counts a child's gate
+   among the gates of the parent's run and names it by its call path, so
+   the answers a run can take are known before it starts.
+
 ## Agent capability closure (normative · G25)
 
 An `agent:` task's reachable surface is **one public field**: `tools:`. A glob
@@ -12778,7 +12831,12 @@ reference engine 0.118) beside the cost fields (`total_cost_usd` ·
 `tasks_total` · `tasks_ok` · `tasks_failed` · `tasks_recovered` ·
 `tasks_skipped` · `tasks_cancelled` · what a human card computes, so a
 machine reader never re-derives it from the task frames. `workflow_paused`
-carries the cost fields too, for the leg it ends.
+carries the cost fields too, for the leg it ends. A run paused by a gate
+inside a child workflow additionally carries `gates` on its
+`workflow_paused` frame (one JSON array text · one `{path, child, mode}`
+per paused gate, `path` its call path · [14 §A question inside a
+child](./14-composition.md#a-question-inside-a-child-normative) ·
+additive): the frame's `task` still names the parent's paused task.
 
 ### Per-item evidence (additive)
 

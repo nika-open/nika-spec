@@ -16,6 +16,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · a question inside a child workflow pauses its parent (2026-12-17)
+
+A question asked at the top level paused the run; the same question inside
+a child workflow failed the parent, and the message taught a resume that
+could not be done. Composition isolates a step, and that step is often the
+one that asks.
+
+- [14 §A question inside a child](./spec/14-composition.md#a-question-inside-a-child-normative):
+  a gate that blocks inside a child pauses the root run. It is named by its
+  call path (`call.ok` · `batch.2.ok`), one resume answers every paused gate
+  of the forest and resumes each child from its own journal, and the
+  approval ticket is scoped to the root run and the call path.
+- [17](./spec/17-trace.md): the parent's `workflow_paused` frame adds
+  `gates`, one `{path, child, mode}` per paused gate (additive); its `task`
+  still names the parent's paused task.
+- [10](./spec/10-authority.md): the ticket scope names the child case.
+
 ### Changed · `release-radar` remembers in its own state folder, with no gate (2026-12-17)
 
 The example kept its last run in `out/release-radar.json`. Reading that file

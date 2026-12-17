@@ -357,7 +357,9 @@ rendering of what is shown (the message · the gated action's identity ·
 the effect classes in play · never an LLM summary); an answer whose
 resolved content hash differs halts (`approval.content_mismatch` at the
 receipt) · (2) **scoped and TTL'd** — this run × this step × this
-content hash, with a bounded TTL; an expired ticket re-prompts, a
+content hash, with a bounded TTL (a gate inside a child workflow is scoped
+to the root run and the gate's call path ·
+[14 §A question inside a child](./14-composition.md#a-question-inside-a-child-normative)); an expired ticket re-prompts, a
 cross-run replay is refused, and a decided ticket is **single-use for
 the run**: a change of the operator's home directory or of the
 project's location creates no new authority to reuse a consumed
