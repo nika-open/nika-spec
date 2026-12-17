@@ -18,8 +18,8 @@ engine at its next `SPEC_PIN` bump.
 
 ### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
 
-A file outside this repository that a check admitted may now be refused, each
-for one rule, with its repair:
+A file outside this repository that a check admitted, the reference runner's
+included, may now be refused, each for one rule, with its repair:
 
 - A literal `recover:` value that is neither `null` nor of the shape its task
   declares (`returns:`, `schema:`, `classify:`) is `NIKA-TYPE-101` at check, and
@@ -35,17 +35,37 @@ for one rule, with its repair:
 - `${error.…}` with one brace inside `on_error.recover:` is `NIKA-VAR-005`.
   Repair: `${{ error.… }}`, or a quoted CEL string for literal text.
 - An egress task beside a private read, with no credited human gate in front,
-  that receives the text of an error (its `message` or `details`, or a whole
-  error, record, row or `group` fold), whichever task failed, or content a
-  called child fetched and exports through its `outputs:`, is `NIKA-SEC-009`
-  ([10](./spec/10-authority.md#an-errors-text-is-untrusted-normative)). Repair:
-  send the error's `code`, `category` or `transient`, or one member's
-  `.status`, `.output` or `.error.code` of a fold; or put a credited human gate
-  in front of the send.
+  is `NIKA-SEC-009` when it receives untrusted content
+  ([10](./spec/10-authority.md#an-errors-text-is-untrusted-normative)):
+  - the text of an error (its `message` or `details`, or a whole error,
+    record, row or `group` fold), whichever task failed;
+  - content a called child fetched and exports through its `outputs:`, the
+    child composed, whether or not the root fetches anything itself
+    ([05](./spec/05-errors.md));
+  - a `group` fold whose members fetched;
+  - fetched content sent item by item through a `with:` binding that reads
+    `item`;
+  - a fetch's output read through a quoted task name (`tasks['page'].output`).
 
-No longer refused: an egress task that receives a fetch's `.error.code`,
-`.error.category` or `.error.transient` beside a private read. They are the
-engine's words, never copied from the server's answer, and carry no label.
+  Repair: send what carries no label (an error's `code`, `category` or
+  `transient`, a record's `status`, `cause` or timings, a fold member's
+  `.status` or `.error.code`), or put a credited human gate in front of the
+  send.
+- A closed workflow that reads a whole `group` fold, or a member's error beyond
+  its code, is `NIKA-AUTH-013`
+  ([10 §The state folder](./spec/10-authority.md#the-state-folder-normative)).
+  Repair: read one member's `.id`, `.status`, `.output`, `.duration_ms` or
+  `.error.code`.
+
+No longer refused:
+
+- An egress task beside a private read that receives a fetch's `.error.code`,
+  `.error.category` or `.error.transient`, or a record's `.status`, `.cause` or
+  timings. They are the engine's words and clock, never copied from the
+  server's answer, and carry no label.
+- A closed workflow whose `const:` holds text spelled like an expression that
+  reads a task's error (`"${{ tasks.x.error.message }}"`): a constant is a
+  value, never read as an expression.
 
 ### Added · a workflow reads why a repaired task, or one item of a fan, failed (2026-12-16)
 
@@ -115,11 +135,12 @@ pair the two lists by position with `transpose`.
   `/015` (`tasks.X.items` instead of `transpose`).
 - The reference runner judges both reads (`conformance/recovered_core.py` and
   its selftest), and `conformance/trifecta_core.py` follows `group` folds, a
-  task's own error, an item through a `with:` binding and a child's `outputs:`,
-  the child composed. 54 static fixtures (`core/recover-error`,
-  `core/fan-items`, `core/authority/139` to `159`, `core/variables/041` to
-  `043`, `core/types/015` to `020`, `core/dag-topology/032`), 31 of them
-  refused, and 16 runtime fixtures.
+  task's own error, an item through a `with:` binding, a child's `outputs:`, the
+  child composed, and a call whose child realizes an ingress. 60 static
+  fixtures (`core/recover-error`, `core/fan-items`, `core/authority/139` to
+  `162`, `core/variables/041` to `043`, `core/types/015` to `022`,
+  `core/dag-topology/032` and `033`), 35 of them refused, and 16 runtime
+  fixtures.
 - Spec-ahead of every engine release, `tasks.X.error` excepted.
 
 ### Added · `nika:fetch` accepts statuses by class, and reports the certificate presented (2026-12-16)

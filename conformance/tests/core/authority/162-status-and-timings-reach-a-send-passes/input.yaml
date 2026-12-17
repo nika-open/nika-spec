@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+# The team is told whether each page answered and how long it took, beside
+# private notes: the engine's words and its clock, not the pages.
+nika: status-and-timings-reach-a-send
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  first:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://example.com/a", mode: raw } }
+  second:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://example.com/b", mode: raw } }
+  notes:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./notes/today.md" }
+  send:
+    with:
+      status: ${{ tasks.first.status }}
+      took: ${{ tasks.first.duration_ms }}
+      second: ${{ group.pages[1].status }}
+    invoke:
+      tool: "nika:notify"
+      args:
+        channel: webhook
+        url: "https://hooks.example.com/team"
+        message: "first ${{ with.status }} in ${{ with.took }} ms, second ${{ with.second }}"
