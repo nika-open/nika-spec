@@ -57,6 +57,7 @@ An engine claims « Core v0.1-compliant » if it ·
    - `${{ secrets.X }}` resolves to a declared `secrets:` entry
    - `when:` and `for_each:` expressions are valid **CEL** (the v0.1 subset · see 03-dag) and their references **resolve to known namespaces**: Core parses but does NOT *evaluate* them (no execution = no `tasks.X.status` to compare against · that is Runtime's job)
    - `extract:` bindings are valid **jq** expressions (the one data language · see 04-variables) · `${{ }}` never appears inside a binding
+   - `${{ error }}` resolves inside `on_error.recover:` alone, through its closed set of members ([05](./05-errors.md#the-error-a-recovery-reads-normative)) · `${{ tasks.X.items }}` resolves on a `for_each` task, through the closed shape of a row ([03](./03-dag.md#each-item-beside-its-result--tasksxitems))
    - Reports undefined references with `NIKA-VAR-001` · static expression violations with `NIKA-VAR-005` (the deep-static layer · CEL subset parse · jq compile · `when:` boolean shape)
 
 4. **Produces typed errors** matching the v0.1 spec
@@ -264,7 +265,7 @@ An engine claims « Runtime v0.1-compliant » if it satisfies Core conformance P
    - `when` skips when false (POST-gate · local namespaces)
    - `timeout` (Go-duration string · `"30s"` · `"5m"` etc.) hard-kills on timeout
    - `retry` strategy honored on transient errors
-   - `on_error` recovery honored on terminal errors
+   - `on_error` recovery honored on terminal errors · the repaired error readable, masked, in `recover:`, in the task's record and in each row of a fan
    - `with` scope injected into task body
    - `output` binding via jq
 

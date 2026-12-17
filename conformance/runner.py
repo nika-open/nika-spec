@@ -22,6 +22,9 @@
 #                       §Resolution order) · non-existent task · undeclared
 #                       inputs./const./with./secrets. entry · undefined namespace ·
 #                       loop-local item/index outside a for_each task
+#                       · a recovery's `error` outside on_error.recover:, or a member
+#                       it does not have · tasks.X.items of a task that is no
+#                       for_each (05 · 03 · recovered_core.py)
 #         NIKA-VAR      unclosed `${{` delimiter (validation_error · the
 #                       substitution surface is 04-variables.md's)
 #         NIKA-PARSE    duplicate task id (03-dag.md · unique within workflow)
@@ -82,6 +85,7 @@ from interpolation_core import interpolation_errors
 from http_response_core import findings as http_response_findings
 from url_core import findings as url_findings
 from classify_core import classify_errors, output_schema as classify_output_schema
+from recovered_core import paths as read_paths, recovered_errors
 from secret_outputs import secret_output_errors
 from yaml_profile_core import Bool12SafeLoader
 
@@ -119,8 +123,9 @@ AFTER_PREDICATES = {"success", "failure", "skipped", "terminal", "unwind"}
 # runtime family as `tasks.` — NOT a 7th namespace — and legal in a `with:`
 # value ONLY (the tightest door · everywhere else is NIKA-VAR-021).
 GROUP_REF = re.compile(r"(?<![.\w])group\.([a-z][a-z0-9_]*)\b")
-# a `group` root carrying no `.name` names no group (the DAG-008 bare form)
-BARE_GROUP_REF = re.compile(r"(?<![.\w])group\b(?!\s*[.\[])")
+# a `group` root carrying no `.name` names no group (the DAG-008 bare form):
+# `group[…]` included, a group is written `group.<name>` (04 · 03 §group)
+BARE_GROUP_REF = re.compile(r"(?<![.\w])group\b(?!\s*\.)")
 # the same defect one namespace over: a bare `tasks` root. Measured 2026-08-12
 # — `${{ tasks }}` passed this oracle while the engine refused it (NIKA-DAG-002).
 BARE_TASKS_REF = re.compile(r"(?<![.\w])tasks\b(?!\s*[.\[])")
@@ -611,8 +616,9 @@ def _bare_envelope_errors(value, where: str) -> list[dict]:
             errs.append({"code": "NIKA-VAR-020", "namespace": "NIKA-VAR",
                          "category": "validation_error",
                          "detail": f"{where} - bare `tasks.{m.group(1)}` is the envelope, "
-                                   "not a value - pick `.output` (or .status/.error/"
-                                   ".duration_ms - 04 namespaces - closed projection set)"})
+                                   "not a value - pick `.output` (or .status/.cause/.error/"
+                                   ".duration_ms, .items on a for_each task - 04 "
+                                   "namespaces - closed projection set)"})
         if BARE_TASKS_REF.search(body):
             errs.append({"code": "NIKA-VAR-020", "namespace": "NIKA-VAR",
                          "category": "validation_error",
@@ -646,6 +652,7 @@ def _resolution_errors(value, scopes: dict, where: str) -> list[dict]:
         errs.append({"code": "NIKA-VAR-001", "category": "variable_error",
                      "detail": f"{where} · {detail}"})
 
+    missed: set[str] = set()
     for body in _expr_bodies(value):
         for root, seg in ROOT_ID.findall(body):
             if root in CEL_BUILTINS:
@@ -656,6 +663,7 @@ def _resolution_errors(value, scopes: dict, where: str) -> list[dict]:
             elif root in ("inputs", "const", "secrets", "with"):
                 if seg and seg not in scopes[root]:
                     var_err(f"{root}.{seg} is not declared")
+                    missed.add(f"{root}.{seg}")
             elif root == "tasks":
                 if scopes.get("tasks_mode") == "skip":
                     continue  # boundary surfaces report DAG-002/VAR-021 instead
@@ -663,6 +671,8 @@ def _resolution_errors(value, scopes: dict, where: str) -> list[dict]:
                     var_err(f"tasks.{seg} references a non-existent task")
             elif root == "group":
                 continue  # the fan-in reader · judged by NIKA-DAG-008 / VAR-021
+            elif root == "error":
+                continue  # the recovery's local · judged by recovered_core (05)
             elif root == "run":
                 # the facts of this run · the CLOSED set (04 §run)
                 if seg and seg not in RUN_FACTS:
@@ -671,6 +681,13 @@ def _resolution_errors(value, scopes: dict, where: str) -> list[dict]:
             elif seg:  # dotted unknown root · not one of the 6 namespaces
                 var_err(f"'{root}.{seg}' uses an undefined namespace '{root}'")
             # bare unknown identifiers are tolerated (conservative · CEL terms)
+    # a binding named in brackets (`with['x']`) is a binding read like `with.x` (04)
+    for body in _expr_bodies_raw(value):
+        for path in read_paths(body, "with"):
+            name = path[0] if path and isinstance(path[0], str) else None
+            if name is not None and name not in scopes["with"] and f"with.{name}" not in missed:
+                missed.add(f"with.{name}")
+                var_err(f"with['{name}'] names no binding of this task")
     return errs
 
 
@@ -989,11 +1006,17 @@ def cross_ref_errors(doc: dict) -> list[dict]:
                 errs.append({"code": "NIKA-DAG-008", "category": "validation_error",
                              "detail": f"task '{tid}' with: folds group.{gname} — no task "
                                        f"declares `group: {gname}`{hint}"})
-        for body in _expr_bodies(t.get("with")):
-            if BARE_GROUP_REF.search(body):
+        for field, value in t.items():
+            if any(BARE_GROUP_REF.search(body) for body in _expr_bodies(value)):
                 errs.append({"code": "NIKA-DAG-008", "category": "validation_error",
-                             "detail": f"task '{tid}' with: bare `group` names no group — "
-                                       "write `group.<name>` (03 §group)"})
+                             "detail": f"task '{tid}' {field}: a `group` read without "
+                                       "`.<name>` names no group, `group[…]` included — "
+                                       "a group is written `group.<name>` (03 §group)"})
+    for field in ("outputs", "model"):
+        if any(BARE_GROUP_REF.search(body) for body in _expr_bodies(doc.get(field))):
+            errs.append({"code": "NIKA-DAG-008", "category": "validation_error",
+                         "detail": f"{field}: a `group` read without `.<name>` names no "
+                                   "group — a group is written `group.<name>` (03 §group)"})
 
     # The fold's members are edges: one per member, role `fan-in`, and they
     # join E_d so a self-fold is a 1-cycle like any other (NIKA-DAG-001).
@@ -1332,10 +1355,11 @@ def validate_workflow(doc: dict, validator: Draft202012Validator,
     errs.extend(values_core_errors(composed))
     errs.extend(consent_errors(composed))
     errs.extend(net_before_exec_errors(composed, base_dir))
-    errs.extend(trifecta_errors(composed))
+    errs.extend(trifecta_errors(composed, base_dir))
     errs.extend(secret_output_errors(composed))
     errs.extend(composition_errors(doc, base_dir))
     errs.extend(classify_errors(composed))
+    errs.extend(recovered_errors(composed))
     errs.extend(access_errors(composed))
     if canon is not None:
         errs.extend(stdlib_surface_errors(composed, canon))
@@ -1442,8 +1466,8 @@ def run_fixtures(fixtures_dir: pathlib.Path, validator: Draft202012Validator,
 
 # The corpus's ONE deliberate red — the SEC-009 witness (NEP-0002). It
 # lives in conformance/envelope/, NOT examples/: every SHIPPED example
-# checks green (the teaching surface law · release-radar took its human
-# gate at 699ebb0), so the always-red witness sits beside the other
+# checks green (the teaching surface law · release-radar keeps its memory
+# in its own state folder), so the always-red witness sits beside the other
 # conformance inputs. Inverted assertion, never a skip: the file MUST
 # fail with exactly this code — a green here means the trifecta lane
 # broke, any OTHER code means a new defect hides behind the expected one.

@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-TYPE-101",
+      "category": "validation_error"
+    }
+  ],
+  "note": "09-types.md §Typed value edges · the closed shape of a classification holds the value that stands in · NIKA-TYPE-101."
+}

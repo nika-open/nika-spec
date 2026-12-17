@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-020",
+      "category": "validation_error"
+    }
+  ],
+  "note": "04-variables.md §The reference boundary · a projection is written as a name · NIKA-VAR-020."
+}

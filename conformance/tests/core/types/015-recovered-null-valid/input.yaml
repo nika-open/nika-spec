@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: recovered-null
+permits:
+  tools: ["nika:jq"]
+tasks:
+  count:
+    invoke: { tool: "nika:jq", args: { input: [1, 2], expression: "{n: length}" } }
+    returns: { object: { n: integer } }
+    on_error: { recover: null }

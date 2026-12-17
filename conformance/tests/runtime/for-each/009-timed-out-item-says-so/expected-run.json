@@ -1,0 +1,21 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "report": {
+   "status": "success",
+   "output": [
+    {
+     "item": "0",
+     "output": "",
+     "code": null
+    },
+    {
+     "item": "5",
+     "output": "timeout_error",
+     "code": "NIKA-TIMEOUT-001"
+    }
+   ]
+  }
+ },
+ "note": "03 §timeout · 05 §The error a recovery reads · the error of an item its timeout: stopped is the timeout's, in its recovery and in its row alike, so a slow link is told from a broken one"
+}

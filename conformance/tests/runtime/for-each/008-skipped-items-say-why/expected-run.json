@@ -1,0 +1,34 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "probe": {
+   "status": "success",
+   "output": [
+    true,
+    null,
+    null
+   ]
+  },
+  "report": {
+   "status": "success",
+   "output": [
+    {
+     "item": "up",
+     "output": true,
+     "code": null
+    },
+    {
+     "item": "dead",
+     "output": null,
+     "code": "NIKA-BUILTIN-ASSERT-001"
+    },
+    {
+     "item": "gone",
+     "output": null,
+     "code": "NIKA-BUILTIN-ASSERT-001"
+    }
+   ]
+  }
+ },
+ "note": "03 §Each item beside its result · an item settled by skip: reads null at its index, and its row keeps the error as a recovered item's does"
+}

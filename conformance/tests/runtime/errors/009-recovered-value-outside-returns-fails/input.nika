@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# The value is known only once rendered: the run holds it to the same shape.
+nika: rt-recovered-value-outside-returns
+permits: {}
+tasks:
+  count:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "down" }
+    returns: integer
+    on_error: { recover: "${{ error.code }}" }

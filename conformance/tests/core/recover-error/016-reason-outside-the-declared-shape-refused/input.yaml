@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# The answer's shape is declared and has no `why`: no reader can ask for it.
+# Declare the field, or leave the value in shape and read the record's .error.
+nika: reason-outside-the-shape
+model: mock/echo
+permits:
+  tools: ["nika:log"]
+tasks:
+  score:
+    infer:
+      prompt: "Score the page"
+      schema:
+        type: object
+        required: [score]
+        properties: { score: { type: integer } }
+    on_error:
+      recover: { score: 0, why: "${{ error.code }}" }
+  show:
+    with: { why: "${{ tasks.score.output.why }}" }
+    invoke:
+      tool: "nika:log"
+      args: { message: "${{ with.why }}" }

@@ -136,6 +136,7 @@ additionally carries **`items`** inline (additive · reference engine 0.118): ON
 JSON array text · one row per item in input order · `index` · `item` (the
 item's identity, bounded) · `status` ∈ `ok` · `recovered` · `failed` ·
 `cancelled` · `never_started` · `code` and `message` when an error was recorded ·
+`error` when `on_error:` repaired the item ([§Per-item evidence](#per-item-evidence-additive)) ·
 `child` when the iteration ran a child workflow that kept a trace (the child
 journal's file name, its `trace_id` · [14](./14-composition.md) law 8 ·
 additive), whatever the row's status: a `recovered` row whose child failed
@@ -192,7 +193,17 @@ same name, taken over that iteration alone.
 |---|---|
 | `duration_ms` | the task-level `duration_ms` ([04 §Task record reference](./04-variables.md#-tasksxoutput---task-record-reference)) taken over that iteration alone |
 | `model_reported` · `model_reported_source` | the session model the iteration's harness reported, and how it was learned: the pair a harness task terminal carries, with its vocabulary ([§Harness session model](#harness-session-model-additive)). Each row names the model its own session reported |
+| `error` | the error `on_error:` repaired, on a `recovered` row: an object of the five members of [05 §The error a recovery reads](./05-errors.md#the-error-a-recovery-reads-normative), as an expression reads them, `details` `null` when the error has none. The row's `message` may carry the item's name in front; this one is the iteration's own. Both hold the bound of [05 §Fields](./05-errors.md#fields), and `details` past the line bound is held by length and digest ([§A recovered task on resume](#a-recovered-task-on-resume-normative)) |
 | `routes_tried` | the routes of a `fallback:` list the iteration reached, in the shape of the task-level field ([§Routes tried](#routes-tried-additive)). Each iteration starts at the first route not known refused, so each row names its own |
+
+**An item is never copied.** `item` stays the bounded identity of the element, so the rows
+an expression reads (`tasks.X.items` ·
+[03](./03-dag.md#each-item-beside-its-result--tasksxitems)) add nothing to the journal but the
+`error` of a repaired row. A resume that serves the task rebuilds them: each `item` from the
+collection, evaluated again and proven the same by `input_hash`, each `output` from the
+journaled output, each `error` from its row. A `recovered` row that carries no `error` (an
+earlier engine wrote it) leaves the rows of that task unresolved (`NIKA-VAR-001`): a `null`
+there would read as an item that never failed.
 
 **Absent is never zero.** A row carries a field only when its iteration
 has that fact. A producer never writes a placeholder (`0`, an empty string,
@@ -1075,7 +1086,7 @@ records as `success`/`recovered` ([13](./13-outcomes.md)) whose
 `on_error` holds `recover:`, or as failed by its re-evaluation (rule 2)
 or by rule 6, on every resume, the answer to a gate included. A task
 recorded `recovered` by `on_error: skip` (a `for_each` row) is served as
-any settled task.
+any settled task, and its record keeps its error and its rows.
 
 **What a recovery journals.** The `task_completed` frame of such a task
 carries two additive fields beside `def_hash` and `input_hash`:
@@ -1093,11 +1104,16 @@ carries two additive fields beside `def_hash` and `input_hash`:
 
 The projection reads each `tasks.<id>` the render reads as a resume
 rebuilds it, when the recovery first settles and on every resume alike:
-a task a resume would serve reads as `success`/`normal` with no `error`; a
-task evaluated again by this section reads as `success`/`recovered` with
+a task a resume would serve reads as `success`/`normal` with no `error`, except a fan with a row
+settled by `skip:`, which reads as `success`/`recovered` with the `error` of its first repaired
+row; a task evaluated again by this section reads as `success`/`recovered` with
 its `recovered_from` as its `error`; any other task reads with the
 `output`, `status`, `cause` and `error` its terminal frame's outcome
-gives. Each reads with its `output:` bindings recomputed from that
+gives. The local `error`, and the `error` of a row of `tasks.<id>.items`, read as the journal
+holds them: `recovered_from` for a task, the row's `error` for an item. Where `details` would pass
+the line bound ([15](./15-proof.md#the-verifier-is-a-fortress-normative--reading-untrusted-proof)),
+the journal holds its length and digest, and a later leg that reads it fails `NIKA-VAR-001`; the leg
+that met the error reads it whole. Each reads with its `output:` bindings recomputed from that
 output, and with the clocks left out: `started_at`, `ended_at` and
 `duration_ms`. These are frame fields: the outcome record (13) is
 unchanged.
@@ -1114,7 +1130,9 @@ unchanged.
    records, whatever it holds, a constant included. A `for_each` task
    evaluates it per recovered row, with that row's `item`, `index` and
    `with:`; a row whose evaluation would wait for a task fails at once,
-   as a live iteration does. Where the render's identity equals the journal's
+   as a live iteration does. `error` is the recorded error, never one made again: where the
+   render reads a member the journal does not hold (an earlier engine wrote it), the
+   evaluation fails `NIKA-VAR-001`, and the member is never read as `null`. Where the render's identity equals the journal's
    `recover_identity`, the journaled value is served; where it differs,
    or the journal has none, the task settles with the evaluated value.
    A recovered value the journal holds only by its length and digest is
@@ -1150,7 +1168,7 @@ unchanged.
    cost, usage or tokens: the leg that ran the action counted them. A
    `for_each` task's frame carries its recorded `items` rows without
    each row's evidence of the leg that ran it (`duration_ms`,
-   `model_reported`, `model_reported_source`); `child` stays. A run
+   `model_reported`, `model_reported_source`); `child` and `error` stay. A run
    view therefore counts the recovery once per leg.
 5. **A leg that pauses before a recovery settles** journals that task's
    evidence at the pause, before `workflow_paused`, in the order a live
@@ -1158,7 +1176,7 @@ unchanged.
    `permit_checked` and `lift` frames, and its agent observation rows
    (§where the rows are). Its `workflow_paused` frame carries an
    additive `parked` array: one row per such task, with `task`, the
-   error's `code`, `message` and `transient`, `attempts`, `def_hash`,
+   error's `code`, `category`, `message`, `transient` and `details`, `attempts`, `def_hash`,
    `def_hash_core`, `input_hash` and `cost_usd`, never its rendered
    `with:`. The task's spend is that row's `cost_usd`, and it is counted
    in `workflow_paused.total_cost_usd`; no other frame carries it, and a
@@ -1168,7 +1186,7 @@ unchanged.
    `recovered_from` built from the `parked` row, and that frame carries
    no spend. A recovery evaluated again that waits again, behind a later
    gate, ran nothing in that leg: it journals only its `parked` row, with
-   the recorded `code`, `message`, `transient` and `attempts` and the
+   the recorded error, its `attempts` and the
    three hashes, no `task_started` and no `cost_usd`.
 6. **Under a declared compatibility** (§the fold law) whose hash recipe
    differs from the journal's, the hashes are not compared. Where the

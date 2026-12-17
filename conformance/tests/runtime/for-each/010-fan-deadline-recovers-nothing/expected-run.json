@@ -1,0 +1,13 @@
+{
+ "workflow_state": "failure",
+ "tasks": {
+  "work": {
+   "status": "failure",
+   "error_code": "NIKA-TIMEOUT-001"
+  },
+  "report": {
+   "status": "cancelled"
+  }
+ },
+ "note": "03 §for_each.deadline · §Each item beside its result · the abandoned item has no error, the fan's own error reaches no recovery, and .items is a value edge"
+}

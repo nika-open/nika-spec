@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-recovery-reads-the-message
+permits: {}
+tasks:
+  source:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "the source is down" }
+    on_error: { recover: { why: "${{ error.message }}" } }

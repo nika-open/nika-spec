@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-001",
+      "category": "variable_error"
+    }
+  ],
+  "note": "05-errors.md §The error a recovery reads · the members are a closed set · NIKA-VAR-001."
+}

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# How many attempts ran is the record's fact, not the error's.
+nika: attempt-is-not-a-member
+permits:
+  tools: ["nika:assert"]
+tasks:
+  check:
+    retry: { max_attempts: 2, on_codes: [NIKA-BUILTIN-ASSERT-001] }
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "down" }
+    on_error: { recover: { ok: false, tries: "${{ error.attempt }}" } }

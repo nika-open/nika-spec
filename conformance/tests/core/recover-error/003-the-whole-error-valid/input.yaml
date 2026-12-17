@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+# The bare local is the object of its five members.
+nika: the-whole-error
+permits:
+  tools: ["nika:fetch"]
+  net: { http: ["example.com"] }
+tasks:
+  source:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/feed.json", mode: raw }
+    on_error:
+      recover: { ok: false, error: "${{ error }}" }

@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+# A reader is promised { n: integer }.
+nika: recovered-value-outside-returns
+permits:
+  tools: ["nika:jq"]
+tasks:
+  count:
+    invoke: { tool: "nika:jq", args: { input: [1, 2], expression: "{n: length}" } }
+    returns: { object: { n: integer } }
+    on_error: { recover: "n/a" }

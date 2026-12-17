@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# The draft reads no page; what its model's service answered is sent as it is.
+nika: failed-task-error-text-reaches-a-send
+model: mock/echo
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/health", mode: raw }
+  draft:
+    infer: { prompt: "Write one line" }
+  send:
+    after: { draft: failure }
+    with: { why: "${{ tasks.draft.error.message }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with.why }}" }

@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "09-types.md §Typed value edges · a literal that fits the declared type is admitted."
+}

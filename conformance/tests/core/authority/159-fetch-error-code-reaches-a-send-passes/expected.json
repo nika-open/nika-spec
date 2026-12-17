@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "10-authority.md \u00a7An error's text is untrusted \u00b7 the code, the category and transient of a fetch's error are the engine's words, never copied from the server's answer: they carry no label, not even the fetch's."
+}

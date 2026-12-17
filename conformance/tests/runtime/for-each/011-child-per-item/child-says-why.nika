@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-child-says-why
+permits:
+  tools: ["nika:assert", "nika:jq"]
+inputs:
+  link: { type: string, required: true }
+tasks:
+  ask:
+    for_each: { items: ["head", "${{ inputs.link }}"], fail_fast: false }
+    invoke:
+      tool: "nika:assert"
+      args: { condition: "${{ item != 'dead' }}", message: "no answer" }
+    on_error: { skip: true }
+  why:
+    with: { rows: "${{ tasks.ask.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.rows }}", expression: "map([.item, (.error.code // null)])" }
+outputs:
+  rows: ${{ tasks.why.output }}
