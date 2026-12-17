@@ -26,9 +26,13 @@ trifecta and paused at a human gate on every run.
   state in `./.nika/state/release-radar/entries.json`, the folder reserved to
   the workflow that carries its name. The workflow reads nothing else, so
   that read is no private read ([10 §The state folder](./spec/10-authority.md#the-state-folder-normative))
-  and the gate goes. A run that was answered with `--answer approve=true`
-  now runs without the answer, and the state of earlier runs, kept in
-  `out/`, is not read: the first run reports every entry as new.
+  and the gate goes. A command that still passes `--answer approve=true` is
+  refused, since no task is named `approve`: drop the flag. The state of
+  earlier runs, kept in `out/release-radar.json`, is not read, and copying it
+  into the state folder does not carry it over: a state folder gives back only
+  what a closed run wrote there. The first run reports every entry as new.
+- The state write now waits for the read of the last state, which it could
+  overtake before.
 
 ### Added · `nika:fetch` accepts statuses by class, and reports the certificate presented (2026-12-16)
 

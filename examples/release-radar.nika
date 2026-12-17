@@ -10,8 +10,9 @@
 # Demonstrates ·
 #   - memory with no human gate · the state lives in the workflow's own state
 #     folder, `./.nika/state/release-radar/`. This workflow is closed (it reads
-#     nothing else, takes no `inputs:`, runs no program and no agent), so that
-#     read is not a private read and the lethal trifecta is never complete
+#     nothing else, takes no `inputs:`, asks no question, runs no program and
+#     no agent), so that read is not a private read and the lethal trifecta is
+#     never complete
 #   - `nika:fetch` `mode: feed` · RSS/Atom parsing built in
 #   - the state-file pattern · read last run → diff → write next state, one
 #     path on both sides
@@ -117,7 +118,9 @@ tasks:
         Write 3 bullets · what shipped · whether it looks breaking ·
         what to check in our code.
 
+  # The state is written once last run's state has been read, never before.
   save_state:
+    after: { previous: terminal }
     with:
       entries: ${{ tasks.feed.entries }}
     invoke:

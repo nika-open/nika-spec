@@ -239,7 +239,7 @@ showcase:
   - file: examples/release-radar.nika
     name: release-radar
     constructs: [extract, local_model, on_error, outputs, when, with]
-    sha256_16: 090f2aa290cafdd8
+    sha256_16: 4a49a993064906ab
   - file: examples/release-train.nika
     name: release-train
     constructs: [outputs, retry, timeout, typed_inputs, when, with]
