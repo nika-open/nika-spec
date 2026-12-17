@@ -139,7 +139,8 @@ reads another task.
 > records, so it belongs beside `tasks` rather than beside the three value
 > authorities, and the count below is unchanged. See
 > [03 §group](./03-dag.md#group--optional--fan-in-membership--the-plural-of-a-data-edge)
-> for the record shape and the `fan-in` pass-set.
+> for the record shape and the `fan-in` pass-set. `group[…]` is `NIKA-DAG-008`:
+> a group is written `group.<name>`.
 
 > **Loop-locals are not a namespace.** Inside a `for_each` task body, two
 > extra identifiers are in scope: `${{ item }}` (the current element) and

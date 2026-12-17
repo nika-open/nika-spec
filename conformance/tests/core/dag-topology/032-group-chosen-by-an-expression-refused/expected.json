@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-DAG-008",
+      "category": "validation_error"
+    }
+  ],
+  "note": "03 \u00a7group \u00b7 04 \u00a7the reference boundary \u00b7 a group is written group.<name>: group[\u2026] names no group \u00b7 NIKA-DAG-008."
+}

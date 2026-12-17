@@ -342,7 +342,8 @@ That contrast is the whole value of the construct.
   a task key MAY coincide — the roots disambiguate structurally
   (`group.probes` vs `tasks.probes`), the same argument that lets a task be
   named `item` (§shadowing, 04).
-- A bare `${{ group }}` names no group and is `NIKA-DAG-008`.
+- A bare `${{ group }}` names no group and is `NIKA-DAG-008`, on any surface, and so is
+  `group[…]`: a group is written `group.<name>`.
 - `group:` declares membership only. It carries no predicate, no ordering and
   no data — everything about *what admits* lives in the pass-set above, and
   everything about *what is read* lives in the record.

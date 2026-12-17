@@ -177,6 +177,7 @@ envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/052-run-reasoni
 envelope	NIKA-PARSE	check-reject	conformance/tests/core/envelope/055-secret-source-vault-withdrawn-refused
 dag	NIKA-PARSE	check-reject	conformance/tests/core/dag-topology/027-foreach-max-items-literal-over-cap-refused
 dag	(positive)	positive-check	conformance/tests/core/dag-topology/029-foreach-min-interval-and-deadline-pass
+dag	NIKA-DAG-008	check-reject	conformance/tests/core/dag-topology/032-group-chosen-by-an-expression-refused
 dag	NIKA-PARSE	check-reject	conformance/tests/core/dag-topology/030-foreach-min-interval-not-a-duration-refused
 dag	NIKA-PARSE	check-reject	conformance/tests/core/dag-topology/031-foreach-deadline-not-a-duration-refused
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/verbs-shape/027-infer-numbers-are-literals-refused

@@ -985,8 +985,8 @@ diagnostics:
     introduced_in: C1
     namespace: DAG
     plane: check
-    condition: a group.<name> fold names a group no task declares — including a bare group and the group a renamed
-      member left empty
+    condition: a group.<name> fold names a group no task declares — including a bare group, a group[…], and the group
+      a renamed member left empty
     outcome_class: failure
     cause: validation_error
     retryable: false

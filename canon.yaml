@@ -7,7 +7,7 @@
 #   sealed outcome_class enum) · the 15 ledger sections (canon/EXCEPTIONS.md ·
 #   SSOT-1 §18) stay AUTHORED and are carried verbatim — editing those is legal.
 # regenerate: python3 scripts/ssot-compiler.py --emit-canon
-# body-sha256: 49c8209d6530522f9bfe10e1244a070a3595486de9de766c90fb37a76ce6f6d0
+# body-sha256: 4aa3af5f1b832165d8d2c837fad036497516b43993e29f4db68a2ef14c0fdb74
 #   (digest of every byte below the end-of-header line · detached self-hash per PAA-006)
 # ---- end generated header (SSOT-1 §21-23 · the canon flip · C0)
 # nika canonical registry · the single source of truth for Nika canonical facts
@@ -370,7 +370,7 @@ error_codes:
     - { code: NIKA-DAG-005, category: validation_error, transient: "false", failure: "after: predicate outside the closed set (success · failure · skipped · terminal)" }
     - { code: NIKA-DAG-006, category: validation_error, transient: "false", failure: "statically dead task — an incoming edge's pass-set excludes every reachable producer state, or the when: gate is false under every reachable upstream combination (gate algebra v2)" }
     - { code: NIKA-DAG-007, category: validation_error, transient: "false", failure: "status compared against a literal outside the vocabulary (success · failure · skipped · cancelled) — == never matches, != always holds" }
-    - { code: NIKA-DAG-008, category: validation_error, transient: "false", failure: "a group.<name> fold names a group no task declares — including a bare group and the group a renamed member left empty" }
+    - { code: NIKA-DAG-008, category: validation_error, transient: "false", failure: "a group.<name> fold names a group no task declares — including a bare group, a group[…], and the group a renamed member left empty" }
     - { code: NIKA-DAG-009, category: validation_error, transient: "false", failure: "an unwind task declares group: — cleanup never enters G_p, so it cannot be a fan-in member" }
     - { code: NIKA-TYPE-001, category: validation_error, transient: "false", failure: "unknown type name (in types: · returns: · an outputs: type) — did-you-mean when close" }
     - { code: NIKA-TYPE-003, category: validation_error, transient: "false", failure: "returns: and schema: on the same task, or returns: beside an infer classify: — one contract, one spelling" }

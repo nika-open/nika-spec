@@ -195,7 +195,9 @@ def record_reads(body: str, fan_ids) -> list[tuple[str, str]]:
         elif field == ("error",) and (len(path) < 3 or path[2] not in ENGINE_WORDS):
             out.append(("error text", tid))
     for path in paths(body, "group"):
-        if path and isinstance(path[0], str):
+        if path and not isinstance(path[0], str):
+            out.extend([("group output", "*"), ("group error text", "*")])  # NIKA-DAG-008 · any group
+        elif path:
             out.append(("group output", path[0]))
             member = path[2:]
             if (not member or member[0] not in ("id", "status", "output", "duration_ms", "error")

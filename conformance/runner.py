@@ -123,8 +123,9 @@ AFTER_PREDICATES = {"success", "failure", "skipped", "terminal", "unwind"}
 # runtime family as `tasks.` — NOT a 7th namespace — and legal in a `with:`
 # value ONLY (the tightest door · everywhere else is NIKA-VAR-021).
 GROUP_REF = re.compile(r"(?<![.\w])group\.([a-z][a-z0-9_]*)\b")
-# a `group` root carrying no `.name` names no group (the DAG-008 bare form)
-BARE_GROUP_REF = re.compile(r"(?<![.\w])group\b(?!\s*[.\[])")
+# a `group` root carrying no `.name` names no group (the DAG-008 bare form):
+# `group[…]` included, a group is written `group.<name>` (04 · 03 §group)
+BARE_GROUP_REF = re.compile(r"(?<![.\w])group\b(?!\s*\.)")
 # the same defect one namespace over: a bare `tasks` root. Measured 2026-08-12
 # — `${{ tasks }}` passed this oracle while the engine refused it (NIKA-DAG-002).
 BARE_TASKS_REF = re.compile(r"(?<![.\w])tasks\b(?!\s*[.\[])")
@@ -995,11 +996,17 @@ def cross_ref_errors(doc: dict) -> list[dict]:
                 errs.append({"code": "NIKA-DAG-008", "category": "validation_error",
                              "detail": f"task '{tid}' with: folds group.{gname} — no task "
                                        f"declares `group: {gname}`{hint}"})
-        for body in _expr_bodies(t.get("with")):
-            if BARE_GROUP_REF.search(body):
+        for field, value in t.items():
+            if any(BARE_GROUP_REF.search(body) for body in _expr_bodies(value)):
                 errs.append({"code": "NIKA-DAG-008", "category": "validation_error",
-                             "detail": f"task '{tid}' with: bare `group` names no group — "
-                                       "write `group.<name>` (03 §group)"})
+                             "detail": f"task '{tid}' {field}: a `group` read without "
+                                       "`.<name>` names no group, `group[…]` included — "
+                                       "a group is written `group.<name>` (03 §group)"})
+    for field in ("outputs", "model"):
+        if any(BARE_GROUP_REF.search(body) for body in _expr_bodies(doc.get(field))):
+            errs.append({"code": "NIKA-DAG-008", "category": "validation_error",
+                         "detail": f"{field}: a `group` read without `.<name>` names no "
+                                   "group — a group is written `group.<name>` (03 §group)"})
 
     # The fold's members are edges: one per member, role `fan-in`, and they
     # join E_d so a self-fold is a 1-cycle like any other (NIKA-DAG-001).

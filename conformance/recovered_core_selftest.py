@@ -165,6 +165,10 @@ class CarryTests(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertFalse(beyond_code(body, fan))
 
+    def test_a_group_an_expression_picks_is_every_group(self):
+        self.assertEqual(record_reads("group[with.k]", set()),
+                         [("group output", "*"), ("group error text", "*")])
+
     def test_each_door_carries_the_text(self):
         for body, text in [("tasks.a.error", "error text"), ("tasks.a.error.details.x", "error text"),
                            ("tasks.a['error'].message", "error text"), ("tasks.a.error.code", None),

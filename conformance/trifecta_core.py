@@ -705,10 +705,12 @@ def _content(graph: dict, reads_files: bool, base_dir=None, above: tuple = ()) -
             return with_src.get(name)
         if what == "item":
             return item_src
-        if what == "group output":
-            return next((o for m in groups.get(name, []) if (o := out_origin[idx[m]]) is not None), None)
-        if what == "group error text":
-            return next(iter(groups.get(name, [])), None)
+        if what.startswith("group"):
+            members = (groups.get(name, []) if name != "*"
+                       else [m for each in groups.values() for m in each])
+            if what == "group error text":
+                return next(iter(members), None)
+            return next((o for m in members if (o := out_origin[idx[m]]) is not None), None)
         if name not in idx:
             return None
         if what == "output":

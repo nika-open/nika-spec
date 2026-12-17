@@ -5019,7 +5019,8 @@ That contrast is the whole value of the construct.
   a task key MAY coincide — the roots disambiguate structurally
   (`group.probes` vs `tasks.probes`), the same argument that lets a task be
   named `item` (§shadowing, 04).
-- A bare `${{ group }}` names no group and is `NIKA-DAG-008`.
+- A bare `${{ group }}` names no group and is `NIKA-DAG-008`, on any surface, and so is
+  `group[…]`: a group is written `group.<name>`.
 - `group:` declares membership only. It carries no predicate, no ordering and
   no data — everything about *what admits* lives in the pass-set above, and
   everything about *what is read* lives in the record.
@@ -6763,7 +6764,8 @@ reads another task.
 > records, so it belongs beside `tasks` rather than beside the three value
 > authorities, and the count below is unchanged. See
 > [03 §group](./03-dag.md#group--optional--fan-in-membership--the-plural-of-a-data-edge)
-> for the record shape and the `fan-in` pass-set.
+> for the record shape and the `fan-in` pass-set. `group[…]` is `NIKA-DAG-008`:
+> a group is written `group.<name>`.
 
 > **Loop-locals are not a namespace.** Inside a `for_each` task body, two
 > extra identifiers are in scope: `${{ item }}` (the current element) and
@@ -7775,7 +7777,7 @@ these from this file alone.
 | `NIKA-DAG-005` | `after:` predicate outside the closed set (`success` · `failure` · `skipped` · `terminal`) | `validation_error` | false |
 | `NIKA-DAG-006` | statically dead task — an incoming edge’s pass-set excludes every reachable producer state, or the `when:` gate is false under every reachable upstream combination ([03 §gate algebra](./03-dag.md#the-gate-algebra-v2-normative)) | `validation_error` | false |
 | `NIKA-DAG-007` | status compared against a literal outside the vocabulary (`success` · `failure` · `skipped` · `cancelled`) — `==` never matches, `!=` always holds | `validation_error` | false |
-| `NIKA-DAG-008` | a `${{ group.<name> }}` fold names a group **no task declares** — including a bare `${{ group }}`, and including the group left empty by a renamed member. Membership is declared, never matched, precisely so a rename is an error here instead of a silently smaller fold ([03 §group](./03-dag.md#declared-membership-never-a-pattern-normative)) | `validation_error` | false |
+| `NIKA-DAG-008` | a `${{ group.<name> }}` fold names a group **no task declares** — including a bare `${{ group }}` or a `group[…]` (a group is written `group.<name>`), and including the group left empty by a renamed member. Membership is declared, never matched, precisely so a rename is an error here instead of a silently smaller fold ([03 §group](./03-dag.md#declared-membership-never-a-pattern-normative)) | `validation_error` | false |
 | `NIKA-DAG-009` | an `unwind` task declares `group:` — cleanup is an `E_f` attachment that never enters `G_p`, so a `fan-in` edge from it would have no wave to schedule against ([03 §group](./03-dag.md#the-rest-of-the-contract-1)) | `validation_error` | false |
 | `NIKA-TYPE-001` | unknown type name (in `returns:` · an `inputs:`/`outputs:` type) — with named `types:` retired, a PascalCase name in type position resolves to nothing and the refusal teaches the inline form | `validation_error` | false |
 | `NIKA-TYPE-003` | `returns:` and `schema:` on the same task, or `returns:` beside an `infer:` `classify:` — one contract, one spelling | `validation_error` | false |
