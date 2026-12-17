@@ -28,16 +28,20 @@ details at all.
   carries the answers received at `error.details.redirects` as `{hops}`, with
   no `stopped`: an unaccepted final status, a body that could not be received
   or read, a later hop that did not answer, and a later hop refused by the
-  permits, the SSRF floor or a connection's origin rule. A refused hop keeps
-  its own code and carries `redirects` alone, no `failure` and no
-  `status_code`; the answer that led there names the refused target by its
-  host alone, or `"[redacted]"`. A refusal of the call's own URL and a task
-  that settles `NIKA-TIMEOUT-001` carry none. `loop` and `limit` keep their
-  shapes.
-- What these hops never hold, as a rule of its own: a response header, a body,
-  an address the engine resolved, more of a refused target than its host, or
-  a secret of the run in any form an address or a header can carry it, which
-  reads `***`.
+  permits, the SSRF floor, the rule that a redirect never carries a secret to
+  another host, or a connection's origin rule. A refused hop keeps its own
+  code and carries `redirects` alone, no `failure` and no `status_code`; its
+  target is named by its host alone, in the hops and in the message, and never
+  for `NIKA-SEC-017`. A refusal of the call's own URL and a task that settles
+  `NIKA-TIMEOUT-001` carry none. `loop` and `limit` keep their shapes.
+- What the hops of a failure hold: of an answer's headers only `location` and
+  `content_type`; no other header, no links, no body, no resolved address.
+- « A secret is masked »: every hop, of a chain that succeeded or failed, and
+  the output's own `url`, `headers` and `links` show a secret of the run as
+  `***`, in a closed list of forms: at least 8 bytes, as written,
+  percent-encoded once or twice and in any ASCII letter case; shorter, as
+  written and JSON-escaped only.
+- A hop's `location` never shows the userinfo of the URL it names.
 - « Response headers and links »: an answer whose headers the engine did not
   record, such as a rehearsal's replayed answer, carries `headers: null` and
   `links: null`, never an empty list.
@@ -46,8 +50,13 @@ details at all.
 - The HTTP observation contract observes the answers of a chain: a case may
   add `redirects` to `given`, and a success then shows `hops` and a failure
   `error.redirects`, exactly `{hops}`, each hop as `{url, status_code,
-  location}`. Two fixtures: a refused final status after a redirect, and an
-  accepted chain.
+  location}`. A new fault, `hop-refused`, refuses a later hop outside the
+  permits; `headers: true` may join a failed chain; `secret` names a value the
+  mock writes back. Five fixtures (a refused final status after a redirect,
+  an accepted chain, a refused later hop, a failed chain with its headers
+  asked, a secret written back twice encoded), checked for consistency only:
+  no engine adapter runs them here. The selftest holds the reference of the
+  masked forms.
 
 Refs nika-open/nika#2381 · nika-open/nika#2390
 

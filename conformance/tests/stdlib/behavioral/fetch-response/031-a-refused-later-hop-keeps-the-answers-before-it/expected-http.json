@@ -1,0 +1,55 @@
+{
+  "contract_version": 1,
+  "law": "stdlib/builtins-v0.1.md#nikafetch",
+  "input": "input.nika",
+  "given": {
+    "method": "GET",
+    "via": "workflow",
+    "response": {
+      "accept": [
+        200
+      ]
+    },
+    "mode": "raw",
+    "retry": 0,
+    "keyed": false,
+    "fault": "hop-refused",
+    "responses": [
+      {
+        "status": 302,
+        "final_url": "https://example.test/probe?page=2",
+        "body": "",
+        "headers": {
+          "location": "https://u5er:pa55@outside.test:8443/adm1n?t0ken=x",
+          "x-private": "must-not-be-exported"
+        }
+      }
+    ],
+    "sibling": false,
+    "redirects": true
+  },
+  "observations": {
+    "outcome": "failure",
+    "requests": 1,
+    "attempts": 1,
+    "output": null,
+    "error": {
+      "code": "NIKA-SEC-004",
+      "status_code": null,
+      "accepted": null,
+      "transient": false,
+      "failure": null,
+      "redirects": {
+        "hops": [
+          {
+            "url": "https://example.test/probe?page=2",
+            "status_code": 302,
+            "location": "outside.test"
+          }
+        ]
+      }
+    },
+    "sibling": "not-requested"
+  },
+  "note": "The transport is a deterministic injected mock, with an independent request journal. Reserved hosts are never contacted. Task attempts do not stand in for observed transport requests."
+}

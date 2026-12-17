@@ -245,11 +245,11 @@ def consent(given, observed):
                 "an unchanged world proceeds once on the record, attested as a reuse")
 
 
-def policy_valid(policy):
+def policy_valid(policy, headers=False):
     """A resolved policy these cases can observe: valid, with no expression left in it, and
-    without `headers`, which no case here covers."""
-    return (type(policy) is dict and "headers" not in policy and "${{" not in json.dumps(policy)
-            and not findings(policy))
+    without `headers` unless the case may hold it (`headers`: a failed chain's answers)."""
+    return (type(policy) is dict and (headers or "headers" not in policy)
+            and "${{" not in json.dumps(policy) and not findings(policy))
 
 
 def corpus_certificate(key):
@@ -273,16 +273,77 @@ def route(value):
     return urlunsplit((parsed.scheme, parsed.hostname, parsed.path, "", ""))
 
 
-def answers(replies):
+HEX = b"0123456789abcdefABCDEF"
+
+
+def _decoded(view, plus_is_space):
+    """`view` (bytes and the span of the text each comes from) with every `%XX` decoded, and
+    every `+` read as a space when `plus_is_space`, each byte still tied to its span."""
+    data, spans = view
+    out, out_spans, at = bytearray(), [], 0
+    while at < len(data):
+        value, width = data[at], 1
+        if value == 0x2B and plus_is_space:
+            value = 0x20
+        elif value == 0x25 and at + 3 <= len(data) and all(c in HEX for c in data[at + 1:at + 3]):
+            value, width = int(data[at + 1:at + 3], 16), 3
+        out.append(value)
+        out_spans.append((spans[at][0], spans[at + width - 1][1]))
+        at += width
+    return bytes(out), out_spans
+
+
+def masked(text, secret):
+    """`text` with `secret` masked as `***` (stdlib « A secret is masked »): a secret of at least
+    8 bytes as written, percent-decoded once or twice (`+` as a space or kept) and in any ASCII
+    letter case; a shorter one exactly as written. A run of masked characters reads `***` once."""
+    if text is None or secret is None:
+        return text
+    raw, needle = text.encode(), secret.encode()
+    written = (raw, [(at, at + 1) for at in range(len(raw))])
+    if len(needle) < 8:
+        views = [written]
+    else:
+        once = _decoded(written, False)
+        views = [(view.lower(), spans) for view, spans in
+                 (written, once, _decoded(written, True), _decoded(once, False), _decoded(once, True))]
+        needle = needle.lower()
+    hit = [False] * len(raw)
+    for view, spans in views:
+        start = view.find(needle)
+        while start != -1:
+            for at in range(spans[start][0], spans[start + len(needle) - 1][1]):
+                hit[at] = True
+            start = view.find(needle, start + 1)
+    shown, at, inside = [], 0, False
+    for ch in text:
+        width = len(ch.encode())
+        if any(hit[at:at + width]):
+            if not inside:
+                shown.append("***")
+            inside = True
+        else:
+            inside = False
+            shown.append(ch)
+        at += width
+    return "".join(shown)
+
+
+def answers(replies, secret=None):
     """The answers of a chain as `hops` shows them, projected to `{url, status_code, location}`: the
     URL each came from with its query, without userinfo or fragment, its status, and its `location`
-    header as the mock wrote it, null when absent."""
+    header as the mock wrote it without userinfo, null when absent; `secret` masked in both."""
     shown = []
     for reply in replies:
         parsed = urlsplit(reply["final_url"])
         url = urlunsplit((parsed.scheme, parsed.hostname, parsed.path, parsed.query, ""))
-        shown.append({"url": url, "status_code": reply["status"],
-                      "location": reply["headers"].get("location")})
+        location = reply["headers"].get("location")
+        if location is not None and "//" in location:
+            lead, _, rest = location.partition("//")
+            authority, cut, tail = rest.partition("/")
+            location = lead + "//" + authority.rpartition("@")[2] + cut + tail
+        shown.append({"url": masked(url, secret), "status_code": reply["status"],
+                      "location": masked(location, secret)})
     return shown
 
 
@@ -296,24 +357,34 @@ FAILURE_CLASSES = {
     "tls": {"tls", "connect", "other"},
     "redirect-limit": {"limit"},
     "body-limit": {"too_large"},
+    "hop-refused": set(),
 }
+
+# The hosts a fixture's mock serves; a later hop elsewhere is outside every fixture's permits.
+MOCK_HOSTS = {"example.test", "final.example.test"}
 
 
 def http(given, observed):
     fields(given, {"method", "via", "response", "mode", "retry", "keyed", "fault",
-                   "responses", "sibling"}, {"tls", "redirects"})
+                   "responses", "sibling"}, {"tls", "redirects", "secret"})
     choice(given["method"], {"GET", "HEAD", "POST"})
     choice(given["via"], {"workflow", "agent"})
     choice(given["mode"], {"raw", "jq"})
     integer(given["retry"]); require(given["retry"] <= 2, "unbounded retry fixture")
     boolean(given["keyed"]); boolean(given["sibling"])
     choice(given["fault"], {"none", "invalid-policy", "transport", "permission", "ssrf",
-                            "tls", "redirect-limit", "body-limit", "extraction"})
+                            "tls", "redirect-limit", "body-limit", "extraction", "hop-refused"})
+    keeps = given.get("redirects", False)
+    boolean(keeps)
+    secret = given.get("secret")
+    require(secret is None or (type(secret) is str and secret and keeps),
+            "a secret is a nonempty string, observed in the answers of a chain")
     policy = given["response"]
+    headers_case = keeps and type(policy) is dict and policy.get("headers") is True
     if given["fault"] == "invalid-policy":
         require(not policy_valid(policy), "invalid-policy case contains a valid policy")
     else:
-        require(policy is None or policy_valid(policy), "invalid response policy")
+        require(policy is None or policy_valid(policy, headers_case), "invalid response policy")
     observes_tls = policy_valid(policy) and policy.get("tls") is True
     presented = None
     if "tls" in given:
@@ -328,10 +399,8 @@ def http(given, observed):
         require(not observes_tls, "a case that observes TLS names what the mock presents")
     replies = given["responses"]
     require(type(replies) is list and len(replies) <= 3, "invalid mock response sequence")
-    keeps = given.get("redirects", False)
-    boolean(keeps)
     if keeps:
-        require(given["fault"] in {"none", "extraction"},
+        require(given["fault"] in {"none", "extraction", "hop-refused"},
                 "the answers are observed where a response was received")
         require(all(reply.get("final_url") is not None for reply in replies),
                 "every answer of an observed chain has its own URL")
@@ -344,6 +413,13 @@ def http(given, observed):
                 for k, v in response["headers"].items()), "invalid mock headers")
     require(all(300 <= response["status"] <= 399 for response in replies[:-1]),
             "only redirect responses precede the final response")
+    refused_host = None
+    if given["fault"] == "hop-refused":
+        require(keeps and replies and 300 <= replies[-1]["status"] <= 399,
+                "a refused later hop follows the redirects the chain keeps")
+        refused_host = urlsplit(replies[-1]["headers"].get("location", "")).hostname
+        require(refused_host is not None and refused_host not in MOCK_HOSTS,
+                "the last redirect leads to a host outside the fixture's permits")
     fields(observed, {"outcome", "requests", "attempts", "output", "error", "sibling"})
     choice(observed["outcome"], {"success", "failure", "refused"})
     integer(observed["requests"])
@@ -360,7 +436,7 @@ def http(given, observed):
     else:
         require(observed["requests"] == (len(replies) or 1) and observed["attempts"] == 1,
                 "these bounded cases observe one attempt and every mock transport request")
-    if fault in {"none", "extraction"}:
+    if fault in {"none", "extraction", "hop-refused"}:
         require(bool(replies), "status case needs a received response")
     else:
         require(not replies, "fault case must not fabricate a received status")
@@ -368,6 +444,7 @@ def http(given, observed):
     accepted = final is not None and ((200 <= final["status"] <= 299) if policy is None
                                      else accepts(policy["accept"], final["status"]))
     success = fault == "none" and accepted
+    require(not (success and headers_case), "a chain that succeeds with its headers is not observed here")
     if success:
         require(given["mode"] == "raw", "successful extraction is raw in this contract version")
         require(observed["outcome"] == "success" and observed["error"] is None,
@@ -378,7 +455,7 @@ def http(given, observed):
             fields(observed["output"], {"status_code", "url", "body"} | ({"tls"} if observes_tls else set())
                    | ({"hops"} if keeps else set()))
             if keeps:
-                require(observed["output"]["hops"] == answers(replies),
+                require(observed["output"]["hops"] == answers(replies, secret),
                         "every answer of the chain, in order, as received")
             if observes_tls:
                 require(observed["output"]["tls"] == {"version": given["tls"]["version"],
@@ -402,7 +479,10 @@ def http(given, observed):
                | ({"certificate"} if failed_handshake else set())
                | ({"redirects"} if keeps else set()))
         if keeps:
-            require(observed["error"]["redirects"] == {"hops": answers(replies)},
+            kept = answers(replies, secret)
+            if refused_host is not None:
+                kept[-1]["location"] = refused_host
+            require(observed["error"]["redirects"] == {"hops": kept},
                     "a failure after an answer keeps every answer received, with no stopped")
         if failed_handshake:
             require(observed["error"]["certificate"] == presented,
@@ -416,11 +496,15 @@ def http(given, observed):
             allowed = FAILURE_CLASSES[fault]
             require(failure is None or failure in allowed,
                     f"failure class {failure!r} is not one this fault can yield ({sorted(allowed)})")
-        require(observed["error"]["code"] == ("NIKA-BUILTIN-FETCH-001" if fault in {"none", "extraction"} else None),
-                "received status and extraction failures keep their diagnostic")
-        require(observed["error"]["status_code"] == (final["status"] if final else None),
+        codes = {"none": "NIKA-BUILTIN-FETCH-001", "extraction": "NIKA-BUILTIN-FETCH-001",
+                 "hop-refused": "NIKA-SEC-004"}
+        require(observed["error"]["code"] == codes.get(fault),
+                "received status, extraction and refused-hop failures keep their diagnostic")
+        answered = final if fault != "hop-refused" else None
+        require(observed["error"]["status_code"] == (answered["status"] if answered else None),
                 "missing received status or fabricated transport status")
-        expected_accept = policy["accept"] if policy_valid(policy) and final else None
+        expected_accept = (policy["accept"] if policy_valid(policy, headers_case) and answered
+                           else None)
         require(observed["error"]["accepted"] == expected_accept, "wrong accepted-status evidence")
         transient = observed["error"]["transient"]
         require(transient is None or type(transient) is bool, "invalid transient observation")
@@ -431,8 +515,8 @@ def http(given, observed):
             status_transient = final["status"] >= 500 or final["status"] in {408, 429}
             require(transient is None or transient is status_transient,
                     "status transient assertion contradicts the normative table")
-        elif fault == "redirect-limit":
-            require(transient is not True, "a redirect limit is not transient")
+        elif fault in {"redirect-limit", "hop-refused"}:
+            require(transient is not True, "a redirect limit and a security refusal are not transient")
         if given["sibling"]:
             require(observed["sibling"] == "quarantined", "unhandled failure retains quarantine")
     if fault == "extraction":

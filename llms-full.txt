@@ -16047,7 +16047,9 @@ judged by the workflow's `permits.net.http` and the SSRF floor as the first requ
   final one last, each `{url, status_code, location, content_type, elapsed_ms}`. `url` is the URL
   that answer came from with its query string, without userinfo or fragment (where a redirect
   leads is often in its query). `location` and `content_type` are those headers as the server
-  wrote them, `null` when absent; `location` is never resolved, the next hop's `url` is.
+  wrote them, `null` when absent, except that `location` never shows the userinfo of a URL it
+  names (`https://user:pass@host/x` reads `https://host/x`); `location` is never resolved, the
+  next hop's `url` is.
   `elapsed_ms` is the time from sending the request to the answer's head, `null` when the engine
   did not time it, never a made-up figure. Without `response`, the accepted set is the default
   2xx. Without `redirects`, the output is unchanged.
@@ -16065,18 +16067,32 @@ judged by the workflow's `permits.net.http` and the SSRF floor as the first requ
 - **Every other failure after an answer keeps the answers.** With `redirects`, a failure that
   follows at least one answer carries the answers received at `error.details.redirects` as
   `{hops}`, with no `stopped`: a final status the call does not accept, a body it could not receive
-  or read, a later hop that did not answer, and a later hop refused by the permits, the SSRF floor
-  or the rule that keeps a connection's credential to its origin. A refused hop keeps its own code
-  (`NIKA-SEC-004` · `NIKA-SEC-005` · `NIKA-SEC-017`) and carries `redirects` alone, no `failure`
-  and no `status_code`; in the answer that led there, `location` holds the refused target's host
-  and nothing else, or `"[redacted]"` when the target names no host or the engine withholds it.
-  A refusal of the call's own URL follows no answer and carries no details, and a task that
-  settles `NIKA-TIMEOUT-001` carries none.
-- **What the hops of a failure never hold.** `error.details.redirects` holds what the chain
-  received, in the shape above: never a response header or a body, never an address the engine
-  resolved, never more of a refused target than its host, and never a secret of the run in any
-  form an address or a header can carry it (as written, percent-encoded or in another letter
-  case), which reads `***`.
+  or read, a later hop that did not answer, and a later hop refused by the permits or by the SSRF
+  floor (`NIKA-SEC-004` · `NIKA-SEC-005`), by the rule that a redirect never carries a secret of
+  the run to another host (`NIKA-SEC-004`), or by the rule that keeps a connection's credential to
+  its origin (`NIKA-SEC-017`). A refused hop keeps its own code and carries `redirects` alone, no
+  `failure` and no `status_code`. The refused target is named by its host alone, in the answer
+  that led there (its `location`) and in the refusal's message: never its path, query, port or
+  userinfo. It reads `"[redacted]"` when it names no host or the engine withholds it, and always
+  for `NIKA-SEC-017`, whose refusal never names the host. A refusal of the call's own URL follows
+  no answer and carries no details, and a task that settles `NIKA-TIMEOUT-001` carries none.
+- **What the hops of a failure hold.** `error.details.redirects` holds what the chain received, in
+  the shape above: of an answer's headers only its `location` and `content_type`, as that shape
+  shows them; no other header, no `links`, no body, no address the engine resolved, and no more of
+  a refused target than its host.
+- **A secret is masked.** Every hop, of a chain that succeeded or failed, and the output's own
+  `url`, `headers` and `links` show a secret of the run as `***` wherever they carry it: the
+  output's `url`; each hop's `url`, `location` and `content_type`; the value of each entry of
+  `headers`, the final answer's and each hop's; the `href` and `anchor` of each entry of `links`;
+  and the `href` of each alternate `mode: metadata` reads from the `Link` header. A link that a
+  mode resolves against the answer's address, as `mode: links` does, carries that address
+  masked; the page's own text is not. The forms masked are exactly these:
+  - a secret of at least 8 bytes: as written; percent-encoded once or twice, `%XX` in either hex
+    case, a space as `%20` or `+`; and each of these in any ASCII letter case;
+  - a shorter secret: as written, and in its JSON-escaped form, both exactly.
+
+  No other form is masked. Every occurrence is found before any is masked: a secret inside
+  another leaves no part of either, and a run of masked characters reads `***` once.
 - **A connection request** is masked as its response is: the echo scan reads every hop's
   `url`, `location` and `content_type`, and the hops of a failure.
 
@@ -16156,7 +16172,8 @@ never replaces; absent, it is `false`.
 - **The hops.** With `redirects`, every entry of `hops` carries the same `headers`,
   `headers_left_out` (when it is more than 0) and `links` for its own answer, the links resolved
   against that answer's URL. The hops at `error.details.redirects` keep the shape **Redirects as
-  evidence** gives them, with no headers and no links.
+  evidence** gives them, with no headers and no links. A secret of the run is masked in every
+  header value and link as **Redirects as evidence** says.
 - **Headers not recorded.** An answer whose headers the engine did not record, such as one a
   rehearsal replays from a capture, carries `headers: null` and `links: null`, never an empty
   list, and no `headers_left_out`: an empty list says the answer had none.
