@@ -456,7 +456,10 @@ The named bundle is [`14-decide-publish`](14-decide-publish.nika).
    it did not touch stay. A file a `nika:edit` changed stays in place,
    edited, with its original under `.nika/quarantine/<trace>/originals/`.
    A failure an `on_error:` absorbs leaves the run green and moves
-   nothing. Measured on 0.125.0. Hint `assert-quarantine`.
+   nothing. Measured on 0.125.0. Hint `assert-quarantine`. A job that
+   refuses its input on purpose marks the files that explain the
+   refusal (the rejects, the report) `keep_on_failure: true` on their
+   `nika:write`: they stay in place, wherever they sit in the DAG.
 8. **`--resume` on a `for_each` infer whose prompt uses `item.field`
    now cache-hits** when the collection and definition are unchanged.
    The skip is the *whole fan*, not one item.
