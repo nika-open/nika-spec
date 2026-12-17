@@ -2114,7 +2114,8 @@ diagnostics:
       does not declare reads_private: false · a call to a remote MCP server bound to such a
       connection, for a tool whose approval declares no role · a call to an mcp: tool whose
       approval declares a role that reads private data) + untrusted ingress (a nika:fetch builtin invoked
-      · an mcp:* tool invoked · an agent: whose whitelist admits ingress) +
+      · an mcp:* tool invoked · an agent: whose whitelist admits ingress · a call to a child
+      workflow whose closure, as it is composed, realizes one of these) +
       external egress (net.http non-empty · an escaping fs.write glob · exec
       enabled · a call to an mcp: tool whose approval declares a role that
       sends data out), the untrusted content REACHES an egress-capable task''s effect

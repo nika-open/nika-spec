@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # The same call, whose child exports the engine's own word.
+# The root's page arms the second leg: an error's text opens no ingress
+# channel of its own.
 nika: child-output-error-code-reaches-a-send
 model: mock/echo
 permits:

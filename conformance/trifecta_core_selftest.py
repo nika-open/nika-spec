@@ -822,6 +822,8 @@ law("doors · a child is judged as it is composed, its prompt files read in",
     [e["source"] for e in _child("158-child-prompt-file-carries-a-page-refused")] == ["call"])
 law("doors · a fetch's code, category and transient carry not even the fetch's label",
     _child("159-fetch-error-code-reaches-a-send-passes") == [])
+law("leg ② · a call whose child realizes an ingress arms it, with no fetch of the root's own",
+    [e["source"] for e in _child("160-child-export-arms-the-second-leg-refused")] == ["call"])
 law("doors · with no directory to read the child in, no claim is made of it",
     trifecta_errors(load_bool12((_authority / "153-child-output-error-text-reaches-a-send-refused"
                                  / "input.yaml").read_text())) == [])

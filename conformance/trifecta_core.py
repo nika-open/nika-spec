@@ -656,23 +656,43 @@ def _calls_child(task: dict) -> bool:
     return isinstance(task.get("invoke"), dict) and "workflow" in task["invoke"]
 
 
-def _call_carries(task: dict, base_dir, above: tuple) -> bool:
-    """The `outputs:` of the child this task calls carry untrusted content: what the
-    child's own tasks bring in, or the text of an error one of them met (14 · 10). The
+def _composed_child(task: dict, base_dir, above: tuple):
+    """(the child as it is composed, its graph, its path) for a call, or None. The
     child is judged as it is composed, its project files read in (02). A child the
-    check cannot read is another law's (NIKA-COMP-001); its arguments flow through
-    the call as any task's do."""
+    check cannot read is another law's (NIKA-COMP-001), as a call cycle is."""
     if not _calls_child(task):
-        return False
+        return None
     from composition_core import _load_child, _workflow_target
     target, _ = _workflow_target(task)
     child, path = _load_child(base_dir, target) if target else (None, None)
     if path is None or path in above:
-        return False
+        return None
     from deep_static import compose_project_files
-    graph = _graph(compose_project_files(child, path.parent)[0])  # its prompt files are its text
-    if graph is None:
+    child = compose_project_files(child, path.parent)[0]
+    graph = _graph(child)
+    return None if graph is None else (child, graph, path)
+
+
+def _call_holds_ingress(task: dict, base_dir, above: tuple = ()) -> bool:
+    """The child this task calls realizes an ingress, itself or through a call of its
+    own (05 NIKA-SEC-009 leg ②): the closure is the call's."""
+    found = _composed_child(task, base_dir, above)
+    if found is None:
         return False
+    _, graph, path = found
+    return any(graph["ingress"]) or any(
+        _call_holds_ingress(each, path.parent, (*above, path)) for _, each in graph["order"])
+
+
+def _call_carries(task: dict, base_dir, above: tuple) -> bool:
+    """The `outputs:` of the child this task calls carry untrusted content: what the
+    child's own tasks bring in, or the text of an error one of them met (14 · 10).
+    A child the check cannot read lets its arguments flow through the call as any
+    task's do."""
+    found = _composed_child(task, base_dir, above)
+    if found is None:
+        return False
+    child, graph, path = found
     flow = _content(graph, True, path.parent, (*above, path))
     outputs = child.get("outputs")
     values = [entry.get("value") if isinstance(entry, dict) else entry
@@ -800,7 +820,9 @@ def trifecta_errors(doc, base_dir=None) -> list[dict]:
     grant_ok = (allows_exec
                 or (isinstance(tools_grant, list)
                     and any(_grant_admits_ingress(g) for g in tools_grant)))
-    leg2 = grant_ok and any(ingress)
+    # A call realizes an ingress when its composed child does: the closure is the call's.
+    sources = [ingress[i] or _call_holds_ingress(order[i][1], base_dir) for i in range(n)]
+    leg2 = grant_ok and any(sources)
     net = permits.get("net") if isinstance(permits.get("net"), dict) else {}
     http = net.get("http") if isinstance(net.get("http"), list) else []
     writes = fs.get("write") if isinstance(fs.get("write"), list) else []
@@ -839,9 +861,9 @@ def trifecta_errors(doc, base_dir=None) -> list[dict]:
                for g in dom[i]):
             continue
         src = eff_origin[i]
-        # A source that is no ingress carries the text of its own error: name the
-        # channel that arms leg ② beside it, never the source as that channel.
-        channel = src if ingress[idx[src]] else order[ingress.index(True)][0]
+        # A source that is no ingress carries the text of its own error, or a child's
+        # export: name the channel that arms leg ② beside it.
+        channel = src if sources[idx[src]] else order[sources.index(True)][0]
         itself = "" if channel == src else (
             f" · `{src}` is no ingress of its own: what is read is what the child it calls "
             f"exports" if _calls_child(order[idx[src]][1]) else

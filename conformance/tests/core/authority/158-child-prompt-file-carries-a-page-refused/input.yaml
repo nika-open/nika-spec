@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
 # The child sums up a page through a prompt file; its summary is sent beside
-# private notes, with no person in front.
+# private notes, with no person in front. The root fetches nothing itself.
 nika: child-prompt-file-carries-a-page
 model: mock/echo
 permits:
@@ -8,10 +8,6 @@ permits:
   net: { http: ["example.com", "hooks.example.com"] }
   fs: { read: ["./notes/**"] }
 tasks:
-  page:
-    invoke:
-      tool: "nika:fetch"
-      args: { url: "https://example.com/health", mode: raw }
   call:
     invoke: { workflow: "./child.nika" }
   send:
