@@ -1,0 +1,14 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "report": {
+   "status": "success",
+   "output": [
+    null,
+    null,
+    null
+   ]
+  }
+ },
+ "note": "05 §The error a recovered task keeps · a read below a null error is null through tasks.X.error and a group record alike, so a report does not fail because nothing did"
+}

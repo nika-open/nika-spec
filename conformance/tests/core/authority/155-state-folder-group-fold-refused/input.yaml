@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: state-folder-group-fold
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/state-folder-group-fold/**"] }
+tasks:
+  first:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://status.example.com/a.json", mode: raw } }
+  second:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://status.example.com/b.json", mode: raw } }
+  keep:
+    with: { seen: "${{ group.pages }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/state-folder-group-fold/last.json", content: "${{ with.seen }}" }

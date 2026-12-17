@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-recovery-reads-its-error
+permits: {}
+tasks:
+  source:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "the source is down" }
+    on_error:
+      recover:
+        ok: false
+        code: ${{ error.code }}
+        category: ${{ error.category }}
+        transient: ${{ error.transient }}
+        details: ${{ error.details }}
+        failure: ${{ error.details.redirects.hops[0].url }}
+        has_status: ${{ has(error.details.status_code) }}

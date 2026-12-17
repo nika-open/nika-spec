@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-005",
+      "category": "validation_error"
+    }
+  ],
+  "note": "04-variables.md §Escaping · inside on_error.recover:, error is one of the names a single-brace head may not start with · NIKA-VAR-005."
+}

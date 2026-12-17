@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: child-sums-a-page
+model: mock/echo
+permits:
+  tools: ["nika:fetch"]
+  net: { http: ["example.com"] }
+  fs: { read: ["prompts/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/news", mode: raw }
+  sum:
+    with: { page: "${{ tasks.page.output }}" }
+    infer: { prompt: { file: "prompts/sum.md" } }
+outputs:
+  sum: ${{ tasks.sum.output }}

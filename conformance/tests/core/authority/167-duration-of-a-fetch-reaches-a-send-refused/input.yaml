@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# The team is told how long the first page took, beside private notes.
+nika: duration-of-a-fetch-reaches-a-send
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  first:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://example.com/a", mode: raw } }
+  second:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://example.com/b", mode: raw } }
+  notes:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./notes/today.md" }
+  send:
+    with: { said: "${{ tasks.first.duration_ms }}", notes: "${{ tasks.notes.output }}" }
+    invoke:
+      tool: "nika:notify"
+      args:
+        channel: webhook
+        url: "https://hooks.example.com/team"
+        message: "first page took (ms) ${{ with.said }} · ${{ with.notes }}"

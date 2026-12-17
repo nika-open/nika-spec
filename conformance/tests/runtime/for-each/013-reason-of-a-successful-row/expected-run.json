@@ -1,0 +1,15 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "report": {
+   "status": "success",
+   "output": [
+    null,
+    null,
+    "NIKA-BUILTIN-ASSERT-001",
+    null
+   ]
+  }
+ },
+ "note": "03 §Each item beside its result · 05 · the error of a row that did not fail is null, and a read below it is null · below the details of one that did, a missing field is null too"
+}

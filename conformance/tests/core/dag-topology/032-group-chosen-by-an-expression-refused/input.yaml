@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# The fold an input picks: no edge can be read in the file.
+nika: group-chosen-by-an-expression
+permits:
+  tools: ["nika:jq"]
+inputs:
+  which: { type: string, default: "legs" }
+tasks:
+  first: { group: legs, invoke: { tool: "nika:jq", args: { input: 1, expression: "." } } }
+  second: { group: legs, invoke: { tool: "nika:jq", args: { input: 2, expression: "." } } }
+  report:
+    with: { legs: "${{ group[inputs.which] }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.legs }}", expression: "length" }

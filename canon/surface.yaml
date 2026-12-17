@@ -4,7 +4,8 @@ $comment: 'C0 sandbox skeleton + canon-flip import 2026-07-17 · seed row = nika
   --check-canon). E-split cascade (C2 · R3a · LAW-SURFACE-0201): the dead vars/env spellings left for
   canon/tombstones.yaml (replaced_by, never silently) · the four-authority family inputs/config/const/secrets
   plus the runtime namespaces with/tasks are the rows. canon.yaml namespaces clause: « loop-locals item/index
-  are for_each-scoped locals · NOT a 7th namespace » (spec/04-variables.md).'
+  are for_each-scoped locals · NOT a 7th namespace » (spec/04-variables.md) · error is the local of
+  on_error.recover, no namespace either (spec/05-errors.md).'
 surface:
   - id: nika_mark_and_name
     status: active

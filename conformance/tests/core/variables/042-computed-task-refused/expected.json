@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-020",
+      "category": "validation_error"
+    }
+  ],
+  "note": "04-variables.md §The reference boundary · a task is written as a name: the binding is the edge, and an edge is read in the file · NIKA-VAR-020."
+}

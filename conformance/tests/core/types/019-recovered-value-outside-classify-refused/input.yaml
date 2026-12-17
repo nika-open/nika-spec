@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: recovered-value-outside-classify
+model: mock/echo
+permits:
+  tools: ["nika:jq"]
+tasks:
+  count:
+    infer:
+      prompt: "Which kind?"
+      classify: { options: { invoice: "asks for payment", receipt: "confirms a payment" } }
+    on_error: { recover: { label: "invoice" } }

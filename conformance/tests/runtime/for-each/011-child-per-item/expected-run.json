@@ -1,0 +1,54 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "report": {
+   "status": "success",
+   "output": [
+    {
+     "item": "up",
+     "output": {
+      "ok": true
+     },
+     "code": null,
+     "details": null
+    },
+    {
+     "item": "dead",
+     "output": null,
+     "code": "NIKA-BUILTIN-ASSERT-001",
+     "details": null
+    }
+   ]
+  },
+  "told": {
+   "status": "success",
+   "output": [
+    {
+     "rows": [
+      [
+       "head",
+       null
+      ],
+      [
+       "up",
+       null
+      ]
+     ]
+    },
+    {
+     "rows": [
+      [
+       "head",
+       null
+      ],
+      [
+       "dead",
+       "NIKA-BUILTIN-ASSERT-001"
+      ]
+     ]
+    }
+   ]
+  }
+ },
+ "note": "14 §The error of a failed child · the call's error carries the code the child's run failed with and nothing below · a reason met inside the child, one item of its own fan included, crosses as its typed outputs:"
+}

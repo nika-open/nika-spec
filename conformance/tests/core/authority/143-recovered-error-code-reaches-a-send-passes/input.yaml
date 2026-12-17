@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# The same send, carrying the engine's own words about the error.
+nika: recovered-error-code-reaches-a-send
+model: mock/echo
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/health", mode: raw }
+  notes:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./notes/today.md" }
+  digest:
+    with: { notes: "${{ tasks.notes.output }}" }
+    infer: { prompt: "Summarize: ${{ with.notes }}" }
+    on_error: { recover: { ok: false, code: "${{ error.code }}", retry: "${{ error.transient }}" } }
+  send:
+    with: { digest: "${{ tasks.digest.output }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with.digest }}" }

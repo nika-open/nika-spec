@@ -984,7 +984,11 @@ hold:
 - no `net.http` entry names a host the exact-loopback declassification of
   [01](./01-envelope.md) clears (`localhost`, a `127.x.y.z` literal, `::1`), nor a
   `*.localhost` name;
-- no expression, `outputs:` included, reads a task's error other than its `.error.code`.
+- no expression, `outputs:` included, reads a task's error other than its `.error.code`: a
+  recovery's `error` other than `error.code`, the rows of a fan (`tasks.X.items`) other than a
+  row's `.item`, `.output` or `.error.code`, and a `group` fold, whose records hold whole errors,
+  other than one member's `.id`, `.status`, `.output`, `.duration_ms` or `.error.code`, are such
+  reads: none of these holds an error's text.
 
 **What the engine keeps at run.** The engine keeps, in its own folder
 ([§The engine's own folder](#the-engines-own-folder-normative)), the digest of every file a
@@ -1012,7 +1016,12 @@ orthogonal to Conf (the secrets axis): literals, `const.*`, and
 `secrets.*` are trusted; `inputs.*` (caller-supplied at launch),
 fetch/tool results,
 and anything derived from them are untrusted, with monotone propagation
-(one untrusted operand taints the whole interpolation).
+(one untrusted operand taints the whole interpolation). In a `for_each` task,
+`item` carries the label of its collection, and so does a `with:` binding that
+reads it: the binding is rendered once per iteration, with the item bound. A read
+of `with` carries the label of the binding it names, `with.<name>` or
+`with['<name>']`; a bare `with`, or one whose name an expression computes, carries
+the label of every binding.
 
 > **⚰️ `config.*` is not on this lattice (2026-08-12).** The `config:`
 > authority died with the envelope nuke. A `${{ config.X }}` read refuses
@@ -1079,6 +1088,48 @@ A `law: taint` entry MUST name `from:` (one binding) and a non-empty
 digest). It lifts the TAINT law only — the value is then matched like a
 literal and must still sit inside the declared boundary. It is never a
 permit bypass, and there is no implicit declassification in v1.
+
+#### An error's text is untrusted (normative)
+
+An error's `message` and `details` may repeat what a server, a tool, a program or a model
+wrote. **A read of an error's `message` or `details` is untrusted through every door**: `error`,
+a row, `tasks.X.error`, a `group` record, a child's output. It is so whatever the task was, a task
+whose output would be trusted included, and the source is the task that failed
+(`tasks.probe.error.message → with.why → args.path`). A read of a whole error, or of a whole
+record, row or fold that holds one, is a read of its text.
+
+**The `code`, the `category` and `transient` stay trusted**, through the same doors: they are the
+engine's own words, from closed lists, never copied from a server's, tool's or program's answer.
+A read of one carries no label, not even that of the task's output, so a workflow branches on a
+code and sends one as it does its own constants. Of the three, a closed workflow reads `code`
+alone ([§The state folder](#the-state-folder-normative)).
+
+**A record's `status`, `cause` and timings keep the label of the task's output**, through
+`tasks.X` and a `group` record alike: they report on the task's effect, and a report on an
+effect is judged with it. Of a record, only an error's `code`, `category` and `transient`,
+and a `group` record's `id`, carry no label: they are the engine's words, the first three from
+its closed lists, the `id` the member's key as the file names it.
+
+- **A recovery.** A task whose `recover:` reads the text has an untrusted output.
+- **The rows of a fan.** Each member of `tasks.X.items` keeps its own label: `item` that of the
+  collection, `output` that of the task, `error` as above. A read of one member has that
+  member's label; a read of a row, or of the rows, joins the three.
+- **A child's output.** The label crosses the call: an `outputs:` entry that carries the text of
+  an error makes the call's output untrusted, as one that carries fetched content does.
+- **Secrets.** Rows whose collection reads a secret carry that secret, and a row's `output` and
+  `error` carry the secrets the task's capture carries. They follow
+  [01 §egress](./01-envelope.md#egress--optional--sanctioned-destinations-declassification).
+
+Every law that reads the label then judges the value as it judges fetched content.
+`NIKA-AUTH-008`: such a value reaches an argument through a task's output, so check defers and
+the run re-gates the resolved argument (`NIKA-SEC-004`). `NIKA-SEC-009`: it is untrusted content
+that an ungated send must not carry beside a private read. It opens no ingress channel of its
+own: the second leg of that law is armed by the grants and verbs it names
+([05](./05-errors.md)).
+
+Masking runs first ([05](./05-errors.md#the-error-a-recovery-reads-normative)): where the text
+repeats the value of a secret the run resolved, every door reads the mask. Conformance:
+`core/authority/139` to `167`, `runtime/permits/010`.
 
 ## The data-as-code sink (normative · NEP-0006 · LAW-AUTH-0327)
 

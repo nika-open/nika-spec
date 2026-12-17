@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md \u00a7An error's text is untrusted \u00b7 a record's status, cause and timings keep the label of the task's output: a fetch's duration_ms is judged with the fetch."
+}

@@ -83,6 +83,23 @@ into the file) and from `with:` (per-task bindings). A value the **deployment**
 supplies is an `inputs:` entry carrying `required: false` and a `default:` —
 the same namespace, not a fourth authority.
 
+## error · three reads of one fact
+
+Why something failed has one record and three reads, each with its reader:
+
+- **`${{ error }}`** — the local of `on_error.recover:`, read by the author of the
+  value that stands in for the output ([05](./spec/05-errors.md)).
+- **`tasks.X.items[i].error`** — one item of a `for_each`, beside its `item` and
+  its `output`, read by whoever consumes the fan ([03](./spec/03-dag.md)).
+- **`tasks.X.error`** — the task's own record: of a failure, a skip or a
+  recovery ([04](./spec/04-variables.md)).
+
+A task or an item is **repaired** when its `on_error:` fired, by `recover:` or by
+`skip:`. A task repaired by `recover:` settles `success`/`recovered`, one repaired by
+`skip:` settles `skipped`, and a fan whose items were repaired settles
+`success`/`recovered`; a repaired item's row in the trace
+([17](./spec/17-trace.md)) reads `recovered` either way.
+
 ## paused · human gate · nika:prompt
 
 One mechanism, three layers, three words — never interchangeable:

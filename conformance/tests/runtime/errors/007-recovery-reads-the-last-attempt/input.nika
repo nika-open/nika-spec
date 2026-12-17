@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# Each attempt leaves a line and exits with the count of lines, so the three
+# attempts fail with 1, 2 and 3. The recovery reads one error: the last.
+nika: rt-recovery-reads-the-last-attempt
+permits:
+  exec: true
+tasks:
+  flaky:
+    exec:
+      shell: "echo x >> attempts.log; exit $(wc -l < attempts.log | tr -d ' ')"
+    retry:
+      max_attempts: 3
+      backoff_ms: 1
+      jitter: false
+      on_codes: [NIKA-EXEC-001]
+    on_error: { recover: { code: "${{ error.code }}", why: "${{ error.message }}" } }

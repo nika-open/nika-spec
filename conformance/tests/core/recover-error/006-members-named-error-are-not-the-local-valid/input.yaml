@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# with.error, a task named error and quoted text are not the recovery's local.
+nika: members-named-error
+permits:
+  tools: ["nika:jq", "nika:log"]
+tasks:
+  error:
+    invoke:
+      tool: "nika:jq"
+      args: { input: { n: 1 }, expression: ".n" }
+  show:
+    with: { error: "${{ tasks.error.output }}" }
+    invoke:
+      tool: "nika:log"
+      args: { message: "${{ with.error == 1 ? 'error.code' : 'other' }}" }

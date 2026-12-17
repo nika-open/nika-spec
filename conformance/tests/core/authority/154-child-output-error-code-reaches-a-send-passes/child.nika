@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: child-says-why
+model: mock/echo
+tasks:
+  draft:
+    infer: { prompt: "Write one line" }
+    on_error: { recover: { down: true, why: "${{ error.code }}" } }
+outputs:
+  draft: ${{ tasks.draft.output }}

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Which link, what it answered, and why it did not: one read.
+nika: rows-of-a-fan
+permits:
+  tools: ["nika:fetch", "nika:jq"]
+  net: { http: ["example.com"] }
+tasks:
+  probe:
+    for_each:
+      items: ["https://example.com/a", "https://example.com/b"]
+      fail_fast: false
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ item }}", mode: raw }
+    on_error: { recover: null }
+  report:
+    with: { seen: "${{ tasks.probe.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.seen }}", expression: "." }

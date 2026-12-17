@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# CEL reads the local as any value: a ternary, has(), an index by name.
+nika: conditional-on-a-detail
+permits:
+  tools: ["nika:fetch"]
+  net: { http: ["example.com"] }
+tasks:
+  source:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/feed.json", mode: raw }
+    on_error:
+      recover:
+        gone: "${{ has(error.details.status_code) && error.details.status_code == 404 }}"
+        word: "${{ error['code'] == 'NIKA-TIMEOUT-001' ? 'slow' : 'down' }}"
+        hops: "${{ has(error.details.redirects) ? size(error.details.redirects.hops) : 0 }}"

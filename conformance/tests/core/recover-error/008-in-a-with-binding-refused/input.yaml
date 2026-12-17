@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+# Another task does not read this task's local: it binds tasks.<id>.error.
+nika: error-in-a-binding
+permits:
+  tools: ["nika:log", "nika:assert"]
+tasks:
+  check:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "down" }
+  why:
+    after: { check: failure }
+    with: { why: "${{ error }}" }
+    invoke:
+      tool: "nika:log"
+      args: { message: "${{ with.why }}" }

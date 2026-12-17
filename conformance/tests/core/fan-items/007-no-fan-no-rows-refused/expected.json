@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-001",
+      "category": "variable_error"
+    }
+  ],
+  "note": "03-dag.md §Each item beside its result · only a for_each task has rows · NIKA-VAR-001."
+}

@@ -1,0 +1,27 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "report": {
+   "status": "success",
+   "output": [
+    {
+     "id": "live",
+     "status": "success",
+     "output": [
+      "cached"
+     ],
+     "why": "NIKA-BUILTIN-ASSERT-001"
+    },
+    {
+     "id": "steady",
+     "status": "success",
+     "output": [
+      "fresh"
+     ],
+     "why": null
+    }
+   ]
+  }
+ },
+ "note": "04 §Defined-null reads · 03 §The member record · a recovered member settles success and its error reads the one the recovery repaired, so a fold tells it from a task that never failed"
+}

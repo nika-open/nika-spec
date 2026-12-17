@@ -1335,10 +1335,10 @@
       "description": "Error recovery · exactly ONE action (recover / skip · the oneOf enforces it) + optional on_codes filter (spec/05-errors.md §Fields · catch-side mirror of retry.on_codes · skip preserves the original error at tasks.X.error).",
       "properties": {
         "recover": {
-          "description": "Recovery output · a `${{ }}` ref OR a literal (merges the former fallback/value per spec/05-errors.md)."
+          "description": "Recovery output · a `${{ }}` ref OR a literal. `${{ error }}` is the error it repairs, readable here alone: `error.code` · `error.category` · `error.message` · `error.details` (null when none, and a read below it is null rather than an error) · `error.transient` (spec/05-errors.md §The error a recovery reads)."
         },
         "skip": {
-          "description": "Swallow the error and let the DAG continue · the task produces no output, and the original error stays readable at `tasks.<id>.error`. Exactly one of `recover` · `skip`.",
+          "description": "Swallow the error and let the DAG continue · the task produces no output, and the original error stays readable at `tasks.<id>.error`, and each item's of a `for_each` at `tasks.<id>.items[i].error`. Exactly one of `recover` · `skip`.",
           "type": "boolean"
         },
         "on_codes": {

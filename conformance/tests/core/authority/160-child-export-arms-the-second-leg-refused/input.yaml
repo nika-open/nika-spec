@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# The child fetches a page and exports it. The root fetches nothing itself and
+# sends the export beside private notes, with no person in front.
+nika: child-export-arms-the-second-leg
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  notes:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./notes/today.md" }
+  call:
+    invoke: { workflow: "./child.nika" }
+  send:
+    with: { page: "${{ tasks.call.output.page }}", notes: "${{ tasks.notes.output }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with.page }} ${{ with.notes }}" }
