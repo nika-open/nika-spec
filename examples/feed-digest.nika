@@ -482,9 +482,7 @@ tasks:
   # The digest, the state, the chart and the POST wait on this assert.
   # Measured with a wrong `law_want`: the run exits 1, those four are
   # blocked, last run's seen.json is left as it was, and run-report.json
-  # records the failed verdict. `check` prints one advisory [assert-quarantine] hint for this task:
-  # it fires on any file that both asserts and writes, and dropping the
-  # assert would trade it for the paid-run [unproven-law] hint.
+  # records the failed verdict. `nika check` prints no hint for this task.
   law_holds:
     with:
       go: ${{ tasks.approve.output }}
