@@ -19,7 +19,7 @@ engine at its next `SPEC_PIN` bump.
 ### Added · `nika:fetch` names a bot challenge instead of returning an empty page (2026-12-17)
 
 A page behind a bot challenge answers an automated client with an accepted
-status and no page: AWS WAF sends `202 Accepted`, an empty body and
+status and no page: a firewall sends `202 Accepted`, an empty body and
 `x-amzn-waf-action: challenge`. Read as a page, that answer was an empty
 string with success in every mode, and the next step judged « the page says
 nothing ».
