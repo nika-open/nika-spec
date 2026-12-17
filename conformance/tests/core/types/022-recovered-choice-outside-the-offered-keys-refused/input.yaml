@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# A reader branches on the offered keys; this one is none of them.
+nika: recovered-choice-outside-the-offered-keys
+model: mock/echo
+permits:
+  tools: ["nika:jq"]
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind?"
+      classify: { options: { invoice: "asks for payment", receipt: "confirms a payment" } }
+    on_error: { recover: { choice: "bogus", probabilities: null, confidence: null } }

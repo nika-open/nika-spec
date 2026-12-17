@@ -2,9 +2,9 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "54578de131d273dfbb1970a99b5239347fca697d",
+  "revision": "93f4351c0e6726ebe4d891dcb22bb36873872fcf",
   "inputs": {
-    "schemas/workflow.schema.json": "b9e2e0717a528042e363e580fe0cdb1e69b64919b9b18c2983b5753b85b7cc01",
+    "schemas/workflow.schema.json": "b2bf91b409fae94cd8cbad88735a256d70eb140ecd2f685b6547fa9f22f81a1a",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
     "templates/aggregate-by-key.nika": "a7a34d9415e3187ff32607d79272da49e790500f1998593730c5047dc8a111fd",
     "templates/api-upload-and-create.nika": "d78fe72bda643e088c9e992a33b32647d083f00c772c49babe7764efc353263b",
@@ -5520,7 +5520,7 @@
           "context": "/$defs/onError",
           "required": false,
           "declaration": {
-            "description": "Recovery output · a `${{ }}` ref OR a literal (merges the former fallback/value per spec/05-errors.md)."
+            "description": "Recovery output · a `${{ }}` ref OR a literal. `${{ error }}` is the error it repairs, readable here alone: `error.code` · `error.category` · `error.message` · `error.details` (null when none, and a read below it is null rather than an error) · `error.transient` (spec/05-errors.md §The error a recovery reads)."
           },
           "siblings": [
             "on_codes",
@@ -6408,7 +6408,7 @@
           "context": "/$defs/onError",
           "required": false,
           "declaration": {
-            "description": "Swallow the error and let the DAG continue · the task produces no output, and the original error stays readable at `tasks.<id>.error`. Exactly one of `recover` · `skip`.",
+            "description": "Swallow the error and let the DAG continue · the task produces no output, and the original error stays readable at `tasks.<id>.error`, and each item's of a `for_each` at `tasks.<id>.items[i].error`. Exactly one of `recover` · `skip`.",
             "type": "boolean"
           },
           "siblings": [

@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-003",
+      "category": "validation_error"
+    }
+  ],
+  "note": "03-dag.md §Each item beside its result · the rows are a list, so a member is read from a row · NIKA-VAR-003."
+}

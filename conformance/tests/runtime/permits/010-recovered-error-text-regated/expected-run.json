@@ -1,0 +1,13 @@
+{
+ "workflow_state": "failure",
+ "tasks": {
+  "pick": {
+   "status": "success"
+  },
+  "load": {
+   "status": "failure",
+   "error_code": "NIKA-SEC-004"
+  }
+ },
+ "note": "10 §An error's text is untrusted · the value arrives through with:, so check defers and the run re-gates the resolved path: the escape is refused before the file is opened"
+}

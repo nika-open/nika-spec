@@ -1,0 +1,26 @@
+# SPDX-License-Identifier: Apache-2.0
+# The same report, read through the group the pages belong to.
+nika: group-member-status-reaches-a-send
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  first:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://example.com/a", mode: raw } }
+  second:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://example.com/b", mode: raw } }
+  notes:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./notes/today.md" }
+  send:
+    with: { said: "${{ group.pages[1].status }}", notes: "${{ tasks.notes.output }}" }
+    invoke:
+      tool: "nika:notify"
+      args:
+        channel: webhook
+        url: "https://hooks.example.com/team"
+        message: "second page ${{ with.said }} · ${{ with.notes }}"

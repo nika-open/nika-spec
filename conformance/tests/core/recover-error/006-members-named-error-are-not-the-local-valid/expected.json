@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "04-variables.md §Loop-locals are not a namespace · a member named error is reached through its own prefix, so nothing shadows."
+}

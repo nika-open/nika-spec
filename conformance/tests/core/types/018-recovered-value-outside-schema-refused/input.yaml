@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: recovered-value-outside-schema
+model: mock/echo
+permits:
+  tools: ["nika:jq"]
+tasks:
+  count:
+    infer:
+      prompt: "Score the page"
+      schema: { type: object, required: [score], properties: { score: { type: integer } } }
+    on_error: { recover: { score: "none" } }

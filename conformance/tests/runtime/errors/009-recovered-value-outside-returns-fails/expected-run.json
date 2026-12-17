@@ -1,0 +1,10 @@
+{
+ "workflow_state": "failure",
+ "tasks": {
+  "count": {
+   "status": "failure",
+   "error_code": "NIKA-TYPE-101"
+  }
+ },
+ "note": "09 §Typed value edges · a rendered recover: that is neither null nor of the declared shape fails the recovery, and the task with it"
+}

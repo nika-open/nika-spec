@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# One brace short: the value would be the text itself, and the run green.
+nika: single-brace-in-a-recovery
+permits:
+  tools: ["nika:assert"]
+tasks:
+  check:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "down" }
+    on_error: { recover: { ok: false, code: "${error.code}" } }

@@ -1,0 +1,28 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "probe": {
+   "status": "success",
+   "output": [
+    true,
+    true
+   ]
+  },
+  "report": {
+   "status": "success",
+   "output": [
+    {
+     "item": "up",
+     "output": true,
+     "code": null
+    },
+    {
+     "item": "well",
+     "output": true,
+     "code": null
+    }
+   ]
+  }
+ },
+ "note": "03 §Each item beside its result · no item fails: the rows pair each item with its output, and every error is null"
+}

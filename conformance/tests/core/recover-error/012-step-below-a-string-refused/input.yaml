@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: step-below-a-string
+permits:
+  tools: ["nika:assert"]
+tasks:
+  check:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "down" }
+    on_error: { recover: { ok: false, id: "${{ error.code.id }}" } }

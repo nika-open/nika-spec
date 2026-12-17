@@ -1,0 +1,28 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "probe": {
+   "status": "success",
+   "output": [
+    "n/a",
+    "n/a"
+   ]
+  },
+  "report": {
+   "status": "success",
+   "output": [
+    {
+     "item": "dead",
+     "output": "n/a",
+     "code": "NIKA-BUILTIN-ASSERT-001"
+    },
+    {
+     "item": "gone",
+     "output": "n/a",
+     "code": "NIKA-BUILTIN-ASSERT-001"
+    }
+   ]
+  }
+ },
+ "note": "03 §Each item beside its result · every item fails and the task still settles success: the error of each row is what tells a stand-in from a result"
+}

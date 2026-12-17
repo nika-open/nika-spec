@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: state-folder-recovered-whole-error
+const:
+  page: "https://status.example.com/api/v2/summary.json"
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/state-folder-recovered-whole-error/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ const.page }}", mode: raw }
+    on_error: { recover: "${{ error }}" }
+  keep:
+    with: { body: "${{ tasks.page.output }}" }
+    invoke:
+      tool: "nika:write"
+      args: { path: "./.nika/state/state-folder-recovered-whole-error/last.json", content: "${{ with.body }}" }

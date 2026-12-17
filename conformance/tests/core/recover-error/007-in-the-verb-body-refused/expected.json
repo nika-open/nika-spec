@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-001",
+      "category": "variable_error"
+    }
+  ],
+  "note": "05-errors.md §The error a recovery reads · error is in scope only inside on_error.recover: · NIKA-VAR-001."
+}

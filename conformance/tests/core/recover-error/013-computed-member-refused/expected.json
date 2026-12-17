@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-001",
+      "category": "variable_error"
+    }
+  ],
+  "note": "05-errors.md §The error a recovery reads · a member is named by a literal · NIKA-VAR-001."
+}

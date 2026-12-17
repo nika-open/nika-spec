@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# The member is written in the file, so the check can say what is read.
+nika: computed-member
+permits:
+  tools: ["nika:assert"]
+tasks:
+  check:
+    with: { field: "message" }
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "down" }
+    on_error: { recover: { ok: false, why: "${{ error[with.field] }}" } }

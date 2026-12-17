@@ -396,6 +396,29 @@ A `with:` binding's type is **derived, never declared** ·
   (the closed vocabulary of [03](./03-dag.md) — `NIKA-DAG-007` guards the
   literals) · `.duration_ms` types `integer` · `.error` types the error
   record of [05](./05-errors.md) (an `object`, `additional: true`).
+- `error`, inside `on_error.recover:`, types the closed object `{ code: string,
+  category: string, message: string, details: object or null, transient: boolean }`
+  of [05](./05-errors.md#the-error-a-recovery-reads-normative). `tasks.P.items`, on a
+  `for_each` task, is an array of `{ item, output, error }`
+  ([03](./03-dag.md#each-item-beside-its-result--tasksxitems)): `error` is that object
+  or `null`, `output` has the type of one iteration's output, `item` that of one
+  element.
+- **A recovered value is `null` or fits the declared shape.** Where the task declares
+  `returns:`, a `schema:` or a `classify:`, the value its `recover:` writes is held to
+  it, for each item in a fan: a literal at check, a value that holds an expression once
+  rendered. One that is neither fails `NIKA-TYPE-101`, and at run the recovery fails
+  with it, as one whose render fails does
+  ([05](./05-errors.md#recover-reference-resolution-normative)). For a `classify:`, that
+  shape is its whole answer ([02](./02-verbs.md#classification--classify-normative)):
+  `choice`, one of the offered keys; `probabilities`, `null` or each offered key mapped to
+  a number in [0, 1]; `confidence`, `null` or such a number; all three present. The shape
+  is judged, not the floor; a stand-in SHOULD carry `confidence: null`.
+  `null` stands for no value, as a skipped producer's does on a value edge. A reader of P therefore meets the
+  declared shape or `null`: it tests the value against `null`, or a row's `error`, and in
+  a fan a row's `output` may be `null`. A binding of `tasks.P.error` waits for a failure
+  or a skip, so it cancels the reader of a recovered P. A reason has no place in a shape
+  that does not declare it: declare the field, or read the record's `.error` where it is
+  readable ([05](./05-errors.md#the-error-a-recovered-task-keeps-normative)).
 - Producer without `returns:` → the binding is `Unknown` (gradual).
 
 The **workflow-contract halves speak this grammar too** · the `type:` field
@@ -417,7 +440,7 @@ value MUST conform to its declared type — checked, never warnings
 | `NIKA-TYPE-003` | `returns:` and `schema:` on the same task, or `returns:` beside an `infer:` `classify:` — one contract, one spelling | `validation_error` | false |
 | `NIKA-TYPE-004` | `returns:` type unreachable from the declared `decode:` (an object over `decode: text` · …) | `validation_error` | false |
 | `NIKA-TYPE-005` | a secret-carrying type in a lowered position (reserved with `secret<T>` · W4) | `security_error` | false |
-| `NIKA-TYPE-101` | run-time contract violation — the decoded value does not fit `returns:` (`exec:`/`invoke:` lane; `infer:`/`agent:` violations stay `NIKA-INFER-002`-class, one voice with the structured-output lane) | `validation_error` | false |
+| `NIKA-TYPE-101` | run-time contract violation — the decoded value does not fit `returns:` (`exec:`/`invoke:` lane; `infer:`/`agent:` violations stay `NIKA-INFER-002`-class, one voice with the structured-output lane) · a `recover:` value that is neither `null` nor of the shape its task declares, on any verb, at check for a literal and at run once rendered | `validation_error` | false |
 
 ## One obvious way (normative for linters)
 

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# The text of an error names the path: the resolved argument is judged at run.
+nika: rt-recovered-error-text-regated
+permits:
+  tools: ["nika:read"]
+  fs: { read: ["datasets/**"] }
+tasks:
+  pick:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "/../../../outside/secret.txt" }
+    on_error: { recover: "${{ error.message }}" }
+  load:
+    with: { file: "${{ tasks.pick.output }}" }
+    invoke:
+      tool: "nika:read"
+      args: { path: "datasets/${{ with.file }}" }

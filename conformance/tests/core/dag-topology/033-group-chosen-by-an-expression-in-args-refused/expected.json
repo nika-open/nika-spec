@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-DAG-008",
+      "category": "validation_error"
+    }
+  ],
+  "note": "03 \u00a7group \u00b7 a group is written group.<name>, on any surface: group[\u2026] in a tool's arguments names no group either \u00b7 NIKA-DAG-008."
+}

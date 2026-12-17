@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-TYPE-101",
+      "category": "validation_error"
+    }
+  ],
+  "note": "09-types.md §Typed value edges · a schema: holds the value that stands in as it holds the answer · NIKA-TYPE-101."
+}
