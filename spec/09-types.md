@@ -410,9 +410,11 @@ A `with:` binding's type is **derived, never declared** ·
   with it, as one whose render fails does
   ([05](./05-errors.md#recover-reference-resolution-normative)). `null` stands for no
   value, as a skipped producer's does on a value edge. A reader of P therefore meets the
-  declared shape or `null`: it tests `.error` first, and in a fan a row's `output` may be
-  `null`. A reason has no place in a shape that does not declare it: declare the field,
-  or read the record's `.error`.
+  declared shape or `null`: it tests the value against `null`, or a row's `error`, and in
+  a fan a row's `output` may be `null`. A binding of `tasks.P.error` waits for a failure
+  or a skip, so it cancels the reader of a recovered P. A reason has no place in a shape
+  that does not declare it: declare the field, or read the record's `.error` where it is
+  readable ([05](./05-errors.md#the-error-a-recovered-task-keeps-normative)).
 - Producer without `returns:` → the binding is `Unknown` (gradual).
 
 The **workflow-contract halves speak this grammar too** · the `type:` field
