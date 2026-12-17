@@ -301,10 +301,9 @@ tasks:
 
   # Four invariants, one refusal, before the first token: the inputs have
   # their shape, the law still gives the hand-computed answers, the plan fits
-  # the budget, and at least one row survived normalization. `check` prints one advisory
-  # [assert-quarantine] hint here: it fires on any file that both asserts and
-  # writes, and dropping the assert trades it for the paid-run [unproven-law]
-  # hint. A red assert here stops the run before any write.
+  # the budget, and at least one row survived normalization. A red assert
+  # here stops the run before any write. `nika check` prints no hint for
+  # this task.
   preflight:
     with:
       inputs: ${{ tasks.inputs_ok.output }}

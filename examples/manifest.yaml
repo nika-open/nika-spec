@@ -115,11 +115,11 @@ showcase:
   - file: examples/ci-failure-triage.nika
     name: ci-failure-triage
     constructs: [fail_fast, for_each, local_model, max_parallel, on_error, outputs, retry, schema, secrets, typed_inputs, when, with]
-    sha256_16: 977e959ff58b4792
+    sha256_16: ada680664e7ad7b9
   - file: examples/comfyui-image-chain.nika
     name: comfyui-image-chain
     constructs: [extract, fail_fast, for_each, local_model, max_parallel, on_error, outputs, retry, schema, timeout, typed_inputs, when, with]
-    sha256_16: 72eb6d8e95d077d2
+    sha256_16: 314216fcb6a3ef35
   - file: examples/competitor-radar.nika
     name: competitor-radar
     constructs: [fail_fast, for_each, local_model, max_parallel, on_error, outputs, retry, timeout, typed_inputs, when, with]
@@ -147,7 +147,7 @@ showcase:
   - file: examples/docs-answer-desk.nika
     name: docs-answer-desk
     constructs: [extract, fail_fast, for_each, local_model, max_parallel, on_error, outputs, schema, typed_inputs, when, with]
-    sha256_16: 96c82068737e1c68
+    sha256_16: b0028107783a6b36
   - file: examples/etl-quarantine.nika
     name: etl-quarantine
     constructs: [on_error, outputs, when, with]
@@ -155,7 +155,7 @@ showcase:
   - file: examples/feed-digest.nika
     name: feed-digest
     constructs: [extract, fail_fast, for_each, local_model, max_parallel, on_error, outputs, retry, schema, timeout, typed_inputs, when, with]
-    sha256_16: 6f42aaf2105a05c5
+    sha256_16: 00044c7e269b3dfb
   - file: examples/image-compose-sheet.nika
     name: image-compose-sheet
     constructs: [outputs]
@@ -215,7 +215,7 @@ showcase:
   - file: examples/programmatic-seo-pages.nika
     name: programmatic-seo-pages
     constructs: [extract, fail_fast, for_each, local_model, max_parallel, on_error, outputs, retry, schema, typed_inputs, when, with]
-    sha256_16: 3f083924ce074b7d
+    sha256_16: 78327e7a717b1d8a
   - file: examples/qr-art-forge.nika
     name: qr-art-forge
     constructs: [fail_fast, for_each, max_parallel, on_error, outputs, typed_inputs, when, with]
@@ -259,7 +259,7 @@ showcase:
   - file: examples/seo-site-audit.nika
     name: seo-site-audit
     constructs: [extract, fail_fast, for_each, local_model, max_parallel, on_error, outputs, retry, schema, timeout, typed_inputs, when, with]
-    sha256_16: 2f4600c09323389a
+    sha256_16: 9d414bb4130d2c6d
   - file: examples/social-repurpose.nika
     name: social-repurpose
     constructs: [local_model, outputs, with]
@@ -267,7 +267,7 @@ showcase:
   - file: examples/source-to-45-locales.nika
     name: source-to-45-locales
     constructs: [extract, fail_fast, for_each, local_model, max_parallel, on_error, outputs, retry, schema, typed_inputs, when, with]
-    sha256_16: ba56e0efc2201026
+    sha256_16: 086157fb64427c69
   - file: examples/standup-digest.nika
     name: standup-digest
     constructs: [local_model, on_error, outputs, with]
