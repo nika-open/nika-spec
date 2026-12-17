@@ -1442,8 +1442,8 @@ def run_fixtures(fixtures_dir: pathlib.Path, validator: Draft202012Validator,
 
 # The corpus's ONE deliberate red — the SEC-009 witness (NEP-0002). It
 # lives in conformance/envelope/, NOT examples/: every SHIPPED example
-# checks green (the teaching surface law · release-radar took its human
-# gate at 699ebb0), so the always-red witness sits beside the other
+# checks green (the teaching surface law · release-radar keeps its memory
+# in its own state folder), so the always-red witness sits beside the other
 # conformance inputs. Inverted assertion, never a skip: the file MUST
 # fail with exactly this code — a green here means the trifecta lane
 # broke, any OTHER code means a new defect hides behind the expected one.
