@@ -113,7 +113,7 @@ class ScopeTests(unittest.TestCase):
     def test_a_recovered_value_is_null_or_of_the_declared_shape(self):
         integer = {"returns": "integer"}
         schema = {"infer": {"prompt": "p", "schema": {"type": "object", "required": ["n"]}}}
-        kind = {"infer": {"prompt": "p", "classify": {"options": {"a": "x", "b": "y"}}}}
+        kind = {"infer": {"prompt": "p", "classify": {"options": {"a": "x", "b": "y"}, "min_confidence": 0.9}}}
         for task, value, fits in [
                 (integer, None, True), (integer, 0, True), (integer, "n/a", False), (integer, "${{ error.code }}", True),
                 (schema, None, True), (schema, {"n": 1}, True), (schema, {}, False),
