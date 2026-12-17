@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+# The child fetches nothing. It exports the text of its own error.
+# The root's page arms the second leg: an error's text opens no ingress
+# channel of its own.
+nika: child-output-error-text-reaches-a-send
+model: mock/echo
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/health", mode: raw }
+  call:
+    invoke: { workflow: "./child.nika" }
+  send:
+    with: { why: "${{ tasks.call.output.draft }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with.why }}" }

@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# The first row did not fail. Asking why gives null, never an unresolved read.
+nika: rt-reason-of-a-successful-row
+permits: {}
+tasks:
+  probe:
+    for_each: { items: ["up", "dead"], fail_fast: false }
+    invoke:
+      tool: "nika:assert"
+      args: { condition: "${{ item == 'up' }}", message: "no answer" }
+    on_error: { skip: true }
+  report:
+    with:
+      first: ${{ tasks.probe.items[0].error.code }}
+      first_hop: ${{ tasks.probe.items[0].error.details.redirects.hops[0].url }}
+      second: ${{ tasks.probe.items[1].error.code }}
+      second_status: ${{ tasks.probe.items[1].error.details.status_code }}
+    invoke:
+      tool: "nika:jq"
+      args: { input: ["${{ with.first }}", "${{ with.first_hop }}", "${{ with.second }}", "${{ with.second_status }}"], expression: "." }

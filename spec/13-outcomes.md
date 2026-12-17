@@ -35,7 +35,7 @@ Outcome = (class, cause, payload)
 | class | legal causes | meaning |
 |---|---|---|
 | `success` | `normal` | the verb completed |
-| `success` | `recovered` | the task failed, its `on_error: { recover: … }` settled it — the record keeps `recovered_from` (the original error) |
+| `success` | `recovered` | the task failed, or an item of its fan did, and `on_error:` settled it — the record keeps `recovered_from` (the original error; a fan's is its first repaired item's, in input order) |
 | `failure` | `verb_error` | the verb refused/errored and no retry remained (attempts = 1 when no `retry:`) |
 | `failure` | `timeout` | the task's `timeout:` budget elapsed ([03](./03-dag.md) · `NIKA-TIMEOUT-001`) |
 | `failure` | `retry_exhausted` | every attempt failed and the policy admitted no more |
@@ -55,10 +55,13 @@ proof wave) will refuse a trace that carries one.
 
 | class | payload |
 |---|---|
-| `success` | `value` · `attempts` · `recovered_from?` (the original error when cause = `recovered`) |
-| `failure` | `error` (code · message · transient) · `attempts` |
+| `success` | `value` · `attempts` · `recovered_from?` (the original error when cause = `recovered` · read as `.error`, [05](./05-errors.md#the-error-a-recovered-task-keeps-normative)) |
+| `failure` | `error` · `attempts` |
 | `skipped` | `error?` (present iff cause = `error_skip` — the preserved error; defined-`null` under `gate`) |
 | `cancelled` | `reason` (the cause, spelled) |
+
+An error holds `code` · `category` · `message` · `transient` · `details?`, masked and under the
+bound of [05 §Fields](./05-errors.md#fields), in whichever field it rides.
 
 `attempts` counts every attempt including the settling one. No other
 field exists — a new fact about a settle is a new CAUSE row (one

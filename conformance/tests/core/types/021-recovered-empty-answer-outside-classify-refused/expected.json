@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-TYPE-101",
+      "category": "validation_error"
+    }
+  ],
+  "note": "09-types.md \u00a7Typed value edges \u00b7 02 \u00a7Classification \u00b7 a stand-in is the whole answer, its three fields present \u00b7 NIKA-TYPE-101."
+}

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: quoted-projection
+permits: {}
+inputs:
+  field: { type: string, default: "output" }
+tasks:
+  source:
+    invoke: { tool: "nika:jq", args: { input: [1], expression: "." } }
+  report:
+    with: { seen: "${{ tasks.source['output'][inputs.field == 'output' ? 0 : 1] }}" }
+    invoke: { tool: "nika:jq", args: { input: "${{ with.seen }}", expression: "." } }

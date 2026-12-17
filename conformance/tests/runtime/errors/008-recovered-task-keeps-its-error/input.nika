@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# The value keeps the shape of the output, so the reason is read from the record.
+nika: rt-recovered-task-keeps-its-error
+permits:
+  tools: ["nika:jq"]
+tasks:
+  live:
+    group: sources
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "the source is down" }
+    on_error: { recover: ["cached"] }
+  steady:
+    group: sources
+    invoke:
+      tool: "nika:jq"
+      args: { input: ["fresh"], expression: "." }
+  report:
+    with: { sources: "${{ group.sources }}" }
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: ${{ with.sources }}
+        expression: "map({id, status, output, why: (.error.code // null)})"

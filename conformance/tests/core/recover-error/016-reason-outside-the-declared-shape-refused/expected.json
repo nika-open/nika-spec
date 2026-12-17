@@ -1,0 +1,9 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-003"
+    }
+  ],
+  "note": "09-types.md §Typed value edges · 04 §Static binding validation · a declared shape types the output whatever settled it, a recovery included · NIKA-VAR-003."
+}

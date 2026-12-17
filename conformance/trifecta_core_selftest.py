@@ -725,6 +725,115 @@ finally:
 law("the guard restored · both verdicts are back",
     judge(STATE_WATCH) == [] and len(judge(_WATCH_INPUTS)) == 1)
 
+# ── the text of a repaired error (10 §An error's text is untrusted) ──
+def _sent(read: str, recover="null", items="[1, 2]", armor=True, fan=True) -> list:
+    """A drafting task that is no ingress, beside a fetch and a private read; a
+    notify sends what `read` reads of it."""
+    return judge(f"""
+nika: t
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: {{ http: ["example.com"] }}
+  fs: {{ read: ["./notes/**"] }}
+tasks:
+  page: {{ invoke: {{ tool: "nika:fetch", args: {{ url: "https://example.com/a" }} }} }}
+  draft:
+    with: {{ topics: "${{{{ tasks.page.output }}}}" }}
+    {f"for_each: {{ items: {items} }}" if fan else ""}
+    infer: {{ prompt: "write" }}
+    {f"on_error: {{ recover: {recover} }}" if armor else ""}
+  send:
+    with: {{ m: "${{{{ {read} }}}}" }}
+    invoke: {{ tool: "nika:notify", args: {{ message: "${{{{ with.m }}}}" }} }}
+""")
+
+
+law("error text · a recovery that writes the message taints its output, the task the source",
+    [e["source"] for e in _sent("tasks.draft.output", '"${{ error.message }}"', fan=False)] == ["draft"])
+law("error text · the finding names the ingress that arms leg ②, never the draft as one",
+    "realized by `page`" in _sent("tasks.draft.output", '"${{ error }}"', fan=False)[0]["detail"])
+law("error text · the engine's own words taint nothing",
+    _sent("tasks.draft.output", '"${{ error.code }} ${{ error.category }} ${{ error.transient }}"', fan=False) == [])
+law("rows · whole rows carry the text of a repaired item",
+    [e["source"] for e in _sent("tasks.draft.items")] == ["draft"])
+law("rows · with no on_error: a row that can be read has no error to carry",
+    _sent("tasks.draft.items", armor=False) == [])
+law("rows · an error's code and a lone output carry no text",
+    _sent("tasks.draft.items[0].error.code") == [] and _sent("tasks.draft.items[0].output") == [])
+law("rows · an item keeps its collection's label, armor or not",
+    [e["source"] for e in _sent("tasks.draft.items[0].item", items='"${{ with.topics }}"', armor=False)] == ["page"])
+law("rows · a literal collection's item is the author's",
+    _sent("tasks.draft.items[0].item") == [])
+
+law("item · a binding that reads the item carries its collection's label",
+    [e["source"] for e in judge((Path(__file__).parent / "tests" / "core" / "authority"
+                                 / "157-item-through-a-binding-reaches-a-send-refused"
+                                 / "input.yaml").read_text())] == ["page"])
+
+_bindings = Path(__file__).parent / "tests" / "core" / "authority"
+law("with · a quoted, a bare and a computed read carry the bindings' labels",
+    all([e["source"] for e in judge((_bindings / name / "input.yaml").read_text())] == ["page"]
+        for name in ("163-quoted-binding-reaches-a-send-refused", "164-bare-with-reaches-a-send-refused",
+                     "165-quoted-binding-as-the-collection-refused")))
+
+# The same text through the other doors: the task's own error, a group record,
+# a child's output.
+law("doors · a task's own error, whole or its text, is untrusted",
+    [e["source"] for e in _sent("tasks.draft.error", fan=False, armor=False)
+     + _sent("tasks.draft.error.details.x", fan=False, armor=False)
+     + _sent("tasks.draft['error'].message", fan=False, armor=False)] == ["draft"] * 3)
+law("doors · its code, category and transient are not",
+    _sent("tasks.draft.error.code", fan=False, armor=False)
+    + _sent("tasks.draft.error.category", fan=False, armor=False)
+    + _sent("tasks.draft.error.transient", fan=False, armor=False) == [])
+
+
+def _folded(read: str) -> list:
+    return judge(f"""
+nika: t
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: {{ http: ["example.com"] }}
+  fs: {{ read: ["./notes/**"] }}
+tasks:
+  page: {{ invoke: {{ tool: "nika:fetch", args: {{ url: "https://example.com/a" }} }} }}
+  a: {{ group: legs, infer: {{ prompt: "write" }} }}
+  b: {{ group: legs, infer: {{ prompt: "write" }} }}
+  send:
+    with: {{ m: "${{{{ {read} }}}}" }}
+    invoke: {{ tool: "nika:notify", args: {{ message: "${{{{ with.m }}}}" }} }}
+""")
+
+
+law("doors · a group fold holds whole errors · the first member is the source",
+    [e["source"] for e in _folded("group.legs")] == ["a"])
+law("doors · one member's status, output or code is a narrow read",
+    _folded("group.legs[0].status") + _folded("group.legs[1].output") + _folded("group.legs[0].error.code") == [])
+law("doors · the text of one member is a door too",
+    len(_folded("group.legs[0].error.message")) == 1)
+
+_authority = Path(__file__).parent / "tests" / "core" / "authority"
+
+
+def _child(name: str) -> list:
+    base = _authority / name
+    return trifecta_errors(load_bool12((base / "input.yaml").read_text()), base)
+
+
+law("doors · a child's output keeps the label of the text it exports",
+    [e["source"] for e in _child("153-child-output-error-text-reaches-a-send-refused")] == ["call"])
+law("doors · a child that exports a code exports no text",
+    _child("154-child-output-error-code-reaches-a-send-passes") == [])
+law("doors · a child is judged as it is composed, its prompt files read in",
+    [e["source"] for e in _child("158-child-prompt-file-carries-a-page-refused")] == ["call"])
+law("doors · a fetch's code, category and transient carry not even the fetch's label",
+    _child("159-fetch-error-code-reaches-a-send-passes") == [])
+law("leg ② · a call whose child realizes an ingress arms it, with no fetch of the root's own",
+    [e["source"] for e in _child("160-child-export-arms-the-second-leg-refused")] == ["call"])
+law("doors · with no directory to read the child in, no claim is made of it",
+    trifecta_errors(load_bool12((_authority / "153-child-output-error-text-reaches-a-send-refused"
+                                 / "input.yaml").read_text())) == [])
+
 # ── the COMPLETENESS ratchet (the structural half of the same repair) ──
 # Every builtin the registry classifies `external` must be explicitly
 # classified here — egress, or external-but-read-only. A 29th external

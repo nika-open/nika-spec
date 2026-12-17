@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "04-variables.md §Escaping · error is a name only inside on_error.recover:, so elsewhere ${error.message} stays literal."
+}

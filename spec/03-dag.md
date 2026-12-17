@@ -130,9 +130,9 @@ field's shape ·
 
 | referenced field | edge role | the edge admits this task when X settles… |
 |---|---|---|
-| `.output` · `.<named binding>` | **value** | `success` **or** `skipped` (the value of a skipped task is defined-`null` · [04](./04-variables.md#defined-null-reads-normative--the-branch-join-unlock)) |
-| `.status` · `.duration_ms` · `.started_at` · `.ended_at` | **terminal-observation** | **any** terminal state (`success` · `failure` · `skipped` · `cancelled`) — you asked to OBSERVE the outcome, so every outcome admits |
-| `.error` | **failure-observation** | `failure` **or** `skipped` — a skip may carry a PRESERVED error (`on_error: { skip: true }` · [05 §Fields](./05-errors.md)); a decision-skip's error reads defined-`null`. A recovered task settles `success` · the edge does not admit |
+| `.output` · `.items` · `.<named binding>` | **value** | `success` **or** `skipped` (the value of a skipped task is defined-`null` · [04](./04-variables.md#defined-null-reads-normative--the-branch-join-unlock)) |
+| `.status` · `.cause` · `.duration_ms` · `.started_at` · `.ended_at` | **terminal-observation** | **any** terminal state (`success` · `failure` · `skipped` · `cancelled`) — you asked to OBSERVE the outcome, so every outcome admits |
+| `.error` | **failure-observation** | `failure` **or** `skipped` — a skip may carry a PRESERVED error (`on_error: { skip: true }` · [05 §Fields](./05-errors.md)); a decision-skip's error reads defined-`null`. A recovered task settles `success` · the edge does not admit ([05](./05-errors.md#the-error-a-recovered-task-keeps-normative) says what reads its error) |
 
 An expression with N references creates **N edges** (the graph is what CAN
 be required · the trace records what actually was). Two edges from the same
@@ -292,16 +292,17 @@ order would not be.
 | `status` | `success` · `failure` · `skipped` · `cancelled` (the closed enum) |
 | `output` | the member's output · defined-`null` when it did not settle `success` |
 | `duration_ms` | integer milliseconds |
-| `error` | the typed error record · defined-`null` when there is none |
+| `error` | the typed error record · defined-`null` when there is none · a recovered member settles `success` and carries the error it repaired |
 
 **`status` and `output` are both required, and neither is redundant** — this is
 the subtle half of the contract. `status` alone is not enough: a member
 carrying `on_error: { skip: true }` settles **`skipped`**, so a leg that
 genuinely failed is indistinguishable by status from a leg that was never
-meant to run, and the red/green fact survives **only inside the output** (an
-`exit_code`, a body, a count). `output` alone is not enough either: it reads
-defined-`null` for a cancelled member, which says nothing about why. A fold
-that judges a ledger reads both.
+meant to run, and only its `error` tells them apart; a leg whose failure is
+data says so **only inside the output** (an `exit_code`, a body, a count).
+`output` alone is not enough either: it reads defined-`null` for a cancelled
+member, which says nothing about why. A fold that judges a ledger reads all
+three.
 
 The record set is CLOSED at v1; adding a field is a spec minor, exactly as for
 the `tasks.X` projection set.
@@ -341,7 +342,8 @@ That contrast is the whole value of the construct.
   a task key MAY coincide — the roots disambiguate structurally
   (`group.probes` vs `tasks.probes`), the same argument that lets a task be
   named `item` (§shadowing, 04).
-- A bare `${{ group }}` names no group and is `NIKA-DAG-008`.
+- A bare `${{ group }}` names no group and is `NIKA-DAG-008`, on any surface, and so is
+  `group[…]`: a group is written `group.<name>`.
 - `group:` declares membership only. It carries no predicate, no ordering and
   no data — everything about *what admits* lives in the pass-set above, and
   everything about *what is read* lives in the record.
@@ -502,7 +504,8 @@ STRING   = /'([^'\\]|\\.)*'/ | /"([^"\\]|\\.)*"/ ;   (* escapes · \\ \' \" \n \
    namespaces (`inputs` · `const` · `secrets` · `with` · `tasks`)
    plus the two
    `for_each` loop-locals (`item` · `index`) per
-   [04-variables.md](./04-variables.md) §Resolution order — and the `tasks`
+   [04-variables.md](./04-variables.md) §Resolution order, and `error` inside
+   `on_error.recover:` ([05](./05-errors.md#the-error-a-recovery-reads-normative)) — and the `tasks`
    root is legal ONLY on the boundary surfaces
    ([04 §the reference boundary](./04-variables.md#the-reference-boundary--where-tasks-may-appear) ·
    elsewhere it is `NIKA-VAR-021`) · an unresolvable root is `NIKA-VAR-001`.
@@ -801,7 +804,7 @@ for_each:
   or physical requests. The `cancelled` item status is a next-MINOR extension of
   the reference engine's 0.121 vocabulary; see the compatibility rule in §17.
 - **Use cases** · « process N URLs · report which failed but don't abort »
-  (false) vs « if any LLM call fails, the whole batch is invalid » (true).
+  (false, with an `on_error:` and [`tasks.X.items`](#each-item-beside-its-result--tasksxitems)) vs « if any LLM call fails, the whole batch is invalid » (true).
 
 #### Semantics (closed at v1)
 
@@ -837,7 +840,8 @@ for_each:
   cancelled · the positional array is observable only on a `success`
   settle). To keep the array across a partial failure, handle errors per
   iteration (`on_error: { skip: true }` is the « process N · report which failed ·
-  don't abort » idiom).
+  don't abort » idiom, and
+  [`tasks.X.items`](#each-item-beside-its-result--tasksxitems) is the report).
 - The collection MUST be an array (a literal list or an upstream array
   imported through `with:`). A non-array collection (object · string ·
   number · `null`) is an evaluation error (`NIKA-VAR-006` ·
@@ -861,6 +865,49 @@ for_each:
 This is the one construct that lets a v1 workflow process a
 runtime-computed number of items (N files · N search hits · N pages)
 without statically enumerating tasks.
+
+#### Each item beside its result · `tasks.X.items`
+
+```yaml
+probe:
+    for_each: { items: "${{ const.links }}", fail_fast: false }
+    invoke: { tool: "nika:fetch", args: { url: "${{ item }}", mode: raw } }
+    on_error: { recover: null }
+
+dead:
+    with: { rows: "${{ tasks.probe.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: ${{ with.rows }}
+        expression: '(. // []) | map(select(.error != null) | {link: .item, why: .error.code})'
+```
+
+`.output` keeps the order of the collection, and nothing in it says which item a
+value answers. `tasks.X.items` is the same list with each value beside its item and
+its error, so no reader pairs two lists by position (normative) ·
+
+- **One row per item**, in input order: row `i` is the item whose value is
+  `.output[i]`. A row is closed: `{ item, output, error }`.
+- **`item`** is the element, as the collection gave it. **`output`** is what
+  `.output` holds at that position: the verb's output, the value `recover:` wrote,
+  or `null` for an item settled by `skip:`.
+- **`error`** is the error `on_error:` repaired, with the five members of
+  [05 §The error a recovery reads](./05-errors.md#the-error-a-recovery-reads-normative),
+  and `null` for an item that did not fail; a read below that `null` is `null`. It is what tells a stand-in from a
+  result: a `null` output beside a `null` error is a success that returned `null`.
+- **It is readable where `.output` is**: a value edge, `null` when the task was
+  skipped (an empty collection), failed or cancelled. A fan that failed, its
+  `deadline:` included, has no rows to read, so every row read is a settled item.
+- **Check judges it.** A task with no `for_each:` has no rows (`NIKA-VAR-001`). A
+  member read without an index, or outside the closed set, is `NIKA-VAR-003`.
+- **A binding the author named `items` keeps its meaning.** Where the task declares
+  `extract: { items: … }`, `tasks.X.items` is that binding, and its rows are not
+  readable until it is renamed. Check names it in a hint, never a refusal.
+
+It is a read, not an option of `for_each:`: `.output` is unchanged, a fan already
+written gains it, and the producer's text stays the same, so asking for the rows
+never runs its items again on a resume.
 
 #### Where this sits · deliberately between two named dataflow models
 
@@ -1028,7 +1075,8 @@ See [05-errors.md](./05-errors.md). Its `recover:` value is a **boundary
 surface**: it may read `tasks.*` (a fallback source is a settled record) —
 the reference is a *recovery edge* in the graph projection, and the
 anti-deadlock law (`NIKA-DAG-004` · the source must not be downstream of
-the declaring task) is unchanged.
+the declaring task) is unchanged. It also reads `error`, the error it repairs
+([05](./05-errors.md#the-error-a-recovery-reads-normative)).
 
 ### `returns` · *optional · the output contract*
 
@@ -1675,6 +1723,8 @@ discouraged form ·
 | `/005` | « cleanup that always runs » | `after: {x: unwind}` · or ONE terminal report task | a task with `after: {…: terminal}` on everything — a cleanup smuggled into the graph |
 | `/006` | « time-bound an iteration » | `timeout:` on the fan-out task · it applies **per iteration** (§for_each semantics) | per-element timing tricks inside the body · a whole-fan-out timer (none exists in v0.1) |
 | `/007` | « cap fan-out concurrency » | `for_each.max_parallel:` | manual sharding into N sequential tasks |
+| `/014` | « say why it failed, in the value that stands in » | `recover: { down: true, why: "${{ error.code }}" }` · a key of its own | `recover: ${{ error.message }}` · the bare text reads like an answer |
+| `/015` | « each item beside its result » | `tasks.X.items` | `transpose` in `nika:jq` over the collection and `tasks.X.output` |
 
 (`one-obvious-way/001` — the pre-W2 « redundant success `when:` » class —
 is **retired**: its discouraged form, a `tasks.*` status test inside

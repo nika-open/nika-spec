@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# The body runs before there is an error.
+nika: error-in-the-body
+permits:
+  tools: ["nika:log"]
+tasks:
+  note:
+    invoke:
+      tool: "nika:log"
+      args: { message: "failed with ${{ error.code }}" }
+    on_error: { recover: null }

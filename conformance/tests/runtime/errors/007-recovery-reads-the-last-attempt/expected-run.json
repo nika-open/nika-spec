@@ -1,0 +1,11 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "flaky": {
+   "status": "success",
+   "attempts": 3,
+   "output_contains": "3"
+  }
+ },
+ "note": "05 §The error a recovery reads · §Retry policy · on_error fires once, on the last attempt's error, after retry: allows no more · the attempts exit with 1, 2 and 3, and only the last one holds a 3, however an engine words its message"
+}

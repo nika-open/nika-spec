@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-001",
+      "category": "variable_error"
+    }
+  ],
+  "note": "04-variables.md \u00a7with \u00b7 a binding read by a quoted name is a binding read: a name the task's with: does not declare is unresolved \u00b7 NIKA-VAR-001."
+}

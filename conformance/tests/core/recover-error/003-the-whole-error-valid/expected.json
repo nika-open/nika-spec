@@ -1,0 +1,5 @@
+{
+  "valid": true,
+  "errors": [],
+  "note": "05-errors.md §The error a recovery reads · `${{ error }}` is the object of its five members, every one present."
+}
