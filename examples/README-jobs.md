@@ -32,7 +32,7 @@ multi-agent swarm without ever leaving validated ground.
 | [`contract-guard`](contract-guard.nika) | legal / compliance | the contract **never leaves the machine** (local model) | `ollama/…` · `nika:validate` + `nika:assert` |
 | [`etl-quarantine`](etl-quarantine.nika) | data engineering | bad batches degrade to quarantine · the pipeline lives | `on_error: { recover: … }` · `nika:validate` · jq group_by |
 | [`model-bench`](model-bench.nika) | engineering / model selection | the same question, three local models, one MEASURED table | per-task `infer.model:` · `duration_ms` as data · jq fan-in |
-| [`release-radar`](release-radar.nika) | devops / dependencies | only the NEW ships reach you — human-gated since it crosses the trifecta | `mode: feed` · state-file diff · RFC 6902 |
+| [`release-radar`](release-radar.nika) | devops / dependencies | only the NEW ships reach you — its memory lives in its own state folder, so no gate | `mode: feed` · state-file diff · RFC 6902 |
 | [`csv-chart-report`](csv-chart-report.nika) | data → picture | paste the spreadsheet, get the slide — offline, deterministic | `nika:convert` · jq group_by · `nika:chart` |
 | [`transcript-shownotes`](transcript-shownotes.nika) | podcasts / meetings | raw transcript → typed show-notes, ONE bounded infer | `infer.schema:` strict · typed→markdown |
 | [`bookmark-triage`](bookmark-triage.nika) | personal / research | the bookmark pile triaged — dead links survive the batch | `mode: metadata` · resilient `for_each` · recover |
@@ -103,12 +103,12 @@ rm -rf out                                                                    # 
   `tasks.<id>.status`. If it must recover, the value says it was not sent
   (`{ sent: false, … }`) and every later step tests that before it records
   anything as done.
-- **Every job checks green — including `release-radar`.** It crosses the
-  lethal trifecta (private read + feed ingress + state-file write), so it
-  carries the canonical human gate (`after: {approve: success}` at the head
-  of the flow · NEP-0002 v2.2) instead of shipping red. The always-red
-  SEC-009 witness the conformance lane still needs lives beside the other
-  conformance inputs at
+- **Every job checks green — including `release-radar`.** It remembers the
+  last run in its own state folder, `./.nika/state/release-radar/`, and
+  reads nothing else, so reading that folder is no private read and the
+  lethal trifecta never completes ([10 §The state folder](../spec/10-authority.md#the-state-folder-normative)).
+  The always-red SEC-009 witness the conformance lane still needs lives
+  beside the other conformance inputs at
   `conformance/envelope/trifecta-realized-flow-ungated.nika` — an
   attack shape stays an attack shape; a TEACHING page checks green.
 
