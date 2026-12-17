@@ -891,6 +891,7 @@ authority	(positive)	positive-check	conformance/tests/core/authority/154-child-o
 authority	NIKA-AUTH-013	check-reject	conformance/tests/core/authority/155-state-folder-group-fold-refused
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/157-item-through-a-binding-reaches-a-send-refused
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/158-child-prompt-file-carries-a-page-refused
+authority	(positive)	positive-check	conformance/tests/core/authority/159-fetch-error-code-reaches-a-send-passes
 authority	(positive)	positive-check	conformance/tests/core/authority/156-state-folder-group-narrow-read-passes
 errors	(recovered-task-resume)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §A recovered task on resume: a recovered task's recover: evaluated again on each resume, its task_recovered with reevaluated: true and its mark on task_completed, and where that evaluation fails or a declared compatibility refuses it, the mark with no value on its task_failed (recovered_from, def_hash, def_hash_core, input_hash, the recorded items rows, reevaluated only where it was evaluated); a resume needs a journal of an earlier leg, owed to the engine's resume tests)
 errors	(positive)	positive-check	conformance/tests/core/recover-error/001-the-reason-beside-the-value-valid

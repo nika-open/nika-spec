@@ -71,7 +71,7 @@ from __future__ import annotations
 import posixpath
 import re
 
-from recovered_core import fans, paths, reads_error_text, record_reads
+from recovered_core import fans, parses, paths, reads_error_text, record_reads
 
 EXPR_BODY = re.compile(r"\$\{\{(.*?)\}\}", re.S)
 TASK_REF = re.compile(r"\btasks\.([a-z][a-z0-9_]*)")
@@ -153,8 +153,8 @@ def _typed_refs(value, fan_ids=()) -> list[tuple[str, str]]:
     out: list[tuple[str, str]] = []
     for s in _strings(value):
         for body in EXPR_BODY.findall(s):
-            for r in TASK_REF.findall(body):
-                out.append(("output", r))
+            if not parses(body):  # its reads cannot be told apart: each task read is whole
+                out.extend(("output", r) for r in TASK_REF.findall(body))
             for r in WITH_REF.findall(body):
                 out.append(("with", r))
             if ITEM_REF.search(body):

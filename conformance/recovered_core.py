@@ -177,29 +177,56 @@ def carries_error_text(path: tuple) -> bool:
     return path[1] == "error" and (len(path) < 3 or path[2] not in ENGINE_WORDS)
 
 
+def parses(body: str) -> bool:
+    """The body is in the grammar's tokens, so `paths` sees every read it makes."""
+    from deep_static import CelError, _tokenize
+
+    try:
+        _tokenize(body.strip())
+    except CelError:
+        return False
+    return True
+
+
+def _text(member: tuple) -> bool:
+    """A read below `error` returns its text: anything but an engine word."""
+    return len(member) < 1 or member[0] not in ENGINE_WORDS
+
+
 def record_reads(body: str, fan_ids) -> list[tuple[str, str]]:
     """What each read of a settled record may carry, as (what, name): `output` and
     `error text` of a task, `item` of a fan's rows, and `group output` and
-    `group error text` of the members of a group."""
+    `group error text` of the members of a group. A read carries what it can
+    return and nothing else: an error's code, category and transient carry no
+    label, the task's output label included (10). A read whose shape no name
+    proves carries all it might."""
     out = []
     for path in paths(body, "tasks"):
         if not path or not isinstance(path[0], str):
             continue  # names no task: NIKA-VAR-020
-        tid, field = path[0], path[1:2]
-        out.append(("output", tid))
-        if field == ("items",) and tid in fan_ids:
-            if carries_item(path[2:]):
+        tid, rest = path[0], path[1:]
+        if not rest or not isinstance(rest[0], str):
+            out.extend([("output", tid), ("error text", tid)])  # the record, or a field no name says
+        elif rest[0] == "error":
+            if _text(rest[1:]):
+                out.append(("error text", tid))
+        elif rest[0] == "items" and tid in fan_ids:
+            member = rest[1:]
+            if carries_item(member):
                 out.append(("item", tid))
-            if carries_error_text(path[2:]):
+            if carries_error_text(member):
                 out.append(("row error text", tid))
-        elif field == ("error",) and (len(path) < 3 or path[2] not in ENGINE_WORDS):
-            out.append(("error text", tid))
+            if len(member) < 2 or member[1] not in ("item", "error"):
+                out.append(("output", tid))
+        else:
+            out.append(("output", tid))
     for path in paths(body, "group"):
         if path and not isinstance(path[0], str):
             out.extend([("group output", "*"), ("group error text", "*")])  # NIKA-DAG-008 · any group
         elif path:
-            out.append(("group output", path[0]))
             member = path[2:]
+            if not member or member[0] not in ("id", "error"):
+                out.append(("group output", path[0]))
             if (not member or member[0] not in ("id", "status", "output", "duration_ms", "error")
                     or member[0] == "error" and (len(member) < 2 or member[1] not in ENGINE_WORDS)):
                 out.append(("group error text", path[0]))

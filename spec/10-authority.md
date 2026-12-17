@@ -1093,10 +1093,10 @@ whose output would be trusted included, and the source is the task that failed
 record, row or fold that holds one, is a read of its text.
 
 **The `code`, the `category` and `transient` stay trusted**, through the same doors: they are the
-engine's own words, from closed lists, so a workflow branches on a code and sends one as it does
-its own constants. A judge that follows a task's record whole MAY leave on them the label of that
-task's output; it never adds one. Of the three, a closed workflow reads `code` alone
-([§The state folder](#the-state-folder-normative)).
+engine's own words, from closed lists, never copied from a server's, tool's or program's answer.
+A read of one carries no label, not even that of the task's output, so a workflow branches on a
+code and sends one as it does its own constants. Of the three, a closed workflow reads `code`
+alone ([§The state folder](#the-state-folder-normative)).
 
 - **A recovery.** A task whose `recover:` reads the text has an untrusted output.
 - **The rows of a fan.** Each member of `tasks.X.items` keeps its own label: `item` that of the
@@ -1117,7 +1117,7 @@ own: the second leg of that law is armed by the grants and verbs it names
 
 Masking runs first ([05](./05-errors.md#the-error-a-recovery-reads-normative)): where the text
 repeats the value of a secret the run resolved, every door reads the mask. Conformance:
-`core/authority/140` to `156`, `runtime/permits/010`.
+`core/authority/140` to `159`, `runtime/permits/010`.
 
 ## The data-as-code sink (normative · NEP-0006 · LAW-AUTH-0327)
 

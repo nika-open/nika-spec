@@ -165,6 +165,17 @@ class CarryTests(unittest.TestCase):
             with self.subTest(body=body):
                 self.assertFalse(beyond_code(body, fan))
 
+    def test_a_read_carries_what_it_returns(self):
+        for body, carried in [
+                ("tasks.a.error.code", []), ("tasks.a.error.category", []), ("tasks.a.error.transient", []),
+                ("tasks.a.error.message", [("error text", "a")]), ("tasks.a.output.x", [("output", "a")]),
+                ("tasks.a.status", [("output", "a")]), ("tasks.a[with.k]", [("output", "a"), ("error text", "a")]),
+                ("tasks.p.items[0].item", [("item", "p")]), ("tasks.p.items[0].output", [("output", "p")]),
+                ("tasks.p.items[0].error.code", []), ("group.g[0].error.code", []),
+                ("group.g[0].status", [("group output", "g")]), ("group.g[0].id", [])]:
+            with self.subTest(body=body):
+                self.assertEqual(record_reads(body, {"p"}), carried)
+
     def test_a_group_an_expression_picks_is_every_group(self):
         self.assertEqual(record_reads("group[with.k]", set()),
                          [("group output", "*"), ("group error text", "*")])
