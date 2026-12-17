@@ -290,6 +290,9 @@ summarize:
       prompt: "Summarize in ${{ with.style }} style · ${{ with.content }}"
 ```
 
+A binding is read by its name, `with.<name>` or `with['<name>']`: a name the
+task's `with:` does not declare is `NIKA-VAR-001`, whichever way it is written.
+
 A binding whose evaluation errors settles the task `failure` — `on_error:`
 is NOT consulted (the boundary feeds the verb; the armor covers the verb ·
 [03 §gate algebra](./03-dag.md#the-gate-algebra-v2-normative)).

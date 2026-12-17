@@ -6915,6 +6915,9 @@ summarize:
       prompt: "Summarize in ${{ with.style }} style · ${{ with.content }}"
 ```
 
+A binding is read by its name, `with.<name>` or `with['<name>']`: a name the
+task's `with:` does not declare is `NIKA-VAR-001`, whichever way it is written.
+
 A binding whose evaluation errors settles the task `failure` — `on_error:`
 is NOT consulted (the boundary feeds the verb; the armor covers the verb ·
 [03 §gate algebra](./03-dag.md#the-gate-algebra-v2-normative)).
@@ -11174,7 +11177,10 @@ fetch/tool results,
 and anything derived from them are untrusted, with monotone propagation
 (one untrusted operand taints the whole interpolation). In a `for_each` task,
 `item` carries the label of its collection, and so does a `with:` binding that
-reads it: the binding is rendered once per iteration, with the item bound.
+reads it: the binding is rendered once per iteration, with the item bound. A read
+of `with` carries the label of the binding it names, `with.<name>` or
+`with['<name>']`; a bare `with`, or one whose name an expression computes, carries
+the label of every binding.
 
 > **⚰️ `config.*` is not on this lattice (2026-08-12).** The `config:`
 > authority died with the envelope nuke. A `${{ config.X }}` read refuses

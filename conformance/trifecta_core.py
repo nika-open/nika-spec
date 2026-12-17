@@ -155,8 +155,11 @@ def _typed_refs(value, fan_ids=()) -> list[tuple[str, str]]:
         for body in EXPR_BODY.findall(s):
             if not parses(body):  # its reads cannot be told apart: each task read is whole
                 out.extend(("output", r) for r in TASK_REF.findall(body))
-            for r in WITH_REF.findall(body):
-                out.append(("with", r))
+            if parses(body):  # `with.x` and `with['x']` name x · a bare or computed `with`, any
+                out.extend(("with", path[0] if path and isinstance(path[0], str) else "*")
+                           for path in paths(body, "with"))
+            else:
+                out.extend(("with", r) for r in WITH_REF.findall(body))
             if ITEM_REF.search(body):
                 out.append(("item", ""))
             out.extend(("row item" if what == "item" else what, name)
@@ -724,6 +727,8 @@ def _content(graph: dict, reads_files: bool, base_dir=None, above: tuple = ()) -
 
     def origin_of(what: str, name: str, with_src: dict, item_src):
         if what == "with":
+            if name == "*":  # a bare or computed read: every binding's label
+                return next(iter(with_src.values()), None)
             return with_src.get(name)
         if what == "item":
             return item_src

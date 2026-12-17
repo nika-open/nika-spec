@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Each link a page lists is sent beside private notes; the collection is read
+# as with['links'].
+nika: quoted-binding-as-the-collection
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify", "nika:jq"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke: { tool: "nika:fetch", args: { url: "https://example.com/links.json", mode: raw } }
+  notes:
+    invoke: { tool: "nika:read", args: { path: "./notes/today.md" } }
+  send:
+    with: { links: "${{ tasks.page.output }}", notes: "${{ tasks.notes.output }}" }
+    for_each: { items: "${{ with['links'] }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ item }} ${{ with.notes }}" }

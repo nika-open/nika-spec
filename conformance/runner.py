@@ -85,7 +85,7 @@ from interpolation_core import interpolation_errors
 from http_response_core import findings as http_response_findings
 from url_core import findings as url_findings
 from classify_core import classify_errors, output_schema as classify_output_schema
-from recovered_core import recovered_errors
+from recovered_core import paths as read_paths, recovered_errors
 from secret_outputs import secret_output_errors
 from yaml_profile_core import Bool12SafeLoader
 
@@ -652,6 +652,7 @@ def _resolution_errors(value, scopes: dict, where: str) -> list[dict]:
         errs.append({"code": "NIKA-VAR-001", "category": "variable_error",
                      "detail": f"{where} · {detail}"})
 
+    missed: set[str] = set()
     for body in _expr_bodies(value):
         for root, seg in ROOT_ID.findall(body):
             if root in CEL_BUILTINS:
@@ -662,6 +663,7 @@ def _resolution_errors(value, scopes: dict, where: str) -> list[dict]:
             elif root in ("inputs", "const", "secrets", "with"):
                 if seg and seg not in scopes[root]:
                     var_err(f"{root}.{seg} is not declared")
+                    missed.add(f"{root}.{seg}")
             elif root == "tasks":
                 if scopes.get("tasks_mode") == "skip":
                     continue  # boundary surfaces report DAG-002/VAR-021 instead
@@ -679,6 +681,13 @@ def _resolution_errors(value, scopes: dict, where: str) -> list[dict]:
             elif seg:  # dotted unknown root · not one of the 6 namespaces
                 var_err(f"'{root}.{seg}' uses an undefined namespace '{root}'")
             # bare unknown identifiers are tolerated (conservative · CEL terms)
+    # a binding named in brackets (`with['x']`) is a binding read like `with.x` (04)
+    for body in _expr_bodies_raw(value):
+        for path in read_paths(body, "with"):
+            name = path[0] if path and isinstance(path[0], str) else None
+            if name is not None and name not in scopes["with"] and f"with.{name}" not in missed:
+                missed.add(f"with.{name}")
+                var_err(f"with['{name}'] names no binding of this task")
     return errs
 
 

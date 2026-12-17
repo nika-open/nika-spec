@@ -770,6 +770,12 @@ law("item · a binding that reads the item carries its collection's label",
                                  / "157-item-through-a-binding-reaches-a-send-refused"
                                  / "input.yaml").read_text())] == ["page"])
 
+_bindings = Path(__file__).parent / "tests" / "core" / "authority"
+law("with · a quoted, a bare and a computed read carry the bindings' labels",
+    all([e["source"] for e in judge((_bindings / name / "input.yaml").read_text())] == ["page"]
+        for name in ("163-quoted-binding-reaches-a-send-refused", "164-bare-with-reaches-a-send-refused",
+                     "165-quoted-binding-as-the-collection-refused")))
+
 # The same text through the other doors: the task's own error, a group record,
 # a child's output.
 law("doors · a task's own error, whole or its text, is untrusted",

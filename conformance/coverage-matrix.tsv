@@ -610,6 +610,7 @@ variables	(positive)	positive-check	conformance/tests/core/prompt-files/017-prom
 variables	NIKA-VAR-020	check-reject	conformance/tests/core/variables/041-computed-projection-refused
 variables	NIKA-VAR-020	check-reject	conformance/tests/core/variables/042-computed-task-refused
 variables	(positive)	positive-check	conformance/tests/core/variables/043-quoted-projection-valid
+variables	NIKA-VAR-001	check-reject	conformance/tests/core/variables/044-quoted-binding-name-undeclared-refused
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/prompt-files/018-prompt-file-unknown-key-refused
 authority	(positive)	positive-check	conformance/tests/core/prompt-files/019-prompt-file-parent-segment-inside-the-root-passes
 composition	(positive)	positive-check	conformance/tests/deep/composition/015-child-prompt-file-at-the-project-root-passes
@@ -922,6 +923,9 @@ authority	(positive)	positive-check	conformance/tests/core/authority/159-fetch-e
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/160-child-export-arms-the-second-leg-refused
 authority	(positive)	positive-check	conformance/tests/core/authority/161-state-folder-group-member-id-and-duration-passes
 authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/162-status-of-a-fetch-reaches-a-send-refused
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/163-quoted-binding-reaches-a-send-refused
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/164-bare-with-reaches-a-send-refused
+authority	NIKA-SEC-009	check-reject	conformance/tests/core/authority/165-quoted-binding-as-the-collection-refused
 authority	(positive)	positive-check	conformance/tests/core/authority/156-state-folder-group-narrow-read-passes
 errors	(recovered-task-resume)	journal-evidence	DECLARED-UNQUALIFIED (engine-runtime; 17 §A recovered task on resume: a recovered task's recover: evaluated again on each resume, its task_recovered with reevaluated: true and its mark on task_completed, and where that evaluation fails or a declared compatibility refuses it, the mark with no value on its task_failed (recovered_from, def_hash, def_hash_core, input_hash, the recorded items rows, reevaluated only where it was evaluated); a resume needs a journal of an earlier leg, owed to the engine's resume tests)
 errors	(positive)	positive-check	conformance/tests/core/recover-error/001-the-reason-beside-the-value-valid
