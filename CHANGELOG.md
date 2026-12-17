@@ -22,16 +22,19 @@ A file outside this repository that a check admitted, the reference runner's
 included, may now be refused, each for one rule, with its repair:
 
 - A literal `recover:` value that is neither `null` nor of the shape its task
-  declares (`returns:`, `schema:`, `classify:`) is `NIKA-TYPE-101` at check, and
-  a rendered one fails the recovery at run
-  ([09](./spec/09-types.md#typed-value-edges-normative)). Repair: write `null` or
-  a value of the shape, or declare the field the value carries.
+  declares (`returns:`, `schema:`, `classify:`, whose stand-in is its whole
+  answer) is `NIKA-TYPE-101` at check, and a rendered one fails the recovery at
+  run ([09](./spec/09-types.md#typed-value-edges-normative)). Repair: write
+  `null` or a value of the shape, or declare the field the value carries.
 - A task or a projection an expression computes (`tasks.X[<expression>]`,
   `tasks[<expression>]`) is `NIKA-VAR-020`
   ([04](./spec/04-variables.md#the-reference-boundary--where-tasks-may-appear)).
   Repair: write its name (`tasks.X.output`, or `tasks.X['output']`).
 - `group[…]`, on any surface, and a bare `group` outside `with:`, are
   `NIKA-DAG-008`. Repair: write `group.<name>`.
+- A name that resolves nothing is `NIKA-VAR-001`: `with['<name>']` that no
+  binding of the task declares, and `tasks.X.items` on a task that is no
+  `for_each`. Repair: name a declared binding; read `tasks.X.output`.
 - `${error.…}` with one brace inside `on_error.recover:` is `NIKA-VAR-005`.
   Repair: `${{ error.… }}`, or a quoted CEL string for literal text.
 - An egress task beside a private read, with no credited human gate in front,
@@ -42,26 +45,37 @@ included, may now be refused, each for one rule, with its repair:
   - content a called child fetched and exports through its `outputs:`, the
     child composed, whether or not the root fetches anything itself
     ([05](./spec/05-errors.md));
-  - a `group` fold whose members fetched, or one member's `.status` or
-    `.output`: a record's status and timings keep the label of its output;
+  - a `group` fold whose members fetched, or one member's `.status`,
+    `.output` or timings: a record's status and timings keep the label of its
+    output;
   - fetched content sent item by item through a `with:` binding that reads
     `item`;
-  - a fetch's output read through a quoted task name (`tasks['page'].output`).
+  - fetched content read through a quoted name: a task (`tasks['page'].output`)
+    or a binding (`with['page']`, a collection `with['links']`), or through a
+    bare `with`, which reads every binding.
 
   Repair: send what carries no label (an error's `code`, `category` or
-  `transient`, a fold member's `.error.code`), or put a credited human gate in
-  front of the send.
-- A closed workflow that reads a whole `group` fold, or a member's error beyond
-  its code, is `NIKA-AUTH-013`
+  `transient`, a `group` record's `id`, a fold member's `.error.code`), or put
+  a credited human gate in front of the send.
+- A send that carries gated content, and that also reads a `group` fold or a
+  task named by a quoted name outside the gate, is `NIKA-SEC-009`: each member
+  and each named task is an edge into the send, and the gate must dominate
+  every path to it. Repair: put the fold's members, or the quoted task, behind
+  the gate.
+- A closed workflow that reads a task's error beyond its code, through a quoted
+  name included (`tasks['page'].error.message`,
+  `tasks.page['error']['message']`), a whole `group` fold, or a member's error
+  beyond its code, is `NIKA-AUTH-013`
   ([10 §The state folder](./spec/10-authority.md#the-state-folder-normative)).
-  Repair: read one member's `.id`, `.status`, `.output`, `.duration_ms` or
-  `.error.code`.
+  Repair: read the error's `.code`, or one member's `.id`, `.status`,
+  `.output`, `.duration_ms` or `.error.code`.
 
 No longer refused:
 
-- An egress task beside a private read that receives a fetch's `.error.code`,
-  `.error.category` or `.error.transient`. They are the engine's words, never
-  copied from the server's answer, and carry no label.
+- An egress task beside a private read that receives an error's `.code`,
+  `.category` or `.transient`, whatever task failed: a fetch, an `exec:`, an
+  `mcp:` tool, an agent or a call. They are the engine's words, never copied
+  from a server's, tool's or program's answer, and carry no label.
 - A closed workflow whose `const:` holds text spelled like an expression that
   reads a task's error (`"${{ tasks.x.error.message }}"`): a constant is a
   value, never read as an expression.
@@ -135,10 +149,10 @@ pair the two lists by position with `transpose`.
 - The reference runner judges both reads (`conformance/recovered_core.py` and
   its selftest), and `conformance/trifecta_core.py` follows `group` folds, a
   task's own error, an item through a `with:` binding, a child's `outputs:`, the
-  child composed, and a call whose child realizes an ingress. 60 static
+  child composed, and a call whose child realizes an ingress. 66 static
   fixtures (`core/recover-error`, `core/fan-items`, `core/authority/139` to
-  `162`, `core/variables/041` to `043`, `core/types/015` to `022`,
-  `core/dag-topology/032` and `033`), 36 of them refused, and 17 runtime
+  `167`, `core/variables/041` to `044`, `core/types/015` to `022`,
+  `core/dag-topology/032` and `033`), 42 of them refused, and 17 runtime
   fixtures.
 - Spec-ahead of every engine release, `tasks.X.error` excepted.
 
