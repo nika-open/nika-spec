@@ -16,6 +16,41 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · `nika:fetch` keeps the answers of every failure after one (2026-12-17)
+
+With `redirects`, only a loop and a chain past its limit kept the answers they
+received. Any other failure after a redirect said nothing of where the chain
+had led, and a later hop refused by the permits or the SSRF floor carried no
+details at all.
+
+- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch), « Redirects as
+  evidence »: with `redirects`, every failure that follows at least one answer
+  carries the answers received at `error.details.redirects` as `{hops}`, with
+  no `stopped`: an unaccepted final status, a body that could not be received
+  or read, a later hop that did not answer, and a later hop refused by the
+  permits, the SSRF floor or a connection's origin rule. A refused hop keeps
+  its own code and carries `redirects` alone, no `failure` and no
+  `status_code`; the answer that led there names the refused target by its
+  host alone, or `"[redacted]"`. A refusal of the call's own URL and a task
+  that settles `NIKA-TIMEOUT-001` carry none. `loop` and `limit` keep their
+  shapes.
+- What these hops never hold, as a rule of its own: a response header, a body,
+  an address the engine resolved, more of a refused target than its host, or
+  a secret of the run in any form an address or a header can carry it, which
+  reads `***`.
+- « Response headers and links »: an answer whose headers the engine did not
+  record, such as a rehearsal's replayed answer, carries `headers: null` and
+  `links: null`, never an empty list.
+- « Why a request failed »: `error.details.redirects` is present for every
+  failure that follows an answer, `loop` and `limit` included.
+- The HTTP observation contract observes the answers of a chain: a case may
+  add `redirects` to `given`, and a success then shows `hops` and a failure
+  `error.redirects`, exactly `{hops}`, each hop as `{url, status_code,
+  location}`. Two fixtures: a refused final status after a redirect, and an
+  accepted chain.
+
+Refs nika-open/nika#2381 · nika-open/nika#2390
+
 ### Added · `nika:fetch` accepts statuses by class, and reports the certificate presented (2026-12-16)
 
 A workflow that judges where a link leads wants every final answer as data,

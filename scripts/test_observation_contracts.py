@@ -204,6 +204,24 @@ class ObservationAdmission(unittest.TestCase):
                 self.altered(fragment, change)
         self.mock_process.assert_not_called()
 
+    def test_the_answers_of_a_chain_are_the_ones_received(self):
+        directory, document = self.copy_fixture('expected-http.json', 'refused-status-keeps-the-answers')
+        for change in (lambda d: d['observations']['error']['redirects']['hops'].pop(0),
+                       lambda d: d['observations']['error']['redirects'].update(stopped='loop'),
+                       lambda d: d['observations']['error'].pop('redirects'),
+                       lambda d: d['given'].pop('redirects'),
+                       lambda d: d['given'].update(fault='transport', responses=[])):
+            changed = json.loads(json.dumps(document))
+            change(changed)
+            self.rejected(directory, 'expected-http.json', changed)
+        directory, document = self.copy_fixture('expected-http.json', 'accepted-chain-shows-its-answers')
+        document['observations']['output']['hops'][1]['location'] = 'https://elsewhere.test/'
+        self.rejected(directory, 'expected-http.json', document)
+        # A case without `redirects` observes neither member.
+        directory, document = self.copy_fixture('expected-http.json', 'unlisted-success-status')
+        document['observations']['error']['redirects'] = {'hops': []}
+        self.rejected(directory, 'expected-http.json', document)
+
     def test_pre_transport_refusal_asserts_requests_but_no_attempt_count(self):
         directory, document = self.copy_fixture('expected-http.json', 'resolved-null')
         self.assertEqual(document['observations']['requests'], 0)

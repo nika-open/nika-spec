@@ -293,7 +293,8 @@ contacted. Userinfo, query and fragment are fixture data to be stripped from
 observed route identity. Null identity is not replaced by the requested URL.
 For a redirect fixture the adapter connects each listed intermediate response
 to the following route; it captures each hop. Header metadata never becomes
-an output field. These bounded cases use raw bodies for successful extraction;
+an output field, but for the `location` of a hop below. These bounded cases
+use raw bodies for successful extraction;
 `jq` with the input's fixed `jq: "."` exercises a received, accepted response
 whose non-JSON body fails extraction. The extraction mode is the canonical
 `jq` mode, not a separate `json` mode.
@@ -353,7 +354,17 @@ row's `certificate` object, and a TLS fault adds `certificate` to the error,
 that object or null, beside the class `tls`, which is then never widened. With
 `tls` false or absent neither member exists, whatever the mock presents. Every
 mock route is `https`, so the null of an `http` answer is not observed here,
-nor are hops, a resumed session or a proxy.
+nor are hops beyond the `redirects` cases below, a resumed session or a proxy.
+
+A case may add boolean `redirects` to `given`: the workflow's fetch then has `redirects: {}`. It
+comes with the fault `none` or `extraction`, every response naming its `final_url`, and observes
+the answers of the chain (stdlib « Redirects as evidence »): a success adds `hops` to the output,
+which takes the `{status_code, url, body}` shape even with a null policy, and a failure adds
+`redirects` to `error`, exactly `{hops}`, with no `stopped`. Each hop is projected to
+`{url, status_code, location}`: the response's `final_url` with its query, without userinfo or
+fragment, its status, and its `location` header as the mock wrote it, null when absent. The
+engine's `content_type`, `elapsed_ms` and headers are not compared. A case without `redirects`
+asserts that neither member exists.
 
 ## Compose intrinsic
 

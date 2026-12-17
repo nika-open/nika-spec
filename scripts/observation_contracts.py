@@ -273,6 +273,19 @@ def route(value):
     return urlunsplit((parsed.scheme, parsed.hostname, parsed.path, "", ""))
 
 
+def answers(replies):
+    """The answers of a chain as `hops` shows them, projected to `{url, status_code, location}`: the
+    URL each came from with its query, without userinfo or fragment, its status, and its `location`
+    header as the mock wrote it, null when absent."""
+    shown = []
+    for reply in replies:
+        parsed = urlsplit(reply["final_url"])
+        url = urlunsplit((parsed.scheme, parsed.hostname, parsed.path, parsed.query, ""))
+        shown.append({"url": url, "status_code": reply["status"],
+                      "location": reply["headers"].get("location")})
+    return shown
+
+
 # The `error.details.failure` class each fault may yield (stdlib §nika:fetch, « Why a request
 # failed »): the observed class, or a widening the law allows for a transport class (`tls` to
 # `connect`, a transport class to `other`). A `transport` fault is a refused or reset connection.
@@ -288,7 +301,7 @@ FAILURE_CLASSES = {
 
 def http(given, observed):
     fields(given, {"method", "via", "response", "mode", "retry", "keyed", "fault",
-                   "responses", "sibling"}, {"tls"})
+                   "responses", "sibling"}, {"tls", "redirects"})
     choice(given["method"], {"GET", "HEAD", "POST"})
     choice(given["via"], {"workflow", "agent"})
     choice(given["mode"], {"raw", "jq"})
@@ -315,6 +328,13 @@ def http(given, observed):
         require(not observes_tls, "a case that observes TLS names what the mock presents")
     replies = given["responses"]
     require(type(replies) is list and len(replies) <= 3, "invalid mock response sequence")
+    keeps = given.get("redirects", False)
+    boolean(keeps)
+    if keeps:
+        require(given["fault"] in {"none", "extraction"},
+                "the answers are observed where a response was received")
+        require(all(reply.get("final_url") is not None for reply in replies),
+                "every answer of an observed chain has its own URL")
     for response in replies:
         fields(response, {"status", "final_url", "body", "headers"})
         integer(response["status"]); require(200 <= response["status"] <= 999, "no final HTTP status")
@@ -352,10 +372,14 @@ def http(given, observed):
         require(given["mode"] == "raw", "successful extraction is raw in this contract version")
         require(observed["outcome"] == "success" and observed["error"] is None,
                 "accepted status is success, never a recovered error")
-        if policy is None:
+        if policy is None and not keeps:
             require(observed["output"] == final["body"], "legacy raw body shape changed")
         else:
-            fields(observed["output"], {"status_code", "url", "body"} | ({"tls"} if observes_tls else set()))
+            fields(observed["output"], {"status_code", "url", "body"} | ({"tls"} if observes_tls else set())
+                   | ({"hops"} if keeps else set()))
+            if keeps:
+                require(observed["output"]["hops"] == answers(replies),
+                        "every answer of the chain, in order, as received")
             if observes_tls:
                 require(observed["output"]["tls"] == {"version": given["tls"]["version"],
                                                       "certificate": presented},
@@ -375,7 +399,11 @@ def http(given, observed):
             require(observed["outcome"] == "failure", "received failure is not a pre-transport refusal")
         failed_handshake = observes_tls and fault == "tls"
         fields(observed["error"], {"code", "status_code", "accepted", "transient", "failure"}
-               | ({"certificate"} if failed_handshake else set()))
+               | ({"certificate"} if failed_handshake else set())
+               | ({"redirects"} if keeps else set()))
+        if keeps:
+            require(observed["error"]["redirects"] == {"hops": answers(replies)},
+                    "a failure after an answer keeps every answer received, with no stopped")
         if failed_handshake:
             require(observed["error"]["certificate"] == presented,
                     "the certificate of the failed handshake, or null when none was received")

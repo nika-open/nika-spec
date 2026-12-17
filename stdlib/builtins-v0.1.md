@@ -910,10 +910,24 @@ judged by the workflow's `permits.net.http` and the SSRF floor as the first requ
   chain: both are refused before any contact and stay `NIKA-BUILTIN-FETCH-001`, not transient,
   each with its own message. With `redirects`, the error carries the answers received at
   `error.details.redirects`: `{stopped: "loop", first_hop: <index>, hops}` or
-  `{stopped: "limit", max, hops}`. A refusal of the permits or the SSRF floor keeps its own
-  code (`NIKA-SEC-004` · `NIKA-SEC-005` · `NIKA-SEC-017`) and carries no details.
+  `{stopped: "limit", max, hops}`.
+- **Every other failure after an answer keeps the answers.** With `redirects`, a failure that
+  follows at least one answer carries the answers received at `error.details.redirects` as
+  `{hops}`, with no `stopped`: a final status the call does not accept, a body it could not receive
+  or read, a later hop that did not answer, and a later hop refused by the permits, the SSRF floor
+  or the rule that keeps a connection's credential to its origin. A refused hop keeps its own code
+  (`NIKA-SEC-004` · `NIKA-SEC-005` · `NIKA-SEC-017`) and carries `redirects` alone, no `failure`
+  and no `status_code`; in the answer that led there, `location` holds the refused target's host
+  and nothing else, or `"[redacted]"` when the target names no host or the engine withholds it.
+  A refusal of the call's own URL follows no answer and carries no details, and a task that
+  settles `NIKA-TIMEOUT-001` carries none.
+- **What the hops of a failure never hold.** `error.details.redirects` holds what the chain
+  received, in the shape above: never a response header or a body, never an address the engine
+  resolved, never more of a refused target than its host, and never a secret of the run in any
+  form an address or a header can carry it (as written, percent-encoded or in another letter
+  case), which reads `***`.
 - **A connection request** is masked as its response is: the echo scan reads every hop's
-  `url`, `location` and `content_type`, and the hops of a stopped chain.
+  `url`, `location` and `content_type`, and the hops of a failure.
 
 Literal malformed policies refuse at check; resolved ones, agent tool calls included, are judged
 again before any request. Unknown keys, a present null, a `follow` that is not a boolean and a
@@ -943,8 +957,8 @@ first.
 A `traverse` root refused by its robots probe is `other`: `status` describes the page's own answer
 only.
 
-- `error.details.redirects` is present only with `redirects`, as **Redirects as evidence** says,
-  for `loop` and `limit` alike.
+- `error.details.redirects` is present only with `redirects`, as **Redirects as evidence** says:
+  for `loop` and `limit`, and for every other failure that follows an answer.
 - `error.details.certificate` is present only with `response.tls: true`, for `tls`, as **The
   certificate presented** says.
 - The code stays `NIKA-BUILTIN-FETCH-001`, so a `retry.on_codes` or a recovery that names it is
@@ -990,8 +1004,11 @@ never replaces; absent, it is `false`.
   answer keeps: a `Link` field past the bound announces none.
 - **The hops.** With `redirects`, every entry of `hops` carries the same `headers`,
   `headers_left_out` (when it is more than 0) and `links` for its own answer, the links resolved
-  against that answer's URL. The hops of a stopped chain at `error.details.redirects` keep the
-  shape **Redirects as evidence** gives them.
+  against that answer's URL. The hops at `error.details.redirects` keep the shape **Redirects as
+  evidence** gives them, with no headers and no links.
+- **Headers not recorded.** An answer whose headers the engine did not record, such as one a
+  rehearsal replays from a capture, carries `headers: null` and `links: null`, never an empty
+  list, and no `headers_left_out`: an empty list says the answer had none.
 - **Without `headers: true`** nothing changes: no `headers`, `headers_left_out` or `links`, on the
   answer or on a hop.
 - **A connection request** is masked as its response is: the echo scan reads the value of every
@@ -1034,8 +1051,8 @@ relaxes no verification. `tls` is a boolean beside `accept`, which it never repl
 - **Where.** The final answer, the `{status_code, url, body}` object, also carries `tls`, and with
   `redirects` so does every entry of `hops`, for its own answer. An answer received over `https`
   carries `{version, certificate}`, never `null`. One received over `http` carries `null`, which
-  says that there was no TLS, and nothing else. The hops of a stopped chain at
-  `error.details.redirects` keep the shape **Redirects as evidence** gives them.
+  says that there was no TLS, and nothing else. The hops at `error.details.redirects` keep the
+  shape **Redirects as evidence** gives them.
 - **The version** is the one negotiated, a string: `"1.3"` or `"1.2"`
   ([RFC 8996](https://www.rfc-editor.org/rfc/rfc8996) forbids the older ones).
 - **The certificate** is the first certificate the server sends; the rest of its chain is not
