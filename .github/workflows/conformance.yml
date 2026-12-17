@@ -57,6 +57,7 @@ jobs:
           python conformance/type_core_selftest.py
           python conformance/interpolation_core_selftest.py
           python conformance/http_response_core_selftest.py
+          python conformance/certificate_core_selftest.py
           python conformance/url_core_selftest.py
           python conformance/classify_core_selftest.py
           python conformance/recovered_core_selftest.py
@@ -123,6 +124,12 @@ jobs:
         run: |
           python scripts/gen-type-corpus.py --check
           python scripts/gen-type-corpus.py --mutate
+
+      # The certificate corpus pairs DER bytes with the object nika:fetch
+      # reports for them. The rows are written in the generator, by hand from
+      # the text; the reader's selftest above judges them and kills its mutants.
+      - name: Certificate corpus · drift
+        run: python scripts/gen-certificate-corpus.py --check
 
       # The engine differentials cannot run here (no NIKA_BIN in this
       # gate) but their JUDGE LOGIC can: extraction, projection and

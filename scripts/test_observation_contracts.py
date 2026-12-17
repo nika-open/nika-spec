@@ -167,6 +167,43 @@ class ObservationAdmission(unittest.TestCase):
         self.rejected(directory, 'expected-http.json', document)
         self.mock_process.assert_not_called()
 
+    def altered(self, fragment, change):
+        """Reject this HTTP case once `change` has altered its document."""
+        directory, document = self.copy_fixture('expected-http.json', fragment)
+        change(document)
+        self.rejected(directory, 'expected-http.json', document)
+
+    def test_a_class_accepts_its_own_hundred_only(self):
+        for fragment, accept in [('class-accepts-a-status', ['2xx', '4xx']),
+                                 ('class-replaces-the-default', ['2xx']),
+                                 ('redirect-class-does-not-stop', ['5xx']),
+                                 ('resolved-status-inside', ['4xx']),
+                                 ('accepts-an-invalid-status', ['2xx', '3xx', '4xx'])]:
+            with self.subTest(case=fragment):
+                self.altered(fragment, lambda d: d['given']['response'].update(accept=accept))
+        self.altered('invalid-status-is-as-transient',
+                     lambda d: d['observations']['error'].update(transient=False))
+        self.mock_process.assert_not_called()
+
+    def test_tls_facts_are_the_ones_presented_and_only_when_asked(self):
+        for fragment, change in [
+                ('tls-reports', lambda d: d['observations']['output'].pop('tls')),
+                ('tls-reports', lambda d: d['observations']['output'].update(tls=None)),
+                ('tls-reports', lambda d: d['observations']['output']['tls'].update(version='1.2')),
+                ('tls-reports', lambda d: d['observations']['output']['tls']['certificate'].update(serial='2a')),
+                ('tls-reports', lambda d: d['given'].pop('tls')),
+                ('tls-reports', lambda d: d['given']['tls'].update(certificate=None)),
+                ('tls-reports', lambda d: d['given']['tls'].update(certificate='no-such-row')),
+                ('tls-off-keeps', lambda d: d['observations']['output'].update(tls=None)),
+                ('tls-does-not-become', lambda d: d['observations']['error'].update(certificate=None)),
+                ('handshake-reports-its', lambda d: d['observations']['error'].pop('certificate')),
+                ('handshake-reports-its', lambda d: d['observations']['error'].update(certificate=None)),
+                ('handshake-reports-its', lambda d: d['observations']['error'].update(failure='connect')),
+                ('handshake-with-no', lambda d: d['given']['tls'].update(certificate='ordinary'))]:
+            with self.subTest(case=fragment):
+                self.altered(fragment, change)
+        self.mock_process.assert_not_called()
+
     def test_pre_transport_refusal_asserts_requests_but_no_attempt_count(self):
         directory, document = self.copy_fixture('expected-http.json', 'resolved-null')
         self.assertEqual(document['observations']['requests'], 0)

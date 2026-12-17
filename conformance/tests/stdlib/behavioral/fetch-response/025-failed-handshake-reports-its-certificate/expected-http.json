@@ -1,0 +1,72 @@
+{
+  "contract_version": 1,
+  "law": "stdlib/builtins-v0.1.md#nikafetch",
+  "input": "input.nika",
+  "given": {
+    "method": "GET",
+    "via": "workflow",
+    "response": {
+      "accept": [
+        "2xx"
+      ],
+      "tls": true
+    },
+    "mode": "raw",
+    "retry": 0,
+    "keyed": false,
+    "fault": "tls",
+    "responses": [],
+    "sibling": false,
+    "tls": {
+      "version": "1.3",
+      "certificate": "times-both-encodings"
+    }
+  },
+  "observations": {
+    "outcome": "failure",
+    "requests": 1,
+    "attempts": 1,
+    "output": null,
+    "error": {
+      "code": null,
+      "status_code": null,
+      "accepted": null,
+      "transient": null,
+      "failure": "tls",
+      "certificate": {
+        "issuer": [
+          {
+            "type": "C",
+            "value": "US"
+          },
+          {
+            "type": "O",
+            "value": "Example Trust"
+          },
+          {
+            "type": "CN",
+            "value": "Example CA 1"
+          }
+        ],
+        "subject": [
+          {
+            "type": "CN",
+            "value": "example.com"
+          }
+        ],
+        "serial": "2a",
+        "not_before": "1950-01-01T00:00:00Z",
+        "not_after": "9999-12-31T23:59:59Z",
+        "san": [
+          {
+            "type": "dns",
+            "value": "example.com"
+          }
+        ],
+        "fingerprint_sha256": "5f25c3b5995a52e719b149ce59b90d168810da90594e3ec0d452b9cef79f8c3d"
+      }
+    },
+    "sibling": "not-requested"
+  },
+  "note": "The certificate is evidence of what was presented; the call still fails. The transport is a deterministic injected mock, with an independent request journal. Reserved hosts are never contacted. Task attempts do not stand in for observed transport requests."
+}

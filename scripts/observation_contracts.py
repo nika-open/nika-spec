@@ -7,8 +7,13 @@ process, socket, provider or engine imports. Valid data still needs an adapter.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit, urlunsplit
+
+CONFORMANCE = Path(__file__).resolve().parent.parent / "conformance"
+sys.path.insert(0, str(CONFORMANCE))
+from http_response_core import accepts, findings  # noqa: E402 · the policy oracle
 
 DOORS = {
     "expected-approval.json": "approval-session-v1",
@@ -241,12 +246,20 @@ def consent(given, observed):
 
 
 def policy_valid(policy):
-    if type(policy) is not dict or set(policy) != {"accept"}:
-        return False
-    values = policy["accept"]
-    return (type(values) is list and 1 <= len(values) <= 16
-            and all(type(v) is int and 200 <= v <= 599 for v in values)
-            and len(set(values)) == len(values))
+    """A resolved policy these cases can observe: valid, with no expression left in it, and
+    without `headers`, which no case here covers."""
+    return (type(policy) is dict and "headers" not in policy and "${{" not in json.dumps(policy)
+            and not findings(policy))
+
+
+def corpus_certificate(key):
+    """The object a row of the certificate corpus reads as."""
+    text(key)
+    rows = map(json.loads, (CONFORMANCE / "certificate-corpus" / "corpus.jsonl")
+               .read_text(encoding="utf-8").splitlines())
+    found = [row["certificate"] for row in rows if row["name"] == key]
+    require(len(found) == 1, f"no certificate corpus row {key!r}")
+    return found[0]
 
 
 def route(value):
@@ -275,7 +288,7 @@ FAILURE_CLASSES = {
 
 def http(given, observed):
     fields(given, {"method", "via", "response", "mode", "retry", "keyed", "fault",
-                   "responses", "sibling"})
+                   "responses", "sibling"}, {"tls"})
     choice(given["method"], {"GET", "HEAD", "POST"})
     choice(given["via"], {"workflow", "agent"})
     choice(given["mode"], {"raw", "jq"})
@@ -288,11 +301,23 @@ def http(given, observed):
         require(not policy_valid(policy), "invalid-policy case contains a valid policy")
     else:
         require(policy is None or policy_valid(policy), "invalid response policy")
+    observes_tls = policy_valid(policy) and policy.get("tls") is True
+    presented = None
+    if "tls" in given:
+        require(given["fault"] in {"none", "tls"}, "only an answer or a failed handshake has TLS facts")
+        fields(given["tls"], {"version", "certificate"})
+        choice(given["tls"]["version"], {"1.2", "1.3"})
+        if given["tls"]["certificate"] is not None:
+            presented = corpus_certificate(given["tls"]["certificate"])
+        require(presented is not None or given["fault"] == "tls",
+                "an https answer always has its server's certificate")
+    else:
+        require(not observes_tls, "a case that observes TLS names what the mock presents")
     replies = given["responses"]
     require(type(replies) is list and len(replies) <= 3, "invalid mock response sequence")
     for response in replies:
         fields(response, {"status", "final_url", "body", "headers"})
-        integer(response["status"]); require(200 <= response["status"] <= 599, "invalid HTTP status")
+        integer(response["status"]); require(200 <= response["status"] <= 999, "no final HTTP status")
         route(response["final_url"])
         require(type(response["body"]) is str, "mock body must be text")
         require(type(response["headers"]) is dict and all(type(k) is str and type(v) is str
@@ -321,7 +346,7 @@ def http(given, observed):
         require(not replies, "fault case must not fabricate a received status")
     final = replies[-1] if replies else None
     accepted = final is not None and ((200 <= final["status"] <= 299) if policy is None
-                                     else final["status"] in policy["accept"])
+                                     else accepts(policy["accept"], final["status"]))
     success = fault == "none" and accepted
     if success:
         require(given["mode"] == "raw", "successful extraction is raw in this contract version")
@@ -330,7 +355,11 @@ def http(given, observed):
         if policy is None:
             require(observed["output"] == final["body"], "legacy raw body shape changed")
         else:
-            fields(observed["output"], {"status_code", "url", "body"})
+            fields(observed["output"], {"status_code", "url", "body"} | ({"tls"} if observes_tls else set()))
+            if observes_tls:
+                require(observed["output"]["tls"] == {"version": given["tls"]["version"],
+                                                      "certificate": presented},
+                        "the version negotiated and the certificate presented, as the corpus reads it")
             require(observed["output"]["status_code"] == final["status"], "wrong observed status")
             require(type(observed["output"]["status_code"]) is int, "status must be an integer")
             require(observed["output"]["url"] == route(final["final_url"]),
@@ -344,7 +373,14 @@ def http(given, observed):
                 "failure cannot become an observation")
         if fault not in {"invalid-policy", "permission", "ssrf"}:
             require(observed["outcome"] == "failure", "received failure is not a pre-transport refusal")
-        fields(observed["error"], {"code", "status_code", "accepted", "transient", "failure"})
+        failed_handshake = observes_tls and fault == "tls"
+        fields(observed["error"], {"code", "status_code", "accepted", "transient", "failure"}
+               | ({"certificate"} if failed_handshake else set()))
+        if failed_handshake:
+            require(observed["error"]["certificate"] == presented,
+                    "the certificate of the failed handshake, or null when none was received")
+            require(observed["error"]["failure"] == "tls",
+                    "the certificate is reported with the tls class, never with a widened one")
         failure = observed["error"]["failure"]
         if fault in {"invalid-policy", "permission", "ssrf"}:
             require(failure is None, "a security or policy refusal carries no failure class")
@@ -363,7 +399,7 @@ def http(given, observed):
         if given["method"] == "POST" and not given["keyed"]:
             require((transient is None or transient is False) and given["retry"] == 0,
                     "keyless effects cannot be blindly retried")
-        elif fault == "none" and final is not None and 400 <= final["status"] <= 599:
+        elif fault == "none" and final is not None and final["status"] >= 400:
             status_transient = final["status"] >= 500 or final["status"] in {408, 429}
             require(transient is None or transient is status_transient,
                     "status transient assertion contradicts the normative table")

@@ -390,6 +390,28 @@ verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-headers/006-heade
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-headers/007-headers-null-refused
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-headers/008-headers-without-accept-refused
 verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-headers/009-headers-not-boolean-beside-templated-accept-refused
+verbs	(positive)	positive-check	conformance/tests/stdlib/fetch-accept/001-every-class-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/fetch-accept/002-class-beside-exact-status-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/fetch-accept/003-class-without-quotes-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/fetch-accept/004-redirect-class-beside-follow-false-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/fetch-accept/005-class-beside-templated-entry-valid
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-accept/006-interim-class-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-accept/007-unknown-class-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-accept/008-uppercase-class-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-accept/009-class-twice-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-accept/010-status-inside-class-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-accept/011-range-object-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-accept/012-range-string-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-accept/013-status-inside-class-beside-templated-entry-refused
+verbs	(positive)	positive-check	conformance/tests/stdlib/fetch-tls/001-tls-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/fetch-tls/002-tls-false-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/fetch-tls/003-tls-templated-valid
+verbs	(positive)	positive-check	conformance/tests/stdlib/fetch-tls/004-tls-beside-headers-and-redirects-valid
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-tls/005-tls-string-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-tls/006-tls-integer-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-tls/007-tls-null-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-tls/008-tls-without-accept-refused
+verbs	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/fetch-tls/009-tls-not-boolean-beside-templated-accept-refused
 verbs	(positive)	positive-check	conformance/tests/stdlib/url/001-ascii-domain-valid
 verbs	(positive)	positive-check	conformance/tests/stdlib/url/002-idn-mixed-scripts-valid
 verbs	(positive)	positive-check	conformance/tests/stdlib/url/003-punycode-host-valid
@@ -491,7 +513,9 @@ stdlib	(positive)	positive-check	conformance/tests/stdlib/builtins/044-fetch-res
 stdlib	(positive)	positive-check	conformance/tests/stdlib/builtins/045-fetch-response-status-upper-bound/input.yaml
 stdlib	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/builtins/046-fetch-response-wildcard-refused/input.yaml
 stdlib	NIKA-BUILTIN	check-reject	conformance/tests/stdlib/builtins/047-fetch-response-scalar-accept-refused/input.yaml
-stdlib	(fetch-response)	transport-behavior	DECLARED-UNQUALIFIED (conformance/tests/stdlib/behavioral/fetch-response; http-transport-v1; 020-047 still prove static admission only)
+stdlib	(fetch-response)	transport-behavior	DECLARED-UNQUALIFIED (conformance/tests/stdlib/behavioral/fetch-response; http-transport-v1; 020-047, fetch-accept and fetch-tls still prove static admission only)
+stdlib	(fetch-certificate)	pure-reader	conformance/certificate-corpus/corpus.jsonl
+stdlib	(fetch-certificate)	transport-behavior	DECLARED-UNQUALIFIED (engine-runtime; stdlib nika:fetch, The certificate presented: the object of the final answer and of every https hop, the null of an http hop, the object of a reused connection and of a resumed session, the target's certificate through a tunnel, error.details.certificate on a failed handshake and its null when none was received, and the echo scan over the certificate on a connection request; behavioral/fetch-response 023 to 026 declare the answer and the failed handshake over a mock; needs a live TLS server, owed to the engine runtime tests)
 dag	(item-cancellation)	trace-projection	conformance/tests/runtime/trace/011-cancelled-item-inline
 dag	(item-cancellation)	trace-projection	conformance/tests/runtime/trace/012-cancelled-item-paged
 dag	(item-cancellation)	trace-projection	conformance/tests/runtime/trace/013-historical-count-absence
