@@ -818,6 +818,8 @@ law("doors · a child's output keeps the label of the text it exports",
     [e["source"] for e in _child("153-child-output-error-text-reaches-a-send-refused")] == ["call"])
 law("doors · a child that exports a code exports no text",
     _child("154-child-output-error-code-reaches-a-send-passes") == [])
+law("doors · a child is judged as it is composed, its prompt files read in",
+    [e["source"] for e in _child("158-child-prompt-file-carries-a-page-refused")] == ["call"])
 law("doors · with no directory to read the child in, no claim is made of it",
     trifecta_errors(load_bool12((_authority / "153-child-output-error-text-reaches-a-send-refused"
                                  / "input.yaml").read_text())) == [])

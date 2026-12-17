@@ -658,9 +658,10 @@ def _calls_child(task: dict) -> bool:
 
 def _call_carries(task: dict, base_dir, above: tuple) -> bool:
     """The `outputs:` of the child this task calls carry untrusted content: what the
-    child's own tasks bring in, or the text of an error one of them met (14 · 10). A
-    child the check cannot read is another law's (NIKA-COMP-001); its arguments flow
-    through the call as any task's do."""
+    child's own tasks bring in, or the text of an error one of them met (14 · 10). The
+    child is judged as it is composed, its project files read in (02). A child the
+    check cannot read is another law's (NIKA-COMP-001); its arguments flow through
+    the call as any task's do."""
     if not _calls_child(task):
         return False
     from composition_core import _load_child, _workflow_target
@@ -668,7 +669,8 @@ def _call_carries(task: dict, base_dir, above: tuple) -> bool:
     child, path = _load_child(base_dir, target) if target else (None, None)
     if path is None or path in above:
         return False
-    graph = _graph(child)
+    from deep_static import compose_project_files
+    graph = _graph(compose_project_files(child, path.parent)[0])  # its prompt files are its text
     if graph is None:
         return False
     flow = _content(graph, True, path.parent, (*above, path))
