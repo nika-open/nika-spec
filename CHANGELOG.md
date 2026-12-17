@@ -16,6 +16,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · a run that fails as designed keeps the report that explains it (2026-12-17)
+
+A batch that refuses its input past a threshold fails on purpose, and the
+person then received nothing: every file the run wrote, the rejects and the
+report that says why included, was quarantined with the failed run.
+
+- [stdlib §nika:write](./stdlib/builtins-v0.1.md#nikawrite) gains
+  `keep_on_failure:`, a literal boolean (default `false`). A marked file is
+  the run's report: when the run fails it stays in place, and every other
+  file the run created is quarantined as before. A template or any other
+  value is refused at check and at run, never read as `false`.
+- [17 §The end of the run](./spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)
+  names a kept report beside the quarantined files (reason
+  `keep_on_failure`, additive), and a run whose only failures are
+  `nika:assert` refusals failed as designed.
+- Conformance: [`080-write-keep-on-failure-literal`](./conformance/tests/stdlib/builtins/080-write-keep-on-failure-literal)
+  and [`081-write-keep-on-failure-template-refused`](./conformance/tests/stdlib/builtins/081-write-keep-on-failure-template-refused).
+
 ### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
 
 A file outside this repository that a check admitted, the reference runner's

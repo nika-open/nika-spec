@@ -86,7 +86,7 @@ invoke: { tool: "nika:assert", args: { condition: "${{ with.result.count > 0 }}"
 ```
 Fail the task if `condition` (a **CEL `${{ }}` boolean**) is false · else no-op. The **fail-fast guard** (distinct from `when:` which is the **skip-guard**). `condition:` uses the canonical `${{ }}` CEL surface, never a legacy `$task` syntax.
 
-Returns `true` on pass. Throws · `NIKA-BUILTIN-ASSERT-001` (assertion failed · `tool_error` · `transient: false` · `message:` lands in the error message · retryable via `retry.on_codes`, the polling pattern's lever). A red last assert **quarantines** writes from that run (`out/` moves to `.nika/quarantine/<trace>/` in the reference engine — hint `assert-quarantine`). Keep the assert off the last wave if you need the artifacts from a red run.
+Returns `true` on pass. Throws · `NIKA-BUILTIN-ASSERT-001` (assertion failed · `tool_error` · `transient: false` · `message:` lands in the error message · retryable via `retry.on_codes`, the polling pattern's lever). A red assert **quarantines** the files that run created (they move to `.nika/quarantine/<trace>/` in the reference engine — hint `assert-quarantine`), wherever it sits in the DAG. A file that explains the refusal (the rejects, the report) is written with `nika:write` `keep_on_failure: true` and stays in place.
 
 ### `nika:prompt`
 ```yaml
@@ -189,6 +189,16 @@ The reference engine serializes object keys in sorted order, including nested ob
 A present null `content:` is refused with `NIKA-BUILTIN-WRITE-001`; pass the string `"null"` to write that literal text. In a checked workflow, an absent required `content:` argument is refused by `check` with `NIKA-BUILTIN-001`; a reference to a missing upstream value fails before the write with `NIKA-VAR-001`. A direct builtin call without `content:` is also refused with `NIKA-BUILTIN-WRITE-001`.
 
 `overwrite:` defaults **true** · `create_dirs:` defaults **false** — and a false `create_dirs:` is ENFORCED, not ignored: a missing parent directory is refused loudly (a typo'd path surfaces rather than silently materializing a directory tree), so pass `create_dirs: true` to create the parent. **One carve-out, by decision (engine #433 option C): a declared `permits.fs.write` entry covering the target path IS the intent** — the boundary creates the parent tree before the builtin's gate, and the write lands without `create_dirs:` (measured on the reference engine: a literal grant `deep/dir/new.txt` and a glob grant `out/**` both materialize their tree · run green). The refusal keeps its teeth where no declared grant covers the path — and there the boundary itself speaks first: an uncovered write is `NIKA-SEC-004` before the parent gate can. A typo'd path under a *narrow* grant still surfaces (it falls outside the grant → SEC-004); the tree-scatter the enforcement exists to catch cannot hide inside a boundary the author drew. Throws · `NIKA-BUILTIN-WRITE-001` (IO failure, or a missing parent while `create_dirs: false` outside a covering grant · a directory-shaped `path:` — a trailing `/` is `write failed: path not found`, an existing directory is `filesystem I/O error: Is a directory` · a file in the way of `create_dirs:` — `create_dirs failed: path already exists`, the mark an earlier empty write at the directory's path leaves behind, which `nika:write` never removes; all three measured on the reference engine 0.118.7) · `-002` (`overwrite: false` and the path exists). Both `tool_error` · `transient: false`.
+
+**`keep_on_failure:`** (default **false**) · a literal `true` marks the file as part of the run's **report**: what explains the run whatever its verdict, such as the rejects of a refused batch or the page that says why the run stopped. The written file is whole (the write is atomic), so it is no half-written output, and when the run fails it stays in place while the run's other created files are quarantined ([17 §The end of the run](../spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)). The value MUST be a literal boolean: the teardown of a failed run reads it from the workflow, so a `${{ }}` template or any other value is refused at check (`NIKA-BUILTIN-001` · `validation_error`) and at run (`NIKA-BUILTIN-WRITE-001`), never read as `false`. It changes nothing the write does. Mark only the files that explain a refusal; an output the refusal withholds (the clean rows of a rejected batch) stays unmarked, so it never passes for a delivered one.
+
+```yaml
+report:
+  with: { s: "${{ tasks.split.output }}" }
+  invoke:
+    tool: "nika:write"
+    args: { path: "./out/report.md", content: "${{ with.s.summary }}", create_dirs: true, keep_on_failure: true }
+```
 
 ### `nika:edit`
 ```yaml

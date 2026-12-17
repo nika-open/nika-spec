@@ -1033,6 +1033,16 @@ the CONTAINMENT — not the undoing. Compensating actions across services
 are a different problem and stay out; what a half-written file must
 never do is pass for a whole one.
 
+A file written by a `nika:write` marked `keep_on_failure: true` is the
+run's **report**, not a partly-written output: it is never quarantined.
+The teardown names it among the files it kept, with the reason
+`keep_on_failure`, beside the files it moved (additive: a fold with no
+such file is unchanged), so the seal attests which files of a failed run
+were delivered and which were withheld. A run whose only failed tasks are
+`nika:assert` refusals failed **as designed**; a conformant engine SHOULD
+say so where it reports the end of the run, with the assert's message,
+the files kept and the files quarantined.
+
 **2 · A journal with no terminal frame is `incomplete`.** A chain walk
 that reaches no lifecycle-terminal frame (`workflow_completed` ·
 `workflow_failed` · `workflow_cancelled` · `workflow_paused` ·

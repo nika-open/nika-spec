@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "note": "keep_on_failure is read from the workflow by a failed run's teardown: a template is refused at check, never read as false (stdlib/builtins-v0.1.md §nika:write).",
+  "errors": [
+    {
+      "namespace": "NIKA-BUILTIN",
+      "category": "validation_error"
+    }
+  ]
+}

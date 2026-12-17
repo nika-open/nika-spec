@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: write-keep-on-failure-template-refused
+const:
+  keep: true
+permits:
+  tools: [nika:write]
+  fs: {write: [./out/report.md]}
+tasks:
+  report:
+    invoke:
+      tool: nika:write
+      args: {path: ./out/report.md, content: 'why the run stopped', keep_on_failure: '${{ const.keep }}'}

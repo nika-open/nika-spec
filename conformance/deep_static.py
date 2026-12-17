@@ -2626,6 +2626,13 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
             errs.append({"namespace": "NIKA-BUILTIN", "category": "validation_error",
                          "detail": f"task '{tid}' · nika:write requires a content: arg "
                                    "(a write with nothing to write · builtins-v0.1.md)"})
+        if (tool == "nika:write" and isinstance(args, dict) and "keep_on_failure" in args
+                and not isinstance(args["keep_on_failure"], bool)):
+            errs.append({"code": "NIKA-BUILTIN-001", "namespace": "NIKA-BUILTIN",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' · nika:write `keep_on_failure:` takes a literal "
+                                   "true or false: a failed run's teardown reads it from the "
+                                   "workflow (builtins-v0.1.md §nika:write)"})
         if tool == "nika:remove_file":
             for problem in _remove_file_shape(args):
                 errs.append({"code": "NIKA-BUILTIN-001", "namespace": "NIKA-BUILTIN",
