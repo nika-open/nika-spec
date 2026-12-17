@@ -34,8 +34,8 @@ nothing ».
   recoveries that name it still apply; a workflow branches on
   `error.details.failure`.
 - Conformance: the fetch observation contract and its validator learn the
-  class; [`034-bot-challenge-is-not-a-page`](./conformance/tests/stdlib/behavioral/fetch-response/034-bot-challenge-is-not-a-page)
-  and [`035-empty-202-to-a-get-is-not-a-page`](./conformance/tests/stdlib/behavioral/fetch-response/035-empty-202-to-a-get-is-not-a-page).
+  class; [`035-bot-challenge-is-not-a-page`](./conformance/tests/stdlib/behavioral/fetch-response/035-bot-challenge-is-not-a-page)
+  and [`036-empty-202-to-a-get-is-not-a-page`](./conformance/tests/stdlib/behavioral/fetch-response/036-empty-202-to-a-get-is-not-a-page).
 
 ### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
 
