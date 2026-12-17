@@ -1013,7 +1013,9 @@ orthogonal to Conf (the secrets axis): literals, `const.*`, and
 `secrets.*` are trusted; `inputs.*` (caller-supplied at launch),
 fetch/tool results,
 and anything derived from them are untrusted, with monotone propagation
-(one untrusted operand taints the whole interpolation).
+(one untrusted operand taints the whole interpolation). In a `for_each` task,
+`item` carries the label of its collection, and so does a `with:` binding that
+reads it: the binding is rendered once per iteration, with the item bound.
 
 > **⚰️ `config.*` is not on this lattice (2026-08-12).** The `config:`
 > authority died with the envelope nuke. A `${{ config.X }}` read refuses

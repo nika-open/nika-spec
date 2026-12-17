@@ -765,6 +765,11 @@ law("rows · an item keeps its collection's label, armor or not",
 law("rows · a literal collection's item is the author's",
     _sent("tasks.draft.items[0].item") == [])
 
+law("item · a binding that reads the item carries its collection's label",
+    [e["source"] for e in judge((Path(__file__).parent / "tests" / "core" / "authority"
+                                 / "157-item-through-a-binding-reaches-a-send-refused"
+                                 / "input.yaml").read_text())] == ["page"])
+
 # The same text through the other doors: the task's own error, a group record,
 # a child's output.
 law("doors · a task's own error, whole or its text, is untrusted",

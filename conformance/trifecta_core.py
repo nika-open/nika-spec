@@ -729,14 +729,24 @@ def _content(graph: dict, reads_files: bool, base_dir=None, above: tuple = ()) -
             # with-indirection is an edge since W2 « the flow »), then the
             # effect. Reading the item's tasks-only refs lost every
             # aliased collection (the pr-review-fanout divergence, v2.2).
+            # A binding that reads `item` is rendered once per iteration, with the
+            # item bound, so it carries what the item carries: the bindings are
+            # read again once the collection's origin is known.
             with_map = (task.get("with")
                         if isinstance(task.get("with"), dict) else {})
-            with_src: dict[str, str] = {}
-            for key, val in with_map.items():
-                origin = _first(origin_of, val, rows_of, with_src, None)
-                if isinstance(key, str) and origin is not None:
-                    with_src[key] = origin
+
+            def bind(item):
+                found: dict[str, str] = {}
+                for key, val in with_map.items():
+                    origin = _first(origin_of, val, rows_of, found, item)
+                    if isinstance(key, str) and origin is not None:
+                        found[key] = origin
+                return found
+
+            with_src = bind(None)
             item_src = _first(origin_of, task.get("for_each"), rows_of, with_src, None)
+            if item_src is not None:
+                with_src = bind(item_src)
             eff = _first(origin_of, graph["actions"][i], rows_of, with_src, item_src)
             if (graph["verbs"][i] == "exec" and eff is None and reads_files
                     and writer_origin is not None):
