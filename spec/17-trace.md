@@ -180,7 +180,12 @@ reference engine 0.118) beside the cost fields (`total_cost_usd` ·
 `tasks_total` · `tasks_ok` · `tasks_failed` · `tasks_recovered` ·
 `tasks_skipped` · `tasks_cancelled` · what a human card computes, so a
 machine reader never re-derives it from the task frames. `workflow_paused`
-carries the cost fields too, for the leg it ends.
+carries the cost fields too, for the leg it ends. A run paused by a gate
+inside a child workflow additionally carries `gates` on its
+`workflow_paused` frame (one JSON array text · one `{path, child, mode}`
+per paused gate, `path` its call path · [14 §A question inside a
+child](./14-composition.md#a-question-inside-a-child-normative) ·
+additive): the frame's `task` still names the parent's paused task.
 
 ### Per-item evidence (additive)
 
