@@ -15335,7 +15335,9 @@ Why something failed has one record and three reads, each with its reader:
   recovery ([04](./spec/04-variables.md)).
 
 A task or an item is **repaired** when its `on_error:` fired, by `recover:` or by
-`skip:`. `recovered` is the settle of a task, and the row status of both.
+`skip:`. A task repaired by `recover:` settles `success`/`recovered`, one repaired by
+`skip:` settles `skipped`, and a fan whose items were repaired settles
+`success`/`recovered`; a repaired item's row reads `recovered` either way.
 
 ## paused · human gate · nika:prompt
 

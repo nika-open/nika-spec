@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Two failures repeat a token the run resolved: one in its message, one in its
+# details (the agent's last message, which echoes its prompt). The recoveries
+# read each error whole; the token is in neither.
+nika: rt-secret-masked-in-the-error
+model: mock/text
+permits:
+  tools: ["nika:jq"]
+secrets:
+  token:
+    source: env
+    key: RT_ERROR_TOKEN
+    egress:
+      - { to: "nika:assert" }
+      - { to: "agent" }
+tasks:
+  told:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "refused token ${{ secrets.token }}" }
+    on_error: { recover: { error: "${{ error }}" } }
+  echoed:
+    agent:
+      prompt: "Use the token ${{ secrets.token }}, then say you are done."
+      tools: ["nika:done"]
+      max_turns: 2
+    on_error: { recover: { error: "${{ error }}" } }
+  check:
+    with:
+      told: ${{ tasks.told.output }}
+      echoed: ${{ tasks.echoed.output }}
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: { told: "${{ with.told }}", echoed: "${{ with.echoed }}" }
+        expression: >-
+          { token_seen: (tostring | contains("rt-synthetic-token-7731")),
+            codes: [.told.error.code, .echoed.error.code],
+            partial_kept: (.echoed.error.details.partial_output != null) }

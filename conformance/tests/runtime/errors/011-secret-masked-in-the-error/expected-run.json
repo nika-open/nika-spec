@@ -1,0 +1,17 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "check": {
+   "status": "success",
+   "output": {
+    "token_seen": false,
+    "codes": [
+     "NIKA-BUILTIN-ASSERT-001",
+     "NIKA-AGENT-001"
+    ],
+    "partial_kept": true
+   }
+  }
+ },
+ "note": "05 \u00a7The error a recovery reads \u00b7 every secret the run resolved is masked in message and details, at any depth, before an expression reads them: the details still hold the agent's last message, without the token"
+}

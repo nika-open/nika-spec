@@ -139,7 +139,7 @@ pair the two lists by position with `transpose`.
   child composed, and a call whose child realizes an ingress. 60 static
   fixtures (`core/recover-error`, `core/fan-items`, `core/authority/139` to
   `162`, `core/variables/041` to `043`, `core/types/015` to `022`,
-  `core/dag-topology/032` and `033`), 35 of them refused, and 16 runtime
+  `core/dag-topology/032` and `033`), 35 of them refused, and 17 runtime
   fixtures.
 - Spec-ahead of every engine release, `tasks.X.error` excepted.
 

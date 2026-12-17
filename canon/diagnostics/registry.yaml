@@ -2118,7 +2118,8 @@ diagnostics:
       workflow whose closure, as it is composed, realizes one of these) +
       external egress (net.http non-empty · an escaping fs.write glob · exec
       enabled · a call to an mcp: tool whose approval declares a role that
-      sends data out), the untrusted content REACHES an egress-capable task''s effect
+      sends data out), the untrusted content, the text of any task''s error included
+      (10 §An error''s text is untrusted), REACHES an egress-capable task''s effect
       surface (a realized flow · an agent: whose own whitelist admits ingress
       and egress and that holds a private read of its own, a read tool in that
       whitelist or a source: file entry of its vision: whatever its path form,
