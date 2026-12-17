@@ -118,6 +118,11 @@ class ScopeTests(unittest.TestCase):
                 (integer, None, True), (integer, 0, True), (integer, "n/a", False), (integer, "${{ error.code }}", True),
                 (schema, None, True), (schema, {"n": 1}, True), (schema, {}, False),
                 (kind, {"choice": "a", "probabilities": None, "confidence": None}, True), (kind, {"label": "a"}, False),
+                (kind, {}, False), (kind, {"choice": "c", "probabilities": None, "confidence": None}, False),
+                (kind, {"choice": "a", "probabilities": None}, False),
+                (kind, {"choice": "b", "probabilities": {"a": 0.2, "b": 0.8, "none": 0}, "confidence": 0.8}, True),
+                (kind, {"choice": "b", "probabilities": {"b": 1}, "confidence": None}, False),
+                (kind, {"choice": "b", "probabilities": None, "confidence": 2}, False),
                 ({}, "anything", True), ({"returns": "Ghost"}, "n/a", True)]:
             with self.subTest(task=task, value=value):
                 self.assertEqual(codes(recovery(value, **task)), [] if fits else ["NIKA-TYPE-101"])

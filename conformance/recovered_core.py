@@ -334,7 +334,7 @@ def _shape_holds(task, value) -> tuple[str, bool] | None:
     from jsonschema import Draft202012Validator
     from jsonschema.exceptions import SchemaError
 
-    from classify_core import output_schema
+    from classify_core import offered_keys, output_schema
     from type_core import TypeError_, fits, parse_type
 
     if "returns" in task:
@@ -347,7 +347,8 @@ def _shape_holds(task, value) -> tuple[str, bool] | None:
         if not isinstance(body, dict) or "images" in body:
             continue  # `images:` wraps the message: the run judges that one
         name = "classify" if isinstance(body.get("classify"), dict) else "schema"
-        schema = output_schema(body["classify"]) if name == "classify" else body.get("schema")
+        schema = (_stand_in(body["classify"], output_schema, offered_keys) if name == "classify"
+                  else body.get("schema"))
         if isinstance(schema, dict):
             try:
                 Draft202012Validator.check_schema(schema)
@@ -355,6 +356,24 @@ def _shape_holds(task, value) -> tuple[str, bool] | None:
             except (SchemaError, LookupError):
                 return None
     return None
+
+
+def _stand_in(classify, output_schema, offered_keys) -> dict:
+    """The shape a stand-in for a classification has (09 · 02 §Classification): its whole
+    answer, `choice` one of the offered keys, `probabilities` null or each offered key
+    mapped to a number in [0, 1], `confidence` null or such a number, all three present.
+    Where the options render at run, the keys are judged then."""
+    unit = {"type": "number", "minimum": 0, "maximum": 1}
+    schema = output_schema(classify)
+    schema["required"] = ["choice", "probabilities", "confidence"]
+    schema["properties"]["confidence"] = {"type": ["number", "null"], "minimum": 0, "maximum": 1}
+    keys = offered_keys(classify)
+    if keys is not None:
+        schema["properties"]["choice"] = {"type": "string", "enum": keys}
+        schema["properties"]["probabilities"] = {
+            "type": ["object", "null"], "additionalProperties": False, "required": keys,
+            "properties": {key: unit for key in keys}}
+    return schema
 
 
 def recovered_shape_findings(doc) -> list[str]:

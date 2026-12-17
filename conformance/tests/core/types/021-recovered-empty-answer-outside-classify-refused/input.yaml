@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# A reader of the answer is promised choice, probabilities and confidence.
+nika: recovered-empty-answer-outside-classify
+model: mock/echo
+permits:
+  tools: ["nika:jq"]
+tasks:
+  kind:
+    infer:
+      prompt: "Which kind?"
+      classify: { options: { invoice: "asks for payment", receipt: "confirms a payment" } }
+    on_error: { recover: {} }

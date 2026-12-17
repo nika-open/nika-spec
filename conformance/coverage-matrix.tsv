@@ -638,6 +638,8 @@ types	NIKA-TYPE-101	check-reject	conformance/tests/core/types/017-recovered-valu
 types	NIKA-TYPE-101	check-reject	conformance/tests/core/types/018-recovered-value-outside-schema-refused
 types	NIKA-TYPE-101	check-reject	conformance/tests/core/types/019-recovered-value-outside-classify-refused
 types	(positive)	positive-check	conformance/tests/core/types/020-recovered-rendered-value-left-to-the-run-valid
+types	NIKA-TYPE-101	check-reject	conformance/tests/core/types/021-recovered-empty-answer-outside-classify-refused
+types	NIKA-TYPE-101	check-reject	conformance/tests/core/types/022-recovered-choice-outside-the-offered-keys-refused
 composition	NIKA-TYPE-007	check-reject	conformance/tests/deep/composition/017-child-schema-file-without-a-schema-refused
 verbs	(positive)	positive-check	conformance/tests/core/verbs-shape/029-agent-images-save-valid
 verbs	NIKA-PARSE	check-reject	conformance/tests/core/verbs-shape/030-agent-images-unknown-key-refused

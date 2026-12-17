@@ -408,8 +408,11 @@ A `with:` binding's type is **derived, never declared** ·
   it, for each item in a fan: a literal at check, a value that holds an expression once
   rendered. One that is neither fails `NIKA-TYPE-101`, and at run the recovery fails
   with it, as one whose render fails does
-  ([05](./05-errors.md#recover-reference-resolution-normative)). For a `classify:`, the
-  shape is judged, not the floor; a stand-in choice SHOULD carry `confidence: null`.
+  ([05](./05-errors.md#recover-reference-resolution-normative)). For a `classify:`, that
+  shape is its whole answer ([02](./02-verbs.md#classification--classify-normative)):
+  `choice`, one of the offered keys; `probabilities`, `null` or each offered key mapped to
+  a number in [0, 1]; `confidence`, `null` or such a number; all three present. The shape
+  is judged, not the floor; a stand-in SHOULD carry `confidence: null`.
   `null` stands for no value, as a skipped producer's does on a value edge. A reader of P therefore meets the
   declared shape or `null`: it tests the value against `null`, or a row's `error`, and in
   a fan a row's `output` may be `null`. A binding of `tasks.P.error` waits for a failure
