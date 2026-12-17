@@ -11265,8 +11265,9 @@ alone ([§The state folder](#the-state-folder-normative)).
 
 **A record's `status`, `cause` and timings keep the label of the task's output**, through
 `tasks.X` and a `group` record alike: they report on the task's effect, and a report on an
-effect is judged with it. Of a record, only an error's `code`, `category` and `transient`
-carry no label.
+effect is judged with it. Of a record, only an error's `code`, `category` and `transient`,
+and a `group` record's `id`, carry no label: they are the engine's words, the first three from
+its closed lists, the `id` the member's key as the file names it.
 
 - **A recovery.** A task whose `recover:` reads the text has an untrusted output.
 - **The rows of a fan.** Each member of `tasks.X.items` keeps its own label: `item` that of the
