@@ -13,6 +13,7 @@ secrets:
     egress:
       - { to: "nika:assert" }
       - { to: "agent" }
+      - { to: "nika:jq" }   # the check reads what the recoveries captured
 tasks:
   told:
     invoke:
