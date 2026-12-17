@@ -136,6 +136,8 @@ PROBES = [
      "def profile_errors(*a, **k):\n    return []\n"),
     ("conformance/trifecta_core_selftest.py", "conformance/trifecta_core.py",
      "def trifecta_errors(*a, **k):\n    return []\n"),
+    ("conformance/recovered_core_selftest.py", "conformance/recovered_core.py",
+     "def recovered_errors(*a, **k):\n    return []\n"),
     # The consent layer lives in deep_static, whose other laws die through
     # the fixture corpus. Its finite sure-skip table has a selftest of its
     # own, so it is probed here: a consent judge that refuses nothing must

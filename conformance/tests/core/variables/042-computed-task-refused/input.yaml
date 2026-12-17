@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: computed-task
+permits: {}
+inputs:
+  field: { type: string, default: "output" }
+tasks:
+  source:
+    invoke: { tool: "nika:jq", args: { input: [1], expression: "." } }
+  report:
+    with: { seen: "${{ tasks[inputs.field].output }}" }
+    invoke: { tool: "nika:jq", args: { input: "${{ with.seen }}", expression: "." } }

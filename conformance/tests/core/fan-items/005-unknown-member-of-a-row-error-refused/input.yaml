@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# The word is `message`.
+nika: unknown-member-of-a-row-error
+permits:
+  tools: ["nika:fetch", "nika:jq"]
+  net: { http: ["example.com"] }
+tasks:
+  probe:
+    for_each:
+      items: ["https://example.com/a", "https://example.com/b"]
+      fail_fast: false
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ item }}", mode: raw }
+    on_error: { recover: null }
+  report:
+    with: { seen: "${{ tasks.probe.items[0].error.reason }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.seen }}", expression: "." }

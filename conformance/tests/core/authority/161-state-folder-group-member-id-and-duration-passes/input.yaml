@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: Apache-2.0
+# A closed watch keeps which page answered, and how long it took.
+nika: state-folder-group-member-id-and-duration
+permits:
+  tools: ["nika:fetch", "nika:write"]
+  net: { http: ["status.example.com"] }
+  fs: { write: ["./.nika/state/state-folder-group-member-id-and-duration/**"] }
+tasks:
+  first:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://status.example.com/a.json", mode: raw } }
+  second:
+    group: pages
+    invoke: { tool: "nika:fetch", args: { url: "https://status.example.com/b.json", mode: raw } }
+  keep:
+    with:
+      which: ${{ group.pages[0].id }}
+      took: ${{ group.pages[0].duration_ms }}
+    invoke:
+      tool: "nika:write"
+      args:
+        path: "./.nika/state/state-folder-group-member-id-and-duration/last.json"
+        content: { which: "${{ with.which }}", took: "${{ with.took }}" }

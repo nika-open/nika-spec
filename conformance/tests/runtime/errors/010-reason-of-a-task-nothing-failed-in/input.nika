@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# Nothing failed here: the error is null, and a read below it is null too.
+nika: rt-reason-of-a-task-nothing-failed-in
+permits: {}
+tasks:
+  off:
+    group: legs
+    when: false
+    invoke: { tool: "nika:assert", args: { condition: false, message: "never asked" } }
+  fine:
+    group: legs
+    invoke: { tool: "nika:assert", args: { condition: true, message: "fine" } }
+  report:
+    with:
+      code: ${{ tasks.off.error.code }}
+      hop: ${{ tasks.off.error.details.redirects.hops[0].url }}
+      leg: ${{ group.legs[1].error.message }}
+    invoke:
+      tool: "nika:jq"
+      args: { input: ["${{ with.code }}", "${{ with.hop }}", "${{ with.leg }}"], expression: "." }

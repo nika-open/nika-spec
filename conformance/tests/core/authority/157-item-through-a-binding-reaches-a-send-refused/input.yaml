@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# Each link a page lists is sent on, one per item, beside private notes.
+nika: item-through-a-binding
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/links.json", mode: raw }
+  notes:
+    invoke:
+      tool: "nika:read"
+      args: { path: "./notes/today.md" }
+  send:
+    with:
+      links: ${{ tasks.page.output }}
+      link: ${{ item }}
+    for_each: { items: "${{ with.links }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with.link }}" }

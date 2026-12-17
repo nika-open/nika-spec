@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# skip: writes no value. The rows still say which items failed, and why.
+nika: rt-skipped-items-say-why
+permits:
+  tools: ["nika:jq"]
+tasks:
+  probe:
+    for_each:
+      items: ["up", "dead", "gone"]
+      fail_fast: false
+    invoke:
+      tool: "nika:assert"
+      args: { condition: "${{ item != 'dead' && item != 'gone' }}", message: "no answer" }
+    on_error: { skip: true }
+  report:
+    with: { rows: "${{ tasks.probe.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: ${{ with.rows }}
+        expression: "map({item, output, code: (.error.code // null)})"

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# The deadline is the fan's, not an item's: recover: is not consulted, the task
+# fails, and a read of its rows is cancelled as a read of its output would be.
+nika: rt-fan-deadline-recovers-nothing
+permits:
+  exec: ["sleep"]
+  tools: ["nika:jq"]
+tasks:
+  work:
+    for_each: { items: ["0", "5"], deadline: "1s", fail_fast: false }
+    exec: { command: ["sleep", "${{ item }}"] }
+    on_error: { recover: "${{ error.code }}" }
+  report:
+    with: { rows: "${{ tasks.work.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.rows }}", expression: "length" }

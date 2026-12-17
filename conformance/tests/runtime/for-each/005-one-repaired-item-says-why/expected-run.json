@@ -1,0 +1,34 @@
+{
+ "workflow_state": "success",
+ "tasks": {
+  "probe": {
+   "status": "success",
+   "output": [
+    true,
+    null,
+    true
+   ]
+  },
+  "report": {
+   "status": "success",
+   "output": [
+    {
+     "item": "up",
+     "output": true,
+     "code": null
+    },
+    {
+     "item": "dead",
+     "output": null,
+     "code": "NIKA-BUILTIN-ASSERT-001"
+    },
+    {
+     "item": "well",
+     "output": true,
+     "code": null
+    }
+   ]
+  }
+ },
+ "note": "03 §Each item beside its result · one item of three fails: its row holds the item, the value that stands in and the error · the rows of the two others hold a null error"
+}

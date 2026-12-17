@@ -1,0 +1,13 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: rt-child-fails
+permits:
+  tools: ["nika:assert"]
+inputs:
+  link: { type: string, required: true }
+tasks:
+  ask:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: "${{ inputs.link == 'up' }}", message: "no answer" }
+outputs:
+  ok: ${{ tasks.ask.output }}

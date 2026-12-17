@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# One field of one member, and not its error's text.
+nika: group-narrow-read-reaches-a-send
+model: mock/echo
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://example.com/health", mode: raw }
+  draft:
+    group: drafts
+    infer: { prompt: "Write one line" }
+  title:
+    group: drafts
+    infer: { prompt: "Write a title" }
+  send:
+    with: { why: "${{ group.drafts[0].error.code }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with.why }}" }

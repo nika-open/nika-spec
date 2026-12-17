@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+# Nothing fails: every error is null.
+nika: rt-no-item-repaired
+permits:
+  tools: ["nika:jq"]
+tasks:
+  probe:
+    for_each:
+      items: ["up", "well"]
+      fail_fast: false
+    invoke:
+      tool: "nika:assert"
+      args: { condition: "${{ item != 'dead' && item != 'gone' }}", message: "no answer" }
+    on_error: { recover: null }
+  report:
+    with: { rows: "${{ tasks.probe.items }}" }
+    invoke:
+      tool: "nika:jq"
+      args:
+        input: ${{ with.rows }}
+        expression: "map({item, output, code: (.error.code // null)})"

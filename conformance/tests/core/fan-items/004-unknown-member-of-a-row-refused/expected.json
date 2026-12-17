@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-VAR-003",
+      "category": "validation_error"
+    }
+  ],
+  "note": "03-dag.md §Each item beside its result · a row is closed: item, output, error · NIKA-VAR-003."
+}

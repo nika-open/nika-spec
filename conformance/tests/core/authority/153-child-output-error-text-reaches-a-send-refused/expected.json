@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §An error's text is untrusted · 05 NIKA-SEC-009 · a child's output is a door: the text keeps its label across the call."
+}

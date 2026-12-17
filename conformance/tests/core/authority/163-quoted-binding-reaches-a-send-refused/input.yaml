@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+# A page and private notes are sent together; the page is read as with['page'].
+nika: quoted-binding-reaches-a-send
+permits:
+  tools: ["nika:fetch", "nika:read", "nika:notify"]
+  net: { http: ["example.com", "hooks.example.com"] }
+  fs: { read: ["./notes/**"] }
+tasks:
+  page:
+    invoke: { tool: "nika:fetch", args: { url: "https://example.com/news", mode: raw } }
+  notes:
+    invoke: { tool: "nika:read", args: { path: "./notes/today.md" } }
+  send:
+    with: { page: "${{ tasks.page.output }}", notes: "${{ tasks.notes.output }}" }
+    invoke:
+      tool: "nika:notify"
+      args: { channel: webhook, url: "https://hooks.example.com/team", message: "${{ with['page'] }} ${{ with.notes }}" }

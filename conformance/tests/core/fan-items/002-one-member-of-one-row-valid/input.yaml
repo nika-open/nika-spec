@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+# The path goes below a row as below any list of objects.
+nika: one-member-of-one-row
+permits:
+  tools: ["nika:fetch", "nika:jq"]
+  net: { http: ["example.com"] }
+tasks:
+  probe:
+    for_each:
+      items: ["https://example.com/a", "https://example.com/b"]
+      fail_fast: false
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "${{ item }}", mode: raw }
+    on_error: { recover: null }
+  report:
+    with: { seen: "${{ tasks.probe.items[1].error.details.failure }}" }
+    invoke:
+      tool: "nika:jq"
+      args: { input: "${{ with.seen }}", expression: "." }

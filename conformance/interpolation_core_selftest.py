@@ -34,6 +34,17 @@ class InterpolationTests(unittest.TestCase):
                        {"invoke": {"tool": "${ const.tool }"}}]:
             self.assertEqual(len(interpolation_errors({"tasks": {"t": action}})), 1)
 
+    def test_error_is_a_head_inside_a_recovery_alone(self):
+        def task(**fields):
+            return {"tasks": {"t": {"invoke": {"tool": "nika:log"}, **fields}}}
+        typo = task(on_error={"recover": {"code": "${ error.code }"}})
+        self.assertEqual([error["code"] for error in interpolation_errors(typo)], ["NIKA-VAR-005"])
+        for doc in [task(on_error={"recover": "${errors.code} ${{ error.code }}"}),
+                    task(infer={"prompt": "`${error.message}` in JavaScript"}),
+                    task(exec={"shell": "echo ${error.code}"})]:
+            with self.subTest(doc=doc):
+                self.assertEqual(interpolation_errors(doc), [])
+
     def test_metadata_and_raw_extract_are_not_interpolation_surfaces(self):
         doc = {"const": {"text": "${ const.seed }"},
                "tasks": {"t": {"infer": {"prompt": "plain"}, "extract": {"x": "${ const.seed }"}}},

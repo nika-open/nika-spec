@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# One source may be down: the value that stands in for it says so, and why.
+nika: reason-beside-the-value
+permits:
+  tools: ["nika:fetch", "nika:log"]
+  net: { http: ["status.example.com"] }
+tasks:
+  source:
+    invoke:
+      tool: "nika:fetch"
+      args: { url: "https://status.example.com/feed.json", mode: raw }
+    on_error:
+      recover:
+        down: true
+        code: ${{ error.code }}
+        category: ${{ error.category }}
+        why: ${{ error.message }}
+        failure: ${{ error.details.failure }}
+        transient: ${{ error.transient }}
+  report:
+    with: { source: "${{ tasks.source.output }}" }
+    invoke:
+      tool: "nika:log"
+      args: { message: "source: ${{ with.source }}" }

@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# The set is closed: the word is `message`.
+nika: unknown-member
+permits:
+  tools: ["nika:assert"]
+tasks:
+  check:
+    invoke:
+      tool: "nika:assert"
+      args: { condition: false, message: "down" }
+    on_error: { recover: { ok: false, why: "${{ error.reason }}" } }

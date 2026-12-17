@@ -5,7 +5,11 @@ import re
 
 # Unicode White_Space, unlike Python's broader str.isspace (U+001C..001F).
 SPACE = r"[\x09-\x0d\x20\x85\xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]"
-HEAD = re.compile(rf"{SPACE}*(?:inputs|const|secrets|with|tasks|group|item|index){SPACE}*\.")
+ROOTS = "inputs|const|secrets|with|tasks|group|item|index"
+HEAD = re.compile(rf"{SPACE}*(?:{ROOTS}){SPACE}*\.")
+# `error` is a name only inside `on_error.recover:` (05), so only there is
+# `${error.code}` a typo: anywhere else it is the text of some other language.
+RECOVER_HEAD = re.compile(rf"{SPACE}*(?:{ROOTS}|error){SPACE}*\.")
 
 
 def _close_island(text, start):
@@ -32,7 +36,7 @@ def has_reference_lookalike(text):
     return _scan_text(text)[0]
 
 
-def _scan_text(text):
+def _scan_text(text, head=HEAD):
     cursor = 0
     scan = 0
     found = False
@@ -40,16 +44,16 @@ def _scan_text(text):
         if start > 0 and text[start - 1] == "\\":
             scan = start + 3
             continue
-        found |= _gap_has_head(text[cursor:start])
+        found |= _gap_has_head(text[cursor:start], head)
         end = _close_island(text, start + 3)
         if end is None:
             return found, True
         cursor = scan = end
-    return found or _gap_has_head(text[cursor:]), False
+    return found or _gap_has_head(text[cursor:], head), False
 
 
-def _gap_has_head(text):
-    return any(HEAD.match(text, match.end()) for match in re.finditer(r"\$\{(?!\{)", text))
+def _gap_has_head(text, head):
+    return any(head.match(text, match.end()) for match in re.finditer(r"\$\{(?!\{)", text))
 
 
 def _strings(value):
@@ -94,7 +98,8 @@ def interpolation_errors(doc):
         return []
     errors = []
     for where, value in _surfaces(doc):
-        flags = [_scan_text(text) for text in _strings(value)]
+        head = RECOVER_HEAD if where.endswith(".on_error.recover") else HEAD
+        flags = [_scan_text(text, head) for text in _strings(value)]
         for index, code, detail in [
             (0, "NIKA-VAR-005", "use a double-brace reference or a quoted CEL string for literal text"),
             (1, "NIKA-VAR-008", "unterminated real interpolation island"),

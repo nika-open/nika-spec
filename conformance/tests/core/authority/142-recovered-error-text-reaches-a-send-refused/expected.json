@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "errors": [
+    {
+      "code": "NIKA-SEC-009",
+      "category": "security_error"
+    }
+  ],
+  "note": "10-authority.md §An error's text is untrusted · 05 NIKA-SEC-009 · the model's service wrote the message: a task that is no ingress has an untrusted output once its recovery reads it."
+}
