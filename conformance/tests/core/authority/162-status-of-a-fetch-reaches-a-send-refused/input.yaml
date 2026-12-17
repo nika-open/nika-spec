@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: Apache-2.0
-# The team is told whether each page answered and how long it took, beside
-# private notes, with no person in front.
+# The team is told whether the first page answered, beside private notes,
+# with no person in front.
 nika: status-of-a-fetch-reaches-a-send
 permits:
   tools: ["nika:fetch", "nika:read", "nika:notify"]
@@ -18,13 +18,10 @@ tasks:
       tool: "nika:read"
       args: { path: "./notes/today.md" }
   send:
-    with:
-      status: ${{ tasks.first.status }}
-      took: ${{ tasks.first.duration_ms }}
-      second: ${{ group.pages[1].status }}
+    with: { said: "${{ tasks.first.status }}", notes: "${{ tasks.notes.output }}" }
     invoke:
       tool: "nika:notify"
       args:
         channel: webhook
         url: "https://hooks.example.com/team"
-        message: "first ${{ with.status }} in ${{ with.took }} ms, second ${{ with.second }}"
+        message: "first page ${{ with.said }} · ${{ with.notes }}"

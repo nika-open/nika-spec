@@ -6,5 +6,5 @@
       "category": "security_error"
     }
   ],
-  "note": "10-authority.md \u00a7An error's text is untrusted \u00b7 a record's status and timings keep the label of the task's output, through tasks.X and a group record alike: a report on a fetch is judged with the fetch."
+  "note": "10-authority.md \u00a7An error's text is untrusted \u00b7 a record's status, cause and timings keep the label of the task's output: a fetch's status, read through tasks.X, is judged with the fetch."
 }
