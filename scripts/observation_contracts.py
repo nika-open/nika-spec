@@ -294,27 +294,31 @@ def _decoded(view, plus_is_space):
 
 
 def masked(text, secret):
-    """`text` with `secret` masked as `***` (stdlib « A secret is masked »): a secret of at least
-    8 bytes as written, percent-decoded once or twice (`+` as a space or kept) and in any ASCII
-    letter case; a shorter one exactly as written. A run of masked characters reads `***` once."""
+    """`text` with `secret` masked as `***` (stdlib « A secret is masked »). The secret has two
+    forms, as written and JSON-escaped, and its length is its own as resolved: at least 8 bytes,
+    each form is found as written, percent-decoded once or twice (`+` as a space or kept) and in
+    any ASCII letter case; shorter, each form exactly as written. A run of masked characters
+    reads `***` once."""
     if text is None or secret is None:
         return text
-    raw, needle = text.encode(), secret.encode()
+    raw = text.encode()
+    forms = {secret.encode(), json.dumps(secret, ensure_ascii=False)[1:-1].encode()}
     written = (raw, [(at, at + 1) for at in range(len(raw))])
-    if len(needle) < 8:
+    if len(secret.encode()) < 8:
         views = [written]
     else:
         once = _decoded(written, False)
         views = [(view.lower(), spans) for view, spans in
                  (written, once, _decoded(written, True), _decoded(once, False), _decoded(once, True))]
-        needle = needle.lower()
+        forms = {form.lower() for form in forms}
     hit = [False] * len(raw)
     for view, spans in views:
-        start = view.find(needle)
-        while start != -1:
-            for at in range(spans[start][0], spans[start + len(needle) - 1][1]):
-                hit[at] = True
-            start = view.find(needle, start + 1)
+        for needle in forms:
+            start = view.find(needle)
+            while start != -1:
+                for at in range(spans[start][0], spans[start + len(needle) - 1][1]):
+                    hit[at] = True
+                start = view.find(needle, start + 1)
     shown, at, inside = [], 0, False
     for ch in text:
         width = len(ch.encode())

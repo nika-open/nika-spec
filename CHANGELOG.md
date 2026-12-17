@@ -36,11 +36,13 @@ details at all.
   `NIKA-TIMEOUT-001` carry none. `loop` and `limit` keep their shapes.
 - What the hops of a failure hold: of an answer's headers only `location` and
   `content_type`; no other header, no links, no body, no resolved address.
-- « A secret is masked »: every hop, of a chain that succeeded or failed, and
-  the output's own `url`, `headers` and `links` show a secret of the run as
-  `***`, in a closed list of forms: at least 8 bytes, as written,
-  percent-encoded once or twice and in any ASCII letter case; shorter, as
-  written and JSON-escaped only.
+- « A secret is masked »: every hop, of a chain that succeeded or failed, the
+  output's own `url`, `headers` and `links`, and the message of a failure show
+  a secret of the run as `***`, in a closed list of forms. A secret has two
+  forms, as written and JSON-escaped, and its length is its own as resolved:
+  at least 8 bytes, each form as written, percent-encoded once or twice and in
+  any ASCII letter case; shorter, each form exactly. A connection's echo scan
+  reads the answers as received, before any of this masking.
 - A hop's `location` never shows the userinfo of the URL it names.
 - « Response headers and links »: an answer whose headers the engine did not
   record, such as a rehearsal's replayed answer, carries `headers: null` and
@@ -52,14 +54,13 @@ details at all.
   `error.redirects`, exactly `{hops}`, each hop as `{url, status_code,
   location}`. A new fault, `hop-refused`, refuses a later hop outside the
   permits; `headers: true` may join a failed chain; `secret` names a value the
-  mock writes back. Five fixtures (a refused final status after a redirect,
+  mock writes back. Six fixtures (a refused final status after a redirect,
   an accepted chain, a refused later hop, a failed chain with its headers
-  asked, a secret written back twice encoded), checked for consistency only:
-  no engine adapter runs them here. The selftest holds the reference of the
-  masked forms.
+  asked, a secret written back twice encoded, a secret holding a quote written
+  back JSON-escaped), checked for consistency only: no engine adapter runs
+  them here. The selftest holds the reference of the masked forms.
 
 Refs nika-open/nika#2381 · nika-open/nika#2390
-||||||| 65ac8c42
 
 ### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
 

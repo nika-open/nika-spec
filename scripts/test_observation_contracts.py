@@ -256,7 +256,13 @@ class ObservationAdmission(unittest.TestCase):
                 ('Tok-007', '/x?t=Tok-007', '/x?t=***'),
                 ('Tok-007', '/x?t=tok-007', '/x?t=tok-007'),
                 ('Tok-007', '/x?t=Tok%2D007', '/x?t=Tok%2D007'),
-                ('abcdefgh', 'x=abcdefgh-abcdefgh', 'x=***-***')):
+                ('abcdefgh', 'x=abcdefgh-abcdefgh', 'x=***-***'),
+                ('ab"cd-efgh', '/p?s=ab%5C%22cd-efgh', '/p?s=***'),
+                ('ab"cd-efgh', '{"k":"AB\\"CD-EFGH"}', '{"k":"***"}'),
+                ('a"b', '{"k":"a\\"b"}', '{"k":"***"}'),
+                ('a"b', '/p?s=a%22b', '/p?s=a%22b'),
+                ('Ab"c-77', '{"k":"Ab\\"c-77"}', '{"k":"***"}'),
+                ('Ab"c-77', '{"k":"AB\\"C-77"}', '{"k":"AB\\"C-77"}')):
             self.assertEqual(contracts.masked(text, secret), shown, (secret, text))
         directory, document = self.copy_fixture('expected-http.json', 'secret-written-back')
         for change in (lambda d: d['observations']['error']['redirects']['hops'][1].update(
