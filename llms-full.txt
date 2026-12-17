@@ -16089,6 +16089,7 @@ first.
 | `loop` | the redirect chain went back to a URL it had requested. An engine MUST detect a loop with or without `redirects` |
 | `limit` | the redirect chain went past `redirects.max`, or past the engine's cap when no `max` is given |
 | `extract` | the whole answer was received and its status accepted, but its body could not be read in the asked `mode` |
+| `challenge` | an answer was received and its status accepted, but it is not the page: its headers name a bot challenge (`x-amzn-waf-action: challenge` or `captcha`, `cf-mitigated: challenge`, compared without case), or, with no `response`, a `GET` was answered `202` with an empty body. `error.details.status_code` carries the status and, when a header named it, `error.details.challenge` is `{header, value}`. A named challenge is not transient; a bare `202` follows the status table of a retry-safe call (transient) |
 | `other` | any other failure of the request |
 
 A `traverse` root refused by its robots probe is `other`: `status` describes the page's own answer
@@ -16102,7 +16103,7 @@ only.
   unchanged. `transient` is never derived from `failure`: the status table for `status`, `false`
   for `loop` and `limit` with or without `redirects`, the existing rules elsewhere, and `false` on
   every failure under the effect-safe retry law.
-- `status`, `loop`, `limit`, `too_large` and `extract` are the engine's own judgments and are never
+- `status`, `loop`, `limit`, `too_large`, `extract` and `challenge` are the engine's own judgments and are never
   widened. The transport classes may be: `tls` to `connect`, for an engine that cannot tell a
   failed handshake from a failed connection, and `timeout`, `dns`, `connect` or `tls` to `other`,
   when the engine's HTTP stack does not say which. `tls` is never widened with

@@ -16,6 +16,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Added · `nika:fetch` names a bot challenge instead of returning an empty page (2026-12-17)
+
+A page behind a bot challenge answers an automated client with an accepted
+status and no page: AWS WAF sends `202 Accepted`, an empty body and
+`x-amzn-waf-action: challenge`. Read as a page, that answer was an empty
+string with success in every mode, and the next step judged « the page says
+nothing ».
+
+- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch), « Why a request
+  failed », adds the class `challenge`: an accepted answer whose headers name
+  a bot challenge (`x-amzn-waf-action: challenge` or `captcha`,
+  `cf-mitigated: challenge`), or, with no `response`, a `GET` answered `202`
+  with an empty body. It fails `NIKA-BUILTIN-FETCH-001`, keeps
+  `details.status_code`, and names the header in `details.challenge`. A
+  named challenge is not transient. The code is unchanged, so `on_codes` and
+  recoveries that name it still apply; a workflow branches on
+  `error.details.failure`.
+- Conformance: the fetch observation contract and its validator learn the
+  class; [`029-bot-challenge-is-not-a-page`](./conformance/tests/stdlib/behavioral/fetch-response/029-bot-challenge-is-not-a-page)
+  and [`030-empty-202-to-a-get-is-not-a-page`](./conformance/tests/stdlib/behavioral/fetch-response/030-empty-202-to-a-get-is-not-a-page).
+
 ### Changed · `release-radar` remembers in its own state folder, with no gate (2026-12-17)
 
 The example kept its last run in `out/release-radar.json`. Reading that file

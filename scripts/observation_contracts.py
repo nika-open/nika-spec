@@ -277,13 +277,32 @@ def route(value):
 # failed »): the observed class, or a widening the law allows for a transport class (`tls` to
 # `connect`, a transport class to `other`). A `transport` fault is a refused or reset connection.
 FAILURE_CLASSES = {
-    "none": {"status"},
+    "none": {"status", "challenge"},
     "extraction": {"extract"},
     "transport": {"connect", "other"},
     "tls": {"tls", "connect", "other"},
     "redirect-limit": {"limit"},
     "body-limit": {"too_large"},
 }
+
+
+# The response headers a bot challenge is documented to set, with the values that name one
+# (stdlib §nika:fetch, `challenge`).
+CHALLENGE_HEADERS = {"x-amzn-waf-action": {"challenge", "captcha"}, "cf-mitigated": {"challenge"}}
+
+
+def challenged(given, final):
+    """Whether an accepted final response is not the page: a header names a bot challenge, or,
+    under the absent policy, a GET was answered 202 with an empty body. `True` for a named
+    challenge, `"bare"` for the bare 202, `False` for a page."""
+    for name, value in final["headers"].items():
+        members = {member.strip().lower() for member in value.split(",")}
+        if members & CHALLENGE_HEADERS.get(name.lower(), set()):
+            return True
+    if (given["response"] is None and given["method"] == "GET" and final["status"] == 202
+            and final["body"] == ""):
+        return "bare"
+    return False
 
 
 def http(given, observed):
@@ -347,7 +366,8 @@ def http(given, observed):
     final = replies[-1] if replies else None
     accepted = final is not None and ((200 <= final["status"] <= 299) if policy is None
                                      else accepts(policy["accept"], final["status"]))
-    success = fault == "none" and accepted
+    challenge = challenged(given, final) if fault == "none" and accepted else False
+    success = fault == "none" and accepted and not challenge
     if success:
         require(given["mode"] == "raw", "successful extraction is raw in this contract version")
         require(observed["outcome"] == "success" and observed["error"] is None,
@@ -405,6 +425,12 @@ def http(given, observed):
                     "status transient assertion contradicts the normative table")
         elif fault == "redirect-limit":
             require(transient is not True, "a redirect limit is not transient")
+        if challenge:
+            require(failure == "challenge", "an answer that is not the page is the challenge class")
+            if challenge is True:
+                require(transient is not True, "a named challenge is not transient")
+        elif failure == "challenge":
+            require(False, "the challenge class needs an accepted answer that is not the page")
         if given["sibling"]:
             require(observed["sibling"] == "quarantined", "unhandled failure retains quarantine")
     if fault == "extraction":
