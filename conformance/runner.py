@@ -617,7 +617,8 @@ def _bare_envelope_errors(value, where: str) -> list[dict]:
                          "category": "validation_error",
                          "detail": f"{where} - bare `tasks.{m.group(1)}` is the envelope, "
                                    "not a value - pick `.output` (or .status/.error/"
-                                   ".duration_ms - 04 namespaces - closed projection set)"})
+                                   ".duration_ms, .items on a for_each task - 04 "
+                                   "namespaces - closed projection set)"})
         if BARE_TASKS_REF.search(body):
             errs.append({"code": "NIKA-VAR-020", "namespace": "NIKA-VAR",
                          "category": "validation_error",
