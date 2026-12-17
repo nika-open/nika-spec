@@ -7,7 +7,7 @@
 #   sealed outcome_class enum) · the 15 ledger sections (canon/EXCEPTIONS.md ·
 #   SSOT-1 §18) stay AUTHORED and are carried verbatim — editing those is legal.
 # regenerate: python3 scripts/ssot-compiler.py --emit-canon
-# body-sha256: e0fe9d43f8812c52f5326af5860713556a95a6cebe2e2bc122b1ad0d17f7abf4
+# body-sha256: e8fd095f3ba545707b676ec49d0b54a60fa3a098c56c7ba4a001e69171058219
 #   (digest of every byte below the end-of-header line · detached self-hash per PAA-006)
 # ---- end generated header (SSOT-1 §21-23 · the canon flip · C0)
 # nika canonical registry · the single source of truth for Nika canonical facts
@@ -387,7 +387,7 @@ error_codes:
     - { code: NIKA-VAR-006, category: variable_error, transient: "false", failure: "expression type error at evaluation — cross-type compare · non-boolean when: value · for_each over a non-array" }
     - { code: NIKA-VAR-007, category: variable_error, transient: "false", failure: "bytes value substituted into a string position" }
     - { code: NIKA-VAR-008, category: validation_error, transient: "false", failure: "unclosed ${{ opener" }
-    - { code: NIKA-VAR-020, category: validation_error, transient: "false", failure: "bare tasks.X is the envelope, not a value, and a task or a projection an expression computes names none — the projection set (.output/.status/.error/.duration_ms, .items on a for_each task) is closed and required (04 §namespaces · 0.103 · #75 D2)" }
+    - { code: NIKA-VAR-020, category: validation_error, transient: "false", failure: "bare tasks.X is the envelope, not a value, and a task or a projection an expression computes names none — the projection set (.output/.status/.cause/.error/.duration_ms, .items on a for_each task) is closed and required (04 §namespaces · 0.103 · #75 D2)" }
     - { code: NIKA-VAR-021, category: validation_error, transient: "false", failure: "a tasks.* reference outside the boundary (with: · after: · on_error.recover · an unwind task reading its producer · workflow outputs) — hoist it into with: (check --fix applies it)" }
     - { code: NIKA-VAR-009, category: validation_error, transient: "false", failure: "typed outputs value did not match its declared type: at run end (the output half of the callable contract)" }
     - { code: NIKA-INFER-001, category: provider_error, transient: "engine-assessed", failure: "provider call failed (HTTP error · provider refusal)" }

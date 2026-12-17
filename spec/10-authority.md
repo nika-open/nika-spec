@@ -1127,7 +1127,7 @@ own: the second leg of that law is armed by the grants and verbs it names
 
 Masking runs first ([05](./05-errors.md#the-error-a-recovery-reads-normative)): where the text
 repeats the value of a secret the run resolved, every door reads the mask. Conformance:
-`core/authority/140` to `159`, `runtime/permits/010`.
+`core/authority/139` to `167`, `runtime/permits/010`.
 
 ## The data-as-code sink (normative · NEP-0006 · LAW-AUTH-0327)
 

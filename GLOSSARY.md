@@ -97,7 +97,8 @@ Why something failed has one record and three reads, each with its reader:
 A task or an item is **repaired** when its `on_error:` fired, by `recover:` or by
 `skip:`. A task repaired by `recover:` settles `success`/`recovered`, one repaired by
 `skip:` settles `skipped`, and a fan whose items were repaired settles
-`success`/`recovered`; a repaired item's row reads `recovered` either way.
+`success`/`recovered`; a repaired item's row in the trace
+([17](./spec/17-trace.md)) reads `recovered` either way.
 
 ## paused · human gate · nika:prompt
 

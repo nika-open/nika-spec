@@ -131,7 +131,7 @@ field's shape ·
 | referenced field | edge role | the edge admits this task when X settles… |
 |---|---|---|
 | `.output` · `.items` · `.<named binding>` | **value** | `success` **or** `skipped` (the value of a skipped task is defined-`null` · [04](./04-variables.md#defined-null-reads-normative--the-branch-join-unlock)) |
-| `.status` · `.duration_ms` · `.started_at` · `.ended_at` | **terminal-observation** | **any** terminal state (`success` · `failure` · `skipped` · `cancelled`) — you asked to OBSERVE the outcome, so every outcome admits |
+| `.status` · `.cause` · `.duration_ms` · `.started_at` · `.ended_at` | **terminal-observation** | **any** terminal state (`success` · `failure` · `skipped` · `cancelled`) — you asked to OBSERVE the outcome, so every outcome admits |
 | `.error` | **failure-observation** | `failure` **or** `skipped` — a skip may carry a PRESERVED error (`on_error: { skip: true }` · [05 §Fields](./05-errors.md)); a decision-skip's error reads defined-`null`. A recovered task settles `success` · the edge does not admit ([05](./05-errors.md#the-error-a-recovered-task-keeps-normative) says what reads its error) |
 
 An expression with N references creates **N edges** (the graph is what CAN

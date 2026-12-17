@@ -121,8 +121,8 @@ reads another task.
 
 > **Bare `tasks.X` is not a value (normative · D2 · #75).** The task
 > result is a record; its observable projections are the CLOSED set
-> `.output` (the value) · `.status` (terminal enum) · `.error` ·
-> `.duration_ms` · `.items` on a `for_each` task — additions are a spec minor. An UNPROJECTED
+> `.output` (the value) · `.status` (terminal enum) · `.cause` ([13](./13-outcomes.md)) ·
+> `.error` · `.duration_ms` · `.items` on a `for_each` task — additions are a spec minor. An UNPROJECTED
 > `${{ tasks.X }}` in any value position is a `validation_error`
 > (`NIKA-VAR` · « the envelope is not a value — pick `.output` »):
 > before 0.103 it silently denoted the whole envelope, the source of
@@ -319,6 +319,7 @@ value. Always write `.output` for the value · the record's fields are ·
 ```
 ${{ tasks.X.output }}                the verb's output (string · object · or bytes · per verb · see 02)
 ${{ tasks.X.status }}                success | failure | skipped | cancelled  (closed enum · v1)
+${{ tasks.X.cause }}                 why it settled · the closed set of 13
 ${{ tasks.X.error }}                 typed error record · of a failure, and of a failure on_error: repaired (see 05)
 ${{ tasks.X.items }}                 a for_each task only · each item beside its output and its error (see 03)
 ${{ tasks.X.started_at }}            RFC 3339 start timestamp
