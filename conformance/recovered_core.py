@@ -31,9 +31,6 @@ MEMBERS = ("code", "category", "message", "details", "transient")
 # server, a tool, a program or a model wrote: 10 labels them untrusted.
 ENGINE_WORDS = frozenset({"code", "category", "transient"})
 ROW = ("item", "output", "error")
-# What the engine observed of a settle: words from closed lists and readings of its
-# clock. A read of one carries no label (10).
-OBSERVED = ("status", "cause", "duration_ms", "started_at", "ended_at")
 # The most UTF-8 bytes an error's `message` holds, the cut mark included (05 §Fields).
 MESSAGE_MAX = 4096
 CUT_MARK = "…"
@@ -200,9 +197,9 @@ def record_reads(body: str, fan_ids) -> list[tuple[str, str]]:
     """What each read of a settled record may carry, as (what, name): `output` and
     `error text` of a task, `item` of a fan's rows, and `group output` and
     `group error text` of the members of a group. A read carries what it can
-    return and nothing else: an error's code, category and transient, and what
-    the engine observed of a settle, carry no label, the task's output label
-    included (10). A read whose shape no name proves carries all it might."""
+    return and nothing else: an error's code, category and transient carry no
+    label, the task's output label included, while a record's status, cause and
+    timings keep it (10). A read whose shape no name proves carries all it might."""
     out = []
     for path in paths(body, "tasks"):
         if not path or not isinstance(path[0], str):
@@ -213,8 +210,6 @@ def record_reads(body: str, fan_ids) -> list[tuple[str, str]]:
         elif rest[0] == "error":
             if _text(rest[1:]):
                 out.append(("error text", tid))
-        elif rest[0] in OBSERVED:
-            continue  # the engine's words and clock
         elif rest[0] == "items" and tid in fan_ids:
             member = rest[1:]
             if carries_item(member):
@@ -230,7 +225,7 @@ def record_reads(body: str, fan_ids) -> list[tuple[str, str]]:
             out.extend([("group output", "*"), ("group error text", "*")])  # NIKA-DAG-008 · any group
         elif path:
             member = path[2:]
-            if not member or member[0] not in ("id", "error", *OBSERVED):
+            if not member or member[0] not in ("id", "error"):
                 out.append(("group output", path[0]))
             if (not member or member[0] not in ("id", "status", "output", "duration_ms", "error")
                     or member[0] == "error" and (len(member) < 2 or member[1] not in ENGINE_WORDS)):

@@ -1099,10 +1099,10 @@ A read of one carries no label, not even that of the task's output, so a workflo
 code and sends one as it does its own constants. Of the three, a closed workflow reads `code`
 alone ([§The state folder](#the-state-folder-normative)).
 
-**So does what the engine observed of a settle**: a record's `status` and `cause`, words from the
-closed lists of [03](./03-dag.md#task-states) and [13](./13-outcomes.md), and its `duration_ms`,
-`started_at` and `ended_at`, read on the engine's clock, through `tasks.X` and a `group` record
-alike. A read of them carries no label; a read of a record's `output` keeps the task's.
+**A record's `status`, `cause` and timings keep the label of the task's output**, through
+`tasks.X` and a `group` record alike: they report on the task's effect, and a report on an
+effect is judged with it. Of a record, only an error's `code`, `category` and `transient`
+carry no label.
 
 - **A recovery.** A task whose `recover:` reads the text has an untrusted output.
 - **The rows of a fan.** Each member of `tasks.X.items` keeps its own label: `item` that of the

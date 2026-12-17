@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # The team is told whether each page answered and how long it took, beside
-# private notes: the engine's words and its clock, not the pages.
-nika: status-and-timings-reach-a-send
+# private notes, with no person in front.
+nika: status-of-a-fetch-reaches-a-send
 permits:
   tools: ["nika:fetch", "nika:read", "nika:notify"]
   net: { http: ["example.com", "hooks.example.com"] }

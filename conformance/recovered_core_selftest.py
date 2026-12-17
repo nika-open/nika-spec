@@ -175,10 +175,12 @@ class CarryTests(unittest.TestCase):
         for body, carried in [
                 ("tasks.a.error.code", []), ("tasks.a.error.category", []), ("tasks.a.error.transient", []),
                 ("tasks.a.error.message", [("error text", "a")]), ("tasks.a.output.x", [("output", "a")]),
-                ("tasks.a.status", []), ("tasks.a.cause", []), ("tasks.a.duration_ms", []), ("tasks.a[with.k]", [("output", "a"), ("error text", "a")]),
+                ("tasks.a.status", [("output", "a")]), ("tasks.a.cause", [("output", "a")]),
+                ("tasks.a.duration_ms", [("output", "a")]), ("tasks.a[with.k]", [("output", "a"), ("error text", "a")]),
                 ("tasks.p.items[0].item", [("item", "p")]), ("tasks.p.items[0].output", [("output", "p")]),
                 ("tasks.p.items[0].error.code", []), ("group.g[0].error.code", []),
-                ("group.g[0].status", []), ("group.g[0].id", []), ("group.g[0].duration_ms", []),
+                ("group.g[0].status", [("group output", "g")]), ("group.g[0].id", []),
+                ("group.g[0].duration_ms", [("group output", "g")]),
                 ("group.g[0].output", [("group output", "g")])]:
             with self.subTest(body=body):
                 self.assertEqual(record_reads(body, {"p"}), carried)

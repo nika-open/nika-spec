@@ -42,15 +42,15 @@ included, may now be refused, each for one rule, with its repair:
   - content a called child fetched and exports through its `outputs:`, the
     child composed, whether or not the root fetches anything itself
     ([05](./spec/05-errors.md));
-  - a `group` fold whose members fetched;
+  - a `group` fold whose members fetched, or one member's `.status` or
+    `.output`: a record's status and timings keep the label of its output;
   - fetched content sent item by item through a `with:` binding that reads
     `item`;
   - a fetch's output read through a quoted task name (`tasks['page'].output`).
 
   Repair: send what carries no label (an error's `code`, `category` or
-  `transient`, a record's `status`, `cause` or timings, a fold member's
-  `.status` or `.error.code`), or put a credited human gate in front of the
-  send.
+  `transient`, a fold member's `.error.code`), or put a credited human gate in
+  front of the send.
 - A closed workflow that reads a whole `group` fold, or a member's error beyond
   its code, is `NIKA-AUTH-013`
   ([10 §The state folder](./spec/10-authority.md#the-state-folder-normative)).
@@ -60,9 +60,8 @@ included, may now be refused, each for one rule, with its repair:
 No longer refused:
 
 - An egress task beside a private read that receives a fetch's `.error.code`,
-  `.error.category` or `.error.transient`, or a record's `.status`, `.cause` or
-  timings. They are the engine's words and clock, never copied from the
-  server's answer, and carry no label.
+  `.error.category` or `.error.transient`. They are the engine's words, never
+  copied from the server's answer, and carry no label.
 - A closed workflow whose `const:` holds text spelled like an expression that
   reads a task's error (`"${{ tasks.x.error.message }}"`): a constant is a
   value, never read as an expression.
@@ -139,7 +138,7 @@ pair the two lists by position with `transpose`.
   child composed, and a call whose child realizes an ingress. 60 static
   fixtures (`core/recover-error`, `core/fan-items`, `core/authority/139` to
   `162`, `core/variables/041` to `043`, `core/types/015` to `022`,
-  `core/dag-topology/032` and `033`), 35 of them refused, and 17 runtime
+  `core/dag-topology/032` and `033`), 36 of them refused, and 17 runtime
   fixtures.
 - Spec-ahead of every engine release, `tasks.X.error` excepted.
 
