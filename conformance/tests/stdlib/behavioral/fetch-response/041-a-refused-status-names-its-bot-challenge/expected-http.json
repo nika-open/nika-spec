@@ -12,11 +12,11 @@
     "fault": "none",
     "responses": [
       {
-        "status": 202,
+        "status": 403,
         "final_url": "https://example.test/probe",
-        "body": "",
+        "body": "<html></html>",
         "headers": {
-          "x-amzn-waf-action": "challenge"
+          "cf-mitigated": "challenge"
         }
       }
     ],
@@ -29,12 +29,16 @@
     "output": null,
     "error": {
       "code": "NIKA-BUILTIN-FETCH-001",
-      "status_code": 202,
+      "status_code": 403,
       "accepted": null,
       "transient": false,
-      "failure": "challenge"
+      "failure": "status",
+      "challenge": {
+        "header": "cf-mitigated",
+        "value": "challenge"
+      }
     },
     "sibling": "not-requested"
   },
-  "note": "An accepted 202 with an empty body whose header names a bot challenge is not a page: it fails with the challenge class, never as an empty success, and is not transient. The transport is a deterministic injected mock; reserved hosts are never contacted."
+  "note": "A challenge that comes with a refused status stays the status class and names the header that names it. The transport is a deterministic injected mock; reserved hosts are never contacted."
 }

@@ -5,7 +5,11 @@
   "given": {
     "method": "GET",
     "via": "workflow",
-    "response": null,
+    "response": {
+      "accept": [
+        202
+      ]
+    },
     "mode": "raw",
     "retry": 0,
     "keyed": false,
@@ -16,25 +20,23 @@
         "final_url": "https://example.test/probe",
         "body": "",
         "headers": {
-          "x-private": "must-not-be-exported"
+          "x-amzn-waf-action": "challenge"
         }
       }
     ],
     "sibling": false
   },
   "observations": {
-    "outcome": "failure",
+    "outcome": "success",
     "requests": 1,
     "attempts": 1,
-    "output": null,
-    "error": {
-      "code": "NIKA-BUILTIN-FETCH-001",
+    "output": {
       "status_code": 202,
-      "accepted": null,
-      "transient": true,
-      "failure": "challenge"
+      "url": "https://example.test/probe",
+      "body": ""
     },
+    "error": null,
     "sibling": "not-requested"
   },
-  "note": "Under the absent policy, a GET answered 202 with an empty body is no page: the challenge class, its status kept. The transport is a deterministic injected mock; reserved hosts are never contacted."
+  "note": "With a response policy, an accepted answer that names a bot challenge is data like any accepted status: that is how a workflow reads one itself. The transport is a deterministic injected mock; reserved hosts are never contacted."
 }

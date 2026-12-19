@@ -1,0 +1,44 @@
+{
+  "contract_version": 1,
+  "law": "stdlib/builtins-v0.1.md#nikafetch",
+  "input": "input.nika",
+  "given": {
+    "method": "GET",
+    "via": "workflow",
+    "response": null,
+    "mode": "raw",
+    "retry": 0,
+    "keyed": false,
+    "fault": "none",
+    "responses": [
+      {
+        "status": 202,
+        "final_url": "https://example.test/probe",
+        "body": "",
+        "headers": {
+          "x-amzn-waf-action": "challenge"
+        }
+      }
+    ],
+    "sibling": false
+  },
+  "observations": {
+    "outcome": "failure",
+    "requests": 1,
+    "attempts": 1,
+    "output": null,
+    "error": {
+      "code": "NIKA-BUILTIN-FETCH-001",
+      "status_code": 202,
+      "accepted": null,
+      "transient": false,
+      "failure": "challenge",
+      "challenge": {
+        "header": "x-amzn-waf-action",
+        "value": "challenge"
+      }
+    },
+    "sibling": "not-requested"
+  },
+  "note": "An accepted 202 with an empty body whose header names a bot challenge is not the page: with no response policy it fails with the challenge class and names the header, never an empty success, and is not transient. The transport is a deterministic injected mock; reserved hosts are never contacted."
+}
