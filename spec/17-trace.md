@@ -1041,9 +1041,13 @@ or `unwind`, whose file records the failure and stays. It does not attend a
 child workflow's files, another builtin's or a program's outputs, or a file
 an earlier leg wrote that the resume served in place: those stay as they are.
 A file an earlier failed leg wrote and its quarantine moved is put back by the
-resume before the leg starts, and attended as one this leg created. Of the
-files it attends, one the leg **created** (nothing stood at its path when the
-leg first wrote it) is moved into the run's quarantine directory
+resume before the leg starts; it counts as one this leg created, whatever the
+definition below says of a file that stood there, and it is attended when this
+leg serves or rewrites the task that wrote it. When the leg fails before
+reaching that task, the file stays, unattended (a known gap of the reference
+engine, nika-open/nika#2505). Of the files it attends, one the leg
+**created** (nothing stood at its path when the leg first wrote it) is moved
+into the run's quarantine directory
 (`.nika/quarantine/<run>/` in the reference engine), unless it is a kept
 report (below); when the teardown cannot prove the file at that path is the
 one the leg created (another file stands there, or its size changed), it leaves it
