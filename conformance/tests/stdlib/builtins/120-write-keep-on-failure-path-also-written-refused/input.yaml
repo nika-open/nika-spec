@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+# The report is marked, then an unmarked task writes the same path: the kept
+# file would hold the rows the refusal withholds.
+nika: write-keep-on-failure-path-also-written
+permits:
+  tools: [nika:write, nika:assert]
+  fs: {write: [./out/report.csv]}
+const:
+  rejected: 2
+tasks:
+  report:
+    invoke:
+      tool: nika:write
+      args: {path: ./out/report.csv, content: "id\n2\n", create_dirs: true, keep_on_failure: true}
+  clean:
+    after: {report: success}
+    invoke:
+      tool: nika:write
+      args: {path: out/report.csv, content: "id\n1\n2\n"}
+  threshold:
+    after: {clean: success}
+    invoke:
+      tool: nika:assert
+      args: {condition: '${{ const.rejected <= 1 }}', message: 'more than 10% of the rows are bad'}

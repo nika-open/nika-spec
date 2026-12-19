@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "note": "The mark is refused on a path in a state folder: a failed run's kept file there would be read as state by the next run (stdlib/builtins-v0.1.md §nika:write · spec/10-authority.md §The state folder). Without the mark the same workflow is the clean twin of core/authority/118.",
+  "errors": [
+    {
+      "namespace": "NIKA-BUILTIN",
+      "category": "validation_error"
+    }
+  ]
+}

@@ -1033,15 +1033,21 @@ the CONTAINMENT — not the undoing. Compensating actions across services
 are a different problem and stay out; what a half-written file must
 never do is pass for a whole one.
 
-A file written by a `nika:write` marked `keep_on_failure: true` is the
-run's **report**, not a partly-written output: it is never quarantined.
-The teardown names it among the files it kept, with the reason
-`keep_on_failure`, beside the files it moved (additive: a fold with no
-such file is unchanged), so the seal attests which files of a failed run
-were delivered and which were withheld. A run whose only failed tasks are
-`nika:assert` refusals failed **as designed**; a conformant engine SHOULD
-say so where it reports the end of the run, with the assert's message,
-the files kept and the files quarantined.
+A file that a `nika:write` marked `keep_on_failure: true` left
+([stdlib §nika:write](../stdlib/builtins-v0.1.md#nikawrite)) is the run's
+**report**, not a partly-written output, while it holds the very bytes that
+write left: the engine records their sha256 when the write lands, and the
+teardown compares. Such a file is never quarantined, whatever made the run
+fail: the teardown names it among the files it kept, with the reason
+`keep_on_failure`. A marked file whose last write was not the marked one, or
+whose bytes changed since, is quarantined like any other created file, and
+the teardown names it among the moved files with the reason
+`not_the_report`. Both are additive: a fold with no marked file is
+unchanged. The seal so attests which files of a failed run were delivered
+and which were withheld. A run whose only failed tasks are `nika:assert`
+refusals failed **as designed**; a conformant engine SHOULD say so where it
+reports the end of the run, with the assert's message, the files kept and
+the files quarantined.
 
 **2 · A journal with no terminal frame is `incomplete`.** A chain walk
 that reaches no lifecycle-terminal frame (`workflow_completed` ·

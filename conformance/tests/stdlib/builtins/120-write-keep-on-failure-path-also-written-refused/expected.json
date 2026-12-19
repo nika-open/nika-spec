@@ -1,0 +1,10 @@
+{
+  "valid": false,
+  "note": "A marked literal path that another task's literal path also names is refused: a kept file holds the bytes the marked task wrote alone, and ordering the writers does not lift it (stdlib/builtins-v0.1.md §nika:write).",
+  "errors": [
+    {
+      "namespace": "NIKA-BUILTIN",
+      "category": "validation_error"
+    }
+  ]
+}

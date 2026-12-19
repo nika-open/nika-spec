@@ -24,15 +24,29 @@ report that says why included, was quarantined with the failed run.
 
 - [stdlib §nika:write](./stdlib/builtins-v0.1.md#nikawrite) gains
   `keep_on_failure:`, a literal boolean (default `false`). A marked file is
-  the run's report: when the run fails it stays in place, and every other
-  file the run created is quarantined as before. A template or any other
-  value is refused at check and at run, never read as `false`.
+  the run's report: when the run fails, for any reason, it stays in place and
+  every other file the run created is quarantined as before. The mark is the
+  workflow file's alone: a template or other value is refused at check, and a
+  call that is not a workflow's own `invoke:` task (an agent's tool call, a
+  seat) is refused at run. The file holds the marked write's bytes: the
+  engine records their sha256, and a file another task rewrote afterwards, or
+  that changed since, is quarantined like the rest; check refuses a marked
+  literal path that another task's literal path also names. The mark is
+  refused in a state folder, and a marked write over a person's file follows
+  the law of any write over it.
 - [17 §The end of the run](./spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)
-  names a kept report beside the quarantined files (reason
-  `keep_on_failure`, additive), and a run whose only failures are
-  `nika:assert` refusals failed as designed.
-- Conformance: [`080-write-keep-on-failure-literal`](./conformance/tests/stdlib/builtins/080-write-keep-on-failure-literal)
-  and [`081-write-keep-on-failure-template-refused`](./conformance/tests/stdlib/builtins/081-write-keep-on-failure-template-refused).
+  names a kept report (`keep_on_failure`) and a marked file that no longer
+  held its bytes (`not_the_report`) beside the quarantined files (additive),
+  and a run whose only failures are `nika:assert` refusals failed as designed.
+- [10 §The state folder](./spec/10-authority.md#the-state-folder-normative)
+  says what a failed run leaves there.
+- Conformance: [`118`](./conformance/tests/stdlib/builtins/118-write-keep-on-failure-literal)
+  accepts a literal mark (an engine without the key refuses it);
+  [`119`](./conformance/tests/stdlib/builtins/119-write-keep-on-failure-template-refused),
+  [`120`](./conformance/tests/stdlib/builtins/120-write-keep-on-failure-path-also-written-refused)
+  and [`121`](./conformance/tests/stdlib/builtins/121-write-keep-on-failure-state-folder-refused)
+  refuse a templated mark, a marked path another task writes, and a mark in
+  a state folder (a judge without these rules accepts all three).
 
 ### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
 
