@@ -1,6 +1,6 @@
 {
   "valid": false,
-  "note": "keep_on_failure is read from the workflow by a failed run's teardown: a template is refused at check, never read as false (stdlib/builtins-v0.1.md §nika:write).",
+  "note": "keep_on_failure is read from the workflow by a failed run's teardown: a template is refused at check, never read as false (stdlib/builtins-v0.1.md §nika:write). An engine that does not know the key refuses this file as an unknown argument and so passes it for that reason alone: 118 is the case that tells it apart; 119-121 tell apart a judge that accepts the key without its rules.",
   "errors": [
     {
       "namespace": "NIKA-BUILTIN",

@@ -1,4 +1,4 @@
 {
   "valid": true,
-  "note": "A literal boolean keep_on_failure marks the file as the run's report, kept in place when the run fails (stdlib/builtins-v0.1.md §nika:write · spec/17-trace.md §The end of the run)."
+  "note": "A literal boolean keep_on_failure marks the file as the run's report, kept in place when the run fails (stdlib/builtins-v0.1.md §nika:write · spec/17-trace.md §The end of the run). An engine that does not know the key refuses this file: it is the case that tells such an engine apart."
 }

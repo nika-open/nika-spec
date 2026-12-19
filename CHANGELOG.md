@@ -23,30 +23,42 @@ person then received nothing: every file the run wrote, the rejects and the
 report that says why included, was quarantined with the failed run.
 
 - [stdlib §nika:write](./stdlib/builtins-v0.1.md#nikawrite) gains
-  `keep_on_failure:`, a literal boolean (default `false`). A marked file is
-  the run's report: when the run fails, for any reason, it stays in place and
-  every other file the run created is quarantined as before. The mark is the
-  workflow file's alone: a template or other value is refused at check, and a
-  call that is not a workflow's own `invoke:` task (an agent's tool call, a
-  seat) is refused at run. The file holds the marked write's bytes: the
-  engine records their sha256, and a file another task rewrote afterwards, or
-  that changed since, is quarantined like the rest; check refuses a marked
-  literal path that another task's literal path also names. The mark is
-  refused in a state folder, and a marked write over a person's file follows
-  the law of any write over it.
+  `keep_on_failure:`, a literal boolean (default `false`). A marked file the
+  run created is the run's report: when the run fails, for any reason, it
+  stays in place and every other file the run created is quarantined as
+  before. The mark is the workflow file's alone: a template or other value is
+  refused at check, and a call that is not a workflow's own `invoke:` task (an
+  agent's tool call, a seat) is refused at run. The file holds the marked
+  write's bytes: the engine records their sha256, and a file another task
+  rewrote afterwards, or that changed since, is quarantined like the rest;
+  check refuses a marked static path that another task's static path also
+  names, once lexically normalized. The mark is refused in a state folder. A
+  write over a file that stood there before the run stays as the run left it,
+  marked or not, and is never named a report; a child workflow's files and a
+  file an earlier leg of a resumed run wrote are not attended.
 - [17 §The end of the run](./spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)
-  names a kept report (`keep_on_failure`) and a marked file that no longer
-  held its bytes (`not_the_report`) beside the quarantined files (additive),
-  and a run whose only failures are `nika:assert` refusals failed as designed.
+  defines the quarantine record (`covers.quarantine`: `dir`, `outputs`,
+  `kept`, the manifest) and what it moves: a created file moves, a person's
+  file stays with its original kept aside. A kept report carries
+  `reason: "keep_on_failure"`, a marked file that no longer held its bytes
+  `reason: "not_the_report"` (additive), and a run whose only failures are
+  `nika:assert` refusals (`NIKA-BUILTIN-ASSERT-001`) failed as designed.
 - [10 §The state folder](./spec/10-authority.md#the-state-folder-normative)
   says what a failed run leaves there.
+- [CONVENTIONS](./examples/CONVENTIONS.md) lesson 7 says that an overwrite by
+  `nika:write` of an existing file stays in place, as an edit does.
 - Conformance: [`118`](./conformance/tests/stdlib/builtins/118-write-keep-on-failure-literal)
   accepts a literal mark (an engine without the key refuses it);
   [`119`](./conformance/tests/stdlib/builtins/119-write-keep-on-failure-template-refused),
   [`120`](./conformance/tests/stdlib/builtins/120-write-keep-on-failure-path-also-written-refused)
   and [`121`](./conformance/tests/stdlib/builtins/121-write-keep-on-failure-state-folder-refused)
   refuse a templated mark, a marked path another task writes, and a mark in
-  a state folder (a judge without these rules accepts all three).
+  a state folder (a judge without these rules accepts all three). The fetch
+  observation contract gains `sibling_mark` and the state `kept`:
+  [`037`](./conformance/tests/stdlib/behavioral/fetch-response/037-marked-sibling-is-kept-after-a-failure)
+  keeps a marked sibling after a failure and
+  [`038`](./conformance/tests/stdlib/behavioral/fetch-response/038-marked-sibling-is-retained-after-success)
+  retains it after a success.
 
 ### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
 

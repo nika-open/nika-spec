@@ -288,12 +288,15 @@ FAILURE_CLASSES = {
 
 def http(given, observed):
     fields(given, {"method", "via", "response", "mode", "retry", "keyed", "fault",
-                   "responses", "sibling"}, {"tls"})
+                   "responses", "sibling"}, {"tls", "sibling_mark"})
     choice(given["method"], {"GET", "HEAD", "POST"})
     choice(given["via"], {"workflow", "agent"})
     choice(given["mode"], {"raw", "jq"})
     integer(given["retry"]); require(given["retry"] <= 2, "unbounded retry fixture")
     boolean(given["keyed"]); boolean(given["sibling"])
+    marked = given.get("sibling_mark", False)
+    boolean(marked)
+    require(given["sibling"] or not marked, "a sibling mark without a sibling")
     choice(given["fault"], {"none", "invalid-policy", "transport", "permission", "ssrf",
                             "tls", "redirect-limit", "body-limit", "extraction"})
     policy = given["response"]
@@ -329,7 +332,7 @@ def http(given, observed):
     integer(observed["requests"])
     if observed["attempts"] is not None:
         integer(observed["attempts"])
-    choice(observed["sibling"], {"retained", "quarantined", "not-requested"})
+    choice(observed["sibling"], {"retained", "quarantined", "kept", "not-requested"})
     if not given["sibling"]:
         require(observed["sibling"] == "not-requested", "sibling assertion without a sibling")
     fault = given["fault"]
@@ -406,7 +409,10 @@ def http(given, observed):
         elif fault == "redirect-limit":
             require(transient is not True, "a redirect limit is not transient")
         if given["sibling"]:
-            require(observed["sibling"] == "quarantined", "unhandled failure retains quarantine")
+            # A sibling marked `keep_on_failure: true` is the run's report: it stays in place
+            # (stdlib §nika:write); an unmarked one is quarantined.
+            require(observed["sibling"] == ("kept" if marked else "quarantined"),
+                    "unhandled failure quarantines an unmarked sibling and keeps a marked one")
     if fault == "extraction":
         require(given["mode"] == "jq" and accepted, "extraction pair needs an accepted status")
 

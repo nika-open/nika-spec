@@ -2187,26 +2187,28 @@ def _const_string(decl) -> str | None:
     return None
 
 
-def marked_path_errors(tasks) -> list[dict]:
-    """A `nika:write` marked `keep_on_failure: true` whose literal `path:`
-    another task's literal `path:` of nika:write, nika:edit or
+def marked_path_errors(tasks, doc: dict) -> list[dict]:
+    """A `nika:write` marked `keep_on_failure: true` whose static `path:`
+    another task's static `path:` of nika:write, nika:edit or
     nika:remove_file also names: the kept file would hold bytes the marked
-    task did not write (builtins-v0.1.md §nika:write). A path computed at
-    run is the run's to judge."""
-    def literal(t: dict):
+    task did not write (builtins-v0.1.md §nika:write). A static path is a
+    literal or a whole const reference to a string, compared once lexically
+    normalized (`out/./a`, `out//a` and `x/../out/a` name `out/a`). A path
+    computed at run is the run's to judge."""
+    import posixpath
+
+    def static(t: dict):
         inv = t.get("invoke") if isinstance(t, dict) else None
         if not isinstance(inv, dict) or not isinstance(inv.get("args"), dict):
             return None, None
-        path = inv["args"].get("path")
-        if not isinstance(path, str) or "${{" in path:
-            return inv.get("tool"), None
-        return inv.get("tool"), path[2:] if path.startswith("./") else path
+        path = _static_write_path(inv["args"].get("path"), doc)
+        return inv.get("tool"), None if path is None else posixpath.normpath(path)
     writers = [(tid, path) for tid, t in tasks
-               for tool, path in [literal(t)]
+               for tool, path in [static(t)]
                if path is not None and tool in ("nika:write", "nika:edit", "nika:remove_file")]
     errs = []
     for tid, t in tasks:
-        tool, path = literal(t)
+        tool, path = static(t)
         if tool != "nika:write" or path is None or t["invoke"]["args"].get("keep_on_failure") is not True:
             continue
         others = [other for other, p in writers if other != tid and p == path]
@@ -2668,8 +2670,8 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                                    "workflow (builtins-v0.1.md §nika:write)"})
         if (tool == "nika:write" and isinstance(args, dict)
                 and args.get("keep_on_failure") is True):
-            path = args.get("path")
-            if isinstance(path, str) and "${{" not in path and names_state_folder(path):
+            path = _static_write_path(args.get("path"), doc)
+            if path is not None and names_state_folder(path):
                 errs.append({"code": "NIKA-BUILTIN-001", "namespace": "NIKA-BUILTIN",
                              "category": "validation_error",
                              "detail": f"task '{tid}' · nika:write `keep_on_failure: true` cannot "
@@ -2697,7 +2699,7 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
     # KEEP-ON-FAILURE · a marked literal path that another task's literal
     # path also names would hold bytes the marked task did not write
     # (builtins-v0.1.md §nika:write)
-    errs.extend(marked_path_errors(tasks))
+    errs.extend(marked_path_errors(tasks, doc))
 
     # ABSENT-PERMITS · NEP-0003 (LAW-AUTH-0324) · absent block = zero
     # authority · judged BEFORE the fit (a present block is PERMITS-FIT's)
