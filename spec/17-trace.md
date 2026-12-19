@@ -1047,7 +1047,8 @@ the leg reached the task that wrote it. (The reference engine attends it only
 when the leg serves that task or the task writes the file again: a leg that
 fails before the task, closes its `when:`, or fails the task, as an
 `overwrite: false` write does on the file put back, leaves it in place
-unrecorded; nika-open/nika#2505.) Of the files it attends, one the leg **created** (nothing stood at its path when the leg
+unrecorded; nika-open/nika#2505.)
+Of the files it attends, one the leg **created** (nothing stood at its path when the leg
 first wrote it) is moved into the run's quarantine directory
 (`.nika/quarantine/<run>/` in the reference engine), unless it is a kept
 report (below); when the teardown cannot prove the file at that path is the

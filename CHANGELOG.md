@@ -48,12 +48,11 @@ report that says why included, was quarantined with the failed run.
 - [17 §The end of the run](./spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)
   defines the quarantine record (`covers.quarantine`: `dir`, `outputs`,
   `kept`, the manifest) and what it moves: a created file moves, a person's
-  file stays with its original kept aside, a created file the teardown cannot
-  prove is the run's (another file stands there, or its size changed) is
-  left in place with its `error`, and the fold is also journaled as a
-  `quarantine_recorded` frame, which with the manifest is the whole record of
-  a run with no signing key.
-  A kept report carries
+  file stays with its original kept aside, a created file the teardown
+  cannot prove is the run's (another file stands there, or its size changed)
+  is left in place with its `error`, and the fold is also journaled as a
+  `quarantine_recorded` frame, which with the manifest is the whole record
+  of a run with no signing key. A kept report carries
   `reason: "keep_on_failure"`, a marked file that no longer held its bytes
   `reason: "not_the_report"` (additive), and a run whose only failures are
   `nika:assert` refusals (`NIKA-BUILTIN-ASSERT-001`) failed as designed.

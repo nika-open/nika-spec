@@ -449,23 +449,25 @@ The named bundle is [`14-decide-publish`](14-decide-publish.nika).
    "**/README.md"`. Hint `glob-readme`.
 6. **jq `. as $c` then `($c | map(...))`.** A bare `map(` after `. as $c`
    maps the current value (often a pair). Hint `jq-as-map`.
-7. **A failed run quarantines the files it wrote.** A red `nika:assert`
-   is one way, wherever it sits in the DAG; any unhandled task failure
-   (a jq `error`, a refused fetch) is another. The files the root
-   workflow's `nika:write` and `nika:edit` created in that run, under
-   `out/` or elsewhere, move to `.nika/quarantine/<trace>/`; files it did
-   not touch stay, and so do a `nika:chart` output, a child workflow's
-   files and a file an earlier leg of a resumed run wrote and left in
-   place. A file an earlier failed leg's quarantine moved is put back by
-   the resume (unless a file stands at its path), and moved again only when
-   the leg serves or rewrites its writer (nika-open/nika#2505). A file that
-   existed before the run stays in place as the run left it, whether a
-   `nika:edit` or a `nika:write` changed it, with its original under
-   `.nika/quarantine/<trace>/originals/`: write an output a failed run must
-   not deliver with `nika:write`, in the root workflow, to a path the run
-   creates. A failure an `on_error:` absorbs leaves the run green and moves
-   nothing. Measured on 0.125.0 (the overwrite, the chart, the child and
-   the resume: 0.128.1). Hint `assert-quarantine`.
+7. **A failed run quarantines the files it wrote.** A red `nika:assert` is
+   one way, wherever it sits in the DAG; any unhandled task failure (a jq
+   `error`, a refused fetch) is another. The files the root workflow's
+   `nika:write` and `nika:edit` created in that run, under `out/` or
+   elsewhere, move to `.nika/quarantine/<trace>/`; files it did not touch
+   stay, and so do a `nika:chart` output, a child workflow's files and a
+   file an earlier leg of a resumed run wrote and left in place. A file an
+   earlier failed leg's quarantine moved is put back by the resume, and
+   moved again only when the leg serves or rewrites its writer
+   (nika-open/nika#2505); where a file stands at its path, the quarantined
+   copy stays and the writer runs again over the standing file
+   (nika-open/nika#2509). A file that existed before the run stays in place
+   as the run left it, whether a `nika:edit` or a `nika:write` changed it,
+   with its original under `.nika/quarantine/<trace>/originals/`: write an
+   output a failed run must not deliver with `nika:write`, in the root
+   workflow, to a path nothing stood at when the failing leg first wrote it.
+   A failure an `on_error:` absorbs leaves the run green and moves nothing.
+   Measured on 0.125.0 (the overwrite, the chart, the child and the resume:
+   0.128.1). Hint `assert-quarantine`.
 8. **`--resume` on a `for_each` infer whose prompt uses `item.field`
    now cache-hits** when the collection and definition are unchanged.
    The skip is the *whole fan*, not one item.
