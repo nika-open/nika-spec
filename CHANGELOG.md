@@ -38,14 +38,18 @@ report that says why included, was quarantined with the failed run.
 - What a failed run's teardown attends is stated once, in 17: the root
   workflow's `nika:write` and `nika:edit` in the failing leg, off the failure
   route. A child workflow's files, another builtin's or a program's outputs
-  and a file an earlier leg wrote are not attended, and a file the leg did
-  not create (an earlier leg's included) is a person's.
+  and a file an earlier leg wrote that the resume served in place are not
+  attended; a file the resume put back from an earlier failed leg's
+  quarantine is attended as one the leg created; and a file the leg did not
+  create (an earlier leg's included) is a person's.
 - [17 §The end of the run](./spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)
   defines the quarantine record (`covers.quarantine`: `dir`, `outputs`,
   `kept`, the manifest) and what it moves: a created file moves, a person's
   file stays with its original kept aside, a created file the teardown cannot
-  prove is the run's is left in place with its `error`, and the fold is also
-  journaled as a `quarantine_recorded` frame for a run with no signing key.
+  prove is the run's (another file stands there, or its size changed) is
+  left in place with its `error`, and the fold is also journaled as a
+  `quarantine_recorded` frame, which with the manifest is the whole record of
+  a run with no signing key.
   A kept report carries
   `reason: "keep_on_failure"`, a marked file that no longer held its bytes
   `reason: "not_the_report"` (additive), and a run whose only failures are
@@ -66,7 +70,7 @@ report that says why included, was quarantined with the failed run.
   keeps a marked sibling after a failure and
   [`038`](./conformance/tests/stdlib/behavioral/fetch-response/038-marked-sibling-is-retained-after-success)
   retains it after a success; the validator ties `sibling_mark` to the
-  input's sibling write.
+  input's sibling write, pinned by a test in both directions.
 
 ### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
 

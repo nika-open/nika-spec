@@ -361,6 +361,23 @@ class ObservationAdmission(unittest.TestCase):
         (directory/'changed.nika').write_text('nika: orphan\n')
         self.rejected(directory, 'expected-consent.json', document)
 
+    def test_a_sibling_mark_is_a_file_premise(self):
+        # 037 names a marked sibling: its input carries the mark, or the case is refused.
+        directory, document = self.copy_fixture('expected-http.json', 'marked-sibling-is-kept')
+        with self.assertRaises(runner.UnsupportedFixture):
+            runner.fixture_door(directory)
+        unmarked = (directory / 'input.nika').read_text().replace(',\n          "keep_on_failure": true', '')
+        self.assertNotIn('keep_on_failure', unmarked)
+        (directory / 'input.nika').write_text(unmarked)
+        self.rejected(directory, 'expected-http.json', document)
+        # 006 names an unmarked sibling: a mark in its input is refused too.
+        directory, document = self.copy_fixture('expected-http.json', 'intermediate-status-does-not-admit-final')
+        marked = (directory / 'input.nika').read_text().replace(
+            '"content": "sibling-control"', '"content": "sibling-control",\n          "keep_on_failure": true')
+        self.assertIn('keep_on_failure', marked)
+        (directory / 'input.nika').write_text(marked)
+        self.rejected(directory, 'expected-http.json', document)
+
     def test_a_wide_read_reach_is_an_unchanged_world_over_the_whole_project(self):
         fragment = 'wide-read-reach'
         directory, document = self.copy_fixture('expected-consent.json', fragment)

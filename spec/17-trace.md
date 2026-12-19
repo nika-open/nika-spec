@@ -1039,12 +1039,14 @@ attends each file the root workflow's own `nika:write` and `nika:edit` tasks
 wrote in the failing leg, except a writer admitted on `failure`, `terminal`
 or `unwind`, whose file records the failure and stays. It does not attend a
 child workflow's files, another builtin's or a program's outputs, or a file
-an earlier leg wrote that the resume served: those stay as they are. Of the
+an earlier leg wrote that the resume served in place: those stay as they are.
+A file an earlier failed leg wrote and its quarantine moved is put back by the
+resume before the leg starts, and attended as one this leg created. Of the
 files it attends, one the leg **created** (nothing stood at its path when the
 leg first wrote it) is moved into the run's quarantine directory
 (`.nika/quarantine/<run>/` in the reference engine), unless it is a kept
 report (below); when the teardown cannot prove the file at that path is the
-one the leg created (another file, or other bytes, stand there), it leaves it
+one the leg created (another file stands there, or its size changed), it leaves it
 in place and says so. A file that stood at its path before the leg first
 wrote it, an earlier leg's included, is a person's: it is never moved, it
 stays as the run left it, and its earlier bytes are kept aside under the
