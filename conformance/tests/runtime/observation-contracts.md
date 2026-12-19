@@ -295,7 +295,8 @@ contacted. Userinfo, query and fragment are fixture data to be stripped from
 observed route identity. Null identity is not replaced by the requested URL.
 For a redirect fixture the adapter connects each listed intermediate response
 to the following route; it captures each hop. Header metadata never becomes
-an output field. These bounded cases use raw bodies for successful extraction;
+an output field, but for the `location` of a hop below. These bounded cases
+use raw bodies for successful extraction;
 `jq` with the input's fixed `jq: "."` exercises a received, accepted response
 whose non-JSON body fails extraction. The extraction mode is the canonical
 `jq` mode, not a separate `json` mode.
@@ -368,7 +369,40 @@ row's `certificate` object, and a TLS fault adds `certificate` to the error,
 that object or null, beside the class `tls`, which is then never widened. With
 `tls` false or absent neither member exists, whatever the mock presents. Every
 mock route is `https`, so the null of an `http` answer is not observed here,
-nor are hops, a resumed session or a proxy.
+nor are hops beyond the `redirects` cases below, a resumed session or a proxy.
+
+A case may add boolean `redirects` to `given`: the workflow's fetch then has `redirects: {}`. It
+comes with the fault `none`, `extraction` or `hop-refused`, every response naming its
+`final_url`, and observes the answers of the chain (stdlib « Redirects as evidence »): a success
+adds `hops` to the output, which takes the `{status_code, url, body}` shape even with a null
+policy, and a failure adds `redirects` to `error`, exactly `{hops}`, with no `stopped`. Each hop
+is projected to `{url, status_code, location}`, and also carries any `headers` or `links` member
+the engine's hop has: the response's `final_url` with its query, without userinfo or fragment,
+its status, and its `location` header as the mock wrote it, null when absent; a `location` that
+names userinfo is the URL it names, resolved against the response's `final_url` and without its
+userinfo, and one the URL parser refuses has the userinfo of its authority cut as text, as stdlib
+« Redirects as evidence » says.
+The engine's `content_type` and `elapsed_ms` are not compared. A case without `redirects` asserts
+that neither member exists.
+
+- **`hop-refused`**: the last listed response is a redirect whose `location` names a host outside
+  the mock hosts, so outside the input's `permits.net.http`. The engine refuses that hop before
+  any contact: the case observes `failure`, `requests` counting the answers received, `code`
+  `NIKA-SEC-004`, null `status_code`, `accepted` and `failure`, a `transient` that is not true,
+  and the answers with the last one's `location` read as the refused host alone.
+- **`headers: true`** may join the policy of a `redirects` case that fails: its answers at
+  `error.redirects` carry no `headers` and no `links`. A chain that succeeds with its headers is
+  not observed here.
+- **`secret`** (a nonempty string) is the value the adapter gives `secrets.token`, which the
+  input sends in a request header; the mock may write it back in a `location` or a `final_url`.
+  The observed `url` and `location` of each hop show it masked as the stdlib's closed list of
+  forms says, and nowhere else is compared. `scripts/observation_contracts.py` (`masked`) is the
+  reference of that list.
+
+These cases are checked for consistency only: no engine adapter runs `expected-http.json` here.
+The secret's masking in `headers`, `links`, `content_type` and the output's own `url`, a refused
+hop by the SSRF floor, a secret's rule or a connection, and the message of a refusal are not
+observed.
 
 ## Compose intrinsic
 
