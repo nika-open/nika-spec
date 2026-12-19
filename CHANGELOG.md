@@ -26,24 +26,24 @@ report that says why included, was quarantined with the failed run.
   `keep_on_failure:`, a literal boolean (default `false`). A marked file the
   failing leg created is the run's report: when the run fails, for any
   reason, it stays in place and the other files the teardown attends are
-  quarantined as before. The mark is the workflow file's alone: a template or other value is
-  refused at check, and a call that is not a workflow's own `invoke:` task (an
-  agent's tool call, a seat) is refused at run. The file holds the marked
-  write's bytes: the engine records their sha256, and a file another task
-  rewrote afterwards, or that changed since, is quarantined like the rest;
-  check refuses a marked static path that another task's static path also
-  names, once lexically normalized. The mark is refused in a state folder. A
-  write over a file that stood there before the leg stays as the run left it,
-  marked or not, and is never named a report.
+  quarantined as before. The mark is the workflow file's alone: a template
+  or other value is refused at check, and a call that is not a workflow's
+  own `invoke:` task (an agent's tool call, a seat) is refused at run. The
+  file holds the marked write's bytes: the engine records their sha256, and
+  a file another task rewrote afterwards, or that changed since, is
+  quarantined like the rest; check refuses a marked static path that another
+  task's static path also names, once lexically normalized. The mark is
+  refused in a state folder. A write over a file that stood there before the
+  leg stays as the run left it, marked or not, and is never named a report.
 - What a failed run's teardown attends is stated once, in 17: the root
   workflow's `nika:write` and `nika:edit` in the failing leg, off the failure
   route. A child workflow's files, another builtin's or a program's outputs
   and a file an earlier leg wrote that the resume served in place are not
-  attended; a file the resume put back from an earlier failed leg's
-  quarantine counts as one the leg created and is attended when the leg
-  serves or rewrites its writer (otherwise it stays: nika-open/nika#2505);
-  and a file the leg did not
-  create (an earlier leg's included) is a person's.
+  attended. A file the resume put back from an earlier failed leg's
+  quarantine counts as one the leg created, and a conformant engine SHOULD
+  attend it (the reference engine does only when the leg serves or rewrites
+  its writer: nika-open/nika#2505). A file the leg did not
+  create (an earlier leg's, left in place, included) is a person's.
 - [17 §The end of the run](./spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)
   defines the quarantine record (`covers.quarantine`: `dir`, `outputs`,
   `kept`, the manifest) and what it moves: a created file moves, a person's
