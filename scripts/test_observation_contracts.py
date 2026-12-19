@@ -302,6 +302,19 @@ class ObservationAdmission(unittest.TestCase):
             'https:///u5er:pa55@final.example.test/page'
         self.rejected(directory, 'expected-http.json', document)
 
+    def test_a_plus_is_read_as_a_space_and_kept_in_two_views(self):
+        # Each secret is found in one view only: a reading that keeps a single view leaves one shown.
+        for secret in ('Key+Word-01', 'Key Word-01'):
+            self.assertEqual(contracts.masked('/p?k=Key+Word%2D01', secret), '/p?k=***', secret)
+
+    def test_the_userinfo_of_a_location_ends_at_its_last_at_sign(self):
+        # Parsed or cut as text, no part of `b:pw` is ever shown.
+        base = 'https://service.test/a'
+        for written, shown in (('https://a@b:pw@host/x', 'https://host/x'),
+                               ('https://a@b:pw@host:99999/x', 'https://host:99999/x'),
+                               ('https:\\\\a@b:pw@host:99999/x?n=1', 'https:\\\\host:99999/x?n=1')):
+            self.assertEqual(contracts.shown_location(written, base), shown, written)
+
     def test_pre_transport_refusal_asserts_requests_but_no_attempt_count(self):
         directory, document = self.copy_fixture('expected-http.json', 'resolved-null')
         self.assertEqual(document['observations']['requests'], 0)

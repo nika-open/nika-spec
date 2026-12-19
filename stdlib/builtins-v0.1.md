@@ -946,9 +946,11 @@ judged by the workflow's `permits.net.http` and the SSRF floor as the first requ
   its origin (`NIKA-SEC-017`). A refused hop keeps its own code and carries `redirects` alone, no
   `failure` and no `status_code`. The refused target is named by its host alone, in the answer
   that led there (its `location`) and in the refusal's message: never its path, query, port or
-  userinfo. It reads `"[redacted]"` when it names no host or the engine withholds it, and always
-  for `NIKA-SEC-017`, whose refusal never names the host. A refusal of the call's own URL follows
-  no answer and carries no details, and a task that settles `NIKA-TIMEOUT-001` carries none.
+  userinfo. That `location` reads `"[redacted]"` when the target names no host or the engine
+  withholds it, and always for `NIKA-SEC-017`, whose refusal's message never names the host
+  either: it says "another origin", as **Redirects** of a connection says. A refusal of the
+  call's own URL follows no answer and carries no details, and a task that settles
+  `NIKA-TIMEOUT-001` carries none.
 - **What the hops of a failure hold.** `error.details.redirects` holds what the chain received, in
   the shape above: of an answer's headers only its `location` and `content_type`, as that shape
   shows them; no other header, no `links`, no body, no address the engine resolved, and no more of
