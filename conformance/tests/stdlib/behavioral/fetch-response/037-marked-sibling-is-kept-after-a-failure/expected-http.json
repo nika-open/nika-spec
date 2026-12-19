@@ -1,0 +1,55 @@
+{
+  "contract_version": 1,
+  "law": "stdlib/builtins-v0.1.md#nikafetch",
+  "input": "input.nika",
+  "given": {
+    "method": "GET",
+    "via": "workflow",
+    "response": {
+      "accept": [
+        302
+      ]
+    },
+    "mode": "raw",
+    "retry": 0,
+    "keyed": false,
+    "fault": "none",
+    "responses": [
+      {
+        "status": 302,
+        "final_url": "https://example.test/probe",
+        "body": "missing",
+        "headers": {
+          "x-private": "must-not-be-exported"
+        }
+      },
+      {
+        "status": 503,
+        "final_url": "https://example.test/probe",
+        "body": "missing",
+        "headers": {
+          "x-private": "must-not-be-exported"
+        }
+      }
+    ],
+    "sibling": true,
+    "sibling_mark": true
+  },
+  "observations": {
+    "outcome": "failure",
+    "requests": 2,
+    "attempts": 1,
+    "output": null,
+    "error": {
+      "code": "NIKA-BUILTIN-FETCH-001",
+      "status_code": 503,
+      "accepted": [
+        302
+      ],
+      "transient": true,
+      "failure": "status"
+    },
+    "sibling": "kept"
+  },
+  "note": "A sibling write marked keep_on_failure: true is the run's report: after an unhandled failure it stays in place, where an unmarked one is quarantined (twin of 006). The transport is a deterministic injected mock; reserved hosts are never contacted."
+}

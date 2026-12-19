@@ -475,10 +475,8 @@ tasks:
             budget: ((.answered | length) <= .affordable) }
           | . + { all: (.law and .questions and .budget) }
 
-  # Every write waits on this assert. `check` prints one advisory
-  # [assert-quarantine] hint for this task: it fires on any file that both
-  # asserts and writes, and dropping the assert would trade it for the
-  # paid-run [unproven-law] hint.
+  # Every write waits on this assert. `nika check` prints no hint for this
+  # task.
   law_holds:
     with:
       verdict: ${{ tasks.invariants.output }}

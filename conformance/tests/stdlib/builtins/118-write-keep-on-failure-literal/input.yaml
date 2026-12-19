@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0
+nika: write-keep-on-failure-literal
+permits:
+  tools: [nika:write, nika:assert]
+  fs: {write: [./out/report.md, ./out/clean.csv]}
+const:
+  rejected: 2
+tasks:
+  clean:
+    invoke:
+      tool: nika:write
+      args: {path: ./out/clean.csv, content: "id\n1\n", create_dirs: true}
+  report:
+    invoke:
+      tool: nika:write
+      args: {path: ./out/report.md, content: '2 of 10 rows rejected', create_dirs: true, keep_on_failure: true}
+  threshold:
+    after: {clean: success, report: success}
+    invoke:
+      tool: nika:assert
+      args: {condition: '${{ const.rejected <= 1 }}', message: 'more than 10% of the rows are bad'}

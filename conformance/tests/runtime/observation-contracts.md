@@ -263,7 +263,9 @@ Owner: `stdlib/builtins-v0.1.md#nikafetch`.
 `given` has `method` (`GET`, `HEAD`, `POST`), `via` (`workflow`, `agent`),
 `response` (null for absent policy, or the policy value), `mode` (`raw`,
 `jq`), `retry` (maximum additional attempts, integer `0..2`), boolean
-`keyed`, `fault`, `responses` and boolean `sibling`. An `invalid-policy` fault
+`keyed`, `fault`, `responses` and boolean `sibling`, and MAY have boolean
+`sibling_mark`, only beside a sibling: the sibling's `nika:write` is marked
+`keep_on_failure: true` (stdlib §nika:write). An `invalid-policy` fault
 means `response` is present even when null. Other policies have `accept`, a
 set of `1..16` statuses in `200..599` and classes that the static policy oracle
 (`conformance/http_response_core.py`) admits, and optionally boolean `tls`;
@@ -301,7 +303,7 @@ whose non-JSON body fails extraction. The extraction mode is the canonical
 
 `observations` has `outcome` (`success`, `failure`, `refused`), integer
 `requests`, integer-or-null `attempts`, `output`, `error` and `sibling`
-(`retained`, `quarantined`, `not-requested`). `requests` is the independent transport journal's count;
+(`retained`, `quarantined`, `kept`, `not-requested`). `requests` is the independent transport journal's count;
 `attempts` counts outer invocation attempts. Redirect hops increase requests,
 not attempts. Task attempts alone cannot discharge the request assertion.
 A pre-transport refusal observes zero requests and uses `attempts: null`,
@@ -316,8 +318,10 @@ when one was declared. The opt-in output has exactly `status_code`, sanitized
 final `url` and extracted `body`; no `response` keeps the existing body shape.
 Every listed status is compared only with the final response. An unlisted
 2xx still fails. A successful sibling, staged before the probe, remains
-available after success and is quarantined after an unhandled failure; the
-adapter observes the published artifact, not just a task's previous value.
+available after success and is quarantined after an unhandled failure, unless
+it is marked: a marked sibling is the run's report and is `kept` in place
+after an unhandled failure. The adapter observes the published artifact, not
+just a task's previous value.
 
 On failure, `output` is null and `error` has exactly `code`, `status_code`,
 `accepted`, `transient` and `failure`. A non-null `code` pins that diagnostic; null means
