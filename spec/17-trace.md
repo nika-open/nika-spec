@@ -125,7 +125,8 @@ re-meant:
 `agent_compose_checked` · `agent_budget_checkpoint` · `agent_image_observed` ·
 `agent_tool_call_observed` · `agent_vision_sent` · `agent_image_folder_read` ·
 `agent_image_request_observed` · `agent_session_opened` ·
-`approval_decided` · `consent_reused` · `infer_classified`
+`approval_decided` · `consent_reused` · `infer_classified` ·
+`quarantine_recorded` (additive · [§The end of the run](#the-end-of-the-run-normative--the-teardown-seal-and-incomplete))
 
 Per-task terminal frames carry the task's witness fields (the observed
 `task_completed`: `task` · `note` · `duration_ms` · `def_hash` ·
@@ -1032,6 +1033,60 @@ re-entering as a later run's input is a finding. v1 owes the NAMING and
 the CONTAINMENT — not the undoing. Compensating actions across services
 are a different problem and stay out; what a half-written file must
 never do is pass for a whole one.
+
+**What the quarantine moves, and its record.** The teardown of a failed run
+attends each file the root workflow's own `nika:write` and `nika:edit` tasks
+wrote in the failing leg, except a writer admitted on `failure`, `terminal`
+or `unwind`, whose file records the failure and stays. It does not attend a
+child workflow's files, another builtin's or a program's outputs, or a file
+an earlier leg wrote and left in place: those stay as they are. A file the
+resume put back from an earlier failed leg's quarantine counts as one this
+leg created, whatever the definition below says of a file that stood there,
+and a conformant engine SHOULD attend it when the leg fails, whether or not
+the leg reached the task that wrote it. (The reference engine attends it only
+when the leg serves that task or the task writes the file again: a leg that
+fails before the task, closes its `when:`, or fails the task, as an
+`overwrite: false` write does on the file put back, leaves it in place
+unrecorded; nika-open/nika#2505.)
+Of the files it attends, one the leg **created** (nothing stood at its path when the leg
+first wrote it) is moved into the run's quarantine directory
+(`.nika/quarantine/<run>/` in the reference engine), unless it is a kept
+report (below); when the teardown cannot prove the file at that path is the
+one the leg created (another file stands there, or its size changed), it leaves it
+in place and says so. A file that stood at its path before the leg first
+wrote it, an earlier leg's included, is a person's: it is never moved, it
+stays as the run left it, and its earlier bytes are kept aside under the
+quarantine directory's `originals/`. The fold rides the seal's `covers` as
+`quarantine`, present only on a failed run that attended a file: `dir`;
+`outputs`, one entry per created file, `{path, quarantined_to}` when it moved
+or `{path, error, action: "left_in_place"}` when it could not; `kept`,
+present when the teardown kept a file in place, one entry each,
+`{path, action: "kept_in_place"}` with `original` (or `original_error`) for a
+person's file, or with `origin: "unknown"` when the run cannot name what
+stood there; and `manifest` with `manifest_sha256`, or `manifest_error`, when
+the directory holds the fold as a file. Before the seal, the teardown also
+journals the fold as a `quarantine_recorded` frame (additive): `dir`, the
+counts `moved`, `missed` and `kept`, and `manifest` with `manifest_sha256` or
+`manifest_error`. A run with no signing key seals nothing: its journal's
+`quarantine_recorded` frame and the manifest say what its teardown did.
+
+A file that a `nika:write` marked `keep_on_failure: true` left
+([stdlib §nika:write](../stdlib/builtins-v0.1.md#nikawrite)) at a path the failing
+leg created is the run's **report**, not a partly-written output, while it holds
+the very bytes that write left: the engine records their sha256 when the
+write lands, and the teardown compares. Such a file stays, whatever made the
+run fail, and its `kept` entry carries `reason: "keep_on_failure"`. A marked
+file whose last write was not the marked one, or whose bytes changed since, is
+no report: it is handled as any other created file, moved or left in place
+with its `error`, and its `outputs` entry carries `reason: "not_the_report"`
+with `why`. A person's file is never named a report. Both reasons are
+additive: a fold with no marked file is unchanged. The seal so attests which
+of the files the teardown attends were delivered and which were withheld.
+A run whose only failed tasks are `invoke: nika:assert` tasks that failed
+with `NIKA-BUILTIN-ASSERT-001` (a child call that failed with that code is not
+one) failed **as designed**; a conformant engine SHOULD say so where
+it reports the end of the run, with the assert's message, the files kept and
+the files quarantined.
 
 **2 · A journal with no terminal frame is `incomplete`.** A chain walk
 that reaches no lifecycle-terminal frame (`workflow_completed` ·

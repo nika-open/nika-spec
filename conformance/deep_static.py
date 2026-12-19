@@ -2187,6 +2187,41 @@ def _const_string(decl) -> str | None:
     return None
 
 
+def marked_path_errors(tasks, doc: dict) -> list[dict]:
+    """A `nika:write` marked `keep_on_failure: true` whose static `path:`
+    another task's static `path:` of nika:write, nika:edit or
+    nika:remove_file also names: the kept file would hold bytes the marked
+    task did not write (builtins-v0.1.md §nika:write). A static path is a
+    literal or a whole const reference to a string, compared once lexically
+    normalized (`out/./a`, `out//a` and `x/../out/a` name `out/a`). A path
+    computed at run is the run's to judge."""
+    import posixpath
+
+    def static(t: dict):
+        inv = t.get("invoke") if isinstance(t, dict) else None
+        if not isinstance(inv, dict) or not isinstance(inv.get("args"), dict):
+            return None, None
+        path = _static_write_path(inv["args"].get("path"), doc)
+        return inv.get("tool"), None if path is None else posixpath.normpath(path)
+    writers = [(tid, path) for tid, t in tasks
+               for tool, path in [static(t)]
+               if path is not None and tool in ("nika:write", "nika:edit", "nika:remove_file")]
+    errs = []
+    for tid, t in tasks:
+        tool, path = static(t)
+        if tool != "nika:write" or path is None or t["invoke"]["args"].get("keep_on_failure") is not True:
+            continue
+        others = [other for other, p in writers if other != tid and p == path]
+        if others:
+            errs.append({"code": "NIKA-BUILTIN-001", "namespace": "NIKA-BUILTIN",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' · nika:write `keep_on_failure: true` marks "
+                                   f"`{path}`, and task '{others[0]}' writes it too: a kept file "
+                                   "holds the marked task's bytes alone (builtins-v0.1.md "
+                                   "§nika:write)"})
+    return errs
+
+
 def _static_write_path(v, doc: dict) -> str | None:
     """The check-time value of a write/edit/remove path: a literal, or a
     whole bare const reference to a string. An input default is NOT
@@ -2626,6 +2661,22 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
             errs.append({"namespace": "NIKA-BUILTIN", "category": "validation_error",
                          "detail": f"task '{tid}' · nika:write requires a content: arg "
                                    "(a write with nothing to write · builtins-v0.1.md)"})
+        if (tool == "nika:write" and isinstance(args, dict) and "keep_on_failure" in args
+                and not isinstance(args["keep_on_failure"], bool)):
+            errs.append({"code": "NIKA-BUILTIN-001", "namespace": "NIKA-BUILTIN",
+                         "category": "validation_error",
+                         "detail": f"task '{tid}' · nika:write `keep_on_failure:` takes a literal "
+                                   "true or false: a failed run's teardown reads it from the "
+                                   "workflow (builtins-v0.1.md §nika:write)"})
+        if (tool == "nika:write" and isinstance(args, dict)
+                and args.get("keep_on_failure") is True):
+            path = _static_write_path(args.get("path"), doc)
+            if path is not None and names_state_folder(path):
+                errs.append({"code": "NIKA-BUILTIN-001", "namespace": "NIKA-BUILTIN",
+                             "category": "validation_error",
+                             "detail": f"task '{tid}' · nika:write `keep_on_failure: true` cannot "
+                                       "mark a path in a state folder: a failed run's kept file "
+                                       "would be read as state (builtins-v0.1.md §nika:write)"})
         if tool == "nika:remove_file":
             for problem in _remove_file_shape(args):
                 errs.append({"code": "NIKA-BUILTIN-001", "namespace": "NIKA-BUILTIN",
@@ -2644,6 +2695,11 @@ def deep_static_errors(doc: dict, base_dir=None) -> list[dict]:
                          "detail": f"task '{tid}' · nika:done is the agent-loop completion "
                                    "sentinel · valid ONLY inside an agent: tools whitelist · "
                                    "never a standalone invoke (02 §loop semantics)"})
+
+    # KEEP-ON-FAILURE · a marked literal path that another task's literal
+    # path also names would hold bytes the marked task did not write
+    # (builtins-v0.1.md §nika:write)
+    errs.extend(marked_path_errors(tasks, doc))
 
     # ABSENT-PERMITS · NEP-0003 (LAW-AUTH-0324) · absent block = zero
     # authority · judged BEFORE the fit (a present block is PERMITS-FIT's)
