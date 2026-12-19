@@ -453,9 +453,7 @@ tasks:
 
   # Three invariants before the first token: the page facts have their shape,
   # the fix law still gives the hand-computed answers, and the proposals fit
-  # the budget. `check` prints one advisory [assert-quarantine] hint here: it
-  # fires on any file that both asserts and writes, and dropping the assert
-  # trades it for the paid-run [unproven-law] hint.
+  # the budget. `nika check` prints no hint for this task.
   preflight:
     with:
       go: ${{ tasks.approve.output }}

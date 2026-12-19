@@ -60,8 +60,7 @@
 #   `posted: false` receipt, exit 0. `--var window=1d` keeps only the
 #   board's own flake: no proposal. `rm -rf out/ci-failure-triage` resets
 #   the flake history to the seed.
-#   The check prints one hint, [assert-quarantine], and it is expected · see
-#   the note on `proven`.
+#   The check prints no hint.
 
 nika: ci-failure-triage
 
@@ -291,13 +290,9 @@ tasks:
           == { rerun: ["a"], ops: ["b"], issues: ["c"], lint: ["d"], unclassified: ["e"] }
 
   # Two invariants before the first token: the law matches its cases, and
-  # the board's planned spend fits the budget. The check prints
-  # [assert-quarantine] here: it fires for any `nika:assert` in a file that
-  # also writes, because a red assert can move `out/` into
-  # `.nika/quarantine/<trace>/`. In this file a red `proven` blocks
+  # the board's planned spend fits the budget. A red `proven` blocks
   # `classify` and everything after it · measured: exit 1, no model call,
-  # nothing written. Dropping the assert only trades this hint for
-  # [unproven-law].
+  # nothing written. `nika check` prints no hint for this task.
   proven:
     with:
       law_ok: ${{ tasks.prove.output }}
