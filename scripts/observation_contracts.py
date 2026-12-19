@@ -472,6 +472,24 @@ def read_grant(path):
     return fs.get("read") if type(fs) is dict else None
 
 
+def sibling_mark(path):
+    """Whether the sibling write of an HTTP input is marked `keep_on_failure: true`: one SPDX
+    comment line, then JSON, whose `sibling` task invokes `nika:write`."""
+    first, _, body = path.read_text(encoding="utf-8").partition("\n")
+    require(first.startswith(SPDX_TAG), "http input lacks its SPDX line")
+    try:
+        workflow = json.loads(body, object_pairs_hook=unique_pairs)
+    except ValueError:
+        raise ValueError("an http input is JSON after its SPDX line") from None
+    tasks = workflow.get("tasks") if type(workflow) is dict else None
+    task = tasks.get("sibling") if type(tasks) is dict else None
+    invoke = task.get("invoke") if type(task) is dict else None
+    require(type(invoke) is dict and invoke.get("tool") == "nika:write",
+            "a sibling case's input has no sibling nika:write task")
+    args = invoke.get("args")
+    return type(args) is dict and args.get("keep_on_failure") is True
+
+
 def validate(directory: Path, claim: str) -> str:
     """Validate the entire new contract, then return its missing adapter capability.
 
@@ -511,6 +529,9 @@ def validate(directory: Path, claim: str) -> str:
                     "changed-workflow premise is false")
         else:
             require(not (directory / "changed.nika").exists(), "orphan changed workflow")
+    if claim == "expected-http.json" and document["given"]["sibling"]:
+        require(sibling_mark(directory / "input.nika") is document["given"].get("sibling_mark", False),
+                "the sibling's keep_on_failure in the input is not the mark the case names")
     if claim == "expected-compose.json" and document["given"]["case"] == "missing-child":
         require(not (directory / "absent-child.nika").exists(), "missing-child premise is false")
     return capability

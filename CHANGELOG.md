@@ -34,12 +34,19 @@ report that says why included, was quarantined with the failed run.
   check refuses a marked static path that another task's static path also
   names, once lexically normalized. The mark is refused in a state folder. A
   write over a file that stood there before the run stays as the run left it,
-  marked or not, and is never named a report; a child workflow's files and a
-  file an earlier leg of a resumed run wrote are not attended.
+  marked or not, and is never named a report.
+- What a failed run's teardown attends is stated once, in 17: the root
+  workflow's `nika:write` and `nika:edit` in the failing leg, off the failure
+  route. A child workflow's files, another builtin's or a program's outputs
+  and a file an earlier leg wrote are not attended, and a file the leg did
+  not create (an earlier leg's included) is a person's.
 - [17 §The end of the run](./spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)
   defines the quarantine record (`covers.quarantine`: `dir`, `outputs`,
   `kept`, the manifest) and what it moves: a created file moves, a person's
-  file stays with its original kept aside. A kept report carries
+  file stays with its original kept aside, a created file the teardown cannot
+  prove is the run's is left in place with its `error`, and the fold is also
+  journaled as a `quarantine_recorded` frame for a run with no signing key.
+  A kept report carries
   `reason: "keep_on_failure"`, a marked file that no longer held its bytes
   `reason: "not_the_report"` (additive), and a run whose only failures are
   `nika:assert` refusals (`NIKA-BUILTIN-ASSERT-001`) failed as designed.
@@ -58,7 +65,8 @@ report that says why included, was quarantined with the failed run.
   [`037`](./conformance/tests/stdlib/behavioral/fetch-response/037-marked-sibling-is-kept-after-a-failure)
   keeps a marked sibling after a failure and
   [`038`](./conformance/tests/stdlib/behavioral/fetch-response/038-marked-sibling-is-retained-after-success)
-  retains it after a success.
+  retains it after a success; the validator ties `sibling_mark` to the
+  input's sibling write.
 
 ### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
 

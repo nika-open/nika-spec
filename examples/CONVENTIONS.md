@@ -451,15 +451,18 @@ The named bundle is [`14-decide-publish`](14-decide-publish.nika).
    maps the current value (often a pair). Hint `jq-as-map`.
 7. **A failed run quarantines the files it wrote.** A red `nika:assert`
    is one way, wherever it sits in the DAG; any unhandled task failure
-   (a jq `error`, a refused fetch) is another. The files that run
-   created, under `out/` or elsewhere, move to `.nika/quarantine/<trace>/`;
-   files it did not touch stay. A file that existed before the run stays
-   in place as the run left it, whether a `nika:edit` or a `nika:write`
-   changed it, with its original under
+   (a jq `error`, a refused fetch) is another. The files the root
+   workflow's `nika:write` and `nika:edit` created in that run, under
+   `out/` or elsewhere, move to `.nika/quarantine/<trace>/`; files it did
+   not touch stay, and so do a `nika:chart` output, a child workflow's
+   files and a file an earlier leg of a resumed run wrote. A file that
+   existed before the run stays in place as the run left it, whether a
+   `nika:edit` or a `nika:write` changed it, with its original under
    `.nika/quarantine/<trace>/originals/`: write an output a failed run must
-   not deliver to a path the run creates. A failure an `on_error:` absorbs
-   leaves the run green and moves nothing. Measured on 0.125.0 (an
-   overwrite by `nika:write`: 0.128.1). Hint `assert-quarantine`.
+   not deliver with `nika:write`, in the root workflow, to a path the run
+   creates. A failure an `on_error:` absorbs leaves the run green and moves
+   nothing. Measured on 0.125.0 (the overwrite, the chart, the child and
+   the resume: 0.128.1). Hint `assert-quarantine`.
 8. **`--resume` on a `for_each` infer whose prompt uses `item.field`
    now cache-hits** when the collection and definition are unchanged.
    The skip is the *whole fan*, not one item.

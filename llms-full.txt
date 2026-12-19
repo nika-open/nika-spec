@@ -12997,7 +12997,8 @@ re-meant:
 `agent_compose_checked` · `agent_budget_checkpoint` · `agent_image_observed` ·
 `agent_tool_call_observed` · `agent_vision_sent` · `agent_image_folder_read` ·
 `agent_image_request_observed` · `agent_session_opened` ·
-`approval_decided` · `consent_reused` · `infer_classified`
+`approval_decided` · `consent_reused` · `infer_classified` ·
+`quarantine_recorded` (additive · [§The end of the run](#the-end-of-the-run-normative--the-teardown-seal-and-incomplete))
 
 Per-task terminal frames carry the task's witness fields (the observed
 `task_completed`: `task` · `note` · `duration_ms` · `def_hash` ·
@@ -13906,37 +13907,48 @@ are a different problem and stay out; what a half-written file must
 never do is pass for a whole one.
 
 **What the quarantine moves, and its record.** The teardown of a failed run
-attends each file its own tasks' `nika:write` and `nika:edit` wrote in that
-leg. A file the run created is moved into the run's quarantine directory
+attends each file the root workflow's own `nika:write` and `nika:edit` tasks
+wrote in the failing leg, except a writer admitted on `failure`, `terminal`
+or `unwind`, whose file records the failure and stays. It does not attend a
+child workflow's files, another builtin's or a program's outputs, or a file
+an earlier leg wrote that the resume served: those stay as they are. Of the
+files it attends, one the leg **created** (nothing stood at its path when the
+leg first wrote it) is moved into the run's quarantine directory
 (`.nika/quarantine/<run>/` in the reference engine), unless it is a kept
-report (below). A file that stood at its path before the run first wrote it
-is a person's: it is never moved, it stays as the run left it, and its
-original bytes are kept aside under the quarantine directory's `originals/`.
-A file written by a writer admitted on `failure`, `terminal` or `unwind`
-records the failure and stays, unattended. The fold rides the seal's
-`covers` as `quarantine`, present only on a failed run that attended a file:
-`dir`; `outputs`, one entry per created file, `{path, quarantined_to}` when
-it moved or `{path, error, action: "left_in_place"}` when it could not;
-`kept`, present when any file stayed, one entry each,
+report (below); when the teardown cannot prove the file at that path is the
+one the leg created (another file, or other bytes, stand there), it leaves it
+in place and says so. A file that stood at its path before the leg first
+wrote it, an earlier leg's included, is a person's: it is never moved, it
+stays as the run left it, and its earlier bytes are kept aside under the
+quarantine directory's `originals/`. The fold rides the seal's `covers` as
+`quarantine`, present only on a failed run that attended a file: `dir`;
+`outputs`, one entry per created file, `{path, quarantined_to}` when it moved
+or `{path, error, action: "left_in_place"}` when it could not; `kept`,
+present when the teardown kept a file in place, one entry each,
 `{path, action: "kept_in_place"}` with `original` (or `original_error`) for a
 person's file, or with `origin: "unknown"` when the run cannot name what
 stood there; and `manifest` with `manifest_sha256`, or `manifest_error`, when
-the directory holds the fold as a file.
+the directory holds the fold as a file. Before the seal, the teardown also
+journals the fold as a `quarantine_recorded` frame (additive): `dir`, the
+counts `moved`, `missed` and `kept`, and `manifest` with `manifest_sha256` or
+`manifest_error`. A run with no signing key seals nothing: its journal's
+`quarantine_recorded` frame and the manifest say what its teardown did.
 
 A file that a `nika:write` marked `keep_on_failure: true` left
-([stdlib §nika:write](../stdlib/builtins-v0.1.md#nikawrite)) at a path the run
-created is the run's **report**, not a partly-written output, while it holds
+([stdlib §nika:write](../stdlib/builtins-v0.1.md#nikawrite)) at a path the failing
+leg created is the run's **report**, not a partly-written output, while it holds
 the very bytes that write left: the engine records their sha256 when the
 write lands, and the teardown compares. Such a file stays, whatever made the
 run fail, and its `kept` entry carries `reason: "keep_on_failure"`. A marked
 file whose last write was not the marked one, or whose bytes changed since, is
-moved like any other created file, and its `outputs` entry carries
-`reason: "not_the_report"` with `why`. A person's file is never named a
-report. Both reasons are additive: a fold with no marked file is unchanged.
-The seal so attests which files of a failed run were delivered and which were
-withheld. A run whose only failed tasks are `invoke: nika:assert` tasks that
-failed with `NIKA-BUILTIN-ASSERT-001` (a child call that failed with that code
-is not one) failed **as designed**; a conformant engine SHOULD say so where
+no report: it is handled as any other created file, moved or left in place
+with its `error`, and its `outputs` entry carries `reason: "not_the_report"`
+with `why`. A person's file is never named a report. Both reasons are
+additive: a fold with no marked file is unchanged. The seal so attests which
+of the files the teardown attends were delivered and which were withheld.
+A run whose only failed tasks are `invoke: nika:assert` tasks that failed
+with `NIKA-BUILTIN-ASSERT-001` (a child call that failed with that code is not
+one) failed **as designed**; a conformant engine SHOULD say so where
 it reports the end of the run, with the assert's message, the files kept and
 the files quarantined.
 
@@ -15580,7 +15592,7 @@ invoke: { tool: "nika:assert", args: { condition: "${{ with.result.count > 0 }}"
 ```
 Fail the task if `condition` (a **CEL `${{ }}` boolean**) is false · else no-op. The **fail-fast guard** (distinct from `when:` which is the **skip-guard**). `condition:` uses the canonical `${{ }}` CEL surface, never a legacy `$task` syntax.
 
-Returns `true` on pass. Throws · `NIKA-BUILTIN-ASSERT-001` (assertion failed · `tool_error` · `transient: false` · `message:` lands in the error message · retryable via `retry.on_codes`, the polling pattern's lever). A red assert **quarantines** the files that run created (they move to `.nika/quarantine/<trace>/` in the reference engine — hint `assert-quarantine`), wherever it sits in the DAG. A file that explains the refusal (the rejects, the report) is written with `nika:write` `keep_on_failure: true` and stays in place.
+Returns `true` on pass. Throws · `NIKA-BUILTIN-ASSERT-001` (assertion failed · `tool_error` · `transient: false` · `message:` lands in the error message · retryable via `retry.on_codes`, the polling pattern's lever). A red assert fails the run, wherever it sits in the DAG, and the run's teardown quarantines the files it attends ([17 §The end of the run](../spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete) says which: those the root workflow's `nika:write` and `nika:edit` created in the failing leg) — they move to `.nika/quarantine/<trace>/` in the reference engine, hint `assert-quarantine`. A file that explains the refusal (the rejects, the report) is written with `nika:write` `keep_on_failure: true` and stays in place.
 
 ### `nika:prompt`
 ```yaml
@@ -15684,15 +15696,15 @@ A present null `content:` is refused with `NIKA-BUILTIN-WRITE-001`; pass the str
 
 `overwrite:` defaults **true** · `create_dirs:` defaults **false** — and a false `create_dirs:` is ENFORCED, not ignored: a missing parent directory is refused loudly (a typo'd path surfaces rather than silently materializing a directory tree), so pass `create_dirs: true` to create the parent. **One carve-out, by decision (engine #433 option C): a declared `permits.fs.write` entry covering the target path IS the intent** — the boundary creates the parent tree before the builtin's gate, and the write lands without `create_dirs:` (measured on the reference engine: a literal grant `deep/dir/new.txt` and a glob grant `out/**` both materialize their tree · run green). The refusal keeps its teeth where no declared grant covers the path — and there the boundary itself speaks first: an uncovered write is `NIKA-SEC-004` before the parent gate can. A typo'd path under a *narrow* grant still surfaces (it falls outside the grant → SEC-004); the tree-scatter the enforcement exists to catch cannot hide inside a boundary the author drew. Throws · `NIKA-BUILTIN-WRITE-001` (IO failure, or a missing parent while `create_dirs: false` outside a covering grant · a directory-shaped `path:` — a trailing `/` is `write failed: path not found`, an existing directory is `filesystem I/O error: Is a directory` · a file in the way of `create_dirs:` — `create_dirs failed: path already exists`, the mark an earlier empty write at the directory's path leaves behind, which `nika:write` never removes; all three measured on the reference engine 0.118.7) · `-002` (`overwrite: false` and the path exists). Both `tool_error` · `transient: false`. A `keep_on_failure` refused at run (a call that is not a workflow's own task, a path in a state folder, a value that is not a boolean) is `-001`, before the write.
 
-**`keep_on_failure:`** (default **false**) · a literal `true` marks the file as part of the run's **report**: what explains the run whatever its verdict, such as the rejects of a refused batch or the page that says why the run stopped. When the run fails, for any reason, a marked file the run created stays in place while the run's other created files are quarantined ([17 §The end of the run](../spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)), on these conditions:
+**`keep_on_failure:`** (default **false**) · a literal `true` marks the file as part of the run's **report**: what explains the run whatever its verdict, such as the rejects of a refused batch or the page that says why the run stopped. When the run fails, for any reason, a marked file the run created stays in place while the other files the teardown attends are quarantined ([17 §The end of the run](../spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete) says which), on these conditions:
 
 - **The mark is the workflow file's.** It is a literal boolean on the `args:` of an `invoke: nika:write` task. At check, a `${{ }}` template or any other value is refused (`NIKA-BUILTIN-001` · `validation_error`). At run, a call that carries the key and is not a workflow's own `invoke:` task (an `agent:` task's tool call, a seat, a tool server) is refused before the write (`NIKA-BUILTIN-WRITE-001` · `tool_error`): content a model read cannot exempt a file from the quarantine.
-- **The file holds the marked write's bytes.** The engine records the sha256 of the bytes the marked write left. At the end of a failed run the file stays only while the last write of its path in the run was a marked one and its bytes hash to that digest. Otherwise (another task wrote the path afterwards, or the file changed since) it is a created file like any other: it is quarantined, and the teardown names the reason `not_the_report`. At check, a marked static `path:` (a literal, or a whole `const` reference to a string, compared once lexically normalized: `out/./a`, `out//a` and `x/../out/a` name `out/a`) that another task's static `path:` of `nika:write`, `nika:edit` or `nika:remove_file` also names is refused (`NIKA-BUILTIN-001`); a path computed at run is the run's to judge.
+- **The file holds the marked write's bytes.** The engine records the sha256 of the bytes the marked write left. At the end of a failed run the file is a report only while the last write of its path in the failing leg was a marked one and its bytes hash to that digest. Otherwise (another task wrote the path afterwards, or the file changed since) it is no report: it is handled as any other created file, moved, or left in place with its `error` when the teardown cannot prove it is the file the run created, and its entry names the reason `not_the_report`. At check, a marked static `path:` (a literal, or a whole `const` reference to a string, compared byte for byte once lexically normalized: `out/./a`, `out//a` and `x/../out/a` name `out/a`) that another task's static `path:` of `nika:write`, `nika:edit` or `nika:remove_file` also names is refused (`NIKA-BUILTIN-001`); any other path (computed at run, written by another builtin or a program, or naming the same file another way, such as by letter case on a case-insensitive disk) is the run's to judge.
 - **Never in a state folder.** The mark is refused on a path in a state folder ([10 §The state folder](../spec/10-authority.md#the-state-folder-normative)): at check for a static path (`NIKA-BUILTIN-001`), at run otherwise (`NIKA-BUILTIN-WRITE-001`). A kept file there would be read as state by the next run.
-- **A file the run created.** A write over a file that stood there before the run follows the law of any such write, marked or not ([17 §The end of the run](../spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)): the file stays as the run left it, its original kept aside, and it is never named a report.
-- **The root workflow's own tasks, the failing leg's own writes.** A failed run's teardown attends the files its own tasks wrote. A child workflow's files are not attended in this version ([14](../spec/14-composition.md)), marked or not. A resumed run's teardown judges the files the failing leg wrote: a file an earlier leg wrote and the resume served stays as that leg left it.
+- **A file the failing leg created.** Created means that nothing stood at the path when the failing leg first wrote it. A write over a file that stood there follows the law of any such write, marked or not ([17](../spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)): the file stays as the run left it, its earlier bytes kept aside, and it is never named a report. In a resumed run, that includes a file an earlier leg created.
+- **What the teardown attends.** The root workflow's own `nika:write` and `nika:edit` tasks, in the failing leg, off the failure route ([17](../spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)). A child workflow's files, another builtin's or a program's outputs, and a file an earlier leg wrote that the resume served stay as they are, marked or not.
 
-The mark changes nothing the write itself does. Mark only the files that explain a refusal. An output the refusal withholds (the clean rows of a rejected batch) stays unmarked, and is withheld only where the run created its file: write it to a path the run creates, in the root workflow.
+The mark changes nothing the write itself does. Mark only the files that explain a refusal. An output the refusal withholds (the clean rows of a rejected batch) stays unmarked, and is withheld only where the teardown attends it: write it with `nika:write`, in the root workflow, in the leg that refuses (after the run's last pause), to a path nothing stood at when that leg began, and not from a writer admitted on the failure route.
 
 ```yaml
 report:
