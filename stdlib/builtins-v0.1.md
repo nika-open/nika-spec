@@ -788,8 +788,8 @@ law](../spec/05-errors.md#the-effect-safe-retry-law-normative--issue-1371)).
 unaccepted status whose answer names a bot challenge is `transient: false`,
 whatever its status (« Why a request failed », `challenge`). A 2xx is the
 page: a `202` with an empty body included, an operation still running; without
-`response`, an accepted answer fails only when its headers name a bot
-challenge.
+`response`, an accepted answer whose headers name a bot challenge is not the
+page and fails (`challenge`), whatever its body.
 To poll a pending resource · the jq-error pattern
 ([08 H19](../spec/08-out-of-scope.md)), not status-code inspection.
 Redirects follow up to an engine cap (`redirects.max` sets it, at most 20) ·
@@ -972,11 +972,13 @@ only.
   challenge last.
 - `error.details.challenge` is `{header, value}`: the name of the header that named a bot
   challenge and the member of its value that matched, both in lowercase, never the rest of the
-  value; when several do, the first in the order of the list above. A secret of the run in it is
-  masked as in the answers the call shows. It is present on `challenge`, and on a `status`
-  failure whose answer names a bot challenge the same way (a challenge often comes with an
-  unaccepted status: `403`, `405`, `503`); that failure is not transient, whatever the status
-  table says of its status, since the same request meets the same challenge. With `response`,
+  value; when several match, the first header of the list above, then the first member of that
+  header's value that matches (one header can carry `captcha, challenge`). A secret of the run
+  in `value` is masked as **A secret is masked** (**Redirects as evidence**) says. It is present
+  on `challenge`, and on a `status` failure whose answer names a bot challenge the same way (a
+  challenge often comes with an unaccepted status: `403`, `405`, `503`); that failure is not
+  transient, whatever the status table says of its status, since the same request meets the
+  same challenge. With `response`,
   an accepted answer that names a challenge is data like any accepted status: that is how a
   workflow reads one itself (`response.headers: true` shows the header).
 - `error.details.certificate` is present only with `response.tls: true`, for `tls`, as **The
