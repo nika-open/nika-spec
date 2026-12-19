@@ -1,0 +1,44 @@
+{
+  "contract_version": 1,
+  "law": "stdlib/builtins-v0.1.md#nikafetch",
+  "input": "input.nika",
+  "given": {
+    "method": "GET",
+    "via": "workflow",
+    "response": null,
+    "mode": "raw",
+    "retry": 0,
+    "keyed": false,
+    "fault": "none",
+    "responses": [
+      {
+        "status": 403,
+        "final_url": "https://example.test/probe",
+        "body": "<html></html>",
+        "headers": {
+          "cf-mitigated": "challenge"
+        }
+      }
+    ],
+    "sibling": false
+  },
+  "observations": {
+    "outcome": "failure",
+    "requests": 1,
+    "attempts": 1,
+    "output": null,
+    "error": {
+      "code": "NIKA-BUILTIN-FETCH-001",
+      "status_code": 403,
+      "accepted": null,
+      "transient": false,
+      "failure": "status",
+      "challenge": {
+        "header": "cf-mitigated",
+        "value": "challenge"
+      }
+    },
+    "sibling": "not-requested"
+  },
+  "note": "A challenge that comes with a refused status stays the status class and names the header that names it. The transport is a deterministic injected mock; reserved hosts are never contacted."
+}

@@ -324,7 +324,8 @@ after an unhandled failure. The adapter observes the published artifact, not
 just a task's previous value.
 
 On failure, `output` is null and `error` has exactly `code`, `status_code`,
-`accepted`, `transient` and `failure`. A non-null `code` pins that diagnostic; null means
+`accepted`, `transient` and `failure`, and `challenge` when the final response
+names a bot challenge (below). A non-null `code` pins that diagnostic; null means
 that this case asserts the failure class/boundary without pinning a code.
 An unlisted status or extraction failure pins `NIKA-BUILTIN-FETCH-001`.
 Null `status_code` or `accepted` asserts absence of that metadata, not invented
@@ -332,7 +333,8 @@ status zero. A received response carries its status and, when opted in, the
 accepted set. Non-null `transient` is an exact boolean assertion; null makes
 no transient classification claim. A non-null assertion for an unaccepted
 received 4xx/5xx status must agree with the normative table: 5xx/408/429 are
-transient, other 4xx are not, subject to the keyless-effect carve-out. This
+transient, other 4xx are not, subject to the keyless-effect carve-out and to a
+named bot challenge, which is not transient. This
 status table does not invent a classification for extraction, TLS or body
 limit faults. A keyless POST transport failure explicitly asserts false and has no
 declared retry. Transport/security/limit/extraction
@@ -344,7 +346,16 @@ it: `status` for an unaccepted received status, `extract` for an extraction
 failure, `connect` (or `other`) for a `transport` fault, which is a refused or
 reset connection, `tls` (or `connect`, or `other`) for a TLS fault, `limit` for
 a redirect limit and `too_large` for a body limit. A redirect limit is not
-transient.
+transient. A final response names a bot challenge when a member of a header's
+value (split on commas, trimmed, compared without case) is `challenge` or
+`captcha` for `x-amzn-waf-action`, or `challenge` for `cf-mitigated`. Under the
+absent policy, an accepted final response that names one is a failure, never an
+observation: it pins `NIKA-BUILTIN-FETCH-001`, its received status and the class
+`challenge`. Under a present policy it is an observation like any accepted
+status, and an empty `202` that names none is an accepted answer. A failure
+whose final response names one, `challenge` or `status`, has `error.challenge`
+exactly `{header, value}`, the header's name and the member that matched, both
+lowercase, and is not transient.
 
 A case may add `tls` to `given`: `version` (`1.2`, `1.3`) and `certificate`,
 the name of a row of `conformance/certificate-corpus/corpus.jsonl` or null.

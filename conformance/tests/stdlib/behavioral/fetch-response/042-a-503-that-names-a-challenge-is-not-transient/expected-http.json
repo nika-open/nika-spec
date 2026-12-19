@@ -1,0 +1,44 @@
+{
+  "contract_version": 1,
+  "law": "stdlib/builtins-v0.1.md#nikafetch",
+  "input": "input.nika",
+  "given": {
+    "method": "GET",
+    "via": "workflow",
+    "response": null,
+    "mode": "raw",
+    "retry": 0,
+    "keyed": false,
+    "fault": "none",
+    "responses": [
+      {
+        "status": 503,
+        "final_url": "https://example.test/probe",
+        "body": "",
+        "headers": {
+          "X-Amzn-Waf-Action": "allow, Captcha"
+        }
+      }
+    ],
+    "sibling": false
+  },
+  "observations": {
+    "outcome": "failure",
+    "requests": 1,
+    "attempts": 1,
+    "output": null,
+    "error": {
+      "code": "NIKA-BUILTIN-FETCH-001",
+      "status_code": 503,
+      "accepted": null,
+      "transient": false,
+      "failure": "status",
+      "challenge": {
+        "header": "x-amzn-waf-action",
+        "value": "captcha"
+      }
+    },
+    "sibling": "not-requested"
+  },
+  "note": "A 503 whose header names a bot challenge is not transient, whatever the status table says of a 503: the same request meets the same challenge. The member that matched is read from a comma-separated value without regard to case and shown in lowercase. The transport is a deterministic injected mock; reserved hosts are never contacted."
+}

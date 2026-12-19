@@ -16,6 +16,48 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Changed · `nika:fetch` names a bot challenge instead of returning an empty page (2026-12-19)
+
+A page behind a bot challenge answers an automated client with an accepted
+status and no page: a firewall sends `202 Accepted`, an empty body and
+`x-amzn-waf-action: challenge`. Read as a page, that answer was an empty
+string with success in every mode, and the next step judged « the page says
+nothing ».
+
+- [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch), « Why a request
+  failed », adds the class `challenge`. With no `response`, an answer the
+  default 2xx accepts whose headers name a bot challenge (a member of the
+  value, compared without case: `challenge` or `captcha` for
+  `x-amzn-waf-action`, `challenge` for `cf-mitigated`) fails
+  `NIKA-BUILTIN-FETCH-001`, where v0.1 returned it as a success. It is judged
+  at the head, never `extract`, keeps `details.status_code` and is not
+  transient. The status alone names no challenge: an empty `202` without such
+  a header, an operation still running, stays the page.
+- The way out: a call that declares `response` reads an accepted answer as
+  data, a challenge included, as before (`response.headers: true` shows the
+  header).
+- `details.challenge` is `{header, value}`: the header and the member that
+  matched, both lowercase, never the rest of the value. It is present on
+  `challenge`, and on a `status` failure whose answer names a challenge, as a
+  refused `403`, `405` or `503` often does; that failure is not transient
+  whatever its status, so a `503` that names a challenge is no longer retried.
+  With `redirects`, a `challenge` failure carries the answers received as
+  `{hops}`.
+- The code is unchanged, so `on_codes` and recoveries that name it still
+  apply; a workflow branches on `error.details.failure`.
+- Conformance: the fetch observation contract and its validator learn the
+  class and `error.challenge`;
+  [`039`](./conformance/tests/stdlib/behavioral/fetch-response/039-bot-challenge-is-not-a-page)
+  fails an accepted challenge,
+  [`040`](./conformance/tests/stdlib/behavioral/fetch-response/040-an-empty-202-without-a-challenge-is-the-page)
+  keeps an empty `202` without one,
+  [`041`](./conformance/tests/stdlib/behavioral/fetch-response/041-a-refused-status-names-its-bot-challenge)
+  and
+  [`042`](./conformance/tests/stdlib/behavioral/fetch-response/042-a-503-that-names-a-challenge-is-not-transient)
+  name the challenge of a refused status, a `503` not transient, and
+  [`043`](./conformance/tests/stdlib/behavioral/fetch-response/043-a-declared-response-reads-a-challenge-as-data)
+  reads one as data under a declared `response`.
+
 ### Changed · `nika:fetch` keeps the answers of every failure after one (2026-12-17)
 
 With `redirects`, only a loop and a chain past its limit kept the answers they
@@ -26,8 +68,9 @@ details at all.
 - [stdlib §nika:fetch](./stdlib/builtins-v0.1.md#nikafetch), « Redirects as
   evidence »: with `redirects`, every failure that follows at least one answer
   carries the answers received at `error.details.redirects` as `{hops}`, with
-  no `stopped`: an unaccepted final status, a body that could not be received
-  or read, a later hop that did not answer, and a later hop refused by the
+  no `stopped`: an unaccepted final status, an accepted answer whose headers
+  name a bot challenge (`challenge`), a body that could not be received or
+  read, a later hop that did not answer, and a later hop refused by the
   permits, the SSRF floor, the rule that a redirect never carries a secret to
   another host, or a connection's origin rule. A refused hop keeps its own
   code and carries `redirects` alone, no `failure` and no `status_code`; its

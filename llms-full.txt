@@ -16299,7 +16299,12 @@ server may have committed before the socket dropped or the error was
 emitted) and a blind retry replays the effect; a declared `retry:` on such
 a call is the static `NIKA-SEC-016` refusal ([05 §the effect-safe retry
 law](../spec/05-errors.md#the-effect-safe-retry-law-normative--issue-1371)).
-`GET`/`HEAD` and keyed calls keep the status table.
+`GET`/`HEAD` and keyed calls keep the status table, with one exception: an
+unaccepted status whose answer names a bot challenge is `transient: false`,
+whatever its status (« Why a request failed », `challenge`). A 2xx is the
+page: a `202` with an empty body included, an operation still running; without
+`response`, an accepted answer whose headers name a bot challenge is not the
+page and fails (`challenge`), whatever its body.
 To poll a pending resource · the jq-error pattern
 ([08 H19](../spec/08-out-of-scope.md)), not status-code inspection.
 Redirects follow up to an engine cap (`redirects.max` sets it, at most 20) ·
@@ -16454,8 +16459,9 @@ judged by the workflow's `permits.net.http` and the SSRF floor as the first requ
   `{stopped: "limit", max, hops}`.
 - **Every other failure after an answer keeps the answers.** With `redirects`, a failure that
   follows at least one answer carries the answers received at `error.details.redirects` as
-  `{hops}`, with no `stopped`: a final status the call does not accept, a body it could not receive
-  or read, a later hop that did not answer, and a later hop refused by the permits or by the SSRF
+  `{hops}`, with no `stopped`: a final status the call does not accept, an accepted answer whose
+  headers name a bot challenge (`challenge`), a body it could not receive or read, a later hop
+  that did not answer, and a later hop refused by the permits or by the SSRF
   floor (`NIKA-SEC-004` · `NIKA-SEC-005`), by the rule that a redirect never carries a secret of
   the run to another host (`NIKA-SEC-004`), or by the rule that keeps a connection's credential to
   its origin (`NIKA-SEC-017`). A refused hop keeps its own code and carries `redirects` alone, no
@@ -16515,23 +16521,37 @@ first.
 | `loop` | the redirect chain went back to a URL it had requested. An engine MUST detect a loop with or without `redirects` |
 | `limit` | the redirect chain went past `redirects.max`, or past the engine's cap when no `max` is given |
 | `extract` | the whole answer was received and its status accepted, but its body could not be read in the asked `mode` |
+| `challenge` | with no `response`, an answer was received and the default 2xx accepts its status, but its headers name a bot challenge: it is not the page. A header names one when a member of its value (the value split on commas, each member trimmed) is, compared without case, `challenge` or `captcha` for `x-amzn-waf-action`, or `challenge` for `cf-mitigated`. The status alone never names one: a `202` with an empty body and no such header is the page. The headers are judged at the answer's head: such an answer is `challenge` whatever then happens to its body, never `extract`. `error.details.status_code` carries the status and `error.details.challenge` the challenge. Not transient |
 | `other` | any other failure of the request |
 
 A `traverse` root refused by its robots probe is `other`: `status` describes the page's own answer
 only.
 
 - `error.details.redirects` is present only with `redirects`, as **Redirects as evidence** says:
-  for `loop` and `limit`, and for every other failure that follows an answer.
+  for `loop` and `limit`, and for every other failure that follows an answer, `challenge`
+  included, the challenge last.
+- `error.details.challenge` is `{header, value}`: the name of the header that named a bot
+  challenge and the member of its value that matched, both in lowercase, never the rest of the
+  value; when several match, the first header of the list above, then the first member of that
+  header's value that matches (one header can carry `captcha, challenge`). A secret of the run
+  in `value` is masked as **A secret is masked** (**Redirects as evidence**) says. It is present
+  on `challenge`, and on a `status` failure whose answer names a bot challenge the same way (a
+  challenge often comes with an unaccepted status: `403`, `405`, `503`); that failure is not
+  transient, whatever the status table says of its status, since the same request meets the
+  same challenge. With `response`,
+  an accepted answer that names a challenge is data like any accepted status: that is how a
+  workflow reads one itself (`response.headers: true` shows the header).
 - `error.details.certificate` is present only with `response.tls: true`, for `tls`, as **The
   certificate presented** says.
 - The code stays `NIKA-BUILTIN-FETCH-001`, so a `retry.on_codes` or a recovery that names it is
-  unchanged. `transient` is never derived from `failure`: the status table for `status`, `false`
-  for `loop` and `limit` with or without `redirects`, the existing rules elsewhere, and `false` on
-  every failure under the effect-safe retry law.
-- `status`, `loop`, `limit`, `too_large` and `extract` are the engine's own judgments and are never
-  widened. The transport classes may be: `tls` to `connect`, for an engine that cannot tell a
-  failed handshake from a failed connection, and `timeout`, `dns`, `connect` or `tls` to `other`,
-  when the engine's HTTP stack does not say which. `tls` is never widened with
+  unchanged. `transient` is never derived from `failure`: the status table for `status` (`false`
+  when its answer names a bot challenge), `false` for `loop`, `limit` and `challenge` with or
+  without `redirects`, the existing rules elsewhere, and `false` on every failure under the
+  effect-safe retry law.
+- `status`, `loop`, `limit`, `too_large`, `extract` and `challenge` are the engine's own judgments
+  and are never widened. The transport classes may be: `tls` to `connect`, for an engine that cannot
+  tell a failed handshake from a failed connection, and `timeout`, `dns`, `connect` or `tls` to
+  `other`, when the engine's HTTP stack does not say which. `tls` is never widened with
   `response.tls: true`. An engine never reports a class it did not observe.
 - A task that repairs the failure reads it where it writes the value that stands in
   (`recover: { down: true, failure: "${{ error.details.failure }}" }` ·

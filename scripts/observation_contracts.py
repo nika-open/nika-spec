@@ -409,7 +409,7 @@ def answers(replies, secret=None):
 # failed »): the observed class, or a widening the law allows for a transport class (`tls` to
 # `connect`, a transport class to `other`). A `transport` fault is a refused or reset connection.
 FAILURE_CLASSES = {
-    "none": {"status"},
+    "none": {"status", "challenge"},
     "extraction": {"extract"},
     "transport": {"connect", "other"},
     "tls": {"tls", "connect", "other"},
@@ -420,6 +420,24 @@ FAILURE_CLASSES = {
 
 # The hosts a fixture's mock serves; a later hop elsewhere is outside every fixture's permits.
 MOCK_HOSTS = {"example.test", "final.example.test"}
+
+
+# The response headers that name a bot challenge, in the law's order, with the members of their
+# value that do (stdlib §nika:fetch, `challenge`).
+CHALLENGE_HEADERS = (("x-amzn-waf-action", ("challenge", "captcha")), ("cf-mitigated", ("challenge",)))
+
+
+def challenge_named(final):
+    """The bot challenge a final response names, as `error.challenge` shows it: `{header, value}`,
+    the first header of the law's list whose value, split on commas and each member trimmed,
+    holds one of its members compared without case, and that member, both lowercase. `None` when
+    no header names one. The status never does: an empty 202 is an answer."""
+    headers = {name.lower(): value for name, value in final["headers"].items()}
+    for header, names in CHALLENGE_HEADERS:
+        for member in headers.get(header, "").split(","):
+            if member.strip().lower() in names:
+                return {"header": header, "value": member.strip().lower()}
+    return None
 
 
 def http(given, observed):
@@ -504,7 +522,11 @@ def http(given, observed):
     final = replies[-1] if replies else None
     accepted = final is not None and ((200 <= final["status"] <= 299) if policy is None
                                      else accepts(policy["accept"], final["status"]))
-    success = fault == "none" and accepted
+    named = challenge_named(final) if fault == "none" else None
+    challenged = named is not None and accepted and policy is None
+    require(fault != "extraction" or policy is not None or challenge_named(final) is None,
+            "an answer that names a bot challenge is the challenge class, never an extraction")
+    success = fault == "none" and accepted and not challenged
     require(not (success and headers_case), "a chain that succeeds with its headers is not observed here")
     if success:
         require(given["mode"] == "raw", "successful extraction is raw in this contract version")
@@ -538,6 +560,7 @@ def http(given, observed):
         failed_handshake = observes_tls and fault == "tls"
         fields(observed["error"], {"code", "status_code", "accepted", "transient", "failure"}
                | ({"certificate"} if failed_handshake else set())
+               | ({"challenge"} if named else set())
                | ({"redirects"} if keeps else set()))
         if keeps:
             kept = answers(replies, secret)
@@ -572,12 +595,22 @@ def http(given, observed):
         if given["method"] == "POST" and not given["keyed"]:
             require((transient is None or transient is False) and given["retry"] == 0,
                     "keyless effects cannot be blindly retried")
-        elif fault == "none" and final is not None and final["status"] >= 400:
+        elif fault == "none" and final is not None and final["status"] >= 400 and not named:
             status_transient = final["status"] >= 500 or final["status"] in {408, 429}
             require(transient is None or transient is status_transient,
                     "status transient assertion contradicts the normative table")
         elif fault in {"redirect-limit", "hop-refused"}:
             require(transient is not True, "a redirect limit and a security refusal are not transient")
+        if named:
+            require(observed["error"]["challenge"] == named,
+                    "the header that names the challenge and the member that matched, lowercase")
+            require(transient is not True, "an answer that names a bot challenge is not transient")
+        if challenged:
+            require(failure == "challenge",
+                    "an answer the absent policy accepts that names a bot challenge is the challenge class")
+        else:
+            require(failure != "challenge",
+                    "the challenge class needs an answer the absent policy accepts that names a bot challenge")
         if given["sibling"]:
             # A sibling marked `keep_on_failure: true` is the run's report: it stays in place
             # (stdlib §nika:write); an unmarked one is quarantined.

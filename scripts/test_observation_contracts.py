@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Fixture admission and discovery only; subprocess is forbidden in every test."""
 import contextlib
+import copy
 import functools
 import importlib.util
 import io
@@ -203,6 +204,41 @@ class ObservationAdmission(unittest.TestCase):
             with self.subTest(case=fragment):
                 self.altered(fragment, change)
         self.mock_process.assert_not_called()
+
+    def test_a_bot_challenge_is_named_by_a_header_never_by_the_status(self):
+        # stdlib « Why a request failed », `challenge`: a header names it, with no response policy.
+        self.assertEqual(contracts.challenge_named(
+            {"headers": {"X-Amzn-Waf-Action": "allow, Captcha", "cf-mitigated": "challenge"}}),
+            {"header": "x-amzn-waf-action", "value": "captcha"})
+        self.assertIsNone(contracts.challenge_named({"headers": {"x-amzn-waf-action": "allow"}}))
+        self.assertIsNone(contracts.challenge_named({"headers": {"cf-mitigated": "captcha"}}))
+        directory, document = self.copy_fixture('expected-http.json', 'an-empty-202-without')
+        failed = copy.deepcopy(document)
+        failed['observations'].update(outcome='failure', output=None, error={
+            'code': 'NIKA-BUILTIN-FETCH-001', 'status_code': 202, 'accepted': None,
+            'transient': True, 'failure': 'challenge'})
+        self.rejected(directory, 'expected-http.json', failed)
+        directory, document = self.copy_fixture('expected-http.json', 'bot-challenge-is-not-a-page')
+        for change in (lambda e: e.update(transient=True), lambda e: e.update(failure='status'),
+                       lambda e: e.pop('challenge'),
+                       lambda e: e.update(challenge={'header': 'x-amzn-waf-action',
+                                                     'value': 'Challenge'})):
+            changed = copy.deepcopy(document)
+            change(changed['observations']['error'])
+            self.rejected(directory, 'expected-http.json', changed)
+        directory, document = self.copy_fixture('expected-http.json', 'a-503-that-names')
+        for change in (lambda e: e.update(transient=True), lambda e: e.update(failure='challenge'),
+                       lambda e: e.pop('challenge')):
+            changed = copy.deepcopy(document)
+            change(changed['observations']['error'])
+            self.rejected(directory, 'expected-http.json', changed)
+        directory, document = self.copy_fixture('expected-http.json', 'reads-a-challenge-as-data')
+        failed = copy.deepcopy(document)
+        failed['observations'].update(outcome='failure', output=None, error={
+            'code': 'NIKA-BUILTIN-FETCH-001', 'status_code': 202, 'accepted': [202],
+            'transient': False, 'failure': 'challenge',
+            'challenge': {'header': 'x-amzn-waf-action', 'value': 'challenge'}})
+        self.rejected(directory, 'expected-http.json', failed)
 
     def test_the_answers_of_a_chain_are_the_ones_received(self):
         directory, document = self.copy_fixture('expected-http.json', 'refused-status-keeps-the-answers')

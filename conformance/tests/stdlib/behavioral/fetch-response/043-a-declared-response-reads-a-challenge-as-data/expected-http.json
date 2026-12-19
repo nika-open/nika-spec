@@ -1,0 +1,42 @@
+{
+  "contract_version": 1,
+  "law": "stdlib/builtins-v0.1.md#nikafetch",
+  "input": "input.nika",
+  "given": {
+    "method": "GET",
+    "via": "workflow",
+    "response": {
+      "accept": [
+        202
+      ]
+    },
+    "mode": "raw",
+    "retry": 0,
+    "keyed": false,
+    "fault": "none",
+    "responses": [
+      {
+        "status": 202,
+        "final_url": "https://example.test/probe",
+        "body": "",
+        "headers": {
+          "x-amzn-waf-action": "challenge"
+        }
+      }
+    ],
+    "sibling": false
+  },
+  "observations": {
+    "outcome": "success",
+    "requests": 1,
+    "attempts": 1,
+    "output": {
+      "status_code": 202,
+      "url": "https://example.test/probe",
+      "body": ""
+    },
+    "error": null,
+    "sibling": "not-requested"
+  },
+  "note": "With a response policy, an accepted answer that names a bot challenge is data like any accepted status: that is how a workflow reads one itself. The transport is a deterministic injected mock; reserved hosts are never contacted."
+}
