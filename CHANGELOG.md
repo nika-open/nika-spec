@@ -38,12 +38,17 @@ details at all.
   `content_type`; no other header, no links, no body, no resolved address.
 - « A secret is masked »: every hop, of a chain that succeeded or failed, the
   output's own `url`, `headers` and `links`, and the message of a failure show
-  a secret of the run as `***`, in a closed list of forms. A secret has two
-  forms, as written and JSON-escaped, and its length is its own as resolved:
-  at least 8 bytes, each form as written, percent-encoded once or twice and in
-  any ASCII letter case; shorter, each form exactly. A connection's echo scan
-  reads the answers as received, before any of this masking.
-- A hop's `location` never shows the userinfo of the URL it names.
+  a secret of the run as `***`. A secret has two forms, as written and
+  JSON-escaped, and its length is its own as resolved: at least 8 bytes, any
+  span that, as written or percent-decoded once or twice, reads one of its
+  forms in any ASCII letter case; shorter, any span that reads one of its
+  forms exactly. Each value of a link is masked again once resolved and
+  decoded. A connection's echo scan reads the answers, header values and a
+  failure's message as received, before any of this masking.
+- A hop's `location` never shows userinfo: one that names a URL with userinfo
+  is shown resolved against the hop's `url`, without it; one the URL parser
+  refuses has the userinfo of its authority cut as text, the authority found
+  as a browser finds it; every other is as written.
 - « Response headers and links »: an answer whose headers the engine did not
   record, such as a rehearsal's replayed answer, carries `headers: null` and
   `links: null`, never an empty list.
@@ -54,11 +59,13 @@ details at all.
   `error.redirects`, exactly `{hops}`, each hop as `{url, status_code,
   location}`. A new fault, `hop-refused`, refuses a later hop outside the
   permits; `headers: true` may join a failed chain; `secret` names a value the
-  mock writes back. Six fixtures (a refused final status after a redirect,
+  mock writes back. Eight fixtures (a refused final status after a redirect,
   an accepted chain, a refused later hop, a failed chain with its headers
   asked, a secret written back twice encoded, a secret holding a quote written
-  back JSON-escaped), checked for consistency only: no engine adapter runs
-  them here. The selftest holds the reference of the masked forms.
+  back JSON-escaped, an eight-byte secret percent-encoded, a `location` with
+  userinfo), checked for consistency only: no engine adapter runs them here.
+  The validator holds the references of the masked spans and of a shown
+  `location`.
 
 Refs nika-open/nika#2381 · nika-open/nika#2390
 

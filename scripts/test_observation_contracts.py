@@ -262,7 +262,8 @@ class ObservationAdmission(unittest.TestCase):
                 ('a"b', '{"k":"a\\"b"}', '{"k":"***"}'),
                 ('a"b', '/p?s=a%22b', '/p?s=a%22b'),
                 ('Ab"c-77', '{"k":"Ab\\"c-77"}', '{"k":"***"}'),
-                ('Ab"c-77', '{"k":"AB\\"C-77"}', '{"k":"AB\\"C-77"}')):
+                ('Ab"c-77', '{"k":"AB\\"C-77"}', '{"k":"AB\\"C-77"}'),
+                ('Tok-0007', '/p?s=%74ok-0007', '/p?s=***')):
             self.assertEqual(contracts.masked(text, secret), shown, (secret, text))
         directory, document = self.copy_fixture('expected-http.json', 'secret-written-back')
         for change in (lambda d: d['observations']['error']['redirects']['hops'][1].update(
@@ -272,6 +273,31 @@ class ObservationAdmission(unittest.TestCase):
             changed = json.loads(json.dumps(document))
             change(changed)
             self.rejected(directory, 'expected-http.json', changed)
+
+    def test_a_location_with_userinfo_is_shown_resolved_without_it(self):
+        base = 'https://service.test/a'
+        for written, shown in (
+                ('https://u5er:pa55@next.test/x?y=1#z', 'https://next.test/x?y=1#z'),
+                ('https:\\\\u5er:pa55@next.test/x', 'https://next.test/x'),
+                ('\\\\u5er:pa55@next.test/x', 'https://next.test/x'),
+                ('https:///u5er:pa55@next.test/x', 'https://next.test/x'),
+                ('//u5er@next.test/x', 'https://next.test/x'),
+                ('/next?to=https://u:p@x.test/', '/next?to=https://u:p@x.test/'),
+                ('http://next.test/a@b', 'http://next.test/a@b'),
+                ('https://u5er:pa55@next.test:99999/x', 'https://next.test:99999/x'),
+                ('https://u5er:pa55@[::1/x', 'https://[::1/x'),
+                ('file://u5er:pa55@next.test/x', 'file://next.test/x'),
+                ('https:\\\\u5er:pa55@next.test:99999/x', 'https:\\\\next.test:99999/x'),
+                ('https:u5er:pa55@next.test:99999/x', 'https:next.test:99999/x'),
+                ('\\/u5er:pa55@next.test:99999/x', '\\/next.test:99999/x'),
+                ('wss://u5er:pa55@next.test:99999/x', 'wss://next.test:99999/x'),
+                ('foo://u5er:pa55@next.test:99999/x', 'foo://next.test:99999/x'),
+                ('a@b/c', 'a@b/c')):
+            self.assertEqual(contracts.shown_location(written, base), shown, written)
+        directory, document = self.copy_fixture('expected-http.json', 'location-with-userinfo')
+        document['observations']['error']['redirects']['hops'][0]['location'] = \
+            'https:///u5er:pa55@final.example.test/page'
+        self.rejected(directory, 'expected-http.json', document)
 
     def test_pre_transport_refusal_asserts_requests_but_no_attempt_count(self):
         directory, document = self.copy_fixture('expected-http.json', 'resolved-null')

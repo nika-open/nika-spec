@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path, PurePosixPath
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urljoin, urlsplit, urlunsplit
 
 CONFORMANCE = Path(__file__).resolve().parent.parent / "conformance"
 sys.path.insert(0, str(CONFORMANCE))
@@ -333,19 +333,69 @@ def masked(text, secret):
     return "".join(shown)
 
 
+SPECIAL_SCHEMES = ("http", "https", "ws", "wss", "ftp", "file")
+
+
+def userinfo_cut(location):
+    """`location` without the userinfo of its authority, cut as text (stdlib « Redirects as
+    evidence »): the authority begins after the slashes that follow a special scheme (`/` and `\\`
+    alike, any number), after two such slashes that begin a reference, or after the `//` that
+    follows another scheme; it ends at the first `/`, `\\`, `?` or `#`, and its text up to its
+    last `@` goes. `None` when there is no authority or it names no userinfo."""
+    scheme, colon, rest = location.partition(":")
+    if not (colon and scheme[:1].isascii() and scheme[:1].isalpha()
+            and all(c.isascii() and (c.isalnum() or c in "+-.") for c in scheme)):
+        scheme, rest = None, location
+    slashes = len(rest) - len(rest.lstrip("/\\"))
+    if scheme is None:
+        has_authority = slashes >= 2
+    else:
+        has_authority = scheme.lower() in SPECIAL_SCHEMES or rest.startswith("//")
+    if not has_authority:
+        return None
+    start = len(location) - len(rest) + slashes
+    authority = location[start:]
+    end = min([at for at in (authority.find(c) for c in "/\\?#") if at != -1],
+              default=len(authority))
+    at = authority.rfind("@", 0, end)
+    return None if at == -1 else location[:start] + authority[at + 1:]
+
+
+def shown_location(location, base):
+    """A `location` as a hop shows it (stdlib « Redirects as evidence »): as written, unless it
+    names userinfo, read as a browser reads it against `base` (the hop's URL) less that URL's
+    userinfo: then that URL, resolved, without its userinfo. One the parser refuses has the
+    userinfo of its authority cut as text (`userinfo_cut`). This reading covers the spellings a
+    fixture uses: `\\` read as `/`, extra slashes after a special scheme."""
+    text = location.replace("\\", "/")
+    scheme, colon, rest = text.partition(":")
+    if colon and scheme.lower() in SPECIAL_SCHEMES:
+        text = scheme + "://" + rest.lstrip("/")
+    try:
+        named = urlsplit(urljoin(base, text))
+        if named.username is None and named.password is None:
+            return location
+        _ = named.port  # a port out of range is a refusal
+    except ValueError:
+        cut = userinfo_cut(location)
+        return location if cut is None else cut
+    host = named.hostname or ""
+    host = f"[{host}]" if ":" in host else host
+    netloc = host + (f":{named.port}" if named.port is not None else "")
+    return urlunsplit((named.scheme, netloc, named.path or "/", named.query, named.fragment))
+
+
 def answers(replies, secret=None):
     """The answers of a chain as `hops` shows them, projected to `{url, status_code, location}`: the
     URL each came from with its query, without userinfo or fragment, its status, and its `location`
-    header as the mock wrote it without userinfo, null when absent; `secret` masked in both."""
+    header as `shown_location` reads it, null when absent; `secret` masked in both."""
     shown = []
     for reply in replies:
         parsed = urlsplit(reply["final_url"])
         url = urlunsplit((parsed.scheme, parsed.hostname, parsed.path, parsed.query, ""))
         location = reply["headers"].get("location")
-        if location is not None and "//" in location:
-            lead, _, rest = location.partition("//")
-            authority, cut, tail = rest.partition("/")
-            location = lead + "//" + authority.rpartition("@")[2] + cut + tail
+        if location is not None:
+            location = shown_location(location, url)
         shown.append({"url": masked(url, secret), "status_code": reply["status"],
                       "location": masked(location, secret)})
     return shown

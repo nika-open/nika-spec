@@ -363,7 +363,10 @@ adds `hops` to the output, which takes the `{status_code, url, body}` shape even
 policy, and a failure adds `redirects` to `error`, exactly `{hops}`, with no `stopped`. Each hop
 is projected to `{url, status_code, location}`, and also carries any `headers` or `links` member
 the engine's hop has: the response's `final_url` with its query, without userinfo or fragment,
-its status, and its `location` header as the mock wrote it without userinfo, null when absent.
+its status, and its `location` header as the mock wrote it, null when absent; a `location` that
+names userinfo is the URL it names, resolved against the response's `final_url` and without its
+userinfo, and one the URL parser refuses has the userinfo of its authority cut as text, as stdlib
+« Redirects as evidence » says.
 The engine's `content_type` and `elapsed_ms` are not compared. A case without `redirects` asserts
 that neither member exists.
 

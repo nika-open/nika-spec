@@ -896,9 +896,15 @@ judged by the workflow's `permits.net.http` and the SSRF floor as the first requ
   final one last, each `{url, status_code, location, content_type, elapsed_ms}`. `url` is the URL
   that answer came from with its query string, without userinfo or fragment (where a redirect
   leads is often in its query). `location` and `content_type` are those headers as the server
-  wrote them, `null` when absent, except that `location` never shows the userinfo of a URL it
-  names (`https://user:pass@host/x` reads `https://host/x`); `location` is never resolved, the
-  next hop's `url` is.
+  wrote them, `null` when absent, except that `location` never shows userinfo: a `location` that
+  names a URL with userinfo, read as a browser reads it against the hop's `url` less that URL's
+  own userinfo, is shown as that URL, resolved, without its userinfo
+  (`https:///user:pass@host/x` reads `https://host/x`). One the URL parser refuses is shown with
+  the userinfo of its authority cut as text: the authority begins after the slashes that follow
+  a special scheme (`/` and `\` alike, any number of them), after two such slashes that begin a
+  reference, or after the `//` that follows another scheme; it ends at the first `/`, `\`, `?` or
+  `#`, and its text up to its last `@` is cut. Every other `location` is shown as written, never
+  resolved; the next hop's `url` is resolved.
   `elapsed_ms` is the time from sending the request to the answer's head, `null` when the engine
   did not time it, never a made-up figure. Without `response`, the accepted set is the default
   2xx. Without `redirects`, the output is unchanged.
@@ -932,22 +938,24 @@ judged by the workflow's `permits.net.http` and the SSRF floor as the first requ
 - **A secret is masked.** Every hop, of a chain that succeeded or failed, the output's own
   `url`, `headers` and `links`, and the message of a failure show a secret of the run as `***`
   wherever they carry it: the output's `url`; each hop's `url`, `location` and `content_type`;
-  the value of each entry of `headers`, the final answer's and each hop's; the `href` and
-  `anchor` of each entry of `links`; the `href` of each alternate `mode: metadata` reads from the
-  `Link` header; and the failure's `message`. A link that a mode resolves against the answer's
-  address, as `mode: links` does, carries that address masked; the page's own text is not. A
-  secret has two forms, as written and JSON-escaped, and its length is its own as resolved, in
-  bytes, whatever the length of a form. The forms masked are exactly these:
-  - a secret of at least 8 bytes: each of its two forms as written; each percent-encoded once or
-    twice, `%XX` in either hex case, a space as `%20` or `+`; and each of all these in any ASCII
-    letter case;
-  - a shorter secret: each of its two forms as written, exactly.
+  the value of each entry of `headers`, the final answer's and each hop's; each value of each
+  entry of `links` (its `href`, `anchor`, `title` and other parameters), once resolved and
+  decoded; each value of each alternate `mode: metadata` reads from the `Link` header, once
+  resolved; and the failure's `message`. A
+  link that a mode resolves against the answer's address, as `mode: links` does, carries that
+  address masked; the page's own text is not. A secret has two forms, as written and
+  JSON-escaped, and its length is its own as resolved, in bytes, whatever the length of a form.
+  What is masked:
+  - a secret of at least 8 bytes: any span that, as written or percent-decoded once or twice
+    (`%XX` in either hex case, `+` read as a space or kept), reads one of its two forms in any
+    ASCII letter case;
+  - a shorter secret: any span that reads one of its two forms exactly as written.
 
-  No other form is masked. Every occurrence is found before any is masked: a secret inside
-  another leaves no part of either, and a run of masked characters reads `***` once.
-- **A connection request** is masked as its response is: the echo scan reads every hop's
-  `url`, `location` and `content_type`, and the hops of a failure, as received, before the run
-  masks any secret in them.
+  Every occurrence is found before any is masked: a secret inside another leaves no part of
+  either, and a run of masked characters reads `***` once.
+- **A connection request** is masked as its response is: the echo scan reads, as received and
+  before the run masks any secret in them, every hop's `url`, `location` and `content_type`,
+  the value of each header it shows, and a failure's hops and message.
 
 Literal malformed policies refuse at check; resolved ones, agent tool calls included, are judged
 again before any request. Unknown keys, a present null, a `follow` that is not a boolean and a
