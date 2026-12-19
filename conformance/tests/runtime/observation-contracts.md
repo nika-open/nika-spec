@@ -339,7 +339,12 @@ it: `status` for an unaccepted received status, `extract` for an extraction
 failure, `connect` (or `other`) for a `transport` fault, which is a refused or
 reset connection, `tls` (or `connect`, or `other`) for a TLS fault, `limit` for
 a redirect limit and `too_large` for a body limit. A redirect limit is not
-transient.
+transient. An accepted final response that is not the page is a failure, never
+an observation: one whose `headers` name a bot challenge (`x-amzn-waf-action:
+challenge` or `captcha`, `cf-mitigated: challenge`, compared without case), or,
+under the absent policy, a `GET` answered `202` with an empty body. It pins
+`NIKA-BUILTIN-FETCH-001`, its received status, and the class `challenge`; a
+named challenge is not transient.
 
 A case may add `tls` to `given`: `version` (`1.2`, `1.3`) and `certificate`,
 the name of a row of `conformance/certificate-corpus/corpus.jsonl` or null.
