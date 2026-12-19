@@ -366,11 +366,15 @@ def shown_location(location, base):
     names userinfo, read as a browser reads it against `base` (the hop's URL) less that URL's
     userinfo: then that URL, resolved, without its userinfo. One the parser refuses has the
     userinfo of its authority cut as text (`userinfo_cut`). This reading covers the spellings a
-    fixture uses: `\\` read as `/`, extra slashes after a special scheme."""
+    fixture uses: `\\` read as `/`, any number of slashes after a special scheme, and the base's
+    own scheme without two slashes, which begins a path."""
     text = location.replace("\\", "/")
     scheme, colon, rest = text.partition(":")
     if colon and scheme.lower() in SPECIAL_SCHEMES:
-        text = scheme + "://" + rest.lstrip("/")
+        if scheme.lower() == urlsplit(base).scheme and not rest.startswith("//"):
+            text = rest if rest.startswith("/") else "./" + rest
+        else:
+            text = scheme + "://" + rest.lstrip("/")
     try:
         named = urlsplit(urljoin(base, text))
         if named.username is None and named.password is None:
