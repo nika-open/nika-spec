@@ -37,6 +37,64 @@ nothing ».
   class; [`035-bot-challenge-is-not-a-page`](./conformance/tests/stdlib/behavioral/fetch-response/035-bot-challenge-is-not-a-page)
   and [`036-empty-202-to-a-get-is-not-a-page`](./conformance/tests/stdlib/behavioral/fetch-response/036-empty-202-to-a-get-is-not-a-page).
 
+### Added · a run that fails as designed keeps the report that explains it (2026-12-17)
+
+A batch that refuses its input past a threshold fails on purpose, and the
+person then received nothing: every file the run wrote, the rejects and the
+report that says why included, was quarantined with the failed run.
+
+- [stdlib §nika:write](./stdlib/builtins-v0.1.md#nikawrite) gains
+  `keep_on_failure:`, a literal boolean (default `false`). A marked file the
+  failing leg created is the run's report: when the run fails, for any
+  reason, it stays in place and the other files the teardown attends are
+  quarantined as before. The mark is the workflow file's alone: a template
+  or other value is refused at check, and a call that is not a workflow's
+  own `invoke:` task (an agent's tool call, a seat) is refused at run. The
+  file holds the marked write's bytes: the engine records their sha256, and
+  a file another task rewrote afterwards, or that changed since, is
+  quarantined like the rest; check refuses a marked static path that another
+  task's static path also names, once lexically normalized. The mark is
+  refused in a state folder. A write over any other file that stood there
+  before the leg (one an earlier leg left in place included) stays as the
+  run left it, marked or not, and is never named a report.
+- What a failed run's teardown attends is stated once, in 17: the root
+  workflow's `nika:write` and `nika:edit` in the failing leg, off the
+  failure route. A child workflow's files, another builtin's or a program's
+  outputs and a file an earlier leg wrote and left in place are not
+  attended. A file the resume put back from an earlier failed leg's
+  quarantine counts as one the leg created, and a conformant engine SHOULD
+  attend it (the reference engine does only when the leg serves or rewrites
+  its writer: nika-open/nika#2505). A file the leg did not create (an
+  earlier leg's, left in place, included) is a person's.
+- [17 §The end of the run](./spec/17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete)
+  defines the quarantine record (`covers.quarantine`: `dir`, `outputs`,
+  `kept`, the manifest) and what it moves: a created file moves, a person's
+  file stays with its original kept aside, a created file the teardown
+  cannot prove is the run's (another file stands there, or its size changed)
+  is left in place with its `error`, and the fold is also journaled as a
+  `quarantine_recorded` frame, which with the manifest is the whole record
+  of a run with no signing key. A kept report carries
+  `reason: "keep_on_failure"`, a marked file that no longer held its bytes
+  `reason: "not_the_report"` (additive), and a run whose only failures are
+  `nika:assert` refusals (`NIKA-BUILTIN-ASSERT-001`) failed as designed.
+- [10 §The state folder](./spec/10-authority.md#the-state-folder-normative)
+  says what a failed run leaves there.
+- [CONVENTIONS](./examples/CONVENTIONS.md) lesson 7 says that an overwrite by
+  `nika:write` of an existing file stays in place, as an edit does.
+- Conformance: [`118`](./conformance/tests/stdlib/builtins/118-write-keep-on-failure-literal)
+  accepts a literal mark (an engine without the key refuses it);
+  [`119`](./conformance/tests/stdlib/builtins/119-write-keep-on-failure-template-refused),
+  [`120`](./conformance/tests/stdlib/builtins/120-write-keep-on-failure-path-also-written-refused)
+  and [`121`](./conformance/tests/stdlib/builtins/121-write-keep-on-failure-state-folder-refused)
+  refuse a templated mark, a marked path another task writes, and a mark in
+  a state folder (a judge without these rules accepts all three). The fetch
+  observation contract gains `sibling_mark` and the state `kept`:
+  [`037`](./conformance/tests/stdlib/behavioral/fetch-response/037-marked-sibling-is-kept-after-a-failure)
+  keeps a marked sibling after a failure and
+  [`038`](./conformance/tests/stdlib/behavioral/fetch-response/038-marked-sibling-is-retained-after-success)
+  retains it after a success; the validator ties `sibling_mark` to the
+  input's sibling write, pinned by a test in both directions.
+
 ### Changed · the verdicts that move with the reads of a repaired error (2026-12-17)
 
 A file outside this repository that a check admitted, the reference runner's
