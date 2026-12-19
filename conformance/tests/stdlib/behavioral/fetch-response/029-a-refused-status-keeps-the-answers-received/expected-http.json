@@ -1,0 +1,70 @@
+{
+  "contract_version": 1,
+  "law": "stdlib/builtins-v0.1.md#nikafetch",
+  "input": "input.nika",
+  "given": {
+    "method": "GET",
+    "via": "workflow",
+    "response": {
+      "accept": [
+        200
+      ]
+    },
+    "mode": "raw",
+    "retry": 0,
+    "keyed": false,
+    "fault": "none",
+    "responses": [
+      {
+        "status": 301,
+        "final_url": "https://example.test/probe?page=2",
+        "body": "",
+        "headers": {
+          "location": "https://final.example.test/page",
+          "x-private": "must-not-be-exported"
+        }
+      },
+      {
+        "status": 404,
+        "final_url": "https://final.example.test/page",
+        "body": "missing",
+        "headers": {
+          "x-private": "must-not-be-exported"
+        }
+      }
+    ],
+    "sibling": false,
+    "redirects": true
+  },
+  "observations": {
+    "outcome": "failure",
+    "requests": 2,
+    "attempts": 1,
+    "output": null,
+    "error": {
+      "code": "NIKA-BUILTIN-FETCH-001",
+      "status_code": 404,
+      "accepted": [
+        200
+      ],
+      "transient": false,
+      "failure": "status",
+      "redirects": {
+        "hops": [
+          {
+            "url": "https://example.test/probe?page=2",
+            "status_code": 301,
+            "location": "https://final.example.test/page"
+          },
+          {
+            "url": "https://final.example.test/page",
+            "status_code": 404,
+            "location": null
+          }
+        ]
+      }
+    },
+    "sibling": "not-requested"
+  },
+  "note": "The transport is a deterministic injected mock, with an independent request journal. Reserved hosts are never contacted. Task attempts do not stand in for observed transport requests."
+}

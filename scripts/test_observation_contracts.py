@@ -204,6 +204,117 @@ class ObservationAdmission(unittest.TestCase):
                 self.altered(fragment, change)
         self.mock_process.assert_not_called()
 
+    def test_the_answers_of_a_chain_are_the_ones_received(self):
+        directory, document = self.copy_fixture('expected-http.json', 'refused-status-keeps-the-answers')
+        for change in (lambda d: d['observations']['error']['redirects']['hops'].pop(0),
+                       lambda d: d['observations']['error']['redirects'].update(stopped='loop'),
+                       lambda d: d['observations']['error'].pop('redirects'),
+                       lambda d: d['given'].pop('redirects'),
+                       lambda d: d['given'].update(fault='transport', responses=[])):
+            changed = json.loads(json.dumps(document))
+            change(changed)
+            self.rejected(directory, 'expected-http.json', changed)
+        directory, document = self.copy_fixture('expected-http.json', 'accepted-chain-shows-its-answers')
+        document['observations']['output']['hops'][1]['location'] = 'https://elsewhere.test/'
+        self.rejected(directory, 'expected-http.json', document)
+        # A case without `redirects` observes neither member.
+        directory, document = self.copy_fixture('expected-http.json', 'unlisted-success-status')
+        document['observations']['error']['redirects'] = {'hops': []}
+        self.rejected(directory, 'expected-http.json', document)
+
+    def test_a_refused_later_hop_is_named_by_its_host_alone(self):
+        directory, document = self.copy_fixture('expected-http.json', 'refused-later-hop')
+        for change in (lambda d: d['observations']['error']['redirects']['hops'][0].update(
+                           location='https://outside.test:8443/adm1n?t0ken=x'),
+                       lambda d: d['observations']['error']['redirects']['hops'][0].update(
+                           location='outside.test:8443'),
+                       lambda d: d['observations']['error'].update(code='NIKA-BUILTIN-FETCH-001'),
+                       lambda d: d['observations']['error'].update(failure='connect'),
+                       lambda d: d['observations']['error'].update(status_code=302),
+                       lambda d: d['given'].update(redirects=False)):
+            changed = json.loads(json.dumps(document))
+            change(changed)
+            self.rejected(directory, 'expected-http.json', changed)
+
+    def test_a_failed_chain_with_headers_keeps_none_and_a_success_is_not_observed(self):
+        directory, document = self.copy_fixture('expected-http.json', 'failed-chain-keeps-no-header')
+        changed = json.loads(json.dumps(document))
+        changed['observations']['error']['redirects']['hops'][0]['headers'] = []
+        self.rejected(directory, 'expected-http.json', changed)
+        directory, document = self.copy_fixture('expected-http.json', 'accepted-chain-shows')
+        document['given']['response']['headers'] = True
+        self.rejected(directory, 'expected-http.json', document)
+
+    def test_a_secret_is_masked_in_exactly_the_closed_forms(self):
+        for secret, text, shown in (
+                ('Pa ss/w\u00f6rd', 'https://h.test/a?k=Pa%20ss%2Fw%C3%B6rd&n=1', 'https://h.test/a?k=***&n=1'),
+                ('Pa ss/w\u00f6rd', '/b?k=Pa+ss%2fw%c3%b6rd', '/b?k=***'),
+                ('Pa ss/w\u00f6rd', '/b?k=Pa%2520ss%252Fw%25C3%25B6rd', '/b?k=***'),
+                ('Pa ss/w\u00f6rd', '/b?k=Pa%2Bss%252Fw\u00f6rd', '/b?k=***'),
+                ('SubDomain-Key9', 'https://subdomain-key9.example/x', 'https://***.example/x'),
+                ('Tok-0007', '/x?t=tok%2D0007', '/x?t=***'),
+                ('Tok-007', '/x?t=Tok-007', '/x?t=***'),
+                ('Tok-007', '/x?t=tok-007', '/x?t=tok-007'),
+                ('Tok-007', '/x?t=Tok%2D007', '/x?t=Tok%2D007'),
+                ('abcdefgh', 'x=abcdefgh-abcdefgh', 'x=***-***'),
+                ('ab"cd-efgh', '/p?s=ab%5C%22cd-efgh', '/p?s=***'),
+                ('ab"cd-efgh', '{"k":"AB\\"CD-EFGH"}', '{"k":"***"}'),
+                ('a"b', '{"k":"a\\"b"}', '{"k":"***"}'),
+                ('a"b', '/p?s=a%22b', '/p?s=a%22b'),
+                ('Ab"c-77', '{"k":"Ab\\"c-77"}', '{"k":"***"}'),
+                ('Ab"c-77', '{"k":"AB\\"C-77"}', '{"k":"AB\\"C-77"}'),
+                ('Tok-0007', '/p?s=%74ok-0007', '/p?s=***')):
+            self.assertEqual(contracts.masked(text, secret), shown, (secret, text))
+        directory, document = self.copy_fixture('expected-http.json', 'secret-written-back')
+        for change in (lambda d: d['observations']['error']['redirects']['hops'][1].update(
+                           url='https://final.example.test/page?seen=pa%2520SS-WORD'),
+                       lambda d: d['given'].update(secret='Pa ss'),
+                       lambda d: d['given'].update(redirects=False)):
+            changed = json.loads(json.dumps(document))
+            change(changed)
+            self.rejected(directory, 'expected-http.json', changed)
+
+    def test_a_location_with_userinfo_is_shown_resolved_without_it(self):
+        base = 'https://service.test/a'
+        for written, shown in (
+                ('https://u5er:pa55@next.test/x?y=1#z', 'https://next.test/x?y=1#z'),
+                ('https:\\\\u5er:pa55@next.test/x', 'https://next.test/x'),
+                ('\\\\u5er:pa55@next.test/x', 'https://next.test/x'),
+                ('https:///u5er:pa55@next.test/x', 'https://next.test/x'),
+                ('//u5er@next.test/x', 'https://next.test/x'),
+                ('/next?to=https://u:p@x.test/', '/next?to=https://u:p@x.test/'),
+                ('http://next.test/a@b', 'http://next.test/a@b'),
+                ('https://u5er:pa55@next.test:99999/x', 'https://next.test:99999/x'),
+                ('https://u5er:pa55@[::1/x', 'https://[::1/x'),
+                ('file://u5er:pa55@next.test/x', 'file://next.test/x'),
+                ('https:\\\\u5er:pa55@next.test:99999/x', 'https:\\\\next.test:99999/x'),
+                ('http:u5er:pa55@next.test:99999/x', 'http:next.test:99999/x'),
+                ('https:u5er:pa55@next.test/x', 'https:u5er:pa55@next.test/x'),
+                ('https:/u5er:pa55@next.test/x', 'https:/u5er:pa55@next.test/x'),
+                ('https:/\\u5er:pa55@next.test/x', 'https://next.test/x'),
+                ('\\/u5er:pa55@next.test:99999/x', '\\/next.test:99999/x'),
+                ('wss://u5er:pa55@next.test:99999/x', 'wss://next.test:99999/x'),
+                ('foo://u5er:pa55@next.test:99999/x', 'foo://next.test:99999/x'),
+                ('a@b/c', 'a@b/c')):
+            self.assertEqual(contracts.shown_location(written, base), shown, written)
+        directory, document = self.copy_fixture('expected-http.json', 'location-with-userinfo')
+        document['observations']['error']['redirects']['hops'][0]['location'] = \
+            'https:///u5er:pa55@final.example.test/page'
+        self.rejected(directory, 'expected-http.json', document)
+
+    def test_a_plus_is_read_as_a_space_and_kept_in_two_views(self):
+        # Each secret is found in one view only: a reading that keeps a single view leaves one shown.
+        for secret in ('Key+Word-01', 'Key Word-01'):
+            self.assertEqual(contracts.masked('/p?k=Key+Word%2D01', secret), '/p?k=***', secret)
+
+    def test_the_userinfo_of_a_location_ends_at_its_last_at_sign(self):
+        # Parsed or cut as text, no part of `b:pw` is ever shown.
+        base = 'https://service.test/a'
+        for written, shown in (('https://a@b:pw@host/x', 'https://host/x'),
+                               ('https://a@b:pw@host:99999/x', 'https://host:99999/x'),
+                               ('https:\\\\a@b:pw@host:99999/x?n=1', 'https:\\\\host:99999/x?n=1')):
+            self.assertEqual(contracts.shown_location(written, base), shown, written)
+
     def test_pre_transport_refusal_asserts_requests_but_no_attempt_count(self):
         directory, document = self.copy_fixture('expected-http.json', 'resolved-null')
         self.assertEqual(document['observations']['requests'], 0)
