@@ -1039,18 +1039,15 @@ attends each file the root workflow's own `nika:write` and `nika:edit` tasks
 wrote in the failing leg, except a writer admitted on `failure`, `terminal`
 or `unwind`, whose file records the failure and stays. It does not attend a
 child workflow's files, another builtin's or a program's outputs, or a file
-an earlier leg wrote that the resume served in place: those stay as they are.
-Before a resumed leg starts, the engine puts back the files the earlier failed
-leg's quarantine moved, except where a file now stands at the path (a
-conflict: both stay, and the task that wrote the file runs again). A file
-put back counts as one this leg created, whatever the definition below says
-of a file that stood there, and a conformant engine SHOULD attend it when the
-leg fails, whether or not the leg reached the task that wrote it. (The
-reference engine attends it only when the leg serves that task or the task
-writes the file again: a leg that fails before the task, closes its `when:`,
-or fails the task, as an `overwrite: false` write does on the file put back,
-leaves it in place unrecorded; nika-open/nika#2505.) Of the files it
-attends, one the leg **created** (nothing stood at its path when the leg
+an earlier leg wrote and left in place: those stay as they are. A file the
+resume put back from an earlier failed leg's quarantine counts as one this
+leg created, whatever the definition below says of a file that stood there,
+and a conformant engine SHOULD attend it when the leg fails, whether or not
+the leg reached the task that wrote it. (The reference engine attends it only
+when the leg serves that task or the task writes the file again: a leg that
+fails before the task, closes its `when:`, or fails the task, as an
+`overwrite: false` write does on the file put back, leaves it in place
+unrecorded; nika-open/nika#2505.) Of the files it attends, one the leg **created** (nothing stood at its path when the leg
 first wrote it) is moved into the run's quarantine directory
 (`.nika/quarantine/<run>/` in the reference engine), unless it is a kept
 report (below); when the teardown cannot prove the file at that path is the

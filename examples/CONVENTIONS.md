@@ -455,10 +455,10 @@ The named bundle is [`14-decide-publish`](14-decide-publish.nika).
    workflow's `nika:write` and `nika:edit` created in that run, under
    `out/` or elsewhere, move to `.nika/quarantine/<trace>/`; files it did
    not touch stay, and so do a `nika:chart` output, a child workflow's
-   files and a file an earlier leg of a resumed run wrote and the resume
-   served in place. A file an earlier failed leg's quarantine moved is put
-   back by the resume, and moved again only when the leg serves or rewrites
-   its writer (nika-open/nika#2505). A file that
+   files and a file an earlier leg of a resumed run wrote and left in
+   place. A file an earlier failed leg's quarantine moved is put back by
+   the resume (unless a file stands at its path), and moved again only when
+   the leg serves or rewrites its writer (nika-open/nika#2505). A file that
    existed before the run stays in place as the run left it, whether a
    `nika:edit` or a `nika:write` changed it, with its original under
    `.nika/quarantine/<trace>/originals/`: write an output a failed run must

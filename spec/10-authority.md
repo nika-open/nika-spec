@@ -999,7 +999,8 @@ never read as state. A resumed run never writes a state folder; such a write is 
 **What a failed run leaves there.** A failed run's files in a state folder follow its
 quarantine ([17 §The end of the run](./17-trace.md#the-end-of-the-run-normative--the-teardown-seal-and-incomplete))
 as any file does: a file the run created there moves out, so the next run finds nothing at its
-path; a file that stood there before the run stays as the run left it, its original kept aside,
+path (a resumed leg can put it back: 17 says what is owed to it); a file that stood there before
+the run stays as the run left it, its original kept aside,
 and since each write of a closed run adds to the record, the next run reads those bytes as
 state. A workflow that must not keep a refused run's state writes it after the refusal
 (`after: { <assert>: success }`). A `nika:write` marked `keep_on_failure: true` is refused on a
