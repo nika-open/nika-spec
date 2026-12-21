@@ -27,7 +27,7 @@
 # silently rewrites.
 
 schema_version: 1
-last_updated: "2026-12-09"
+last_updated: "2026-12-21"
 verifier: timeline/verify.py
 
 evidence_classes:
@@ -708,6 +708,56 @@ entries:
       from engine commit `39f48250ef65fb105356d9b154570bd1f30886ca`.
     component: engine
     evidence: { class: github-release, repo: nika-open/nika, tag: v0.127.0 }
+
+  - id: release-0-128-0
+    date: "2026-12-14"
+    type: release
+    version: "0.128.0"
+    title: "0.128.0 · engine release published"
+    detail: >-
+      Published on GitHub at `2026-12-14T10:31:01Z` as release `481452684`,
+      from engine commit `bc46c826be6693797ff37efd39dbbb75be76e9ba`.
+    component: engine
+    evidence: { class: github-release, repo: nika-open/nika, tag: v0.128.0 }
+
+  - id: release-0-128-1
+    date: "2026-12-17"
+    type: release
+    version: "0.128.1"
+    title: "0.128.1 · engine release published"
+    detail: >-
+      Published on GitHub at `2026-12-17T20:11:34Z` as release `486951029`,
+      from engine commit `f70468ae82e675b360e8544e637d9cb76f5febcb`.
+    component: engine
+    evidence: { class: github-release, repo: nika-open/nika, tag: v0.128.1 }
+
+  - id: current-release-line-0-129
+    date: "2026-12-21"
+    type: milestone
+    title: "0.129 is the current release line"
+    detail: >-
+      Engine 0.129.0 moves both agent seats to their current adapters: the
+      Codex seat runs codex-acp 2.x and the Claude Code seat
+      claude-agent-acp 0.118.1, and `nika doctor` names an older adapter
+      with the command that updates it. A route can name the alternatives
+      that take its place when it serves nothing (`fallback:`), and a model
+      task can select its own route. It embeds this specification at commit
+      `a165fdd`. 0.129 is the current release line, and work on it stays
+      focused on maintenance and security. No gate below is scheduled, and
+      no 1.0 release is.
+    component: standard
+    evidence: { class: github-release, repo: nika-open/nika, tag: v0.129.0 }
+
+  - id: release-0-129-0
+    date: "2026-12-21"
+    type: release
+    version: "0.129.0"
+    title: "0.129.0 · engine release published"
+    detail: >-
+      Published on GitHub at `2026-12-21T06:02:13Z` as release `490761087`,
+      from engine commit `2dca9ccbe0af25fceaa1464f56b0e9c0676529ee`.
+    component: engine
+    evidence: { class: github-release, repo: nika-open/nika, tag: v0.129.0 }
 
 gates:
   # The future · conditions, never dates. A gate flips when its
