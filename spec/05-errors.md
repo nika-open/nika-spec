@@ -513,6 +513,13 @@ api_call:
 | `skip: true` | Skip this task on error · **the original error stays readable** at `tasks.X.error` (status is `skipped` · error populated · enables downstream per-code routing) | `status: skipped` · `error` = the original typed error |
 | `on_codes: [<NIKA-…>]` | **Optional filter** (combinable with exactly one action above) · the action applies ONLY when the final error's `code` is listed · an unlisted code falls through to the default (fail) · the catch-side mirror of `retry.on_codes` (same regex) | per the action |
 
+**On a `for_each` task, `on_error:` repairs items, never the fan (normative)** ·
+its three forms apply per iteration. A fan refused before its first item (a
+collection that is not an array, or longer than `max_items:`) fails the task
+with `NIKA-VAR-006`, whatever `recover:`, `skip:` or `on_codes:` says: a stand-in
+would hide that no item ran. Gate the task on its collection with `when:`, or
+raise the cap.
+
 `recover:` merges the former `fallback:` (ref) + `value:` (literal) into one field
 (`${{ }}` resolves to values either way · 4 modes → 3 · one way).
 

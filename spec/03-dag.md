@@ -710,7 +710,8 @@ for_each:
 - **The run refuses a longer collection before its first item** · the task
   fails before it starts with `NIKA-VAR-006`, and the message names the
   count and the cap. Nothing is truncated: a collection AT the cap runs
-  every item.
+  every item. `on_error:` does not reach this refusal
+  ([05 §on_error](./05-errors.md#error-recovery--on_error)).
 - **A literal list longer than the cap is refused at parse**
   (`NIKA-PARSE` · `validation_error`): the file already shows the
   contradiction.
@@ -848,7 +849,8 @@ for_each:
   `variable_error`). **The skipped-upstream corollary** · a value edge
   passes on a skipped producer and its binding reads `null`, so a
   fan-out over that binding fails with `NIKA-VAR-006` unless the author
-  gates it (`after: {producer: success}` or a `when:` size check).
+  gates it (`after: {producer: success}` or a `when:` size check). An
+  `on_error:` is not such a gate: it repairs an item, never the collection.
 - `for_each` is **bounded fan-out**, not recursion · a task cannot
   `for_each` over its own output. The DAG stays acyclic.
 - If the collection is empty · the task is `skipped` (status `skipped`).
