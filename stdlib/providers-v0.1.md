@@ -402,11 +402,11 @@ infer:
 
 ```yaml
 infer:
-  model: anthropic/claude-sonnet-5-5
+  model: anthropic/claude-sonnet-5-6
   prompt: "..."
 ```
 
-**Models** · `claude-sonnet-5-5` · `claude-opus-5-5` · `claude-haiku-5-5` · (and any newer · model name pass-through · `nika catalog` lists the ones the engine knows, and `nika check` reports whether it prices one).
+**Models** · `claude-sonnet-5-6` · `claude-opus-5-6` · `claude-haiku-5-5` · (and any newer · model name pass-through · `nika catalog` lists the ones the engine knows, and `nika check` reports whether it prices one).
 
 **Auth** · `ANTHROPIC_API_KEY` env var · OR engine config.
 
@@ -428,11 +428,11 @@ infer:
 
 ```yaml
 infer:
-  model: openai/gpt-5.2
+  model: openai/gpt-6.1-terra
   prompt: "..."
 ```
 
-**Models** · `gpt-5.2` · `gpt-5-mini` · `gpt-5-nano` · the o-series · (pass-through — any id the live API serves works verbatim, `gpt-4o` included).
+**Models** · `gpt-6.1-terra` · `gpt-6.3-astra` · `gpt-6.2-sol` · (pass-through: any id the live API serves works verbatim · `nika catalog` lists the ones the engine knows, and `nika check` refuses one the vendor has retired and names its successor).
 
 **Auth** · `OPENAI_API_KEY` env var.
 

@@ -16,6 +16,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Clarified · `on_error:` on a `for_each` repairs items, never a fan refused before its first item (2026-12-22)
+
+[05 §on_error](./spec/05-errors.md#error-recovery--on_error) and
+[03 §max_items](./spec/03-dag.md) now say what engine 0.129.0 does: a
+collection that is not an array, or longer than `max_items:`, fails the task
+with `NIKA-VAR-006`, and no `recover:`, `skip:` or `on_codes:` applies.
+
+### Changed · the model examples of two vendors (2026-12-22)
+
+`stdlib/providers-v0.1.md` names current OpenAI and Anthropic models.
+`gpt-5-mini` was retired by its vendor on 2026-12-11.
+
 ### Fixed · the two state examples report exactly what is new, and a failed fetch keeps the memory (2026-12-21)
 
 Both files compared last run's list with this run's by position. A source

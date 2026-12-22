@@ -5387,7 +5387,8 @@ for_each:
 - **The run refuses a longer collection before its first item** · the task
   fails before it starts with `NIKA-VAR-006`, and the message names the
   count and the cap. Nothing is truncated: a collection AT the cap runs
-  every item.
+  every item. `on_error:` does not reach this refusal
+  ([05 §on_error](./05-errors.md#error-recovery--on_error)).
 - **A literal list longer than the cap is refused at parse**
   (`NIKA-PARSE` · `validation_error`): the file already shows the
   contradiction.
@@ -5525,7 +5526,8 @@ for_each:
   `variable_error`). **The skipped-upstream corollary** · a value edge
   passes on a skipped producer and its binding reads `null`, so a
   fan-out over that binding fails with `NIKA-VAR-006` unless the author
-  gates it (`after: {producer: success}` or a `when:` size check).
+  gates it (`after: {producer: success}` or a `when:` size check). An
+  `on_error:` is not such a gate: it repairs an item, never the collection.
 - `for_each` is **bounded fan-out**, not recursion · a task cannot
   `for_each` over its own output. The DAG stays acyclic.
 - If the collection is empty · the task is `skipped` (status `skipped`).
@@ -8114,6 +8116,13 @@ api_call:
 | `recover: <value>` | Use a recovery output: a `${{ }}` ref (e.g. another task's output) OR a literal · `${{ error }}` is the error it repairs ([§The error a recovery reads](#the-error-a-recovery-reads-normative)) | `status: success` · output = recover value |
 | `skip: true` | Skip this task on error · **the original error stays readable** at `tasks.X.error` (status is `skipped` · error populated · enables downstream per-code routing) | `status: skipped` · `error` = the original typed error |
 | `on_codes: [<NIKA-…>]` | **Optional filter** (combinable with exactly one action above) · the action applies ONLY when the final error's `code` is listed · an unlisted code falls through to the default (fail) · the catch-side mirror of `retry.on_codes` (same regex) | per the action |
+
+**On a `for_each` task, `on_error:` repairs items, never the fan (normative)** ·
+its three forms apply per iteration. A fan refused before its first item (a
+collection that is not an array, or longer than `max_items:`) fails the task
+with `NIKA-VAR-006`, whatever `recover:`, `skip:` or `on_codes:` says: a stand-in
+would hide that no item ran. Gate the task on its collection with `when:`, or
+raise the cap.
 
 `recover:` merges the former `fallback:` (ref) + `value:` (literal) into one field
 (`${{ }}` resolves to values either way · 4 modes → 3 · one way).
@@ -17875,11 +17884,11 @@ infer:
 
 ```yaml
 infer:
-  model: anthropic/claude-sonnet-5-5
+  model: anthropic/claude-sonnet-5-6
   prompt: "..."
 ```
 
-**Models** · `claude-sonnet-5-5` · `claude-opus-5-5` · `claude-haiku-5-5` · (and any newer · model name pass-through · `nika catalog` lists the ones the engine knows, and `nika check` reports whether it prices one).
+**Models** · `claude-sonnet-5-6` · `claude-opus-5-6` · `claude-haiku-5-5` · (and any newer · model name pass-through · `nika catalog` lists the ones the engine knows, and `nika check` reports whether it prices one).
 
 **Auth** · `ANTHROPIC_API_KEY` env var · OR engine config.
 
@@ -17901,11 +17910,11 @@ infer:
 
 ```yaml
 infer:
-  model: openai/gpt-5.2
+  model: openai/gpt-6.1-terra
   prompt: "..."
 ```
 
-**Models** · `gpt-5.2` · `gpt-5-mini` · `gpt-5-nano` · the o-series · (pass-through — any id the live API serves works verbatim, `gpt-4o` included).
+**Models** · `gpt-6.1-terra` · `gpt-6.3-astra` · `gpt-6.2-sol` · (pass-through: any id the live API serves works verbatim · `nika catalog` lists the ones the engine knows, and `nika check` refuses one the vendor has retired and names its successor).
 
 **Auth** · `OPENAI_API_KEY` env var.
 
