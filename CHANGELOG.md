@@ -16,6 +16,29 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Changes merged after the spec commit engine 0.123.0 embeds. They reach the
 engine at its next `SPEC_PIN` bump.
 
+### Fixed · the two state examples report exactly what is new, and a failed fetch keeps the memory (2026-12-21)
+
+Both files compared last run's list with this run's by position. A source
+that lists its newest entry first moved every entry by one, so one new entry
+read as a change to all of them, and the entry reported as added was the
+oldest. Both also recovered a failed fetch to a stand-in and wrote that
+stand-in over the state file: the next run reported everything as new.
+
+- [`examples/release-radar.nika`](./examples/release-radar.nika) lists the
+  entries whose link last run did not hold: one new entry at the top of the
+  feed is one entry in `new_entries`, which holds entries and no longer an
+  RFC 6902 patch. The sample that stands in for the feed is never written to
+  the state file. State files of earlier runs are read as they are. The state
+  moves last, once the digest is written: when the model or the read of the
+  old state fails, the next run reports the same news again.
+- [`templates/etl-state.nika`](./templates/etl-state.nika) keys each record by
+  its id before `nika:json_diff` compares them: one operation per record
+  added, one per field changed. Its fetch has no `on_error:` any more: a
+  failed fetch fails the run and the cursor file keeps the last good state.
+  A cursor file an earlier run wrote holds a list: the first run after this
+  change reports one operation, the replacement of the whole document, and
+  the next runs report record by record.
+
 ### Changed · `nika:fetch` names a bot challenge instead of returning an empty page (2026-12-19)
 
 A page behind a bot challenge answers an automated client with an accepted

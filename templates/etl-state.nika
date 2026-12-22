@@ -11,17 +11,19 @@
 # The "only what changed since last time" job. A cursor file on disk remembers
 # the last run, a fetch brings the current truth, and an RFC-6902 diff says
 # exactly what moved — so downstream work is proportional to the CHANGE, not to
-# the size of the dataset.
+# the size of the dataset. The cursor moves only when the fetch succeeded.
 #
 # Demonstrates ·
 #   - a state file read→diff→write cycle · one path, both directions
 #   - `nika:read` returns TEXT · it is parsed with `fromjson` before diffing
 #     (skip that and the diff is meaningless — see `previous`)
+#   - records keyed by their id before they are compared · `nika:json_diff`
+#     reads arrays by position (see `fresh`)
 #   - a blocking human gate that DOMINATES every path to the network and the
 #     write · NEP-0002's Rule of Two, as a check
 #   - `on_error: on_codes:` · forgive not-found ONLY, never a permission error
 #
-# TWO HINTS THIS FILE KEEPS · one is right, one is the checker's limit:
+# HINTS THIS FILE KEEPS · until its slots are filled and its cursor exists:
 #   [headless-prompt] RIGHT · the gate is deliberately blocking · a `default:`
 #     here completes the lethal trifecta and lights NIKA-SEC-009 (measured —
 #     add one and watch the TRIFECTA rung flip). It needs a human; that is
@@ -33,14 +35,18 @@
 #     `previous_raw` recovered). The checker names static read paths without
 #     modelling recovery — a checker limitation, not a defect of this file.
 #     The hint retires the moment the cursor file exists.
+#   [documentation-host] RIGHT · `api.example.com` answers nobody. Put your own
+#     host in the slot; do not take the `on_error: { recover: … }` it offers:
+#     here a recovered fetch would be written over the cursor file.
 #
 # GOLDEN LANE · the gate stays blocking and default-free. Pin the declined
 #   branch with `nika test <file> --answer approve=false --update`: the answer
 #   belongs to this invocation, never to the workflow. Adding `default:` here
 #   still completes the lethal trifecta and opens NIKA-SEC-009.
 #
-# Needs · nothing to rehearse. For REAL use: a reachable source in
-#   `const.source_url` — then delete the `on_error:` on `fresh`.
+# Needs · nothing to rehearse the declined branch. For REAL use: a reachable
+#   source in `const.source_url`. A fetch that fails fails the run, and the
+#   cursor file keeps what it held.
 #
 # Run · nika run <file> --output json
 #     The run PAUSES at the gate (exit 4 · durable, not a failure) and prints
@@ -79,7 +85,7 @@ tasks:
       args: { path: "${{ const.state_path }}" }
     on_error:
       on_codes: [NIKA-BUILTIN-READ-001]   # not-found ONLY · a permission error still fails loudly
-      recover: "[]"                       # first run · the STRING "[]", so `previous` parses it
+      recover: "{}"                       # first run · the STRING "{}", so `previous` parses it
                                           # exactly like a real file — one code path, not two
 
   previous:
@@ -105,16 +111,19 @@ tasks:
       args:
         url: "${{ const.source_url }}"
         mode: jq
-        jq: ".records"
-    on_error:
-      recover: []                   # the fetch failed · an empty batch, the delta stays quiet
+        # One key per record, never the bare array: `nika:json_diff` compares arrays by position,
+        # so one record added at the top would read as a change to every record after it.
+        jq: ".records | map({key: (.id | tostring), value: .}) | from_entries"   # SLOT: the id
+    # No `on_error:` here, on purpose. Recovered to an empty batch, a failed fetch would be written
+    # over the cursor file, and the next run would report every record as new. A failure stays a
+    # failure: `delta` and `save_state` do not run, and the file keeps the last good state.
 
   delta:
     with:                           # the bindings ARE the edges · previous + fresh → delta
       previous: ${{ tasks.previous.output }}
       fresh: ${{ tasks.fresh.output }}
     invoke:
-      tool: "nika:json_diff"        # RFC 6902 · empty patch = nothing new
+      tool: "nika:json_diff"        # RFC 6902 · one op per record added, one per field changed
       args:
         before: "${{ with.previous }}"
         after: "${{ with.fresh }}"
@@ -131,8 +140,8 @@ tasks:
 
   save_state:
     with:
-      fresh: ${{ tasks.fresh.output }}
-      go: ${{ tasks.approve.output }}   # the binding IS the edge · the gate dominates the write
+      fresh: ${{ tasks.fresh.output }}  # the binding IS the edge · no fetched batch, no write
+      go: ${{ tasks.approve.output }}   # idem · the gate dominates the write
     when: ${{ with.go == true }}        # a refusal is a VALUE · the write is skipped, never failed
     invoke:
       tool: "nika:write"

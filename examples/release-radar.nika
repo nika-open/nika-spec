@@ -14,9 +14,12 @@
 #     no agent), so that read is not a private read and the lethal trifecta is
 #     never complete
 #   - `nika:fetch` `mode: feed` · RSS/Atom parsing built in
-#   - the state-file pattern · read last run → diff → write next state, one
+#   - the state-file pattern · read last run → compare → write next state, one
 #     path on both sides
-#   - `nika:json_diff` (RFC 6902) · NEW entries are additions in the patch
+#   - what is new, by key · the entries whose link last run did not hold. A
+#     feed lists its newest entry first, and `nika:json_diff` compares arrays
+#     by position: one new entry at the top would read as a change to every
+#     entry after it
 #   - `on_error: on_codes: + recover:` · recovery SCOPED to one error code ·
 #     first run has no state file, and only that is forgiven: a permission
 #     error on the same read still fails loudly
@@ -38,7 +41,7 @@ const:
   releases_feed: "https://github.com/tokio-rs/tokio/releases.atom"
   state_path: "./.nika/state/release-radar/entries.json"
 permits:
-  tools: ["nika:fetch", "nika:jq", "nika:json_diff", "nika:read", "nika:write"]
+  tools: ["nika:fetch", "nika:jq", "nika:read", "nika:write"]
   net:
     http: ["github.com"]   # the feed's host · net entries are exact names, never globs
   fs:
@@ -65,6 +68,7 @@ tasks:
         mode: feed
     extract:
       entries: "[.items[] | {title, link}]"
+      live: ".sample | not"   # false when the sample below stands in for the feed
     on_error:
       # No network → this sample stands in for the RAW feed response: it
       # carries `items:` under the keys `mode: feed` actually returns
@@ -72,17 +76,16 @@ tasks:
       # there is no `published` field), so the `extract:` jq above runs over
       # it unchanged. Recovering the BINDING's shape instead makes the jq
       # throw NIKA-VAR-004 — the recovery must mirror the response, never
-      # the binding.
+      # the binding. `sample: true` keeps it out of the state file: a sample
+      # written there would make the next run report the whole feed as new.
       recover:
+        sample: true
         items:
           - { title: "tokio 1.48.0", link: "https://github.com/tokio-rs/tokio/releases/tag/tokio-1.48.0" }
           - { title: "tokio 1.47.1", link: "https://github.com/tokio-rs/tokio/releases/tag/tokio-1.47.1" }
 
-  # `nika:read` hands back a STRING — a file is text until you parse it.
-  # Measured: diffing the unparsed read against the entries array emits ONE
-  # whole-document `replace` op at path "" on every run after the first,
-  # so everything is reported as new, forever. The first-run recovery is
-  # already an array; the guard keeps both shapes.
+  # `nika:read` hands back a STRING — a file is text until you parse it. The
+  # first-run recovery is already an array; the guard keeps both shapes.
   previous_parsed:
     with:
       previous: ${{ tasks.previous.output }}
@@ -97,10 +100,10 @@ tasks:
       previous: ${{ tasks.previous_parsed.output }}
       entries: ${{ tasks.feed.entries }}
     invoke:
-      tool: "nika:json_diff"
+      tool: "nika:jq"
       args:
-        before: "${{ with.previous }}"
-        after: "${{ with.entries }}"
+        input: { before: "${{ with.previous }}", after: "${{ with.entries }}" }
+        expression: '(.before | map(.link)) as $seen | [.after[] | select(.link as $link | $seen | index($link) | not)]'
 
   digest:
     with:
@@ -111,18 +114,21 @@ tasks:
       # a reasoning model needs 16384 here, or a documented run.reasoning.effort: low
       max_tokens: 500
       prompt: |
-        New releases appeared on our dependency radar (RFC 6902 patch
-        against last run) ·
+        New releases appeared on our dependency radar since the last run ·
         ${{ with.fresh }}
         Full current feed · ${{ with.entries }}
         Write 3 bullets · what shipped · whether it looks breaking ·
         what to check in our code.
 
-  # The state is written once last run's state has been read, never before.
+  # The state moves last: once the digest is written, or when nothing is new,
+  # and only with entries the feed really answered. If the model or the read of
+  # the old state fails, the file stays, and the next run reports the same news.
   save_state:
-    after: { previous: terminal }
     with:
       entries: ${{ tasks.feed.entries }}
+      live: ${{ tasks.feed.live }}
+      digest: ${{ tasks.digest.status }}
+    when: ${{ with.live == true && (with.digest == "success" || with.digest == "skipped") }}
     invoke:
       tool: "nika:write"
       args:
@@ -134,7 +140,7 @@ tasks:
 outputs:
   new_entries:
     value: ${{ tasks.fresh.output }}
-    description: "RFC 6902 ops · empty = nothing new since last run"
+    description: "the entries last run did not hold · empty = nothing new"
   # Untyped on purpose: `digest` is `when:`-gated, so on a quiet week it is
   # SKIPPED and this reads null. Exporting it is also what keeps those tokens
   # from being dead spend — an infer whose output nothing consumes is paid for

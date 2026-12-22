@@ -32,7 +32,7 @@ multi-agent swarm without ever leaving validated ground.
 | [`contract-guard`](contract-guard.nika) | legal / compliance | the contract **never leaves the machine** (local model) | `ollama/…` · `nika:validate` + `nika:assert` |
 | [`etl-quarantine`](etl-quarantine.nika) | data engineering | bad batches degrade to quarantine · the pipeline lives | `on_error: { recover: … }` · `nika:validate` · jq group_by |
 | [`model-bench`](model-bench.nika) | engineering / model selection | the same question, three local models, one MEASURED table | per-task `infer.model:` · `duration_ms` as data · jq fan-in |
-| [`release-radar`](release-radar.nika) | devops / dependencies | only the NEW ships reach you — its memory lives in its own state folder, so no gate | `mode: feed` · state-file diff · RFC 6902 |
+| [`release-radar`](release-radar.nika) | devops / dependencies | only the NEW ships reach you — its memory lives in its own state folder, so no gate | `mode: feed` · state file · new entries by key |
 | [`csv-chart-report`](csv-chart-report.nika) | data → picture | paste the spreadsheet, get the slide — offline, deterministic | `nika:convert` · jq group_by · `nika:chart` |
 | [`transcript-shownotes`](transcript-shownotes.nika) | podcasts / meetings | raw transcript → typed show-notes, ONE bounded infer | `infer.schema:` strict · typed→markdown |
 | [`bookmark-triage`](bookmark-triage.nika) | personal / research | the bookmark pile triaged — dead links survive the batch | `mode: metadata` · resilient `for_each` · recover |

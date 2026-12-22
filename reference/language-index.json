@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "spec-language-knowledge",
   "owner": "nika-open/nika-spec",
-  "revision": "93f4351c0e6726ebe4d891dcb22bb36873872fcf",
+  "revision": "c5b6259f0a914b439cbe96c8944007a6f7ed1e67",
   "inputs": {
     "schemas/workflow.schema.json": "b2bf91b409fae94cd8cbad88735a256d70eb140ecd2f685b6547fa9f22f81a1a",
     "templates/agent-loop.nika": "9343b4d43c45c3f1cef68b5a2ec3c13449a09a272ca443a7561c98ba77e3f1bc",
@@ -15,7 +15,7 @@
     "templates/deduplicate-records.nika": "268f72d69e07053f22042ff69e34071092c9c349be060fed7811763bf083c073",
     "templates/docker-report.nika": "e8c850a92440e375e5c38aeae53db0c727bfb93bc9a2a8b6378316699103710a",
     "templates/document-to-fields.nika": "d54bbc141a9c70a2d5b1e56f225d208ed8f96007bef5d5722276ffb8f5be092b",
-    "templates/etl-state.nika": "d1fcef0314c2c1a90dfe918b3d579eee222d1921c86f9868217b881a105af1da",
+    "templates/etl-state.nika": "b773a87c5ed10f597f268d2dca6c2f3962149da40f1f32ee9f7ff14abe45160b",
     "templates/evaluate-and-optimize.nika": "6b54bbd3bb9b2f63da1650bcef0898900e487d1abaae3550dd1a5ab15d6cf459",
     "templates/fanout.nika": "6f4c83ee33bb9d07622401399046eb8971dbf696324492c3be6b335b4b30b54c",
     "templates/gate-and-act.nika": "05a3d401c5935f0df1287910bf8004b68ddd37f327530b88fb7c11543399c119",
@@ -209,10 +209,10 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 120,
-          "startLine": 117,
-          "endLine": 126,
-          "excerpt": "      tool: \"nika:json_diff\"        # RFC 6902 · empty patch = nothing new\n      args:\n        before: \"${{ with.previous }}\"\n        after: \"${{ with.fresh }}\"\n\n  process:\n    with:\n      delta: ${{ tasks.delta.output }}\n    when: ${{ size(with.delta) > 0 }}\n    invoke:",
+          "line": 129,
+          "startLine": 126,
+          "endLine": 135,
+          "excerpt": "      tool: \"nika:json_diff\"        # RFC 6902 · one op per record added, one per field changed\n      args:\n        before: \"${{ with.previous }}\"\n        after: \"${{ with.fresh }}\"\n\n  process:\n    with:\n      delta: ${{ tasks.delta.output }}\n    when: ${{ size(with.delta) > 0 }}\n    invoke:",
           "matchKind": "literal-key-occurrence"
         },
         {
@@ -416,9 +416,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 73,
-          "startLine": 70,
-          "endLine": 79,
+          "line": 79,
+          "startLine": 76,
+          "endLine": 85,
           "excerpt": "  approve:\n    invoke:\n      tool: \"nika:prompt\"\n      args:\n        message: \"Fetch ${{ const.source_url }} and persist it into ${{ const.state_path }}?\"\n\n  previous_raw:\n    invoke:\n      tool: \"nika:read\"\n      args: { path: \"${{ const.state_path }}\" }",
           "matchKind": "literal-key-occurrence"
         },
@@ -1030,9 +1030,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 50,
-          "startLine": 47,
-          "endLine": 56,
+          "line": 56,
+          "startLine": 53,
+          "endLine": 62,
           "excerpt": "#     its own resume command. Answer it to continue.\nnika: etl-state-template       # SLOT: kebab-case workflow id\n\nconst:\n  source_url: \"https://api.example.com/v1/records\"   # SLOT: the data source\n  state_path: \"./state/etl-state.json\"               # SLOT: the cursor file\n\npermits:                            # the blast radius · default-deny once present\n  tools: [\"nika:fetch\", \"nika:jq\", \"nika:json_diff\", \"nika:prompt\", \"nika:read\", \"nika:write\"]\n  net: { http: [\"api.example.com\"] }    # SLOT: the source host from const.source_url",
           "matchKind": "literal-key-occurrence"
         },
@@ -1304,9 +1304,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 149,
-          "startLine": 146,
-          "endLine": 149,
+          "line": 158,
+          "startLine": 155,
+          "endLine": 158,
           "excerpt": "outputs:\n  changes:\n    value: ${{ tasks.delta.output }}\n    description: \"RFC 6902 ops since last run · empty = no-op run\"",
           "matchKind": "literal-key-occurrence"
         }
@@ -2057,9 +2057,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 57,
-          "startLine": 54,
-          "endLine": 63,
+          "line": 63,
+          "startLine": 60,
+          "endLine": 69,
           "excerpt": "permits:                            # the blast radius · default-deny once present\n  tools: [\"nika:fetch\", \"nika:jq\", \"nika:json_diff\", \"nika:prompt\", \"nika:read\", \"nika:write\"]\n  net: { http: [\"api.example.com\"] }    # SLOT: the source host from const.source_url\n  fs:                               # the cursor file, read then rewritten — one path, both ways\n    read: [\"./state/etl-state.json\"]    # SLOT: keep in step with const.state_path\n    write: [\"./state/etl-state.json\"]   # SLOT: idem — the job writes nothing else\n\ntasks:\n  # NEP-0002 · the Rule of Two, as a check. This run holds all three legs at\n  # once: it reads a private file, ingests UNTRUSTED network content, and",
           "matchKind": "literal-key-occurrence"
         },
@@ -2632,9 +2632,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 71,
-          "startLine": 68,
-          "endLine": 77,
+          "line": 77,
+          "startLine": 74,
+          "endLine": 83,
           "excerpt": "  # here would disarm it, and the checker knows — measured, adding `default:`\n  # flips TRIFECTA to `✖ NIKA-SEC-009 lethal trifecta complete`.\n  approve:\n    invoke:\n      tool: \"nika:prompt\"\n      args:\n        message: \"Fetch ${{ const.source_url }} and persist it into ${{ const.state_path }}?\"\n\n  previous_raw:\n    invoke:",
           "matchKind": "literal-key-occurrence"
         },
@@ -3825,9 +3825,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 56,
-          "startLine": 53,
-          "endLine": 62,
+          "line": 62,
+          "startLine": 59,
+          "endLine": 68,
           "excerpt": "\npermits:                            # the blast radius · default-deny once present\n  tools: [\"nika:fetch\", \"nika:jq\", \"nika:json_diff\", \"nika:prompt\", \"nika:read\", \"nika:write\"]\n  net: { http: [\"api.example.com\"] }    # SLOT: the source host from const.source_url\n  fs:                               # the cursor file, read then rewritten — one path, both ways\n    read: [\"./state/etl-state.json\"]    # SLOT: keep in step with const.state_path\n    write: [\"./state/etl-state.json\"]   # SLOT: idem — the job writes nothing else\n\ntasks:\n  # NEP-0002 · the Rule of Two, as a check. This run holds all three legs at",
           "matchKind": "literal-key-occurrence"
         },
@@ -3969,9 +3969,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 48,
-          "startLine": 45,
-          "endLine": 54,
+          "line": 54,
+          "startLine": 51,
+          "endLine": 60,
           "excerpt": "# Run · nika run <file> --output json\n#     The run PAUSES at the gate (exit 4 · durable, not a failure) and prints\n#     its own resume command. Answer it to continue.\nnika: etl-state-template       # SLOT: kebab-case workflow id\n\nconst:\n  source_url: \"https://api.example.com/v1/records\"   # SLOT: the data source\n  state_path: \"./state/etl-state.json\"               # SLOT: the cursor file\n\npermits:                            # the blast radius · default-deny once present",
           "matchKind": "literal-key-occurrence"
         },
@@ -4256,10 +4256,10 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 81,
-          "startLine": 78,
-          "endLine": 87,
-          "excerpt": "      tool: \"nika:read\"\n      args: { path: \"${{ const.state_path }}\" }\n    on_error:\n      on_codes: [NIKA-BUILTIN-READ-001]   # not-found ONLY · a permission error still fails loudly\n      recover: \"[]\"                       # first run · the STRING \"[]\", so `previous` parses it\n                                          # exactly like a real file — one code path, not two\n\n  previous:\n    with:\n      raw: ${{ tasks.previous_raw.output }}",
+          "line": 87,
+          "startLine": 84,
+          "endLine": 93,
+          "excerpt": "      tool: \"nika:read\"\n      args: { path: \"${{ const.state_path }}\" }\n    on_error:\n      on_codes: [NIKA-BUILTIN-READ-001]   # not-found ONLY · a permission error still fails loudly\n      recover: \"{}\"                       # first run · the STRING \"{}\", so `previous` parses it\n                                          # exactly like a real file — one code path, not two\n\n  previous:\n    with:\n      raw: ${{ tasks.previous_raw.output }}",
           "matchKind": "literal-key-occurrence"
         },
         {
@@ -4337,10 +4337,10 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 80,
-          "startLine": 77,
-          "endLine": 86,
-          "excerpt": "    invoke:\n      tool: \"nika:read\"\n      args: { path: \"${{ const.state_path }}\" }\n    on_error:\n      on_codes: [NIKA-BUILTIN-READ-001]   # not-found ONLY · a permission error still fails loudly\n      recover: \"[]\"                       # first run · the STRING \"[]\", so `previous` parses it\n                                          # exactly like a real file — one code path, not two\n\n  previous:\n    with:",
+          "line": 86,
+          "startLine": 83,
+          "endLine": 92,
+          "excerpt": "    invoke:\n      tool: \"nika:read\"\n      args: { path: \"${{ const.state_path }}\" }\n    on_error:\n      on_codes: [NIKA-BUILTIN-READ-001]   # not-found ONLY · a permission error still fails loudly\n      recover: \"{}\"                       # first run · the STRING \"{}\", so `previous` parses it\n                                          # exactly like a real file — one code path, not two\n\n  previous:\n    with:",
           "matchKind": "literal-key-occurrence"
         },
         {
@@ -4595,9 +4595,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 146,
-          "startLine": 143,
-          "endLine": 149,
+          "line": 155,
+          "startLine": 152,
+          "endLine": 158,
           "excerpt": "        create_dirs: true\n        overwrite: true\n\noutputs:\n  changes:\n    value: ${{ tasks.delta.output }}\n    description: \"RFC 6902 ops since last run · empty = no-op run\"",
           "matchKind": "literal-key-occurrence"
         },
@@ -4755,9 +4755,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 140,
-          "startLine": 137,
-          "endLine": 146,
+          "line": 149,
+          "startLine": 146,
+          "endLine": 155,
           "excerpt": "    invoke:\n      tool: \"nika:write\"\n      args:\n        path: \"${{ const.state_path }}\"\n        content: \"${{ with.fresh }}\"    # a VALUE · the engine serializes it, and the next run's\n                                        # `fromjson` reads it straight back\n        create_dirs: true\n        overwrite: true\n\noutputs:",
           "matchKind": "literal-key-occurrence"
         },
@@ -5002,9 +5002,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 54,
-          "startLine": 51,
-          "endLine": 60,
+          "line": 60,
+          "startLine": 57,
+          "endLine": 66,
           "excerpt": "  source_url: \"https://api.example.com/v1/records\"   # SLOT: the data source\n  state_path: \"./state/etl-state.json\"               # SLOT: the cursor file\n\npermits:                            # the blast radius · default-deny once present\n  tools: [\"nika:fetch\", \"nika:jq\", \"nika:json_diff\", \"nika:prompt\", \"nika:read\", \"nika:write\"]\n  net: { http: [\"api.example.com\"] }    # SLOT: the source host from const.source_url\n  fs:                               # the cursor file, read then rewritten — one path, both ways\n    read: [\"./state/etl-state.json\"]    # SLOT: keep in step with const.state_path\n    write: [\"./state/etl-state.json\"]   # SLOT: idem — the job writes nothing else\n",
           "matchKind": "literal-key-occurrence"
         },
@@ -5396,9 +5396,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 58,
-          "startLine": 55,
-          "endLine": 64,
+          "line": 64,
+          "startLine": 61,
+          "endLine": 70,
           "excerpt": "  tools: [\"nika:fetch\", \"nika:jq\", \"nika:json_diff\", \"nika:prompt\", \"nika:read\", \"nika:write\"]\n  net: { http: [\"api.example.com\"] }    # SLOT: the source host from const.source_url\n  fs:                               # the cursor file, read then rewritten — one path, both ways\n    read: [\"./state/etl-state.json\"]    # SLOT: keep in step with const.state_path\n    write: [\"./state/etl-state.json\"]   # SLOT: idem — the job writes nothing else\n\ntasks:\n  # NEP-0002 · the Rule of Two, as a check. This run holds all three legs at\n  # once: it reads a private file, ingests UNTRUSTED network content, and\n  # persists that content into the very file the NEXT run reads as trusted",
           "matchKind": "literal-key-occurrence"
         },
@@ -5555,10 +5555,10 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 82,
-          "startLine": 79,
-          "endLine": 88,
-          "excerpt": "      args: { path: \"${{ const.state_path }}\" }\n    on_error:\n      on_codes: [NIKA-BUILTIN-READ-001]   # not-found ONLY · a permission error still fails loudly\n      recover: \"[]\"                       # first run · the STRING \"[]\", so `previous` parses it\n                                          # exactly like a real file — one code path, not two\n\n  previous:\n    with:\n      raw: ${{ tasks.previous_raw.output }}\n    invoke:",
+          "line": 88,
+          "startLine": 85,
+          "endLine": 94,
+          "excerpt": "      args: { path: \"${{ const.state_path }}\" }\n    on_error:\n      on_codes: [NIKA-BUILTIN-READ-001]   # not-found ONLY · a permission error still fails loudly\n      recover: \"{}\"                       # first run · the STRING \"{}\", so `previous` parses it\n                                          # exactly like a real file — one code path, not two\n\n  previous:\n    with:\n      raw: ${{ tasks.previous_raw.output }}\n    invoke:",
           "matchKind": "literal-key-occurrence"
         },
         {
@@ -6787,9 +6787,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 61,
-          "startLine": 58,
-          "endLine": 67,
+          "line": 67,
+          "startLine": 64,
+          "endLine": 73,
           "excerpt": "    read: [\"./state/etl-state.json\"]    # SLOT: keep in step with const.state_path\n    write: [\"./state/etl-state.json\"]   # SLOT: idem — the job writes nothing else\n\ntasks:\n  # NEP-0002 · the Rule of Two, as a check. This run holds all three legs at\n  # once: it reads a private file, ingests UNTRUSTED network content, and\n  # persists that content into the very file the NEXT run reads as trusted\n  # state. One human decision has to dominate EVERY path to that write — so the\n  # gate sits before the first network touch, not next to the write (a gate the\n  # fetch can route around dominates nothing). Blocking on purpose: a `default:`",
           "matchKind": "literal-key-occurrence"
         },
@@ -7218,9 +7218,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 72,
-          "startLine": 69,
-          "endLine": 78,
+          "line": 78,
+          "startLine": 75,
+          "endLine": 84,
           "excerpt": "  # flips TRIFECTA to `✖ NIKA-SEC-009 lethal trifecta complete`.\n  approve:\n    invoke:\n      tool: \"nika:prompt\"\n      args:\n        message: \"Fetch ${{ const.source_url }} and persist it into ${{ const.state_path }}?\"\n\n  previous_raw:\n    invoke:\n      tool: \"nika:read\"",
           "matchKind": "literal-key-occurrence"
         },
@@ -7439,9 +7439,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 55,
-          "startLine": 52,
-          "endLine": 61,
+          "line": 61,
+          "startLine": 58,
+          "endLine": 67,
           "excerpt": "  state_path: \"./state/etl-state.json\"               # SLOT: the cursor file\n\npermits:                            # the blast radius · default-deny once present\n  tools: [\"nika:fetch\", \"nika:jq\", \"nika:json_diff\", \"nika:prompt\", \"nika:read\", \"nika:write\"]\n  net: { http: [\"api.example.com\"] }    # SLOT: the source host from const.source_url\n  fs:                               # the cursor file, read then rewritten — one path, both ways\n    read: [\"./state/etl-state.json\"]    # SLOT: keep in step with const.state_path\n    write: [\"./state/etl-state.json\"]   # SLOT: idem — the job writes nothing else\n\ntasks:",
           "matchKind": "literal-key-occurrence"
         },
@@ -7766,10 +7766,10 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 106,
-          "startLine": 103,
-          "endLine": 112,
-          "excerpt": "    invoke:\n      tool: \"nika:fetch\"            # SLOT: fetch / read / exec · the fresh data\n      args:\n        url: \"${{ const.source_url }}\"\n        mode: jq\n        jq: \".records\"\n    on_error:\n      recover: []                   # the fetch failed · an empty batch, the delta stays quiet\n\n  delta:",
+          "line": 112,
+          "startLine": 109,
+          "endLine": 118,
+          "excerpt": "    invoke:\n      tool: \"nika:fetch\"            # SLOT: fetch / read / exec · the fresh data\n      args:\n        url: \"${{ const.source_url }}\"\n        mode: jq\n        # One key per record, never the bare array: `nika:json_diff` compares arrays by position,\n        # so one record added at the top would read as a change to every record after it.\n        jq: \".records | map({key: (.id | tostring), value: .}) | from_entries\"   # SLOT: the id\n    # No `on_error:` here, on purpose. Recovered to an empty batch, a failed fetch would be written\n    # over the cursor file, and the next run would report every record as new. A failure stays a",
           "matchKind": "literal-key-occurrence"
         },
         {
@@ -7855,9 +7855,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 148,
-          "startLine": 145,
-          "endLine": 149,
+          "line": 157,
+          "startLine": 154,
+          "endLine": 158,
           "excerpt": "\noutputs:\n  changes:\n    value: ${{ tasks.delta.output }}\n    description: \"RFC 6902 ops since last run · empty = no-op run\"",
           "matchKind": "literal-key-occurrence"
         },
@@ -8110,10 +8110,10 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 102,
-          "startLine": 99,
-          "endLine": 108,
-          "excerpt": "  fresh:\n    with:\n      go: ${{ tasks.approve.output }}   # the binding IS the edge · the gate dominates the fetch\n    when: ${{ with.go == true }}        # declined → no network touch at all\n    invoke:\n      tool: \"nika:fetch\"            # SLOT: fetch / read / exec · the fresh data\n      args:\n        url: \"${{ const.source_url }}\"\n        mode: jq\n        jq: \".records\"",
+          "line": 108,
+          "startLine": 105,
+          "endLine": 114,
+          "excerpt": "  fresh:\n    with:\n      go: ${{ tasks.approve.output }}   # the binding IS the edge · the gate dominates the fetch\n    when: ${{ with.go == true }}        # declined → no network touch at all\n    invoke:\n      tool: \"nika:fetch\"            # SLOT: fetch / read / exec · the fresh data\n      args:\n        url: \"${{ const.source_url }}\"\n        mode: jq\n        # One key per record, never the bare array: `nika:json_diff` compares arrays by position,",
           "matchKind": "literal-key-occurrence"
         },
         {
@@ -8240,9 +8240,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 86,
-          "startLine": 83,
-          "endLine": 92,
+          "line": 92,
+          "startLine": 89,
+          "endLine": 98,
           "excerpt": "                                          # exactly like a real file — one code path, not two\n\n  previous:\n    with:\n      raw: ${{ tasks.previous_raw.output }}\n    invoke:\n      # `nika:read` hands back TEXT, and `nika:json_diff` compares VALUES. Feed\n      # it the raw string and the diff degrades to a single\n      # `{\"op\":\"replace\",\"path\":\"\"}` carrying the entire new document — it looks\n      # like it works, and it reports \"everything changed\" forever. Measured.",
           "matchKind": "literal-key-occurrence"
         },
@@ -8396,9 +8396,9 @@
         },
         {
           "path": "templates/etl-state.nika",
-          "line": 59,
-          "startLine": 56,
-          "endLine": 65,
+          "line": 65,
+          "startLine": 62,
+          "endLine": 71,
           "excerpt": "  net: { http: [\"api.example.com\"] }    # SLOT: the source host from const.source_url\n  fs:                               # the cursor file, read then rewritten — one path, both ways\n    read: [\"./state/etl-state.json\"]    # SLOT: keep in step with const.state_path\n    write: [\"./state/etl-state.json\"]   # SLOT: idem — the job writes nothing else\n\ntasks:\n  # NEP-0002 · the Rule of Two, as a check. This run holds all three legs at\n  # once: it reads a private file, ingests UNTRUSTED network content, and\n  # persists that content into the very file the NEXT run reads as trusted\n  # state. One human decision has to dominate EVERY path to that write — so the",
           "matchKind": "literal-key-occurrence"
         },
