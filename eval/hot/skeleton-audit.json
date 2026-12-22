@@ -524,7 +524,7 @@
       "negative_fixture": "templates/etl-state.negative.yaml",
       "golden": "templates/etl-state.nika.golden.json",
       "stdlib_quality_notes": "resume + human approve in file",
-      "sha256_file": "sha256:d1fcef0314c2c1a90dfe918b3d579eee222d1921c86f9868217b881a105af1da",
+      "sha256_file": "sha256:b773a87c5ed10f597f268d2dca6c2f3962149da40f1f32ee9f7ff14abe45160b",
       "why_metadata_not_derived": "classification and motif labels are authored; tools/tasks/recover derived from source text"
     },
     {

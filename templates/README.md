@@ -146,10 +146,11 @@ nika compile chain --json           # preview · status + questions
    - `NIKA-PROVIDER` → `model:` must be `<provider>/<name>` with a
      canonical prefix (`canon.yaml` providers).
 
-## Three hints that are meant to stay
+## Four hints that are meant to stay
 
-Most hints are defects. Three, in the two gated skeletons, are named in
-place — two are the checker naming a real pause, one is the checker's limit:
+Most hints are defects. Four, in the two gated skeletons, are named in
+place — two are the checker naming a real pause, one is the checker's limit,
+one goes with its slot:
 
 - **`etl-state`** and **`human-gated-ship`** carry `[headless-prompt]`. The
   blocking gate is deliberate — adding the `default:` the hint suggests
@@ -160,6 +161,9 @@ place — two are the checker naming a real pause, one is the checker's limit:
   carries the first run (measured). The checker names static
   `nika:read` paths without modelling recovery — a checker limitation, and
   the template says which of its two hints that is.
+- **`etl-state`** carries `[documentation-host]` until its source slot is
+  filled. Its fetch has no `on_error:` on purpose: a failed fetch recovered to
+  an empty batch would be written over the cursor file.
 - **`fanout`** and **`api-upload-and-create`** used to carry
   `[NIKA-DRIFT-001]` on an `fs.read` entry the detector could not model
   (a `nika:glob` walk · a `multipart:` file part). The detector learned

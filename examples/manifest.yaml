@@ -80,7 +80,7 @@ templates:
   - file: templates/document-to-fields.nika
     sha256_16: 678b9022aece4812
   - file: templates/etl-state.nika
-    sha256_16: fa9ec6f1cef97cdf
+    sha256_16: 4d22f36e11ccf7d4
   - file: templates/evaluate-and-optimize.nika
     sha256_16: 0d067319946465f6
   - file: templates/fanout.nika
@@ -239,7 +239,7 @@ showcase:
   - file: examples/release-radar.nika
     name: release-radar
     constructs: [extract, local_model, on_error, outputs, when, with]
-    sha256_16: 4a49a993064906ab
+    sha256_16: b58e1661e877ed96
   - file: examples/release-train.nika
     name: release-train
     constructs: [outputs, retry, timeout, typed_inputs, when, with]
